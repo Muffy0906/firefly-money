@@ -273,7 +273,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
       S.sel = new Set();          // the new rows start unticked
       S.pageKey = key; S.pageHtml = markup; S.pageCacheable = cacheable && !v.querySelector(':scope > .pg > .error'); S.pageLive = true;
       if (from) vtName(v.querySelector('.head h1'), 'ptitle');
-      if (inPlace || sameQuery) v.classList.remove('enter', 'anim');
+      if (patched) v.classList.remove('enter', 'anim');     // (nodes a patch adds must not replay the page's entrance: they'd flash in from nothing)
+      else if (inPlace || sameQuery) v.classList.remove('enter', 'anim');
       else if (!fresh || !VT_OK || opts.quiet || instant || !dir) { v.classList.remove('enter'); if (fresh && !opts.quiet && !instant) { void v.offsetWidth; v.classList.add('enter'); } }
       scrollTo(0, keep);          // new pages start at the top; a refresh (or a month redrawn in place) keeps your place
       if (snap && (inPlace || !fresh)) morph(v, snap, inPlace ? dir : '');
