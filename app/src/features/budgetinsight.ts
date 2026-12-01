@@ -71,16 +71,18 @@ const diff = (v: number | null, what: string) => v == null ? null : Math.abs(v) 
 export function budgetCard(b: { id: string, name: string, active: boolean }, ins: BInsight, alertPct: number): Html {
   const stat = (label: string, val: Html | string, cls = '') => html`<div><dt>${label}</dt><dd class="num ${cls}">${val}</dd></div>`;
   const vu = diff(ins.vsUsual, 'usual'), vl = diff(ins.vsLast, 'last month');
+  // Every card shows every stat so the cards line up; a stat with no value keeps its slot with a blank value
+  const B = '\u00a0';
   const stats = [
-    ins.avgSpend != null ? stat('Average month', money0(ins.avgSpend)) : '',
-    vu ? stat('vs. usual pace', vu[0], vu[1]) : '',
-    vl ? stat('vs. last month', vl[0], vl[1]) : '',
-    ins.live && ins.ahead != null ? stat('Month-end at this pace', money0(ins.ahead), ins.limit && ins.ahead > ins.limit ? 'up' : '') : '',
-    ins.live && ins.safeDaily != null ? stat('Safe per day', money0(ins.safeDaily) + ' · ' + plural(ins.daysLeft + 1, 'day') + ' left') : '',
-    ins.streak && ins.streak.n >= 2 ? stat(ins.streak.kind === 'under' ? 'Within budget' : 'Over budget', ins.streak.n + ' months running', ins.streak.kind === 'over' ? 'up' : 'down') : '',
-    ins.counted ? stat('Over its amount', ins.overCount + ' of ' + plural(ins.counted, 'month'), ins.overCount ? 'up' : '') : '',
-    ins.worst ? stat('Worst month', ins.worst.label + ' · ' + money0(ins.worst.by) + ' over', 'up') : '',
-  ].filter(Boolean);
+    stat('Average month', ins.avgSpend != null ? money0(ins.avgSpend) : B),
+    stat('vs. usual pace', vu ? vu[0] : B, vu ? vu[1] : ''),
+    stat('vs. last month', vl ? vl[0] : B, vl ? vl[1] : ''),
+    stat('Month-end at this pace', ins.live && ins.ahead != null ? money0(ins.ahead) : B, ins.live && ins.ahead != null && ins.limit && ins.ahead > ins.limit ? 'up' : ''),
+    stat('Safe per day', ins.live && ins.safeDaily != null ? money0(ins.safeDaily) + ' · ' + plural(ins.daysLeft + 1, 'day') + ' left' : B),
+    ins.streak && ins.streak.n >= 2 ? stat(ins.streak.kind === 'under' ? 'Within budget' : 'Over budget', ins.streak.n + ' months running', ins.streak.kind === 'over' ? 'up' : 'down') : stat('Within budget', B),
+    stat('Over its amount', ins.counted ? ins.overCount + ' of ' + plural(ins.counted, 'month') : B, ins.counted && ins.overCount ? 'up' : ''),
+    stat('Worst month', ins.worst ? ins.worst.label + ' · ' + money0(ins.worst.by) + ' over' : B, ins.worst ? 'up' : ''),
+  ];
   const pts = ins.months.map(m => ({ label: m.label, short: m.short, spent: m.spent, limit: m.limit, go: '#/transactions?budget=' + b.id + '&start=' + m.start + '&end=' + m.end }));
   const cur = ins.months[ins.months.length - 1], now = cum(cur.daily).slice(0, ins.live ? ins.gone : ins.len);
   const history = ins.months.filter(used).length > 1 ? html`<div class="bi-chart"><h3>Month by month</h3>${budgetMonthsChart(pts, alertPct, 'Spent and budgeted by month for ' + b.name)}<div class="legend"><span><i style="background:var(--good)"></i>Within</span><span><i style="background:var(--warn)"></i>Near the limit</span><span><i style="background:var(--spend)"></i>Over</span><span><i class="lg-lim"></i>Budget</span></div></div>` : '';
