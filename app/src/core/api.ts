@@ -188,19 +188,20 @@ export async function eachLimited<T>(items: T[], n: number, fn: (item: T, i: num
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
 }
-// getAll stops after this many pages (100 rows each). When a list is longer, CAP.at is set so the page that
-// asked can say it shows only the latest ones (Firefly lists newest first).
-export const MAX_PAGES = 60, CAP = { at: 0 };
-export const capNote = (n = MAX_PAGES * 100) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
+// getAll asks for PAGE_ROWS rows per request and stops after MAX_ROWS rows. Firefly's cost per request is mostly fixed
+// (about 0.7 s however many rows it returns), so fewer, larger pages load a long history several times faster.
+// When a list is longer, CAP.at is set so the page that asked can say it shows only the latest ones (Firefly lists newest first).
+export const PAGE_ROWS = 500, MAX_ROWS = 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
+export const capNote = (n = MAX_ROWS) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
 // fresh: skip the saved answer (even an out-of-date one that would be shown first and updated later)
 export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false): Promise<ApiData[]> {
-  const first = await api(path, { params: { ...params, page: 1, limit: 100 }, fresh });
+  const first = await api(path, { params: { ...params, page: 1, limit: PAGE_ROWS }, fresh });
   const total = (first && first.meta && first.meta.pagination && first.meta.pagination.total_pages) || 1, pages = Math.min(MAX_PAGES, total);
   if (total > MAX_PAGES) CAP.at = Date.now();
   progPages(path, pages);
   const out = [...arr(first)];
   for (let p = 2; p <= pages; p += 6) {      // remaining pages, six at a time
-    const batch = await Promise.all(Array.from({ length: Math.min(6, pages - p + 1) }, (_, i) => api(path, { params: { ...params, page: p + i, limit: 100 }, fresh })));
+    const batch = await Promise.all(Array.from({ length: Math.min(6, pages - p + 1) }, (_, i) => api(path, { params: { ...params, page: p + i, limit: PAGE_ROWS }, fresh })));
     batch.forEach(r => out.push(...arr(r)));
   }
   return out;
