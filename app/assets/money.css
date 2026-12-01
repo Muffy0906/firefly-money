@@ -2814,6 +2814,7 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
   .bi-stats > div { min-width: 0; }
   .bi-stats dt { font-size: var(--fs-xs); color: var(--muted); }
   .bi-stats dd { margin: 2px 0 0; font-size: var(--fs-base); font-weight: 600; overflow-wrap: anywhere; }
+  .bi-stats .bi-none { opacity: .45; }
   .bi-stats dd.up { color: var(--spend-t, var(--spend)); } .bi-stats dd.down { color: var(--good-t, var(--good)); }
   .bi-chart h3 { margin: 0 0 8px; font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .bi-chart .legend { flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
