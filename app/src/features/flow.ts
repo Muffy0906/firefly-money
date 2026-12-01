@@ -38,6 +38,10 @@ function flow1(b: HTMLElement) {
     return;
   }
   b.classList.add('on'); b.style.setProperty('--fc', String(n));
+  // Hold the box's height while measuring: with every card auto-placed in 1px rows the page gets short, the scrollbar goes,
+  // the cards come out wider than they will be, and a ring card can measure in its wide layout (shorter) and then be placed
+  // in the narrow one once the scrollbar is back (taller than its row), so the next card lands on top of it.
+  b.style.minHeight = b.offsetHeight + 'px';
   // Measure each card at the width it will have: one column, or all of them for a `full` one
   kids.forEach(k => { k.style.gridColumn = k.classList.contains('full') ? '1 / -1' : ''; k.style.gridRow = ''; });
   const hs = kids.map(k => { const m = getComputedStyle(k); return { h: Math.max(k.getBoundingClientRect().height, k.scrollHeight) + (parseFloat(m.marginTop) || 0) + (parseFloat(m.marginBottom) || 0), full: k.classList.contains('full') }; });
@@ -46,6 +50,7 @@ function flow1(b: HTMLElement) {
     k.style.gridColumn = p.c < 0 ? '1 / -1' : String(p.c + 1);
     k.style.gridRow = (p.y + 1) + ' / span ' + p.span;
   });
+  b.style.minHeight = '';
 }
 // After each paint: lay out every .flow on the page and keep it laid out as the page or a card changes size
 export function bindFlow() {
