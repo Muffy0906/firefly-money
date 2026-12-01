@@ -28,8 +28,8 @@ function detectIncome(groups: Group[], accIds: string[]) {
   Object.values(by).forEach(({ name, list }) => {
     if (list.length < 3) return;
     list.sort((a, b) => a.d.localeCompare(b.d));
-    const recent = list.slice(-6), lastAmt = recent[recent.length - 1].a;
-    if (recent.filter(x => Math.abs(x.a - lastAmt) / lastAmt < .2).length < 3) return;   // needs a steady amount
+    const recent = list.slice(-6), amts = recent.map(x => x.a).sort((a, b) => a - b), typical = amts[Math.floor(amts.length / 2)];
+    if (!(typical > 0) || recent.filter(x => Math.abs(x.a - typical) / typical < .2).length < 3) return;   // needs a usual amount: the median, so a double-pay month doesn't hide the salary
     const gaps = recent.slice(1).map((x, i) => daysBetween(recent[i].d, x.d)).sort((a, b) => a - b), gap = gaps[Math.floor(gaps.length / 2)];
     const doms = recent.map(x => +x.d.slice(8, 10));
     let p: Income['p'];
@@ -43,7 +43,7 @@ function detectIncome(groups: Group[], accIds: string[]) {
     else return;
     const last = recent[recent.length - 1].d;
     if (daysBetween(last, todayIso()) > gap * 1.8) return;                                  // stopped arriving
-    out.push({ name, amount: lastAmt, p, last, salary: recent.some(x => /salary|payroll/i.test(x.cat)) });
+    out.push({ name, amount: typical, p, last, salary: recent.some(x => /salary|payroll/i.test(x.cat)) });
   });
   return out;
 }
