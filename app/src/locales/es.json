@@ -3800,5 +3800,20 @@
   "Enter a valid amount for {name}.": "Escribe un importe válido para {name}.",
   "This piggy bank has no account linked. Edit it to link one.": "Esta hucha no tiene ninguna cuenta vinculada. Edítala para vincular una.",
   "{name} (holds {amount})": "{name} (tiene {amount})",
-  "{name} (holds {amount}, {amount2} free)": "{name} (tiene {amount}, {amount2} libres)"
+  "{name} (holds {amount}, {amount2} free)": "{name} (tiene {amount}, {amount2} libres)",
+  "Based on these months": "Según estos meses",
+  "Tap a month to use it or leave it out. They set the usual pay, variable payments and everyday spending.": "Toca un mes para usarlo o dejarlo fuera. Con ellos se calculan la paga habitual, los pagos variables y los gastos cotidianos.",
+  "Use the last 6 months": "Usar los últimos 6 meses",
+  "Everyday spending, usual month:": "Gastos cotidianos, mes habitual:",
+  "Tap a category to leave it out (amounts are monthly averages).": "Toca una categoría para dejarla fuera (los importes son promedios mensuales).",
+  "Large one-offs not counted": "Gastos puntuales grandes no incluidos",
+  "Is one of these coming again? Add it as a what-if.": "¿Va a repetirse alguno? Añádelo como supuesto.",
+  "Expect again": "Se repetirá",
+  "Months used": "Meses usados",
+  "Categories counted": "Categorías incluidas",
+  "chosen months": "meses elegidos",
+  "estimate": "estimación",
+  "Pay off {name} (new spending)": "Pagar {name} (gastos nuevos)",
+  "Everyday spending is estimated from the months above, so “safe to spend” is what’s left beyond your usual spending.": "Los gastos cotidianos se estiman con los meses de arriba, así que «disponible para gastar» es lo que queda además de tu gasto habitual.",
+  "Everyday spending swings like the months used.": "Los gastos cotidianos varían como en los meses usados."
 }

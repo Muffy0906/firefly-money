@@ -74,10 +74,10 @@ export function anomaly(history: number[], value: number, opts: { min?: number, 
 
 /* ---------- Balance bands ----------
    events: dated amounts already in the forecast. Each run draws a size for the flexible ones (bills, recurring and
-   projected payments, card payoffs: lognormal around the planned amount) and may miss an irregular income; paydays
-   and fixed items are exact. Many runs give the p10, p50 and p90 of the balance for each day. Only what is
-   scheduled is simulated: day-to-day spending isn't, and the forecast doesn't pretend it is. */
-export interface BandEvent { day: number; amount: number; kind: string }
+   projected payments, card payoffs: lognormal around the planned amount) and may miss an irregular income; everyday
+   spending swings the way the past months it came from did; paydays and fixed items are exact. Many runs give the p10, p50 and p90 of the balance for each day. Only what is
+   scheduled or estimated is simulated. */
+export interface BandEvent { day: number; amount: number; kind: string; ratios?: number[] }
 export interface Bands { p10: number[]; p50: number[]; p90: number[]; pNeg: number[]; minP10: number; pBelowZero: number; runs: number }
 const SIGMA: Record<string, number> = { Bill: .08, Recurring: .08, Projected: .15, Card: .25, Loan: .03 };
 export function cashBands(start: number, days: number, events: BandEvent[], opts: { runs?: number, seed?: number } = {}): Bands | null {
@@ -90,10 +90,12 @@ export function cashBands(start: number, days: number, events: BandEvent[], opts
   let below = 0;
   for (let k = 0; k < runs; k++) {
     let b = start, mn = start;
+    const swing: number[] = [];                                               // one past month drawn per 30 days, shared by that stretch's estimates
     for (let d = 0; d < n; d++) {
       for (const e of byDay[d]) {
         let a = e.amount;
         const s = SIGMA[e.kind];
+        if (e.ratios && e.ratios.length) { const i = Math.floor(d / 30); if (swing[i] == null) swing[i] = r(); a *= e.ratios[Math.floor(swing[i] * e.ratios.length)]; }
         if (s && a < 0) a *= Math.exp(s * gauss(r) - s * s / 2);          // mean stays at the planned amount
         else if (e.kind === 'Income' && r() < .2) a = 0;
         b += a;

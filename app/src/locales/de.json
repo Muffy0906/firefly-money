@@ -3800,5 +3800,20 @@
   "Enter a valid amount for {name}.": "Gib einen gültigen Betrag für {name} ein.",
   "This piggy bank has no account linked. Edit it to link one.": "Diesem Sparschwein ist kein Konto zugeordnet. Bearbeite es, um eines zu verknüpfen.",
   "{name} (holds {amount})": "{name} (hält {amount})",
-  "{name} (holds {amount}, {amount2} free)": "{name} (hält {amount}, {amount2} frei)"
+  "{name} (holds {amount}, {amount2} free)": "{name} (hält {amount}, {amount2} frei)",
+  "Based on these months": "Auf Basis dieser Monate",
+  "Tap a month to use it or leave it out. They set the usual pay, variable payments and everyday spending.": "Tippe auf einen Monat, um ihn zu verwenden oder wegzulassen. Aus ihnen ergeben sich übliches Gehalt, variable Zahlungen und Alltagsausgaben.",
+  "Use the last 6 months": "Die letzten 6 Monate verwenden",
+  "Everyday spending, usual month:": "Alltagsausgaben, üblicher Monat:",
+  "Tap a category to leave it out (amounts are monthly averages).": "Tippe auf eine Kategorie, um sie wegzulassen (Beträge sind Monatsdurchschnitte).",
+  "Large one-offs not counted": "Große Einmalausgaben, nicht mitgezählt",
+  "Is one of these coming again? Add it as a what-if.": "Kommt eine davon wieder? Als Was-wäre-wenn hinzufügen.",
+  "Expect again": "Kommt wieder",
+  "Months used": "Verwendete Monate",
+  "Categories counted": "Mitgezählte Kategorien",
+  "chosen months": "gewählte Monate",
+  "estimate": "Schätzung",
+  "Pay off {name} (new spending)": "{name} ausgleichen (neue Ausgaben)",
+  "Everyday spending is estimated from the months above, so “safe to spend” is what’s left beyond your usual spending.": "Alltagsausgaben werden aus den Monaten oben geschätzt, „sicher ausgebbar“ ist also das, was über deine üblichen Ausgaben hinaus bleibt.",
+  "Everyday spending swings like the months used.": "Alltagsausgaben schwanken wie in den verwendeten Monaten."
 }
