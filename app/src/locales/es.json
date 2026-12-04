@@ -3815,5 +3815,13 @@
   "estimate": "estimación",
   "Pay off {name} (new spending)": "Pagar {name} (gastos nuevos)",
   "Everyday spending is estimated from the months above, so “safe to spend” is what’s left beyond your usual spending.": "Los gastos cotidianos se estiman con los meses de arriba, así que «disponible para gastar» es lo que queda además de tu gasto habitual.",
-  "Everyday spending swings like the months used.": "Los gastos cotidianos varían como en los meses usados."
+  "Everyday spending swings like the months used.": "Los gastos cotidianos varían como en los meses usados.",
+  "Likely to go over": "Probablemente se pase",
+  "Under pace": "Por debajo del ritmo",
+  "Likely to go over · heading for {amount}": "Probablemente se pase · va hacia {amount}",
+  "Heading for about {amount} of {limit} (likely {lo} to {hi}) · {spent} spent, {expected} would be on pace by today.": "Va hacia unos {amount} de {limit} (probable de {lo} a {hi}) · {spent} gastados, {expected} sería ir al ritmo hoy.",
+  "Heading for about {amount} of {limit} (likely {lo} to {hi}) · {spent} spent, {expected} would be on pace by today · {daily} a day keeps you within.": "Va hacia unos {amount} de {limit} (probable de {lo} a {hi}) · {spent} gastados, {expected} sería ir al ritmo hoy · {daily} al día te mantiene dentro.",
+  "Expected month-end": "Fin de mes previsto",
+  "Expected": "Previsto",
+  "Months used to predict this one. Tap to leave one out.": "Meses usados para predecir este. Toca para dejar uno fuera."
 }
