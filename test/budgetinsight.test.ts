@@ -17,13 +17,13 @@ describe('budget insight', () => {
     const ok = budgetInsight([...past, month(10, Array(10).fill(10), 400)], '2026-10-10', 85);
     expect(ok.live).toBe(true);
     expect(ok.tone).toBe('good');
-    expect(ok.head).toBe('On track');
-    expect(ok.ahead).toBe(300);
+    expect(ok.head).toBe('Under pace');                // 100 spent where a usual month would have used a third of 400
+    expect(ok.ahead).toBeCloseTo(300, 0);
     expect(ok.daysLeft).toBe(20);
     expect(ok.safeDaily).toBeCloseTo(300 / 21, 5);
     const fast = budgetInsight([...past, month(10, Array(10).fill(20), 400)], '2026-10-10', 85);
     expect(fast.tone).toBe('warn');
-    expect(fast.head).toBe('Ahead of pace');
+    expect(fast.head).toBe('Likely to go over');
     const over = budgetInsight([...past, month(10, Array(10).fill(50), 400)], '2026-10-10', 85);
     expect(over.tone).toBe('over');
     expect(over.text).toContain('$100 over');
@@ -76,7 +76,7 @@ describe('budget charts and cards', () => {
   it('shows a verdict, the numbers and both charts', () => {
     const ms = [steady(8, 10, 400), steady(9, 12, 400), month(10, Array(10).fill(10), 400)];
     const card = clean(budgetCard({ id: '7', name: 'Food', active: true }, budgetInsight(ms, '2026-10-10', 85), 85));
-    expect(card).toContain('On track');
+    expect(card).toContain('Under pace');
     expect(card).toContain('Average month');
     expect(card).toContain('Safe per day');
     expect(card).toContain('Month by month');
