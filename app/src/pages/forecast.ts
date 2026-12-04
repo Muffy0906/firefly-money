@@ -1,6 +1,6 @@
 import { html, htmlList, type Html } from '../core/html';
 import { getAll } from '../core/api';
-import { type ApiData, App, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
+import { type ApiData, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
 import { head, ICON_X, opt } from '../core/dom';
 import { type Group, normGroup } from '../core/feed';
 import { LS, addDays, bizDay, daysBetween, monthsFrom } from '../core/helpers';
@@ -14,10 +14,12 @@ import { cashBands } from '../features/predict';
 import { CAL_DAYS, cashCalendar } from '../features/cashcal';
 import { projectMonthly, usualDay, type Hist } from '../features/projections';
 import { panelHead } from '../core/ui';
+import { bigLimit, cardEstimates, chosenMonths, spendMonths, typicalMonth, weeklySpend } from '../features/everyday';
+import { median } from '../features/predict';
 
 /* ================= Safe-to-spend forecast ================= */
 type Income = { name: string, amount: number, p: { kind: 'semimonthly', days: [number, number] } | { kind: 'every', n: number } | { kind: 'monthly', day: number }, last: string, salary: boolean };
-function detectIncome(groups: Group[], accIds: string[]) {
+function detectIncome(groups: Group[], accIds: string[], months: string[] = []) {
   const by: Record<string, { name: string, list: { d: string, a: number, cat: string }[] }> = {};
   groups.forEach(g => g.splits.forEach(s => {
     if (s.type !== 'deposit' || !accIds.includes(s.destination_id)) return;
@@ -43,7 +45,8 @@ function detectIncome(groups: Group[], accIds: string[]) {
     else return;
     const last = recent[recent.length - 1].d;
     if (daysBetween(last, todayIso()) > gap * 1.8) return;                                  // stopped arriving
-    out.push({ name, amount: typical, p, last, salary: recent.some(x => /salary|payroll/i.test(x.cat)) });
+    const inMonths = list.filter(x => months.includes(x.d.slice(0, 7))).map(x => x.a);      // months picked on the Forecast page set the amount
+    out.push({ name, amount: inMonths.length ? median(inMonths) : typical, p, last, salary: recent.some(x => /salary|payroll/i.test(x.cat)) });
   });
   return out;
 }
@@ -55,7 +58,7 @@ function incomeDates(inc: Income, from: string, to: string) {
 }
 // A planned purchase, raise or subscription on the Forecast page (money.fcWhatIf)
 type WhatIf = { id: string, label: string, amount: number, date: string, repeat: string };
-type FcEvent = { date: string, label: string, kind: string, amount: number, key: string, off?: boolean, after?: number, note?: string };
+type FcEvent = { date: string, label: string, kind: string, amount: number, key: string, off?: boolean, after?: number, note?: string, ratios?: number[] };
 // How far ahead the forecast looks: the range picked on the Forecast page, which the Overview's card and Ask use too
 export const fcHorizon = () => +LS.get('fcDays', 60) || 60;
 export const horizonText = (h: number) => h === 365 ? 'year' : h === 180 ? '6 months' : h + ' days';
@@ -67,8 +70,13 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   const L = await lists();
   const banks = L.own.filter(a => isAsset(a) && !isCard(a));
   const from = todayIso(), to = addDays(from, horizon);
+  const spendingP = recentSpending().catch(() => []), picked: string[] = LS.get('fcMonths', []);
+  const monthsList = spendMonths((await spendingP).flatMap(g => g.splits.map(x => String(x.date))), from), used = chosenMonths(monthsList, picked);
+  const only = used.custom ? used.months : [];
+  // Deposits reach back to the earliest picked month, so its pay amounts can be used
+  const depStart = only.length && only[0] + '-01' < addDays(from, -120) ? only[0] + '-01' : addDays(from, -120);
   const [deps, recs, bills, xfers] = await Promise.all([
-    getAll('/transactions', { type: 'deposit', start: addDays(from, -120), end: from }),
+    getAll('/transactions', { type: 'deposit', start: depStart, end: from }),
     getAll('/recurrences').catch(() => []),
     getAll('/bills', { start: billsFrom(from), end: to }).catch(() => []),     // from the 1st, to see bills still unpaid from earlier this month
     getAll('/transactions', { type: 'transfer', start: addDays(from, -400), end: from }).catch(() => []),     // card payments, for projecting the next ones
@@ -83,8 +91,8 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   const accIds = sel === 'all' ? banks.map(a => a.id) : [sel];
   const start = accIds.reduce((s, id) => s + ((L.byId[id] || {}).balance || 0), 0);
   const ev: FcEvent[] = [];
-  const add = (date: string, label: string, kind: string, amount: number, series: string, note?: string) => { if (date >= from && date <= to && amount) ev.push({ date, label, kind, amount, key: kind + ':' + series, note }); };
-  const incomes = detectIncome(depGroups, accIds);
+  const add = (date: string, label: string, kind: string, amount: number, series: string, note?: string, ratios?: number[]) => { if (date >= from && date <= to && amount) ev.push({ date, label, kind, amount, key: kind + ':' + series, note, ratios }); };
+  const incomes = detectIncome(depGroups, accIds, only);
   incomes.forEach(inc => incomeDates(inc, from, to).forEach(d => add(d, inc.name, inc.salary ? 'Payday' : 'Income', inc.amount, inc.name)));
   recs.forEach(r => {
     const at = r.attributes; if (at.active === false) return;
@@ -94,7 +102,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
     const sign = accIds.includes(String(t.source_id)) ? (accIds.includes(String(t.destination_id)) ? 0 : -1) : accIds.includes(String(t.destination_id)) ? 1 : 0;
     if (sign) recurDates([...new Set(occ)].sort(), to, at.repeat_until ? String(at.repeat_until).slice(0, 10) : '').forEach(d => add(d, at.title, 'Recurring', sign * inPrimary(t.amount, t.currency_code), 'rec' + r.id));
   });
-  const loans = L.own.filter(a => isLiab(a) && a.debt > 0), [hist, spending] = await Promise.all([loanHistory(loans), recentSpending().catch(() => [])]);
+  const loans = L.own.filter(a => isLiab(a) && a.debt > 0), [hist, spending] = await Promise.all([loanHistory(loans), spendingP]);
   const fcLoans: FcLoan[] = loans.map(l => {
     const h = hist[l.id], p = l.plan, last = h && h.last ? h.last : null;
     // The account the payments come from: the one named in the loan's plan, or the one that paid it last
@@ -117,12 +125,14 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   // Projected: later card payments and monthly bills with no fixed amount (utilities), from last month and the same month last year
   const proj = (day: number, hist: Hist[], key: string, name: string, src: string, known?: Record<string, number>) => {
     if (!accIds.includes(src)) return;
-    projectMonthly({ key, name, day, hist, known }, from, to).forEach(p => add(p.date, p.name, 'Projected', -p.amount, p.key, 'from ' + p.basis));
+    projectMonthly({ key, name, day, hist, known, months: only }, from, to).forEach(p => add(p.date, p.name, 'Projected', -p.amount, p.key, 'from ' + p.basis));
   };
   const recToCards = new Set(recs.map(r => String(((r.attributes.transactions || [])[0] || {}).destination_id)));
   const paysBy: Record<string, { d: string, a: number, from: string }[]> = {};
   xfers.map(normGroup).forEach(g => g.splits.forEach(x => { if (x.type === 'transfer' && L.byId[x.destination_id] && isCard(L.byId[x.destination_id])) (paysBy[x.destination_id] = paysBy[x.destination_id] || []).push({ d: String(x.date).slice(0, 10), a: x.amount, from: x.source_id }); }));
-  L.own.filter(a => isCard(a) && paysBy[a.id] && !recToCards.has(a.id)).forEach(c => {
+  const everyday = !!LS.get('fcEveryday', true);
+  // Without the day-to-day estimate, later card payments are projected from what was paid before
+  L.own.filter(a => !everyday && isCard(a) && paysBy[a.id] && !recToCards.has(a.id)).forEach(c => {
     const pays = paysBy[c.id].sort((a, b) => a.d.localeCompare(b.d)), payoff = ev.find(e => e.key === 'Card:card' + c.id);
     const day = c.paymentDate ? +String(c.paymentDate).slice(8, 10) : usualDay(pays.map(p => ({ date: p.d, amount: p.a })));
     // This month's payoff, if still to come, is the card's current balance
@@ -130,11 +140,45 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   });
   const billNames = new Set(bills.map(b => String(b.attributes.name).trim().toLowerCase())), hidden = new Set(LS.get('subsHidden', []));
   const charges = spending.flatMap(g => g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: x.date, amount: x.amount, payeeId: x.destination_id, payee: x.destination_name, billId: x.bill_id, src: x.source_id })));
-  findRecurring(charges, from).filter(r => r.freq === 'monthly' && !r.skip && !hidden.has(r.payeeId) && !billNames.has(r.payee.trim().toLowerCase())).forEach(r => {
+  const monthly = findRecurring(charges, from).filter(r => r.freq === 'monthly' && !r.skip && !hidden.has(r.payeeId) && !billNames.has(r.payee.trim().toLowerCase()));
+  monthly.forEach(r => {
     const cs = charges.filter(c => c.payeeId === r.payeeId).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const hist = cs.map(c => ({ date: String(c.date).slice(0, 10), amount: c.amount }));
     proj(usualDay(hist), hist, 'pay' + r.payeeId, r.payee, cs[cs.length - 1].src);
   });
+  // Day-to-day spending: the usual month of the chosen months, without one-offs and the categories left out.
+  // Counted: what leaves the accounts in view other than payments already scheduled, and everything on the cards they pay
+  const splits = spending.flatMap(g => g.splits.filter(x => x.type === 'withdrawal')).map(x => ({ ...x, date: String(x.date).slice(0, 10) }));
+  const toLoan = (x: { destination_id: string }) => !!L.byId[x.destination_id] && isLiab(L.byId[x.destination_id]);
+  const limit = bigLimit(splits.filter(x => !toLoan(x)).map(x => x.amount)), skipCats = new Set<string>(LS.get('fcSkipCats', []));
+  const billed = new Set(splits.filter(x => x.bill_id).map(x => x.destination_id)), projected = new Set(monthly.map(r => r.payeeId));
+  const recTo = new Set(recs.map(r => String(((r.attributes.transactions || [])[0] || {}).destination_id)));
+  const scheduled = (x: typeof splits[number]) => !!x.bill_id || billed.has(x.destination_id) || projected.has(x.destination_id) || recTo.has(x.destination_id) || billNames.has(x.destination_name.trim().toLowerCase());
+  const cards = L.own.filter(a => isCard(a) && !recToCards.has(a.id) && lastPayer[a.id] && accIds.includes(lastPayer[a.id].from));
+  const fromBank = (x: typeof splits[number]) => accIds.includes(x.source_id) && !(L.byId[x.source_id] && isCard(L.byId[x.source_id])) && !scheduled(x);
+  const flexible = splits.filter(x => used.months.includes(x.date.slice(0, 7)) && !toLoan(x) && (fromBank(x) || cards.some(c => c.id === x.source_id)));
+  const usual = flexible.filter(x => x.amount <= limit && !skipCats.has(x.category));
+  const bigOnes = flexible.filter(x => x.amount > limit && !scheduled(x)).sort((a, b) => b.amount - a.amount).slice(0, 5).map(x => ({ date: x.date, payee: x.destination_name, amount: x.amount }));
+  const within = flexible.filter(x => x.category && x.amount <= limit);
+  const cats = [...new Set(within.map(x => x.category))].map(name => ({ name, amount: within.filter(x => x.category === name).reduce((s, x) => s + x.amount, 0) / used.months.length, off: skipCats.has(name) }))
+    .sort((a, b) => b.amount - a.amount).slice(0, 12);
+  let everydayMonth = 0;
+  if (everyday && used.months.length) {
+    const ratios = (t: { amount: number, totals: number[] }) => t.amount > 0 ? t.totals.map(v => v / t.amount) : undefined;
+    const bank = typicalMonth(usual.filter(fromBank), used.months);
+    if (bank.amount > 0) { everydayMonth += bank.amount; weeklySpend(bank.amount, from, to).forEach(p => add(p.date, 'Everyday spending', 'Everyday', -p.amount, 'bank', 'estimate', ratios(bank))); }
+    // On cards: paid on the card's due date, or on paydays when it has none
+    const paydays = [...new Set(ev.filter(e => e.kind === (ev.some(x => x.kind === 'Payday') ? 'Payday' : 'Income')).map(e => e.date))].sort();
+    cards.forEach(c => {
+      const t = typicalMonth(usual.filter(x => x.source_id === c.id), used.months); if (!(t.amount > 0)) return;
+      const payoff = ev.find(e => e.key === 'Card:card' + c.id), after = payoff ? payoff.date : from;
+      let days: string[] = paydays;
+      if (c.paymentDate) { const day = +String(c.paymentDate).slice(8, 10); days = monthsFrom(from, to).map(([y, m]) => isoDate(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()), 12))); }
+      else if (!days.length) { days = []; for (let d = addDays(after, 30); d <= to; d = addDays(d, 30)) days.push(d); }
+      everydayMonth += t.amount;
+      cardEstimates(t.amount, from, days.filter(d => d > after && d <= to)).forEach(p => add(p.date, 'Pay off ' + c.name + ' (new spending)', 'Everyday', -p.amount, 'card' + c.id, 'estimate', ratios(t)));
+    });
+  }
   // Your what-ifs: a purchase, a raise, a new subscription... (only on the Forecast page, not in the Overview's card)
   const whatIfs: WhatIf[] = withWhatIfs ? LS.get('fcWhatIf', []) : [];
   whatIfs.forEach(w => whatIfDates(w, from, to).forEach(d => add(d, w.label, 'What if', w.amount, 'whatif' + w.id)));
@@ -151,12 +195,13 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   for (let d = from; d <= to; d = addDays(d, 1)) { if (byDay[d] !== undefined) { run = byDay[d]; runB = baseDay[d]; } series.push({ d, v: run, b: runB }); }
   const careful = scenario(start, from, to, ev, 'careful'), hopeful = scenario(start, from, to, ev, 'hopeful');
   // The likely range (Forecast page only): the scheduled events replayed with realistic misses in the flexible ones
-  const likely = withWhatIfs ? cashBands(start, horizon, ev.filter(e => !e.off).map(e => ({ day: daysBetween(from, e.date), amount: e.amount, kind: e.kind }))) : null;
+  const likely = withWhatIfs ? cashBands(start, horizon, ev.filter(e => !e.off).map(e => ({ day: daysBetween(from, e.date), amount: e.amount, kind: e.kind, ratios: e.ratios }))) : null;
   const buffer = +LS.get('fcBuffer', 100), whatIfOn = ev.some(e => e.kind === 'What if' && !e.off);
   const nextPay = ev.find(e => !e.off && (e.kind === 'Payday' || e.kind === 'Income'));
   return { sel, accIds, name: sel === 'all' ? 'all bank accounts' : sel && (L.byId[sel] || {}).name || 'your account', banks, start, ev, series, min, minDate, buffer,
     safe: Math.max(0, Math.floor(min - buffer)), short: min < 0 ? -min : 0, firstNeg, nextPay, incomes, horizon, whatIfs, whatIfOn,
-    safeBase: Math.max(0, Math.floor(minBase - buffer)), minBase, careful, hopeful, likely };
+    safeBase: Math.max(0, Math.floor(minBase - buffer)), minBase, careful, hopeful, likely,
+    basis: { everyday, everydayMonth, available: monthsList, months: used.months, custom: used.custom, cats, bigOnes } };
 }
 /* ---------- Loan payments and bills ----------
    A loan payment is often a Firefly bill too (the bill tracks it; the loan knows what's still owed), so the same payment
@@ -248,7 +293,7 @@ export function scheduledPayments(o: { from: string, to: string, accIds: string[
 /* Scenarios around the likely line. Careful: income that isn't a steady paycheck doesn't come, and bills and recurring
    payments run 10% higher. Hopeful: bills and recurring payments come in 10% lower. */
 export function scenarioAmount(e: { kind: string, amount: number }, kind: 'careful' | 'hopeful') {
-  const flexible = e.amount < 0 && (e.kind === 'Bill' || e.kind === 'Recurring' || e.kind === 'Projected');
+  const flexible = e.amount < 0 && (e.kind === 'Bill' || e.kind === 'Recurring' || e.kind === 'Projected' || e.kind === 'Everyday');
   if (kind === 'careful') return e.kind === 'Income' ? 0 : flexible ? e.amount * 1.1 : e.amount;
   return flexible ? e.amount * .9 : e.amount;
 }
@@ -302,6 +347,16 @@ function forecastChart(m: Awaited<ReturnType<typeof forecastModel>>) {
   const every = n > 120 ? Math.ceil(n / (W < 960 ? 5 : 12)) : W < 960 && n > 35 ? 14 : 7, ticks = htmlList(s.filter((p, i) => i % every === 0).map(p => { const i = daysBetween(s[0].d, p.d); return html`<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : 'middle'}">${fmtDay(p.d)}</text>`; }));
   return html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected balance"><defs><linearGradient id="fcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--good)" stop-opacity=".22"/><stop offset="1" stop-color="var(--good)" stop-opacity="0"/></linearGradient></defs>${lo < 0 ? html`<rect x="0" y="${y(0)}" width="${W}" height="${y(lo) - y(0)}" fill="var(--spend)" opacity=".08"/>` : ''}<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/><path class="soft" d="${area}" fill="url(#fcg)" style="color:var(--good)"/>${bandPath ? html`<path class="band" d="${bandPath}" fill="var(--muted)" opacity=".12"/><path d="${step(band!.careful.v)}" fill="none" stroke="var(--spend)" stroke-width="1.2" stroke-dasharray="2 3" opacity=".8"/>` : ''}${basePath ? html`<path d="${basePath}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4"/>` : ''}<path d="${path}" fill="none" stroke="var(--good)" stroke-width="2.2"/>${dots}${ticks}</svg>`;
 }
+/* What the estimates are based on: the months, day-to-day spending on or off, categories left out, and the one-offs */
+function basisPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
+  const b = m.basis; if (!b.available.length) return '';
+  const label = (k: string) => fmtD(k + '-01', { month: 'short', year: 'numeric' });
+  const priv = !!LS.get('privacy', false);
+  const months = htmlList(b.available.map(k => { const on = b.months.includes(k); return html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-month="${k}" data-onclick="App.fcMonth(this.dataset.month)">${label(k)}</button>`; }));
+  const cats = htmlList(b.cats.map(c => html`<button type="button" class="${c.off ? '' : 'on'}" aria-pressed="${!c.off}" data-cat="${c.name}" data-onclick="App.fcCat(this.dataset.cat)">${c.name} <span class="num">${priv ? '' : money0(c.amount)}</span></button>`));
+  const big = htmlList(b.bigOnes.map(o => html`<div class="row"><span class="name">${o.payee} <span class="sub-s">${fmtDate(o.date)}</span></span><span style="display:flex;gap:12px;align-items:center"><span class="num">${money(o.amount)}</span><button type="button" class="btn small" data-payee="${o.payee}" data-amount="${o.amount.toFixed(2)}" data-onclick="App.fcExpect(this.dataset.payee, this.dataset.amount)">Expect again</button></span></div>`));
+  return html`<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>Based on these months</h2><label class="check" style="margin:0"><input type="checkbox"${b.everyday ? ' checked' : ''} data-onchange="App.fcEveryday(this.checked)"> Everyday spending</label></div><p class="lead">Tap a month to use it or leave it out. They set the usual pay, variable payments and everyday spending.${b.custom ? html` <button type="button" class="link" data-onclick="App.fcMonthsReset()">Use the last 6 months</button>` : ''}</p><div class="picks" role="group" aria-label="Months used">${months}</div>${b.everyday ? html`<p class="sub-s" style="margin:0 0 12px">Everyday spending, usual month: <strong class="num">${money0(b.everydayMonth)}</strong>. Tap a category to leave it out (amounts are monthly averages).</p><div class="picks" role="group" aria-label="Categories counted">${cats}</div>` : ''}${big ? html`<h2 style="font-size:15px;margin:0 0 4px">Large one-offs not counted</h2><p class="lead">Is one of these coming again? Add it as a what-if.</p><div class="list">${big}</div>` : ''}</section>`;
+}
 /* The next 30 days as a calendar (same cells as Daily spending): shade = chance of being below zero, dots = money in/out, ring = tightest day */
 function cashCalPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
   const s = m.series.slice(0, CAL_DAYS), lk = m.likely && m.likely.pNeg.length >= s.length ? m.likely : null;
@@ -325,7 +380,7 @@ VIEWS.forecast = async (r, paint) => {
   const sel = r.q.account || LS.get('fcAccount', ''), horizon = +(r.q.days || fcHorizon());
   const m = await forecastModel(sel, horizon, true);
   if (paint.live && m.sel) { const was = LS.get('fcLog', []), log = logForecast(was, m.sel, todayIso(), m.series.length > 30 ? m.series[30].b : undefined, m.start); if (JSON.stringify(log) !== JSON.stringify(was)) LS.set('fcLog', log); }
-  const kinds: Record<string, string> = { Payday: 'good', Income: 'good', Recurring: '', Loan: 'warn', Card: 'warn', Projected: 'warn', Bill: 'bad', 'What if': 'warn' };
+  const kinds: Record<string, string> = { Payday: 'good', Income: 'good', Recurring: '', Loan: 'warn', Card: 'warn', Projected: 'warn', Everyday: 'warn', Bill: 'bad', 'What if': 'warn' };
   const rows = htmlList(m.ev.map(e => html`<tr${e.off ? html` style="opacity:.45"` : ''}><td class="sel"><input type="checkbox"${e.off ? '' : ' checked'} title="Include in the forecast" data-key="${e.key}" data-onchange="App.fcToggle(this.dataset.key, this.checked)"></td><td class="date hide-s">${fmtDay(e.date)}</td><td><div class="desc">${e.label}</div><span class="chip ${kinds[e.kind] || ''}">${e.kind}</span>${e.note ? html`<span class="sub-s"> ${e.note}</span>` : ''}<span class="sub-s show-s">${fmtDay(e.date)}</span></td><td class="amt ${e.amount > 0 ? 'pos' : 'neg'}">${e.amount > 0 ? '+' : ''}${money(e.amount)}</td><td class="amt ${e.after! < 0 ? 'neg' : ''}">${e.off ? '—' : money(e.after!)}</td></tr>`));
   const headline = m.short
     ? html`<div class="eyebrow">Heads up</div><div class="big num negative" data-count="${-m.short}">${money0(-m.short)}</div><div class="sub-s" style="margin-top:8px">Your balance is projected to go below zero on <strong>${fmtDate(m.firstNeg || m.minDate)}</strong>${m.firstNeg && m.firstNeg !== m.minDate ? html` and reach its lowest, <strong>${money(m.min)}</strong>, on ${fmtDate(m.minDate)}` : html`, to <strong>${money(m.min)}</strong>`}. Move money in or delay a payment before then.</div>`
@@ -335,7 +390,7 @@ VIEWS.forecast = async (r, paint) => {
   const wiRows = htmlList(m.whatIfs.map(w => html`<div class="row"><span class="name">${w.label} <span class="sub-s">${fmtDay(w.date)} · ${REPEAT[w.repeat] || 'once'}</span></span><span style="display:flex;gap:12px;align-items:center"><span class="num ${w.amount > 0 ? 'pos' : 'neg'}">${w.amount > 0 ? '+' : ''}${money(w.amount)}</span><button type="button" class="round" aria-label="Remove" data-onclick="App.fcWhatIfDel('${w.id}')">${ICON_X}</button></span></div>`));
   const whatIfPanel = html`<section class="panel" style="margin-bottom:20px">${panelHead('What if…', 'Try a purchase, a raise or a new subscription and see where the balance goes. The dashed line is the forecast without them.')}${wiRows ? html`<div class="list" style="margin-bottom:16px">${wiRows}</div>` : ''}<form class="whatif" data-onsubmit="event.preventDefault();App.fcWhatIfAdd(this)"><input type="text" name="label" aria-label="What it is" placeholder="e.g. New laptop" required><select name="sign" aria-label="Spend or receive"><option value="-1">I spend</option><option value="1">I receive</option></select><input type="number" name="amount" aria-label="Amount" step="0.01" min="0.01" placeholder="Amount" required><input type="date" name="date" aria-label="Date" value="${todayIso()}" required><select name="repeat" aria-label="Repeats">${htmlList(Object.entries(REPEAT).map(([k, l]) => opt(k, l, 'once')))}</select><button class="btn">Add</button></form></section>`;
   paint(html`${head('Forecast', 'Where ' + m.name + ' is heading over the next ' + horizonText(m.horizon),
-      html`<select aria-label="Account" data-onchange="App.fcSet('account', this.value)" style="width:auto">${htmlList(m.banks.map(a => opt(a.id, a.name, m.sel)))}${opt('all', 'All bank accounts', m.sel)}</select><select aria-label="Time span" data-onchange="App.fcSet('days', this.value)" style="width:auto">${htmlList([[30, '30 days'], [60, '60 days'], [90, '90 days'], [180, '6 months'], [365, '1 year']].map(([d, l]) => opt(d, l, m.horizon)))}</select>`)}<section class="hero" style="margin-bottom:var(--card-gap)"><div>${headline}${whatIfNote}</div><div class="stats"><div class="stat"><div class="eyebrow">Balance now</div><div class="val num">${money0(m.start)}</div></div><div class="stat"><div class="eyebrow">Lowest point</div><div class="val num ${m.min < 0 ? 'neg' : ''}">${money0(m.min)}</div><div class="sub">${fmtDay(m.minDate)}</div></div><div class="stat"><div class="eyebrow">Keep at least</div><div class="val num"><input type="number" aria-label="Keep at least" min="0" step="10" value="${m.buffer}" data-onchange="App.fcBuffer(this.value)" style="width:110px;font-size:20px;padding:4px 12px"></div><div class="sub">kept aside, never counted as spendable</div></div></div></section><section class="panel chart" style="margin-bottom:20px"><h2>Projected balance</h2><div class="panel-head"><p class="lead" style="margin:0">Each dot is a scheduled payment or deposit · the shaded area is below zero</p><label class="check" style="margin:0"><input type="checkbox"${LS.get('fcBand', true) ? ' checked' : ''} data-onchange="App.fcBand(this.checked)"> Likely range</label></div>${forecastChart(m)}${LS.get('fcBand', true) ? html`<p class="sub-s" style="margin:12px 0 0">${m.likely ? html`Shaded band: where the balance lands in 8 of 10 simulated runs (bills, card payoffs and projected payments vary a little; an odd income may not arrive). Day-to-day spending isn’t simulated. ${m.likely.pBelowZero > 0 ? html`Went below zero in <strong class="neg">${Math.round(m.likely.pBelowZero * 100)}%</strong> of runs. ` : ''}Safe to spend with 90% confidence: <strong>${money0(Math.max(0, Math.floor(m.likely.minP10 - m.buffer)))}</strong>.` : html`Too few scheduled payments to estimate a range.`} Careful (dotted: only steady paychecks arrive and bills run 10% higher): lowest <strong class="${m.careful.min < 0 ? 'neg' : ''}">${money0(m.careful.min)}</strong> on ${fmtDay(m.careful.minDate)}.</p>` : ''}</section>${cashCalPanel(m)}${accuracyPanel(m)}${whatIfPanel}<section class="panel flush"><div style="padding:var(--card-pad) var(--card-pad) 8px"><h2 style="font-size:15px;margin:0 0 4px">What’s coming</h2><p class="lead" style="margin-bottom:8px">Untick anything that won’t happen — the forecast remembers.</p></div>${rows ? html`<table class="tbl"><thead><tr><th class="sel"></th><th class="hide-s">Date</th><th>What</th><th class="r">Amount</th><th class="r">Balance after</th></tr></thead><tbody>${rows}</tbody></table>` : html`<div class="center-empty">Nothing scheduled in this period.</div>`}</section><p class="sub-s" style="margin-top:16px">How this works: paydays are spotted from deposits that repeat on a schedule${m.incomes.length ? ' (' + m.incomes.map(i => i.name + ' ' + money0(i.amount) + ' ' + ({ semimonthly: 'twice a month', monthly: 'monthly', every: 'every ' + (i.p as { n?: number }).n + ' days' }[i.p.kind])).join(', ') + ')' : ''}. It adds your recurring transactions, bills (except ones charged to a credit card, which are paid with the card), loan payments that repeat monthly (once, when a loan payment is also a bill), and assumes each credit card balance is paid in full on its due date — or on your next payday if the card has no due date in Firefly. Day-to-day card spending isn’t predicted: whatever you put on a card also has to come out of this “safe to spend”.</p>`);
+      html`<select aria-label="Account" data-onchange="App.fcSet('account', this.value)" style="width:auto">${htmlList(m.banks.map(a => opt(a.id, a.name, m.sel)))}${opt('all', 'All bank accounts', m.sel)}</select><select aria-label="Time span" data-onchange="App.fcSet('days', this.value)" style="width:auto">${htmlList([[30, '30 days'], [60, '60 days'], [90, '90 days'], [180, '6 months'], [365, '1 year']].map(([d, l]) => opt(d, l, m.horizon)))}</select>`)}<section class="hero" style="margin-bottom:var(--card-gap)"><div>${headline}${whatIfNote}</div><div class="stats"><div class="stat"><div class="eyebrow">Balance now</div><div class="val num">${money0(m.start)}</div></div><div class="stat"><div class="eyebrow">Lowest point</div><div class="val num ${m.min < 0 ? 'neg' : ''}">${money0(m.min)}</div><div class="sub">${fmtDay(m.minDate)}</div></div><div class="stat"><div class="eyebrow">Keep at least</div><div class="val num"><input type="number" aria-label="Keep at least" min="0" step="10" value="${m.buffer}" data-onchange="App.fcBuffer(this.value)" style="width:110px;font-size:20px;padding:4px 12px"></div><div class="sub">kept aside, never counted as spendable</div></div></div></section><section class="panel chart" style="margin-bottom:20px"><h2>Projected balance</h2><div class="panel-head"><p class="lead" style="margin:0">Each dot is a scheduled payment or deposit · the shaded area is below zero</p><label class="check" style="margin:0"><input type="checkbox"${LS.get('fcBand', true) ? ' checked' : ''} data-onchange="App.fcBand(this.checked)"> Likely range</label></div>${forecastChart(m)}${LS.get('fcBand', true) ? html`<p class="sub-s" style="margin:12px 0 0">${m.likely ? html`Shaded band: where the balance lands in 8 of 10 simulated runs (bills, card payoffs and projected payments vary a little; an odd income may not arrive). ${m.basis.everyday ? 'Everyday spending swings like the months used. ' : 'Day-to-day spending isn’t simulated. '}${m.likely.pBelowZero > 0 ? html`Went below zero in <strong class="neg">${Math.round(m.likely.pBelowZero * 100)}%</strong> of runs. ` : ''}Safe to spend with 90% confidence: <strong>${money0(Math.max(0, Math.floor(m.likely.minP10 - m.buffer)))}</strong>.` : html`Too few scheduled payments to estimate a range.`} Careful (dotted: only steady paychecks arrive and bills run 10% higher): lowest <strong class="${m.careful.min < 0 ? 'neg' : ''}">${money0(m.careful.min)}</strong> on ${fmtDay(m.careful.minDate)}.</p>` : ''}</section>${cashCalPanel(m)}${accuracyPanel(m)}${basisPanel(m)}${whatIfPanel}<section class="panel flush"><div style="padding:var(--card-pad) var(--card-pad) 8px"><h2 style="font-size:15px;margin:0 0 4px">What’s coming</h2><p class="lead" style="margin-bottom:8px">Untick anything that won’t happen — the forecast remembers.</p></div>${rows ? html`<table class="tbl"><thead><tr><th class="sel"></th><th class="hide-s">Date</th><th>What</th><th class="r">Amount</th><th class="r">Balance after</th></tr></thead><tbody>${rows}</tbody></table>` : html`<div class="center-empty">Nothing scheduled in this period.</div>`}</section><p class="sub-s" style="margin-top:16px">How this works: paydays are spotted from deposits that repeat on a schedule${m.incomes.length ? ' (' + m.incomes.map(i => i.name + ' ' + money0(i.amount) + ' ' + ({ semimonthly: 'twice a month', monthly: 'monthly', every: 'every ' + (i.p as { n?: number }).n + ' days' }[i.p.kind])).join(', ') + ')' : ''}. It adds your recurring transactions, bills (except ones charged to a credit card, which are paid with the card), loan payments that repeat monthly (once, when a loan payment is also a bill), and assumes each credit card balance is paid in full on its due date — or on your next payday if the card has no due date in Firefly. ${m.basis.everyday ? 'Everyday spending is estimated from the months above, so “safe to spend” is what’s left beyond your usual spending.' : 'Day-to-day card spending isn’t predicted: whatever you put on a card also has to come out of this “safe to spend”.'}</p>`);
 };
 function fcToggle(key: string, on: boolean) {
   const s = new Set(LS.get('fcExclude', [])); on ? s.delete(key) : s.add(key); LS.set('fcExclude', [...s]); route();
@@ -348,6 +403,26 @@ function fcWhatIfAdd(f: HTMLFormElement) {
   route();
 }
 function fcWhatIfDel(id: string) { LS.set('fcWhatIf', LS.get('fcWhatIf', []).filter((w: WhatIf) => w.id !== id)); route(); }
+function fcMonth(k: string) {
+  forecastMonths().then(({ available, months }) => {
+    const s = new Set(months); s.has(k) ? s.delete(k) : s.add(k);
+    LS.set('fcMonths', available.filter(m => s.has(m))); route();      // none left: back to the last 6
+  });
+}
+async function forecastMonths() {
+  const gs = await recentSpending(), available = spendMonths(gs.flatMap(g => g.splits.map(x => String(x.date))), todayIso());
+  return { available, ...chosenMonths(available, LS.get('fcMonths', [])) };
+}
+function fcMonthsReset() { LS.set('fcMonths', []); route(); }
+function fcEveryday(on: boolean) { LS.set('fcEveryday', !!on); route(); }
+function fcCat(name: string) { const s = new Set<string>(LS.get('fcSkipCats', [])); s.has(name) ? s.delete(name) : s.add(name); LS.set('fcSkipCats', [...s]); route(); }
+// A one-off from the past, filled into the what-if form for you to pick the date
+function fcExpect(payee: string, amount: string) {
+  const f = document.querySelector<HTMLFormElement>('form.whatif'); if (!f) return;
+  (f.elements.namedItem('label') as HTMLInputElement).value = payee; (f.elements.namedItem('amount') as HTMLInputElement).value = amount;
+  (f.elements.namedItem('sign') as HTMLSelectElement).value = '-1';
+  const date = f.elements.namedItem('date') as HTMLInputElement; date.scrollIntoView({ block: 'center' }); date.focus();
+}
 function fcBuffer(v: string) { LS.set('fcBuffer', Math.max(0, num(v))); route(); }
 function fcBand(on: boolean) { LS.set('fcBand', !!on); route(); }
 
@@ -384,6 +459,11 @@ const methods = {
   fcSet,
   fcBuffer,
   fcBand,
+  fcMonth,
+  fcMonthsReset,
+  fcEveryday,
+  fcCat,
+  fcExpect,
   fcWhatIfAdd,
   fcWhatIfDel,
   safeCard,
