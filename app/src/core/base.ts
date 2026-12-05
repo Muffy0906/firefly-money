@@ -55,6 +55,11 @@ export type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const isoDate = (d: Date) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 export const todayIso = () => isoDate(new Date());
+// A YYYY-MM-DD day stamped with the current local time and no UTC offset (2026-12-04T14:35:07), so Firefly reads it in its own time zone and the day never shifts; transactions added the same day keep the order they were entered in instead of all landing on 00:00
+export const stampNow = (day: string) => {
+  const n = new Date();
+  return day + 'T' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
+};
 // A YYYY-MM-DD string as a Date at midday, so a time-zone or daylight-saving shift never moves it to another day
 export const parseIso = (s: string) => new Date(s + 'T12:00:00');
 // 0 = Monday … 6 = Sunday, the app's week order
