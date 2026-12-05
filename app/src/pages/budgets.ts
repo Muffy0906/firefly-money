@@ -27,14 +27,14 @@ function carried(b: { lim?: BudgetLimit, auto: string, autoPeriod: string, autoA
 }
 // How a budget is doing against the time gone by in its month: where spending "should" be today (at: 0–1 of the month),
 // and the day it runs out at the pace so far. Only for the month that includes today.
-export function budgetPace(spent: number, amount: number, start: string, end: string, today: string, alertPct: number, past: number[][] = []) {
+export function budgetPace(spent: number, amount: number, start: string, end: string, today: string, alertPct: number, past: number[][] = [], daily?: number[]) {
   if (!amount || today < start || today > end) return null;
   const len = daysBetween(start, end) + 1, gone = daysBetween(start, today) + 1, at = gone / len, used = spent / amount;
   if (used > 1) return { at, tone: 'over', text: '' };
   const left = len - gone + 1;      // days left including today, same count as the budget detail card's "days left"
   if (used * 100 >= alertPct) return { at, tone: 'warn', text: Math.round(used * 100) + '% used with ' + left + ' day' + (left === 1 ? '' : 's') + ' to go' };
   if (past.length) {      // earlier months' daily spending: judge today against a usual month, not an even split
-    const o = budgetOutlook(spent, gone, len, past), s = paceStatus(spent, amount, o);
+    const o = budgetOutlook(spent, gone, len, past, daily), s = paceStatus(spent, amount, o);
     return { at, tone: s === 'likely' ? 'warn' : 'ok', text: s === 'likely' ? PACE_TEXT[s] + ' · heading for ' + money0(o.ahead!) : PACE_TEXT[s] };
   }
   const runDay = spent > 0 ? Math.ceil(amount / (spent / gone)) : Infinity;
@@ -139,7 +139,7 @@ VIEWS.budgets = async (r, paint) => {
   const totLim = visible.reduce((s, b) => s + (b.lim ? b.lim.amount : 0), 0), totSpent = visible.reduce((s, b) => s + b.spent, 0), unb = sumDiff(noBudget), left = totLim - visible.reduce((s, b) => s + (b.lim && b.lim.amount ? b.spent : 0), 0);      // left of what's planned: spending in a budget with no amount isn't taken off it
   const picked: string[] = LS.get('budgetMonths', []);
   const rows = htmlList(visible.map(b => {
-    const pct = b.lim && b.lim.amount ? b.spent / b.lim.amount * 100 : 0, pace = b.lim && !all ? budgetPace(b.spent, b.lim.amount, cur.start, cur.end, t, alertPct, history && history[b.id] ? pickMonths(history[b.id].slice(0, -1).filter(m => m.spent > 0), picked).reverse().map(m => m.daily) : []) : null;
+    const pct = b.lim && b.lim.amount ? b.spent / b.lim.amount * 100 : 0, pace = b.lim && !all ? budgetPace(b.spent, b.lim.amount, cur.start, cur.end, t, alertPct, history && history[b.id] ? pickMonths(history[b.id].slice(0, -1).filter(m => m.spent > 0), picked).reverse().map(m => m.daily) : [], history && history[b.id] ? history[b.id][history[b.id].length - 1].daily : undefined) : null;
     return html`<tr${b.active ? '' : html` style="opacity:.5"`}><td class="namecol"><a class="desc" href="#/transactions?budget=${b.id}" style="text-decoration:none">${b.name}</a>${b.lim ? html`<div class="track pace" style="max-width:360px"><div class="fill ${pct > 100 ? 'over' : pace && pace.tone === 'warn' ? 'warn' : 'good'}" style="width:${Math.min(100, pct).toFixed(1)}%"></div>${pace && showPace ? html`<i class="today" style="left:${(pace.at * 100).toFixed(1)}%" title="Today"></i>` : ''}</div><div class="sub-s"><span class="show-s">${money(b.spent)} spent · </span>${pct > 100 ? html`<span class="up">${money(b.spent - b.lim.amount)} over</span>` : money(b.lim.amount - b.spent) + ' left · ' + pct.toFixed(0) + '% used'}${pace && pace.text ? html` · <span class="${pace.tone === 'warn' ? 'up' : 'neutral'}">${pace.text}</span>` : ''}</div>` : all ? '' : html`<div class="sub-s">No amount set for ${cur.short}</div>`}${b.lim ? '' : html`<div class="sub-s show-s">${money(b.spent)} spent</div>`}${all ? '' : carried(b)}${b.auto ? html`<span class="chip" title="Auto-budget: Firefly sets the amount each period">${AUTO_LABEL[b.auto] || b.auto} · ${money0(b.autoAmt)}${(AUTO_PERIODS.find(x => x[0] === b.autoPeriod) || ['', '', ''])[2]}</span>` : ''}</td><td class="amt hide-s">${money(b.spent)}</td>${all ? '' : html`<td class="r"><input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="${b.lim ? b.lim.amount : ''}" data-onchange="App.setLimit('${b.id}',this)" aria-label="Budget for ${b.name}"></td>`}<td class="act"><button class="btn small" data-onclick="App.budgetForm('${b.id}')">Edit</button></td></tr>`;
   }));
   const inactiveCount = bs.filter(b => !b.active).length;
