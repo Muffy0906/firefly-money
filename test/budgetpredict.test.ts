@@ -33,3 +33,21 @@ describe('budget outlook from daily spending', () => {
     expect(budgetPace(950, 1100, '2026-12-01', '2026-12-30', '2026-12-06', 90, past)!.tone).toBe('warn');
   });
 });
+
+describe('one-off charges in the month so far', () => {
+  const usual = (): number[] => Array.from({ length: 30 }, (_, i) => i % 3 ? 0 : 10);
+  const past = [usual(), usual(), usual(), usual()];
+  it('are not scaled up into a month of them', () => {
+    const daily = usual().slice(0, 10); daily[4] = 500;                          // one big purchase on day 5
+    const spent = daily.reduce((a, b) => a + b, 0);
+    const withDaily = budgetOutlook(spent, 10, 30, past, daily), without = budgetOutlook(spent, 10, 30, past);
+    expect(withDaily.ahead!).toBeLessThan(without.ahead!);
+    expect(withDaily.ahead!).toBeLessThan(spent + 150);
+    expect(withDaily.hi!).toBeGreaterThanOrEqual(withDaily.ahead!);
+  });
+  it('keep a payment that comes every month as part of the pattern', () => {
+    const rent = () => Array.from({ length: 30 }, (_, i) => i === 0 ? 900 : 10), p = [rent(), rent(), rent()];
+    const d = rent().slice(0, 6);
+    expect(budgetOutlook(950, 6, 30, p, d).ahead!).toBeCloseTo(budgetOutlook(950, 6, 30, p).ahead!, 0);
+  });
+});
