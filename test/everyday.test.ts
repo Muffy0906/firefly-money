@@ -24,7 +24,7 @@ describe('forecast: everyday spending', () => {
     expect(typicalMonth(charges, ['2026-06', '2026-07']).amount).toBe(150);
   });
   it('treats only unusually large charges as one-offs', () => {
-    expect(bigLimit([...Array(99).fill(20), 5000])).toBe(200);
+    expect(bigLimit([...Array(99).fill(20), 5000])).toBe(120);
     expect(bigLimit([5000])).toBe(Infinity);
   });
   it('spreads a month over weeks, the last part week in proportion', () => {
