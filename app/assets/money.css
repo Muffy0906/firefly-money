@@ -1676,6 +1676,7 @@
   .swacts button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     font: inherit; font-size: var(--fs-2xs); font-weight: 600; color: #fff; overflow: hidden; white-space: nowrap; cursor: pointer; }
   .swacts .sw-cat { background: #4a7bd8; }
+  .swacts .sw-copy { background: #3f9d7a; }
   .swacts .sw-del { background: var(--spend); }
   .swacts svg { width: 20px; height: 20px; flex: none; }
 
