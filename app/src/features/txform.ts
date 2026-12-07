@@ -1,7 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { AuthError, api, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
-import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, todayIso, type AppApi, type Field } from '../core/base';
+import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
 import { LS } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
 import { closeDrawer, confirmBox, drawerDirty, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
@@ -207,7 +207,7 @@ function parseLocation(value: string): { latitude: number, longitude: number } |
 function buildTxPayload() {
   const f: TxForm = S.form, edit = !!f.id;
   const txs = f.splits.map(s => {
-    const o: Record<string, unknown> = { type: f.type, date: edit && f.fullDate && f.fullDate.slice(0, 10) === f.date ? f.fullDate : f.date, amount: String(Math.abs(num(s.amount))), description: s.description.trim() };
+    const o: Record<string, unknown> = { type: f.type, date: edit && f.fullDate && f.fullDate.slice(0, 10) === f.date ? f.fullDate : stampNow(f.date), amount: String(Math.abs(num(s.amount))), description: s.description.trim() };
     if (edit && s.jid) o.transaction_journal_id = s.jid;
     const changed = (k: string) => !edit || !s.jid || String((s as unknown as Record<string, string>)[k] || '') !== String((s.orig || {})[k] || '');
     if (f.type === 'withdrawal') {
