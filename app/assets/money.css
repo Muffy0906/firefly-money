@@ -589,6 +589,9 @@
     :is(#view.anim, .pop) .fill { transform-origin: left; animation: growRight .8s var(--dur-base) var(--ease-out) both; }
     :is(#view.anim, .pop) :is(.donut, .ring) .seg { animation: sweepIn .6s cubic-bezier(.3, 0, .2, 1) both; animation-delay: calc(.25s + var(--at, 0) * .9s); }
     :is(#view.anim, .pop) .chart .pt .dot { animation: fadeIn .4s 1.1s both; }
+    /* A past month finished under budget: its ring gives one quiet pulse once it has filled in */
+    :is(#view.anim, .pop) .bring.won .ring { animation: ringWin 1s 1.2s var(--ease-out) both; }
+    @keyframes ringWin { 40% { transform: scale(1.06); } }
   }
   /* ---------- Morph (core/morph.ts): a redraw in the same layout moves from the old values to the new ---------- */
   /* An amount rolling like an odometer: each changed digit is a column one line tall, its strip of digits moved by
@@ -1676,6 +1679,7 @@
   .swacts button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     font: inherit; font-size: var(--fs-2xs); font-weight: 600; color: #fff; overflow: hidden; white-space: nowrap; cursor: pointer; }
   .swacts .sw-cat { background: #4a7bd8; }
+  .swacts .sw-copy { background: #3f9d7a; }
   .swacts .sw-del { background: var(--spend); }
   .swacts svg { width: 20px; height: 20px; flex: none; }
 
@@ -2486,7 +2490,7 @@ html:not(#_) .head .actions .month .round { width: var(--ctl); }
 .habits .hb-t { flex: 1; min-width: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
 .habits .hb-list li.done .hb-t { color: var(--muted); }
 .habits .hb-list .st-ck { width: 22px; height: 22px; }
-.habits .hb-note { margin: 16px 0 0; }
+.habits :is(.hb-note, .hb-recap) { margin: 16px 0 0; }
 
 /* Money scorecard: the personality, six ratings and the picture to share */
 .sc-r { display: inline-flex; align-items: center; flex: none; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; color: var(--text); background: color-mix(in srgb, var(--muted) 18%, transparent); }
@@ -3091,3 +3095,14 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 /* Sheet footers share the sheet's own surface (themes that tint .drawer used to leave a mismatched --bg band), and the rate source wraps */
 .drawer footer { background: transparent; }
 .drawer .row .name:has(> .sub-s) { white-space: normal; overflow-wrap: anywhere; }
+
+/* Quirk: the Money name flips like a coin after five quick taps */
+@media (prefers-reduced-motion: no-preference) {
+  .brand > span.coin { animation: coin-flip .7s var(--ease-spring, ease-out); transform-origin: left center; }
+  @keyframes coin-flip { 0% { transform: rotateX(0); } 100% { transform: rotateX(720deg); } }
+}
+
+/* Again: the last few expenses as one-tap chips under the quick-add line */
+.recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
+.recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
+.recents .chip span { color: var(--muted); font-variant-numeric: tabular-nums; }

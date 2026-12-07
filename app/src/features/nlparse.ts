@@ -5,6 +5,7 @@ import { dayLabel } from '../core/feed';
 import { type Account, isAsset, isLiab } from '../core/lists';
 import { nlDate } from './nldate';
 import { payeeFill } from './polish';
+import { smsToQuick } from './smsparse';
 import { REFUND_TAG, isRefundTag } from './refunds';
 import { collectTx, renderTxForm } from './txform';
 
@@ -22,7 +23,7 @@ export function nlParse(text: string, submit?: boolean) {
   const f = S.form; if (!f || f.id) return;
   collectTx();
   if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, main: f.main, src: f.src, dst: f.dst, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
-  const base = f.nlBase, L = S.lists!, ws = text.trim().match(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g) || [], used = new Set(), out: any = {};
+  const base = f.nlBase, L = S.lists!, ws = (smsToQuick(text) ?? text).trim().match(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g) || [], used = new Set(), out: any = {};
   // dates first (so "sep 12" isn't read as an amount of 12)
   for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); if (/^last$/i.test(ws[i - 1] || '')) used.add(i - 1); } }
   ws.forEach((w, i) => { if (used.has(i) || out.amount != null || !/^\p{Sc}?\d[\d.,]*\p{Sc}?$/u.test(w)) return; const n = parseAmount(w); if (n != null && n > 0) { out.amount = Number.isInteger(n) || /\.\d{3,}$/.test(String(n)) ? String(n) : n.toFixed(2); used.add(i); } });
