@@ -4,9 +4,9 @@ import { api, getAll, sleep } from '../core/api';
 import { paceForecast } from '../features/projections';
 import { monthEnd } from '../features/predict';
 import { ALL_START, App, S, absDiff, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, num, sumDiff, todayIso, txHref, type ApiData, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
-import { head, monthNav } from '../core/dom';
+import { head, monthNav, toast } from '../core/dom';
 import { acctAmt, normGroup, rankCats, txRows } from '../core/feed';
-import { addDays, budgetAlert, daysBetween } from '../core/helpers';
+import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { FX } from '../core/fx';
 import { VIEWS, quiet } from '../core/router';
@@ -226,6 +226,7 @@ function habitsTile(buys: Buy[] | null | undefined, bills: ApiData[], budgets: A
   const lim = budgets.filter(b => limits[String(b.id)] && limits[String(b.id)].amount);
   const risk = future ? [] : lim.filter(b => spentSum(b) >= limits[String(b.id)].amount * budgetAlert() / 100).map(b => String(b.attributes.name));
   const stats = habitStats(buys, today);
+  if (stats && stats.quietWeek >= 3 && LS.get('quietToast', '') !== today) { LS.set('quietToast', today); setTimeout(() => toast(stats.quietWeek + ' no-spend days this week · keep it going'), 600); }
   return habitsPanel({ stats, today, nw: nw && nw.map(p => ({ date: p.date, net: p.net })), goals,
     todo: { uncat: stats ? stats.uncategorized : 0, billsDue: live.length ? live.filter(b => billDueDates(b.attributes, { end: week })[0]).length : null, atRisk: lim.length ? risk : null, drafts: drafts().length } });
 }

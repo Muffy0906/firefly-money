@@ -10,6 +10,7 @@ import { hoursText, lensOn } from '../core/worklens';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
 import { route } from '../core/router';
+import { countAdded } from './quirks';
 
 /* ================= Transaction form ================= */
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
@@ -19,6 +20,7 @@ export type TxForm = { id: string, type: string, date: string, fullDate?: string
   nlBase?: ApiData, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,
+  defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
   catPre?: string,                                        // a category filled in from the last transaction: a payee's own category replaces it
   maybeSaved?: boolean };                              // a save got no answer: check for a copy in Firefly before saving again                                    // the draft this form was opened from (see drafts below)
 export function blankSplit(): SplitForm { return { jid: '', description: '', amount: '', counter: '', category: '', budget: '', bill: '', tags: '', notes: '', location: '', fa: '', fc: '', orig: {} }; }
@@ -30,7 +32,33 @@ export function rememberTx(f: TxForm) {
   if (f.type === 'transfer') { l.src = f.src; l.dst = f.dst; }
   else { l.acc = { ...l.acc, [f.type]: f.main }; if (cat) l.cat = { ...l.cat, [f.type]: cat }; }
   LS.set('lastTx', l);
+  rememberRecent(f);
 }
+/* ---------- Again: the last few expenses, one tap to start a new one from them (this device) ---------- */
+export type Recent = { d: string, a: string, p: string, c: string, b: string };
+export const recents = (): Recent[] => { const v = LS.get('recentTx', []); return Array.isArray(v) ? (v as Recent[]).filter(r => r && r.d) : []; };
+export function pushRecent(list: Recent[], r: Recent): Recent[] {
+  return [r, ...list.filter(x => x.d.toLowerCase() !== r.d.toLowerCase())].slice(0, 5);
+}
+function rememberRecent(f: TxForm) {
+  const s = f.splits[0]; if (f.type !== 'withdrawal' || f.splits.length !== 1 || !s || !s.description.trim()) return;
+  LS.set('recentTx', pushRecent(recents(), { d: s.description.trim(), a: s.amount, p: s.counter, c: s.category, b: s.budget }));
+}
+function useRecent(i: number) {
+  const r = recents()[i], f = S.form; if (!r || !f || f.id) return;
+  collectTx();
+  const s = f.splits[0]; f.type = 'withdrawal';
+  s.description = r.d; s.amount = r.a; s.counter = r.p; s.category = r.c; s.budget = r.b;
+  renderTxForm();
+  if (r.p) void App.payeeFill(0, r.p);
+  el('drawerBody').querySelector<HTMLInputElement>('[data-k=amount]')?.select();
+}
+const NL_HINTS = ['Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work', 'Try: coffee 4.50 #Eating out', 'Try: uber 18 yesterday @Work', 'Try: salary 3000 income'];
+const nlHint = () => NL_HINTS[new Date().getDate() % NL_HINTS.length];
+const recentChips = (f: TxForm) => {
+  const l = f.id || f.refundOf || f.draft || f.splits.length > 1 || f.splits[0].description ? [] : recents();
+  return l.length ? html`<div class="recents" aria-label="Again">${htmlList(l.map((r, i) => html`<button type="button" class="chip" data-onclick="App.useRecent(${i})">${r.d}${r.a ? html` <span>${money(num(r.a))}</span>` : ''}</button>`))}</div>` : '';
+};
 // Fills the account and category from the last transaction, unless the caller already chose them
 export function prefillLast(f: TxForm, last: LastTx, ownIds: Set<string>, preset: { account?: string, category?: string, description?: string }) {
   const t = f.type;
@@ -45,6 +73,7 @@ export function newTx(preset: { type?: string, date?: string, account?: string, 
   const firstAsset = (L.own.find(a => isAsset(a) && !isCard(a)) || L.own[0] || {}).id || '';
   S.form = { id: '', type: preset.type || 'withdrawal', date: preset.date || todayIso(), title: '', main: preset.account || firstAsset, src: preset.account || firstAsset, dst: '', rules: true, splits: [blankSplit()] };
   prefillLast(S.form, lastUsed(), new Set(L.own.map(a => a.id)), preset);
+  S.form.defMain = preset.account ? '' : S.form.main;
   if (preset.description) S.form.splits[0].description = preset.description;
   if (preset.amount) S.form.splits[0].amount = preset.amount;
   for (const k of ['counter', 'category', 'budget', 'bill'] as const) if (preset[k]) S.form.splits[0][k] = preset[k]!;
@@ -143,7 +172,7 @@ export function renderTxForm() {
   const splitHtml = htmlList(f.splits.map((s, i) =>
     html`<div class="split" data-i="${i}">${multi ? html`<div class="split-head"><span>Split ${i + 1}</span><button type="button" class="link" data-onclick="App.removeSplit(${i})">Remove</button></div>` : ''}<label>Description<input type="text" data-k="description" value="${s.description}" required></label><div class="grid2"><label>Amount<input type="number" data-k="amount" value="${s.amount}" step="0.01" min="0.01" inputmode="decimal" required></label>${f.type !== 'transfer' ? html`<label>${f.type === 'withdrawal' ? 'Paid to' : 'Received from'}<input type="text" data-k="counter" list="dl-counter" value="${s.counter}" placeholder="Name" data-onchange="App.payeeFill(${i}, this.value)"></label>` : html`<span></span>`}</div>${i === 0 && !multi ? dateAcct : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${s.category}" placeholder="None"></label>${f.type === 'withdrawal' ? html`<label>Budget<select data-k="budget">${opt('', 'None', s.budget)}${htmlList(L.budgets.filter(b => b.active || b.id === s.budget).map(b => opt(b.id, b.name, s.budget)))}</select></label>` : html`<span></span>`}</div><details class="tx-more"${txMoreOpen || s.bill || s.tags || s.notes || s.location || s.fa ? ' open' : ''}><summary data-onclick="App.txMore(this)">More details</summary><div class="grid2">${f.type === 'withdrawal' ? html`<label>Bill<select data-k="bill">${opt('', 'None', s.bill)}${htmlList(L.bills.map(b => opt(b.id, b.name, s.bill)))}</select></label>` : html`<span></span>`}<label>Tags<input type="text" data-k="tags" list="dl-tags" value="${s.tags}" placeholder="Comma separated"></label></div><label>Location<input type="text" data-k="location" value="${s.location}" placeholder="Coordinates or Apple Maps link"></label>${L.foreign.length ? html`<div class="grid2"><label>Foreign amount (optional)<input type="number" data-k="fa" step="0.01" min="0" value="${s.fa}"></label><label>Foreign currency<select data-k="fc">${opt('', 'None', s.fc)}${htmlList(L.foreign.map(c => opt(c.code, c.code + ' · ' + c.name, s.fc)))}</select></label></div>` : ''}<label>Notes<textarea data-k="notes" rows="2">${s.notes}</textarea></label></details></div>`));
   const body =
-    html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${f.refundOf ? html`<p class="sub-s refund-of">Refund of ${f.refundOf.label}. It goes back into the account you paid from, and Reports and Budgets take it off that spending.</p>` : ''}${f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${f.nlChips || ''}</div></div>`}<div class="seg even">${typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${splitHtml}<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button><label class="check"><input type="checkbox" id="f-rules"${f.rules ? ' checked' : ''}> Run my Firefly rules on this transaction</label><datalist id="dl-counter">${htmlList(counterList.map(a => html`<option value="${a.name}">`))}</datalist><datalist id="dl-cat">${htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><datalist id="dl-tags">${htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button type="submit" hidden></button></form>${f.id ? html`<div id="txExtras"><p class="sub-s">Loading attachments and links…</p></div>` : ''}`;
+    html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${f.refundOf ? html`<p class="sub-s refund-of">Refund of ${f.refundOf.label}. It goes back into the account you paid from, and Reports and Budgets take it off that spending.</p>` : ''}${f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="${nlHint()}" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${f.nlChips || ''}</div></div>${recentChips(f)}`}<div class="seg even">${typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${splitHtml}<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button><label class="check"><input type="checkbox" id="f-rules"${f.rules ? ' checked' : ''}> Run my Firefly rules on this transaction</label><datalist id="dl-counter">${htmlList(counterList.map(a => html`<option value="${a.name}">`))}</datalist><datalist id="dl-cat">${htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><datalist id="dl-tags">${htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button type="submit" hidden></button></form>${f.id ? html`<div id="txExtras"><p class="sub-s">Loading attachments and links…</p></div>` : ''}`;
   // The extra actions: inline on a roomy screen, behind a "more actions" button on a phone, so the footer keeps just Cancel and Save
   const extra = f.id ? html`<button class="btn danger" type="button" data-onclick="App.deleteTx()">Delete</button><button class="btn" type="button" data-onclick="App.duplicateTx()" title="A new transaction with the same details, dated today">Duplicate</button>${f.type === 'withdrawal' ? html`<button class="btn" type="button" data-onclick="App.refundTx()" title="Money back for this purchase, into the account it was paid from">Refund</button>` : ''}` : html`<button class="btn" type="button" data-onclick="App.saveDraft()" title="Keep it on this list to finish later; nothing goes to Firefly yet">${f.draft ? 'Update draft' : 'Save as draft'}</button>`;
   const phone = matchMedia('(max-width: 600px)').matches;
@@ -280,6 +309,31 @@ async function alreadyThere(body: ReturnType<typeof buildTxPayload>): Promise<bo
   try { return duplicateOf(arr(await api('/transactions', { params: { start: day, end: day, type: 'all', limit: 50 }, fresh: true })), body); }
   catch (e) { if (e instanceof AuthError) throw e; return false; }      // can't tell: let the save go ahead
 }
+/* ---------- Undo for edits: the payload that puts a saved transaction back as it was when its form opened ---------- */
+function restoreBody(base: string | undefined) {
+  if (!base) return null;
+  try {
+    const o: TxForm = JSON.parse(base), now = S.form;
+    const every = Object.fromEntries(['budget', 'bill', 'category', 'tags', 'notes', 'location', 'fa', 'fc'].map(k => [k, '\u0000']));   // nothing counts as "unchanged", so every field is sent back
+    o.splits.forEach(x => { x.orig = every; });
+    S.form = o;
+    try { return buildTxPayload(); } finally { S.form = now; }
+  } catch (e) { return null; }
+}
+function undoEditBar(id: string, body: Record<string, unknown>) {
+  const box = el('undo');
+  if (S.undoCommit || !box) return false;      // a delete is waiting for its own Undo: keep the plain toast
+  clearTimeout(S.undoT);
+  box.innerHTML = String(html`<span>Transaction updated</span><button type="button">Undo</button><span class="bar"></span>`);
+  box.hidden = false;
+  box.querySelector('button')!.onclick = async () => {
+    clearTimeout(S.undoT); box.hidden = true;
+    try { await api('/transactions/' + id, { method: 'PUT', body }); invalidate(); toast('Change undone'); route(); }
+    catch (e) { toast('Couldn’t undo that change'); }
+  };
+  S.undoT = setTimeout(() => { box.hidden = true; }, 8000);
+  return true;
+}
 async function saveTx(formEl: HTMLFormElement) {
   if (saving) return;      // a second click/tap while the first save is still in flight
   saving = true;
@@ -319,6 +373,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     if (dup && !await confirmBox('Already have this one?', 'A transaction with the same description, amount and date is already there. Save it again?', 'Save anyway')) return;
   }
   const row = f.id && document.querySelector<HTMLElement>('#view tr[data-gid="' + f.id + '"]');
+  const undoBody = f.id ? restoreBody(S.formBase) : null;
   closeDrawer();
   if (row) {
     row.classList.add('saving');
@@ -334,7 +389,9 @@ async function saveTxInner(formEl: HTMLFormElement) {
     }
     if (f.draft) dropDraft(f.draft);
     if (!f.id && !f.refundOf) rememberTx(f);
-    buzz(BUZZ_SAVE); invalidate(); toast(f.id ? 'Transaction updated' : 'Transaction added'); route();
+    buzz(BUZZ_SAVE); invalidate(); const paid = !f.id && f.type === 'withdrawal' && f.splits[0] && f.splits[0].bill ? S.lists!.bills.find(b => b.id === f.splits[0].bill) : null;
+    if (f.id && undoBody && undoEditBar(f.id, undoBody)) { route(); return; }
+    toast(f.id ? 'Transaction updated' : paid ? 'Paid · ' + paid.name + ' is ticked off' : (f.refundOf ? '' : countAdded()) || 'Transaction added'); route();
   } catch (e) {
     if (e instanceof AuthError) return showLogin(e.message);
     if (row) row.classList.remove('saving');
@@ -427,6 +484,7 @@ const methods = {
   saveTx,
   deleteTx,
   closeDrawerAsk,
+  useRecent,
 };
 Object.assign(App, methods);
 type Methods = typeof methods;

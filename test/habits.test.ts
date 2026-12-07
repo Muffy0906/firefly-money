@@ -115,3 +115,16 @@ describe('habits card', () => {
     for (const k of ['Habits', 'Habits card', 'Small wins, no pressure', 'Hide for today', 'Everything categorized', 'No-spend days', 'No bills due this week', 'Budgets are on track', 'Categorize {n} expenses', 'Net worth passed {amount} this month.', '{n} weeks in a row']) expect(cat[k], k).toBeTruthy();
   });
 });
+
+describe('last week recap', () => {
+  it('sums last week, names its top category and counts quiet days against the week before', () => {
+    // last week is Mon 9 to Sun 15 Nov; the week before is 2 to 8 Nov
+    const buys = [day('2026-11-02', 100, 'Food'), day('2026-11-10', 30, 'Food'), day('2026-11-11', 20, 'Fun'), day('2026-11-12', 10, 'Food'), day('2026-11-17', 5, 'Food')];
+    const r = habitStats(buys, today)!.recap!;
+    expect(r.spent).toBe(60);
+    expect(r.top).toEqual({ name: 'Food', amount: 40 });
+    expect(r.quiet).toBe(4);
+    expect(r.before).toBe(100);
+  });
+  it('has no recap when last week had no spending', () => expect(habitStats([day('2026-11-02', 10)], today)!.recap).toBeNull());
+});
