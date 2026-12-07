@@ -20,6 +20,7 @@ export type TxForm = { id: string, type: string, date: string, fullDate?: string
   nlBase?: ApiData, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,
+  defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
   catPre?: string,                                        // a category filled in from the last transaction: a payee's own category replaces it
   maybeSaved?: boolean };                              // a save got no answer: check for a copy in Firefly before saving again                                    // the draft this form was opened from (see drafts below)
 export function blankSplit(): SplitForm { return { jid: '', description: '', amount: '', counter: '', category: '', budget: '', bill: '', tags: '', notes: '', location: '', fa: '', fc: '', orig: {} }; }
@@ -72,6 +73,7 @@ export function newTx(preset: { type?: string, date?: string, account?: string, 
   const firstAsset = (L.own.find(a => isAsset(a) && !isCard(a)) || L.own[0] || {}).id || '';
   S.form = { id: '', type: preset.type || 'withdrawal', date: preset.date || todayIso(), title: '', main: preset.account || firstAsset, src: preset.account || firstAsset, dst: '', rules: true, splits: [blankSplit()] };
   prefillLast(S.form, lastUsed(), new Set(L.own.map(a => a.id)), preset);
+  S.form.defMain = preset.account ? '' : S.form.main;
   if (preset.description) S.form.splits[0].description = preset.description;
   if (preset.amount) S.form.splits[0].amount = preset.amount;
   for (const k of ['counter', 'category', 'budget', 'bill'] as const) if (preset[k]) S.form.splits[0][k] = preset[k]!;
@@ -307,6 +309,31 @@ async function alreadyThere(body: ReturnType<typeof buildTxPayload>): Promise<bo
   try { return duplicateOf(arr(await api('/transactions', { params: { start: day, end: day, type: 'all', limit: 50 }, fresh: true })), body); }
   catch (e) { if (e instanceof AuthError) throw e; return false; }      // can't tell: let the save go ahead
 }
+/* ---------- Undo for edits: the payload that puts a saved transaction back as it was when its form opened ---------- */
+function restoreBody(base: string | undefined) {
+  if (!base) return null;
+  try {
+    const o: TxForm = JSON.parse(base), now = S.form;
+    const every = Object.fromEntries(['budget', 'bill', 'category', 'tags', 'notes', 'location', 'fa', 'fc'].map(k => [k, '\u0000']));   // nothing counts as "unchanged", so every field is sent back
+    o.splits.forEach(x => { x.orig = every; });
+    S.form = o;
+    try { return buildTxPayload(); } finally { S.form = now; }
+  } catch (e) { return null; }
+}
+function undoEditBar(id: string, body: Record<string, unknown>) {
+  const box = el('undo');
+  if (S.undoCommit || !box) return false;      // a delete is waiting for its own Undo: keep the plain toast
+  clearTimeout(S.undoT);
+  box.innerHTML = String(html`<span>Transaction updated</span><button type="button">Undo</button><span class="bar"></span>`);
+  box.hidden = false;
+  box.querySelector('button')!.onclick = async () => {
+    clearTimeout(S.undoT); box.hidden = true;
+    try { await api('/transactions/' + id, { method: 'PUT', body }); invalidate(); toast('Change undone'); route(); }
+    catch (e) { toast('Couldn’t undo that change'); }
+  };
+  S.undoT = setTimeout(() => { box.hidden = true; }, 8000);
+  return true;
+}
 async function saveTx(formEl: HTMLFormElement) {
   if (saving) return;      // a second click/tap while the first save is still in flight
   saving = true;
@@ -346,6 +373,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     if (dup && !await confirmBox('Already have this one?', 'A transaction with the same description, amount and date is already there. Save it again?', 'Save anyway')) return;
   }
   const row = f.id && document.querySelector<HTMLElement>('#view tr[data-gid="' + f.id + '"]');
+  const undoBody = f.id ? restoreBody(S.formBase) : null;
   closeDrawer();
   if (row) {
     row.classList.add('saving');
@@ -362,6 +390,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     if (f.draft) dropDraft(f.draft);
     if (!f.id && !f.refundOf) rememberTx(f);
     buzz(BUZZ_SAVE); invalidate(); const paid = !f.id && f.type === 'withdrawal' && f.splits[0] && f.splits[0].bill ? S.lists!.bills.find(b => b.id === f.splits[0].bill) : null;
+    if (f.id && undoBody && undoEditBar(f.id, undoBody)) { route(); return; }
     toast(f.id ? 'Transaction updated' : paid ? 'Paid · ' + paid.name + ' is ticked off' : (f.refundOf ? '' : countAdded()) || 'Transaction added'); route();
   } catch (e) {
     if (e instanceof AuthError) return showLogin(e.message);

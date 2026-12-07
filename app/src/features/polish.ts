@@ -208,6 +208,9 @@ export async function payeeFill(i: number, name: string) {
     const card = document.querySelector<HTMLElement>('#txForm .split[data-i="' + i + '"]'); if (!card) return;
     const set = (k: string, v: string) => { const inp = card.querySelector<HTMLInputElement | HTMLSelectElement>('[data-k="' + k + '"]'); if (inp && (!inp.value || (k === 'category' && inp.value === f.catPre)) && v) { inp.value = v; inp.classList.add('filled'); f.splits[i][k] = v; return true; } return false; };
     if (s) {
+      // The account this payee is usually paid from, while the one the form opened with is untouched
+      const usual = f.type === 'withdrawal' ? s.source_id : s.destination_id, sel = el<HTMLSelectElement>('f-main');
+      if (!f.id && f.type !== 'transfer' && f.defMain && sel && f.main === f.defMain && sel.value === f.defMain && usual && usual !== f.main && L.own.some(a => a.id === usual) && [...sel.options].some(o => o.value === usual)) { sel.value = usual; f.main = f.src = usual; }
       set('category', s.category);
       if (f.type === 'withdrawal') set('budget', s.budget_id);
       if (!card.querySelector<HTMLInputElement>('[data-k="description"]')!.value) set('description', s.description);

@@ -30,7 +30,9 @@ export type Habits = {
   usual: number | null,                            // the usual week's spending (the median), once there are four complete weeks
   week: { spent: number, elapsed: number, onTrack: boolean } | null,
   facts: string[],
+  recap: Recap | null,                             // last complete week (Monday to Sunday): total, top category, no-spend days, against the week before
 };
+export type Recap = { spent: number, top: { name: string, amount: number } | null, quiet: number, before: number | null };
 export function habitStats(buys: Buy[], today: string): Habits | null {
   const start = addDays(today, -(HABIT_DAYS - 1)), byDay = new Map<string, { total: number, bare: number }>();
   for (const b of buys) {
@@ -79,7 +81,19 @@ export function habitStats(buys: Buy[], today: string): Habits | null {
     if (avg[lo] > 0) facts.push(WEEKDAYS[lo] + ' are your quietest day: about ' + money0(avg[lo]) + ' on average.');
   }
   if (quietRun >= 2) facts.push('Your longest stretch with no purchases lately: ' + quietRun + ' days.');
-  return { from, categorized, uncategorized, quietMonth, quietWeek, quietRun, underWeeks, usual, week, facts };
+  // Last week's recap: needs the week to start on or after the first purchase, and some spending in it
+  let recap: Recap | null = null;
+  const lw = addDays(mon, -7);
+  if (lw >= from) {
+    const cats = new Map<string, number>(); let spent = 0, quiet = 0;
+    for (let i = 0; i < 7; i++) { const d = addDays(lw, i); if (!byDay.has(d)) quiet++; }
+    for (const b of buys) { const d = String(b.date).slice(0, 10); if (d >= lw && d < mon && b.amount > 0) { spent += b.amount; cats.set(b.category || 'Uncategorized', (cats.get(b.category || 'Uncategorized') || 0) + b.amount); } }
+    const top = [...cats.entries()].sort((a, b) => b[1] - a[1])[0];
+    const pw = addDays(lw, -7); let before: number | null = null;
+    if (pw >= from) { before = 0; for (let i = 0; i < 7; i++) before += (byDay.get(addDays(pw, i)) || { total: 0 }).total; }
+    if (spent > 0) recap = { spent, top: top ? { name: top[0], amount: top[1] } : null, quiet, before };
+  }
+  return { from, categorized, uncategorized, quietMonth, quietWeek, quietRun, underWeeks, usual, week, facts, recap };
 }
 
 // The nearest round number (1, 2 or 5 times a power of ten) between where net worth stood a month ago and where it is now
@@ -135,11 +149,13 @@ export function habitsPanel({ stats, todo, nw, goals, today }: HabitsIn): Html {
   const day = daysBetween(today.slice(0, 4) + '-01-01', today);
   const note = m !== null ? 'Net worth passed ' + money0(m) + ' this month.' : g ? g.name + ' is ' + g.pct + '% of the way there.' : stats && stats.facts.length ? stats.facts[day % stats.facts.length] : '';
   const wk = stats && stats.week ? html`<span class="sub-s">${money0(stats.week.spent)} of about ${money0(stats.usual!)} so far</span>` : '';
+  const r = stats && stats.recap, rd = r && r.before !== null && r.before > 0 ? Math.round((r.spent - r.before) / r.before * 100) : null;
+  const recapLine = r ? 'Last week: ' + money0(r.spent) + (r.top && r.top.name !== 'Uncategorized' ? ', mostly ' + r.top.name : '') + ', ' + plural(r.quiet, 'no-spend day') + (rd === null || rd === 0 ? '' : rd < 0 ? ', ' + Math.abs(rd) + '% less than the week before' : ', ' + rd + '% more than the week before') + '.' : '';
   return html`<section class="panel habits" id="habits"><div class="panel-head"><div><h2>Habits</h2><p class="lead">Small wins, no pressure</p></div><button type="button" class="round" aria-label="Hide habits for today" title="Hide for today" data-onclick="App.habitsHide()">${ICON_X}</button></div>
 ${chips.length ? html`<dl class="bi-stats hb-stats">${htmlList(chips)}</dl>` : ''}
 <div class="hb-cols">${challenges.length ? html`<div><h3 class="hb-h">This week ${wk}</h3><ul class="st-list hb-list">${htmlList(challenges.map(row))}</ul></div>` : ''}
 <div><h3 class="hb-h">To do</h3><ul class="st-list hb-list">${htmlList(habitTodo(todo).map(row))}</ul></div></div>
-${note ? html`<p class="sub-s hb-note">${note}</p>` : ''}</section>`;
+${recapLine ? html`<p class="sub-s hb-recap">${recapLine}</p>` : ''}${note ? html`<p class="sub-s hb-note">${note}</p>` : ''}</section>`;
 }
 
 function habitsHide() { LS.set('habitsHide', todayIso()); S.pageKey = ''; PAGES.clear(); route(); }
