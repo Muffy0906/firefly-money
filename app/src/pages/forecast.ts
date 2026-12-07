@@ -14,7 +14,7 @@ import { cashBands } from '../features/predict';
 import { CAL_DAYS, cashCalendar } from '../features/cashcal';
 import { projectMonthly, usualDay, type Hist } from '../features/projections';
 import { panelHead } from '../core/ui';
-import { bigLimit, cardEstimates, chosenMonths, spendMonths, typicalMonth, weeklySpend } from '../features/everyday';
+import { bigLimit, cardEstimates, dayProfile, chosenMonths, spendMonths, typicalMonth, weeklySpend } from '../features/everyday';
 import { median } from '../features/predict';
 
 /* ================= Safe-to-spend forecast ================= */
@@ -166,7 +166,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   if (everyday && used.months.length) {
     const ratios = (t: { amount: number, totals: number[] }) => t.amount > 0 ? t.totals.map(v => v / t.amount) : undefined;
     const bank = typicalMonth(usual.filter(fromBank), used.months);
-    if (bank.amount > 0) { everydayMonth += bank.amount; weeklySpend(bank.amount, from, to).forEach(p => add(p.date, 'Everyday spending', 'Everyday', -p.amount, 'bank', 'estimate', ratios(bank))); }
+    if (bank.amount > 0) { everydayMonth += bank.amount; weeklySpend(bank.amount, from, to, dayProfile(usual.filter(fromBank), used.months)).forEach(p => add(p.date, 'Everyday spending', 'Everyday', -p.amount, 'bank', 'estimate', ratios(bank))); }
     // On cards: paid on the card's due date, or on paydays when it has none
     const paydays = [...new Set(ev.filter(e => e.kind === (ev.some(x => x.kind === 'Payday') ? 'Payday' : 'Income')).map(e => e.date))].sort();
     cards.forEach(c => {
@@ -176,7 +176,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
       if (c.paymentDate) { const day = +String(c.paymentDate).slice(8, 10); days = monthsFrom(from, to).map(([y, m]) => isoDate(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()), 12))); }
       else if (!days.length) { days = []; for (let d = addDays(after, 30); d <= to; d = addDays(d, 30)) days.push(d); }
       everydayMonth += t.amount;
-      cardEstimates(t.amount, from, days.filter(d => d > after && d <= to)).forEach(p => add(p.date, 'Pay off ' + c.name + ' (new spending)', 'Everyday', -p.amount, 'card' + c.id, 'estimate', ratios(t)));
+      cardEstimates(t.amount, from, days.filter(d => d > after && d <= to), dayProfile(usual.filter(x => x.source_id === c.id), used.months)).forEach(p => add(p.date, 'Pay off ' + c.name + ' (new spending)', 'Everyday', -p.amount, 'card' + c.id, 'estimate', ratios(t)));
     });
   }
   // Your what-ifs: a purchase, a raise, a new subscription... (only on the Forecast page, not in the Overview's card)
