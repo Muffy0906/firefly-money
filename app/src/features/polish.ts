@@ -211,6 +211,7 @@ export async function payeeFill(i: number, name: string) {
       set('category', s.category);
       if (f.type === 'withdrawal') set('budget', s.budget_id);
       if (!card.querySelector<HTMLInputElement>('[data-k="description"]')!.value) set('description', s.description);
+      if (s.native && (!s.cur || s.cur === S.currency) && !s.unconv) set('amount', String(s.native));   // the usual amount for this payee; type over it to change
     }
     if (tagged && set('tags', tagged.tags.join(', '))) {
       const more = card.querySelector<HTMLDetailsElement>('.tx-more'); if (more) more.open = true;

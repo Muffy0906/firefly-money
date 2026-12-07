@@ -12,3 +12,14 @@ describe('quirks', () => {
     expect(flipLine(0.9)).toMatch(/^Tails/);
   });
 });
+
+import { pushRecent } from '../app/src/features/txform';
+describe('recent expenses', () => {
+  const r = (d: string) => ({ d, a: '5', p: '', c: '', b: '' });
+  it('keeps the latest five, newest first, one per description', () => {
+    let l = [r('a'), r('b'), r('c'), r('d'), r('e')];
+    l = pushRecent(l, r('C'));
+    expect(l.map(x => x.d)).toEqual(['C', 'a', 'b', 'd', 'e']);
+    expect(pushRecent(l, r('f')).length).toBe(5);
+  });
+});

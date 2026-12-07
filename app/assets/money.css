@@ -3097,3 +3097,8 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
   .brand > span.coin { animation: coin-flip .7s var(--ease-spring, ease-out); transform-origin: left center; }
   @keyframes coin-flip { 0% { transform: rotateX(0); } 100% { transform: rotateX(720deg); } }
 }
+
+/* Again: the last few expenses as one-tap chips under the quick-add line */
+.recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
+.recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
+.recents .chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
