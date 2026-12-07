@@ -3091,3 +3091,9 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 /* Sheet footers share the sheet's own surface (themes that tint .drawer used to leave a mismatched --bg band), and the rate source wraps */
 .drawer footer { background: transparent; }
 .drawer .row .name:has(> .sub-s) { white-space: normal; overflow-wrap: anywhere; }
+
+/* Quirk: the Money name flips like a coin after five quick taps */
+@media (prefers-reduced-motion: no-preference) {
+  .brand > span.coin { animation: coin-flip .7s var(--ease-spring, ease-out); transform-origin: left center; }
+  @keyframes coin-flip { 0% { transform: rotateX(0); } 100% { transform: rotateX(720deg); } }
+}

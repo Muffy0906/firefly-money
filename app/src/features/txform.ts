@@ -10,6 +10,7 @@ import { hoursText, lensOn } from '../core/worklens';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
 import { route } from '../core/router';
+import { countAdded } from './quirks';
 
 /* ================= Transaction form ================= */
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
@@ -334,7 +335,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     }
     if (f.draft) dropDraft(f.draft);
     if (!f.id && !f.refundOf) rememberTx(f);
-    buzz(BUZZ_SAVE); invalidate(); toast(f.id ? 'Transaction updated' : 'Transaction added'); route();
+    buzz(BUZZ_SAVE); invalidate(); toast(f.id ? 'Transaction updated' : (f.refundOf ? '' : countAdded()) || 'Transaction added'); route();
   } catch (e) {
     if (e instanceof AuthError) return showLogin(e.message);
     if (row) row.classList.remove('saving');
