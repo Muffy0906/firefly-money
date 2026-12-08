@@ -116,7 +116,7 @@ export function locale() {
   let pick = '';
   try { pick = raw ? String(JSON.parse(raw) || '') : ''; } catch (e) { /* not JSON */ }
   // With Spanish or German picked and no format chosen, dates and months follow that language too (es-US keeps $1,234.50 and month/day order)
-  const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang ? navigator.language : lang === 'es' ? 'es-US' : 'de-DE') : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
+  const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang.slice(0, 2) ? navigator.language : lang === 'es' ? 'es-US' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE') : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
   let ok = 'en-US';
   try { ok = Intl.NumberFormat.supportedLocalesOf([want])[0] || 'en-US'; } catch (e) { /* not a locale tag */ }
   locCache = [stamp, ok];
