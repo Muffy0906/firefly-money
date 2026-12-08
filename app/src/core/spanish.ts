@@ -1,5 +1,5 @@
-// The catalog arrives as its own script (locales/es.ts, de.ts) when that language is picked; English never loads it
-const catalog = (): Record<string, string> => (globalThis as unknown as Record<string, Record<string, string> | undefined>)['MONEY_' + langPref().toUpperCase()] || {};
+// The catalog arrives as its own script (locales/es.ts, de.ts, zh-cn.ts, zh-tw.ts) when that language is picked; English never loads it
+const catalog = (): Record<string, string> => (globalThis as unknown as Record<string, Record<string, string> | undefined>)['MONEY_' + langPref().toUpperCase().replace('-', '_')] || {};
 type PhraseTemplate = { re: RegExp, names: string[], translated: string, prefix: string, strong: boolean };
 type PatternIndex<T> = { byPrefix: Map<string, T[]>, withoutPrefix: T[], order: Map<T, number> };
 // A placeholder stands for one piece of text: it never spans a line break or a " · " divider
@@ -144,7 +144,7 @@ function translateText(node: Node) {
 /* The interface is English unless another language is picked in Settings → Appearance → Language (stored as money.lang).
    It is applied by translating the rendered DOM against that language's catalog (es.json, de.json), so English stays the source text. */
 export const LANG_KEY = 'money.lang';
-export const LANGS: [string, string][] = [['en', 'English'], ['es', 'Español'], ['de', 'Deutsch']];
+export const LANGS: [string, string][] = [['en', 'English'], ['es', 'Español'], ['de', 'Deutsch'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
 export function langPref(): string {
   try { const raw = localStorage.getItem(LANG_KEY); const v = raw && JSON.parse(raw); return LANGS.some(([code]) => code === v) ? v : 'en'; } catch (e) { return 'en'; }
 }
