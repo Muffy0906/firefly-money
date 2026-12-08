@@ -182,7 +182,7 @@ function skySearch(q: string) {
   skyTimer = window.setTimeout(async () => {
     skyRes(skyMsg('Searching…'));
     try {
-      const r = await fetch('/geo?q=' + encodeURIComponent(q) + '&l=' + (['es', 'de'].find(l => l === LS.get('lang', '')) || 'en'), { credentials: 'same-origin' });
+      const r = await fetch('/geo?q=' + encodeURIComponent(q) + '&l=' + (['es', 'de', 'zh-CN', 'zh-TW'].find(l => l === LS.get('lang', '')) || 'en'), { credentials: 'same-origin' });
       const j = r.ok ? await r.json() as { results?: { name: string, admin1?: string, country?: string, latitude: number, longitude: number }[] } : null;
       if (seq !== skySeq) return;
       if (!j) { skyFound = []; skyRes(skyMsg('Place search isn’t available right now.')); return; }
