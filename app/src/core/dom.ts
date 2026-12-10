@@ -1,6 +1,7 @@
 import { type Html, html, htmlList, raw } from './html';
 import { App, S, type State, el, fmtDate, fmtDay, monthRange, nowMonth } from './base';
 import { BUZZ_DELETE, buzz } from './haptics';
+import { t } from './spanish';
 
 /* ================= UI plumbing ================= */
 const ICONS: Record<string, Html> = {
@@ -57,8 +58,8 @@ export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'revi
   ['Plan', ['budgets', 'bills', 'forecast']], ['Insights', ['reports', 'unusual']],
   ['Manage', ['accounts', 'categories']]];
 // The scorecard page can be switched off in Settings; it then leaves the menus (the address still works)
-export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } return NAV_GROUPS.map(([t, rs]) => [t, rs.filter(r => !(off && r === 'scorecard'))]); };
-export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return HUB_LABEL[r] ? [n[0], HUB_LABEL[r], n[2]] : n; };
+export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } return NAV_GROUPS.map(([title, rs]) => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard'))]); };
+export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(HUB_LABEL[r] || n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
 // `side` is a page's own view switch (see viewSwitch): it shares the tab strip's row, on the right
 const tabRow = (tabs: Html, side?: string | Html) => side ? html`<div class="tabrow">${tabs}${side}</div>` : tabs;
