@@ -60,7 +60,13 @@ export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'revi
 // The scorecard page can be switched off in Settings; it then leaves the menus (the address still works)
 // Pages you chose to hide from the menus (Settings → Appearance → Menu pages). Overview stays; the address and search still reach a hidden page.
 export const navHidden = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navHidden') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x !== '') : []; } catch (e) { return []; } };
-export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r))]).filter(([title, rs]) => rs.length || !title); };
+// Your own order of the menu pages (Settings → Appearance → Menu pages), applied within each group
+export const navOrder = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navOrder') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
+// The three pages in the phone's tab bar (the + and More stay)
+export const TAB_DEFAULT = ['', 'transactions', 'budgets'];
+export const tabPages = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.tabs') || 'null'); if (Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'string' && NAV.some(n => n[0] === x)) && new Set(v).size === 3) return v; } catch (e) { /* storage blocked */ } return TAB_DEFAULT; };
+export const tabLabel = (r: string) => r === '' ? t('Overview') : r === 'transactions' ? t('Activity') : t((NAV.find(n => n[0] === r) || [r, r])[1]);
+export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); const ord = navOrder(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))]).filter(([title, rs]) => rs.length || !title); };
 export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(HUB_LABEL[r] || n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
 // `side` is a page's own view switch (see viewSwitch): it shares the tab strip's row, on the right

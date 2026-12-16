@@ -5,7 +5,8 @@ import { App, S, el, nowMonth } from './base';
 import { closeDrawer, toast, vt } from './dom';
 import { lists } from './lists';
 import { hashWith, route } from './router';
-import { applyCustom, currentTheme } from './themevars';
+import { applyCustom, autoThemeNow, currentTheme } from './themevars';
+import { LS } from './helpers';
 import { THEMES, themeButtons, rememberAccent } from './themepick';
 import { blankSplit, collectTx, newTx, renderTxForm } from '../features/txform';
 
@@ -34,9 +35,11 @@ function drawThemes() {
     if (had) document.querySelector<HTMLElement>('.tpick .tp.on')?.focus();
   });
 }
+// Choosing a theme yourself ends "Change theme by time of day", which would otherwise switch it back within a minute
+function autoOff() { const a = LS.get('autoTheme', null); if (a && a.on) { LS.set('autoTheme', { ...a, on: false }); if (App.drawAutoTheme) App.drawAutoTheme(); } }
 export function setTheme(k: string, save = true) {
   if (k === currentTheme()) return;
-  if (save) { rememberAccent(currentTheme()); rememberAccent(k); }
+  if (save) { rememberAccent(currentTheme()); rememberAccent(k); autoOff(); }
   const apply = () => {
     if (k === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', k);
     applyCustom(k);
@@ -74,10 +77,13 @@ function tryTheme(k: string) {
 }
 function saveTheme() {
   const k = currentTheme(); tryBase = null; tryBar(false);
-  rememberAccent(k); try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
+  rememberAccent(k); autoOff(); try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
   toast('Theme saved');
 }
 function cancelTheme() { const k = tryBase; tryBase = null; tryBar(false); if (k !== null) setTheme(k, false); }
+// Time-of-day theme: checked every minute (and when the app comes back), never while you are trying a theme on
+function autoTick() { const k = autoThemeNow(); if (k && tryBase === null && k !== currentTheme()) setTheme(k, false); }
+setInterval(autoTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoTick(); }); setTimeout(autoTick, 0);
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
 // Remember which account name was clicked so it can morph into the next page's title
 document.addEventListener('click', e => {
