@@ -3113,3 +3113,30 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
   #themeTry .tt-sw { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
   #themeTry .tt-chip { flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
   #themeTry .tt-chip.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Menu position (Settings → Appearance): right, top or bottom, on a computer. Phones keep the tab bar. */
+  @media (min-width: 901px) {
+    html.side-right .app { grid-template-columns: minmax(0, 1fr) 224px; }
+    html.side-right .side { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+    html.side-right.side-mini .app { grid-template-columns: minmax(0, 1fr) 74px; }
+    html.side-top .app, html.side-bottom .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    html.side-bottom .app { grid-template-rows: 1fr auto; }
+    html.side-top .side, html.side-bottom .side { height: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 16px; overflow: visible; z-index: 20; background: var(--bg); border-right: 0; }
+    html.side-top .side { top: 0; border-bottom: 1px solid var(--line); }
+    html.side-bottom .side { order: 2; top: auto; bottom: 0; border-top: 1px solid var(--line); }
+    html.side-top :is(.nav-h, .spacer, .side-tg, .side-search kbd), html.side-bottom :is(.nav-h, .spacer, .side-tg, .side-search kbd) { display: none; }
+    html.side-top .brand, html.side-bottom .brand { padding: 0 8px 0 0; }
+    html.side-top .side #nav, html.side-bottom .side #nav { display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    html.side-top .side .nav a, html.side-bottom .side .nav a { white-space: nowrap; }
+    html.side-top .side .foot, html.side-bottom .side .foot { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    html.side-top .side .foot .nav a, html.side-bottom .side .foot .nav a { margin-bottom: 0; }
+    html.side-top .toggles, html.side-bottom .toggles { display: flex; margin: 0; }
+    html.side-top .toggles :is(button, a) > span, html.side-bottom .toggles :is(button, a) > span { display: none; }
+    html.side-top .side .foot .toggles :is(button, a), html.side-bottom .side .foot .toggles :is(button, a) { width: auto; }
+    html.side-top .side-search, html.side-bottom .side-search { width: auto; }
+    html.side-top .side-search > span, html.side-bottom .side-search > span { display: none; }
+    html.side-bottom .fab { bottom: 96px; }
+    html.side-top .side .foot, html.side-bottom .side .foot { flex: none; }
+    html.side-top .side .foot .nav a > span, html.side-bottom .side .foot .nav a > span { display: none; }
+    html.side-right .fab { right: 252px; }
+    html.side-top .side .ff-pill, html.side-bottom .side .ff-pill { display: none; }
+  }
