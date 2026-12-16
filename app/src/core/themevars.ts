@@ -101,3 +101,14 @@ export function applyLook() {
   if (rs && rs[2] !== 1) d.setProperty('--rs', String(rs[2])); else d.removeProperty('--rs');
 }
 export const SIDE_POS: [string, string][] = [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']];
+// Switch themes by the time of day: { on, day, night, from: 'HH:MM' night starts, to: 'HH:MM' day starts }. Never touches the theme you saved.
+export type AutoTheme = { on?: boolean, day?: string, night?: string, from?: string, to?: string };
+export const AUTO_DEFAULT = { day: 'light', night: 'dark', from: '19:00', to: '07:00' };
+const mins = (v: unknown, d: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(typeof v === 'string' ? v : d) || /^(\d{1,2}):(\d{2})$/.exec(d)!; return (+m[1]) * 60 + (+m[2]); };
+export function autoThemeNow(d = new Date()): string | null {
+  const a = stored('autoTheme') as AutoTheme | null;
+  if (!a || a.on !== true) return null;
+  const now = d.getHours() * 60 + d.getMinutes(), from = mins(a.from, AUTO_DEFAULT.from), to = mins(a.to, AUTO_DEFAULT.to);
+  const night = from === to ? false : from > to ? now >= from || now < to : now >= from && now < to;
+  return (night ? a.night : a.day) || (night ? AUTO_DEFAULT.night : AUTO_DEFAULT.day);
+}
