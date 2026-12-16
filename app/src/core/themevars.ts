@@ -96,5 +96,8 @@ export function applyLook() {
   const d = document.documentElement.style;
   const ts = TEXT_SIZES.find(x => x[0] === stored('textSize')), rs = CORNERS.find(x => x[0] === stored('corners'));
   if (ts && ts[2] !== 1) d.setProperty('--ts', String(ts[2])); else d.removeProperty('--ts');
+  const r = document.documentElement.classList, pos = stored('sidePos');
+  SIDE_POS.forEach(x => r.toggle('side-' + x[0], x[0] === pos && pos !== 'left'));
   if (rs && rs[2] !== 1) d.setProperty('--rs', String(rs[2])); else d.removeProperty('--rs');
 }
+export const SIDE_POS: [string, string][] = [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']];
