@@ -58,7 +58,9 @@ export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'revi
   ['Plan', ['budgets', 'bills', 'forecast']], ['Insights', ['reports', 'unusual']],
   ['Manage', ['accounts', 'categories']]];
 // The scorecard page can be switched off in Settings; it then leaves the menus (the address still works)
-export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } return NAV_GROUPS.map(([title, rs]) => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard'))]); };
+// Pages you chose to hide from the menus (Settings → Appearance → Menu pages). Overview stays; the address and search still reach a hidden page.
+export const navHidden = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navHidden') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x !== '') : []; } catch (e) { return []; } };
+export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r))]).filter(([title, rs]) => rs.length || !title); };
 export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(HUB_LABEL[r] || n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
 // `side` is a page's own view switch (see viewSwitch): it shares the tab strip's row, on the right

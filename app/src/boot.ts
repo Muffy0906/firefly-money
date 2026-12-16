@@ -1,4 +1,4 @@
-import { applyCustom } from './core/themevars';
+import { applyCustom, applyLook } from './core/themevars';
 import './core/sky';
 
 /* Runs in <head>, before the stylesheet applies, so the first paint already has the right shell and theme. */
@@ -26,4 +26,4 @@ import './core/sky';
 (function () { try { window.MONEY_RETURNING = Object.keys(localStorage).some(function (k) { return k.indexOf('money') === 0; }); } catch (e) {} })();
 // The sidebar folded down to its icons (Collapse sidebar), before the first paint so the page doesn't jump
 (function () { try { if (localStorage.getItem('money.sideMini') === 'true') document.documentElement.classList.add('side-mini'); } catch (e) {} })();
-(function () { try { var t = localStorage.getItem('moneyTheme'); if (t && t !== 'auto') document.documentElement.setAttribute('data-theme', t); applyCustom(); } catch (e) {} })();
+(function () { try { var t = localStorage.getItem('moneyTheme'); if (t && t !== 'auto') document.documentElement.setAttribute('data-theme', t); applyCustom(); applyLook(); } catch (e) {} })();
