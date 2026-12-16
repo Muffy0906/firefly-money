@@ -6,7 +6,7 @@ const rule = (sel: string) => css.split('\n').find(l => l.trim().startsWith(sel 
 
 describe('radius scale', () => {
   it('defines the shapes once, on the 4px scale', () => {
-    const m = css.match(/--r-xs: (\d+)px; --r-sm: (\d+)px; --r-md: (\d+)px; --r-lg: (\d+)px; --r-xl: (\d+)px; --r-pill: 999px;/);
+    const m = css.match(/--r-xs: calc\((\d+)px \* var\(--rs\)\); --r-sm: calc\((\d+)px \* var\(--rs\)\); --r-md: calc\((\d+)px \* var\(--rs\)\); --r-lg: calc\((\d+)px \* var\(--rs\)\); --r-xl: calc\((\d+)px \* var\(--rs\)\); --r-pill: 999px;/);
     expect(m).not.toBeNull();
     const v = m!.slice(1).map(Number);
     expect(v).toEqual([...v].sort((a, b) => a - b));
