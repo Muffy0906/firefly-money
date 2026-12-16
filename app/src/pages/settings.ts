@@ -2,14 +2,14 @@ import { html, htmlList, raw } from '../core/html';
 import { AuthError, CACHE, PAGES, api, clearCache, getAll, type ApiError } from '../core/api';
 import { withAuth } from '../core/auth';
 import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
-import { NAV_GROUPS, confirmBox, drawNav, head, navHidden, navItem, opt, toast } from '../core/dom';
+import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabLabel, tabPages, toast } from '../core/dom';
 import { LS, budgetAlert, saveBlob } from '../core/helpers';
 import { skipOneOffs } from '../features/refunds';
 import { buzz, hapticsOn } from '../core/haptics';
 import { logosOn } from '../core/logo';
 import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSources } from '../core/worklens';
-import { THEMES, themeButtons } from '../core/login';
-import { applyCustom, applyLook, CORNERS, SIDE_POS, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
+import { THEMES, setTheme, themeButtons } from '../core/login';
+import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { fxStatus } from '../core/fx';
@@ -64,7 +64,15 @@ VIEWS.settings = async (r, paint) => {
     ${row('Text size', 'Everything scales with it', html`<select aria-label="Text size" data-onchange="App.setLook('textSize', this.value)">${htmlList(TEXT_SIZES.map(([v, n]) => opt(v, n, LS.get('textSize', 'm'))))}</select>`)}
     ${row('Corners', 'How round cards and buttons are', html`<select aria-label="Corners" data-onchange="App.setLook('corners', this.value)">${htmlList(CORNERS.map(([v, n]) => opt(v, n, LS.get('corners', 'm'))))}</select>`)}
     ${row('Menu position', 'Where the menu sits on a computer. Phones keep the bottom bar.', html`<select aria-label="Menu position" data-onchange="App.setSidePos(this.value)">${htmlList(SIDE_POS.map(([v, n]) => opt(v, n, LS.get('sidePos', 'left'))))}</select>`)}
-    ${more('menu-pages', 'Menu pages', NAV_GROUPS.flatMap(g => g[1]).filter(r => r && !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use. They stay reachable from search and links.</p>${NAV_GROUPS.flatMap(g => g[1]).filter(r => r).map(r => { const n = navItem(r); return html`<label class="set-row"><span class="set-label">${n[1]}</span><input ${SWITCH} aria-label="${n[1]}"${navHidden().includes(r) ? '' : ' checked'} data-r="${r}" data-onchange="App.toggleNavPage(this.dataset.r, this.checked)"></label>`; })}`)}
+    ${more('menu-pages', 'Menu pages', menuPages().filter(r => !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use, or move them up and down. Hidden pages stay reachable from search and links.</p><div class="menu-pages">${menuRows()}</div>`)}
+    ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.', html`<span class="tab-pick">${htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(r => opt(r, tabLabel(r), tabPages()[i])))}</select>`))}</span>`)}
+    ${row('Change theme by time of day', autoHint(), html`<input ${SWITCH} aria-label="Change theme by time of day"${autoOn().on ? ' checked' : ''} data-onchange="App.autoSet('on', this.checked)">`)}
+    ${autoOn().on ? html`<div class="auto-rows">
+      ${row('Day theme', '', html`<select aria-label="Day theme" data-onchange="App.autoSet('day', this.value)">${htmlList(THEMES.filter(t => t[0] !== 'auto').map(([v, n]) => opt(v, n, autoOn().day || AUTO_DEFAULT.day)))}</select>`)}
+      ${row('Night theme', '', html`<select aria-label="Night theme" data-onchange="App.autoSet('night', this.value)">${htmlList(THEMES.filter(t => t[0] !== 'auto').map(([v, n]) => opt(v, n, autoOn().night || AUTO_DEFAULT.night)))}</select>`)}
+      ${row('Night starts', '', html`<input type="time" aria-label="Night starts" value="${autoOn().from || AUTO_DEFAULT.from}" data-onchange="App.autoSet('from', this.value)">`)}
+      ${row('Day starts', '', html`<input type="time" aria-label="Day starts" value="${autoOn().to || AUTO_DEFAULT.to}" data-onchange="App.autoSet('to', this.value)">`)}</div>` : ''}
+    ${more('look-share', 'Copy or paste your look', '', html`<p class="sub-s">Copy your appearance settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)}
     ${currentTheme() === 'auto' ? '' : row('Accent', 'One tap, or pick any color under Customize colors', html`<span class="themes acc-sw">${htmlList(ACCENTS.map(c => html`<button type="button" aria-label="Accent ${c}" title="${c}" style="background:${c}" data-c="${c}" data-onclick="App.themeVar('accent', this.dataset.c)"></button>`))}</span>`)}
     ${row('Reset appearance', 'Back to the default text size, corners, density and your colors for this theme', html`<button class="btn small" type="button" data-onclick="App.resetLook()">Reset</button>`)}
     ${more('theme-custom', 'More: colors and glass', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
@@ -282,16 +290,69 @@ function setLook(k: string, v: string) {
   const list = k === 'textSize' ? TEXT_SIZES : CORNERS; if (!list.some(x => x[0] === v)) return;
   LS.set(k, v); applyLook(); buzz(8);
 }
+const tabChoices = () => [''].concat(menuPages());
+const menuPages = () => NAV_GROUPS.flatMap(g => g[1]).filter(r => r);
+// Each page in its menu group's order, with an on/off switch and up/down buttons
+function menuRows() {
+  const hid = navHidden(), ord = navOrder();
+  return htmlList(NAV_GROUPS.map(([title, rs]) => {
+    const sorted = [...rs].filter(r => r).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99));
+    return html`${title && sorted.length ? html`<div class="eyebrow menu-h">${title}</div>` : ''}${htmlList(sorted.map((r, i) => { const n = navItem(r);
+      return html`<div class="set-row"><span class="set-label">${n[1]}</span><span class="set-ctl"><button type="button" class="btn small" aria-label="Move ${n[1]} up" data-r="${r}" data-onclick="App.moveNavPage(this.dataset.r, -1)"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" aria-label="Move ${n[1]} down" data-r="${r}" data-onclick="App.moveNavPage(this.dataset.r, 1)"${i === sorted.length - 1 ? ' disabled' : ''}>↓</button><input ${SWITCH} aria-label="${n[1]}"${hid.includes(r) ? '' : ' checked'} data-r="${r}" data-onchange="App.toggleNavPage(this.dataset.r, this.checked)"></span></div>`; }))}`;
+  }));
+}
+const curRoute = () => location.hash.replace(/^#\//, '').split(/[?/]/)[0];
+function redrawMenuPages() { document.querySelectorAll('.menu-pages').forEach(e => { e.innerHTML = String(menuRows()); }); drawNav(curRoute()); }
+function moveNavPage(r: string, d: number) {
+  const g = NAV_GROUPS.find(x => x[1].includes(r)); if (!g) return;
+  const ord = navOrder(), cur = g[1].filter(x => x).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99)), i = cur.indexOf(r), j = i + d;
+  if (j < 0 || j >= cur.length) return;
+  [cur[i], cur[j]] = [cur[j], cur[i]];
+  LS.set('navOrder', [...ord.filter(x => !cur.includes(x)), ...cur]); redrawMenuPages(); buzz(8);
+}
+function setTab(i: string, r: string) {
+  const t = [...tabPages()], k = +i; if (!(k >= 0 && k < 3)) return;
+  const o = t.indexOf(r); if (o >= 0 && o !== k) t[o] = t[k];       // picking a page that's already a tab swaps the two
+  t[k] = r; LS.set('tabs', t); document.querySelectorAll('.tab-pick').forEach(e => { e.innerHTML = String(htmlList([0, 1, 2].map(n => html`<select aria-label="Tab ${n + 1}" data-i="${n}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(p => opt(p, tabLabel(p), tabPages()[n])))}</select>`))); });
+  if (App.drawTabbar) App.drawTabbar(curRoute()); buzz(8);
+}
+const autoOn = (): AutoTheme => LS.get('autoTheme', {}) || {};
+const autoHint = () => autoOn().on ? 'Switches to ' + themeLabelOf(autoOn().night || AUTO_DEFAULT.night) + ' at ' + (autoOn().from || AUTO_DEFAULT.from) + ' and back at ' + (autoOn().to || AUTO_DEFAULT.to) + '. Picking a theme yourself turns this off.' : 'Use one theme by day and another at night';
+const themeLabelOf = (k: string) => (THEMES.find(t => t[0] === k) || [k, k])[1];
+function drawAutoTheme() { if (curRoute() === 'settings') route({ quiet: true }); }
+function autoSet(k: string, v: string | boolean) {
+  const a = { ...autoOn(), [k]: v } as AutoTheme;
+  if (k === 'on' && v && !a.day) { a.day = AUTO_DEFAULT.day; a.night = AUTO_DEFAULT.night; a.from = AUTO_DEFAULT.from; a.to = AUTO_DEFAULT.to; }
+  LS.set('autoTheme', a); buzz(8);
+  const now = autoThemeNow(); if (now) setTheme(now, false);
+  route({ quiet: true });
+}
+const LOOK_KEYS = ['moneyTheme', 'textSize', 'corners', 'compact', 'sidePos', 'navHidden', 'navOrder', 'tabs', 'autoTheme', 'themeCustom'];
+function lookCopy() {
+  const out: Record<string, unknown> = {};
+  LOOK_KEYS.forEach(k => { try { const v = localStorage.getItem((k === 'moneyTheme' ? '' : 'money.') + k); if (v !== null) out[k] = k === 'moneyTheme' ? v : JSON.parse(v); } catch (e) { /* skip */ } });
+  const text = JSON.stringify({ firefly: 'look', v: 1, ...out });
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Look copied'), () => { const t = document.getElementById('look-paste') as HTMLTextAreaElement | null; if (t) { t.value = text; t.select(); } toast('Copy it from the box below'); });
+}
+function lookPaste() {
+  const box = document.getElementById('look-paste') as HTMLTextAreaElement | null; if (!box) return;
+  let d: Record<string, unknown>;
+  try { d = JSON.parse(box.value); if (!d || d.firefly !== 'look') throw 0; } catch (e) { toast('That isn’t a saved look'); return; }
+  LOOK_KEYS.forEach(k => { if (d[k] === undefined) return; if (k === 'moneyTheme') { if (typeof d[k] === 'string' && THEMES.some(t => t[0] === d[k])) try { localStorage.setItem('moneyTheme', d[k] as string); } catch (e) { /* skip */ } } else LS.set(k, d[k]); });
+  const t = localStorage.getItem('moneyTheme') || 'auto'; applyLook(); applyCustom(t);
+  if (t !== currentTheme()) setTheme(t, false);
+  route({ quiet: true }); toast('Look applied');
+}
 function setSidePos(v: string) {
   if (!SIDE_POS.some(x => x[0] === v)) return;
   LS.set('sidePos', v); applyLook(); buzz(8); dispatchEvent(new Event('resize'));
 }
 function toggleNavPage(r: string, on: boolean) {
   const hid = navHidden().filter(x => x !== r); if (!on) hid.push(r);
-  LS.set('navHidden', hid); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]); buzz(8);
+  LS.set('navHidden', hid); drawNav(curRoute()); buzz(8);
 }
 function resetLook() {
-  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); LS.set('sidePos', 'left'); LS.set('navHidden', []); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]); document.documentElement.classList.remove('compact'); applyLook();
+  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); LS.set('sidePos', 'left'); LS.set('navHidden', []); LS.set('navOrder', []); LS.set('tabs', TAB_DEFAULT); if (App.drawTabbar) App.drawTabbar(curRoute()); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]); document.documentElement.classList.remove('compact'); applyLook();
   const all = readCustom(), t = currentTheme(); if (all[t]) { delete all[t].accent; delete all[t].bg; LS.set(KEY, all); applyCustom(t); }
   route({ quiet: true }); buzz(8); toast('Appearance reset');
 }
@@ -539,6 +600,12 @@ const methods = {
   resetThemeCustom,
   setLook,
   setSidePos,
+  moveNavPage,
+  setTab,
+  autoSet,
+  drawAutoTheme,
+  lookCopy,
+  lookPaste,
   toggleNavPage,
   resetLook,
   themeScene,
