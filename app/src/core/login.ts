@@ -62,18 +62,18 @@ export function setTheme(k: string, save = true) {
 let tryBase: string | null = null;
 const savedTheme = () => { try { return localStorage.getItem('moneyTheme') || 'auto'; } catch (e) { return 'auto'; } };
 const themeLabel = (k: string) => (THEMES.find(t => t[0] === k) || [k, k])[1];
-function tryBar(on: boolean) {
+function tryBar(on: boolean, cur = currentTheme()) {
   let b = document.getElementById('themeTry');
   if (!on) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'themeTry'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Theme preview'); document.body.appendChild(b); }
-  const keep = b.querySelector('.tt-sw')?.scrollLeft || 0, cur = currentTheme();
+  const keep = b.querySelector('.tt-sw')?.scrollLeft || 0;
   b.innerHTML = String(html`<div class="tt-sw" role="radiogroup" aria-label="Themes">${htmlList(THEMES.map(([k, name, sw]) => html`<button type="button" role="radio" class="tt-chip${k === cur ? ' on' : ''}" aria-checked="${k === cur ? 'true' : 'false'}" aria-label="${name}" title="${name}" data-onclick="App.tryTheme('${k}')" style="background:${sw};background-origin:border-box"></button>`))}</div><div class="tt-row"><span class="tt-msg">Trying <strong>${themeLabel(cur)}</strong>. Browse any page, then save.</span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>`);
   const sc = b.querySelector<HTMLElement>('.tt-sw'); if (sc) { sc.scrollLeft = keep; b.querySelector('.tt-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 function tryTheme(k: string) {
   if (tryBase === null) tryBase = savedTheme();
   if (k === tryBase) { cancelTheme(); return; }
-  setTheme(k, false); tryBar(true);
+  setTheme(k, false); tryBar(true, k);
 }
 function saveTheme() {
   const k = currentTheme(); tryBase = null; tryBar(false);
