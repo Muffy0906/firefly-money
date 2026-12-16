@@ -1,3 +1,4 @@
+import { html, htmlList } from './html';
 import { AuthError, PAGES, api, dropSavedCopies } from './api';
 import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signOut } from './auth';
 import { App, S, el, nowMonth } from './base';
@@ -33,9 +34,9 @@ function drawThemes() {
     if (had) document.querySelector<HTMLElement>('.tpick .tp.on')?.focus();
   });
 }
-export function setTheme(k: string) {
+export function setTheme(k: string, save = true) {
   if (k === currentTheme()) return;
-  rememberAccent(currentTheme()); rememberAccent(k);
+  if (save) { rememberAccent(currentTheme()); rememberAccent(k); }
   const apply = () => {
     if (k === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', k);
     applyCustom(k);
@@ -44,7 +45,7 @@ export function setTheme(k: string) {
     [...PAGES.keys()].forEach(p => { if (p.startsWith('settings/')) PAGES.delete(p); });
     if (App.drawThemeCustom) App.drawThemeCustom();
   };
-  try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
+  if (save) try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
   const t = vt('theme', apply);
   if (t) {           // reveal the new theme as a circle growing from where you tapped
     const x = S.lastPtr ? S.lastPtr.x : innerWidth / 2, y = S.lastPtr ? S.lastPtr.y : innerHeight / 2;
@@ -53,6 +54,30 @@ export function setTheme(k: string) {
       { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
   }
 }
+/* ---------- Try a theme on: browse any page in it, then Save or Cancel ----------
+   The picker previews without saving (a reload also drops it). The bar stays on every page until you choose. */
+let tryBase: string | null = null;
+const savedTheme = () => { try { return localStorage.getItem('moneyTheme') || 'auto'; } catch (e) { return 'auto'; } };
+const themeLabel = (k: string) => (THEMES.find(t => t[0] === k) || [k, k])[1];
+function tryBar(on: boolean) {
+  let b = document.getElementById('themeTry');
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'themeTry'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Theme preview'); document.body.appendChild(b); }
+  const keep = b.querySelector('.tt-sw')?.scrollLeft || 0, cur = currentTheme();
+  b.innerHTML = String(html`<div class="tt-sw" role="radiogroup" aria-label="Themes">${htmlList(THEMES.map(([k, name, sw]) => html`<button type="button" role="radio" class="tt-chip${k === cur ? ' on' : ''}" aria-checked="${k === cur ? 'true' : 'false'}" aria-label="${name}" title="${name}" data-onclick="App.tryTheme('${k}')" style="background:${sw};background-origin:border-box"></button>`))}</div><div class="tt-row"><span class="tt-msg">Trying <strong>${themeLabel(cur)}</strong>. Browse any page, then save.</span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>`);
+  const sc = b.querySelector<HTMLElement>('.tt-sw'); if (sc) { sc.scrollLeft = keep; b.querySelector('.tt-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+function tryTheme(k: string) {
+  if (tryBase === null) tryBase = savedTheme();
+  if (k === tryBase) { cancelTheme(); return; }
+  setTheme(k, false); tryBar(true);
+}
+function saveTheme() {
+  const k = currentTheme(); tryBase = null; tryBar(false);
+  rememberAccent(k); try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
+  toast('Theme saved');
+}
+function cancelTheme() { const k = tryBase; tryBase = null; tryBar(false); if (k !== null) setTheme(k, false); }
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
 // Remember which account name was clicked so it can morph into the next page's title
 document.addEventListener('click', e => {
@@ -89,6 +114,9 @@ const methods = {
   thisMonth: () => { if (S.all) { S.all = false; return route({ nav: true }); } const [y, m] = nowMonth(); S.vtDir = (S.y - y) * 12 + S.m - m > 0 ? 'prev' : 'next'; S.y = y; S.m = m; route(); },
   shiftMonth: (d: number) => { S.vtDir = d > 0 ? 'next' : 'prev'; S.m += d; const x = new Date(S.y, S.m, 1); S.y = x.getFullYear(); S.m = x.getMonth(); route({ nav: true }); },
   setTheme,
+  tryTheme,
+  saveTheme,
+  cancelTheme,
   signOut: async () => { if (await signOut()) showLogin(); else toast(SIGN_OUT_FAILED); },
   // Small steps that markup handlers used to write inline (see events.js)
   go: (h: string) => { location.hash = h; },

@@ -136,7 +136,7 @@ describe('Theme picker', () => {
     localStorage.setItem('moneyAccent', JSON.stringify({ light: 'sakura' }));
     document.documentElement.setAttribute('data-theme', 'dark');
     const host = document.createElement('div'); host.innerHTML = String(themeButtons());
-    expect(host.querySelector('[aria-label="Calm light"]')!.getAttribute('data-onclick')).toBe("App.setTheme('sakura')");
+    expect(host.querySelector('[aria-label="Calm light"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('sakura')");
     document.documentElement.removeAttribute('data-theme'); localStorage.removeItem('moneyAccent');
   });
   it('moves between modes with the arrow keys', () => {
@@ -144,7 +144,7 @@ describe('Theme picker', () => {
     const first = host.querySelector<HTMLElement>('.tp')!; first.focus();
     const clicked: string[] = []; host.addEventListener('click', e => clicked.push((e.target as HTMLElement).closest('.tp')!.getAttribute('data-onclick')!));
     first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    expect(clicked).toEqual(["App.setTheme('light')"]);
+    expect(clicked).toEqual(["App.tryTheme('light')"]);
     host.remove();
   });
   it('keeps the chips 44px tall and two to a row at 320px', () => {
