@@ -87,3 +87,14 @@ export function applyCustom(theme?: string) {
   if (typeof c.blur === 'number') d.style.setProperty('--glass-blur', Math.max(0, Math.min(60, c.blur)) + 'px');
   if (t === 'glass' && c.motion === true) d.style.setProperty('--glass-motion', 'running');     // the light stays still unless you turn it on
 }
+
+// Look: text size and corner roundness, scaled through --ts and --rs (money.css). Device-only, kept in money.textSize / money.corners.
+export const TEXT_SIZES: [string, string, number][] = [['s', 'Small', .93], ['m', 'Default', 1], ['l', 'Large', 1.12], ['xl', 'Larger', 1.25]];
+export const CORNERS: [string, string, number][] = [['sharp', 'Square', .35], ['m', 'Default', 1], ['round', 'Round', 1.5]];
+function stored(k: string) { try { return JSON.parse(localStorage.getItem('money.' + k) || 'null'); } catch (e) { return null; } }
+export function applyLook() {
+  const d = document.documentElement.style;
+  const ts = TEXT_SIZES.find(x => x[0] === stored('textSize')), rs = CORNERS.find(x => x[0] === stored('corners'));
+  if (ts && ts[2] !== 1) d.setProperty('--ts', String(ts[2])); else d.removeProperty('--ts');
+  if (rs && rs[2] !== 1) d.setProperty('--rs', String(rs[2])); else d.removeProperty('--rs');
+}

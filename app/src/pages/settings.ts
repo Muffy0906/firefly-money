@@ -9,7 +9,7 @@ import { buzz, hapticsOn } from '../core/haptics';
 import { logosOn } from '../core/logo';
 import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSources } from '../core/worklens';
 import { THEMES, themeButtons } from '../core/login';
-import { applyCustom, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
+import { applyCustom, applyLook, CORNERS, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { fxStatus } from '../core/fx';
@@ -33,6 +33,7 @@ const row = (label: unknown, hint: unknown, ctl: unknown) =>
 const more = (k: string, label: unknown, count: unknown, body: unknown, open?: boolean) =>
   html`<details class="set-more" data-k="${k}"${OPEN.has(k) || open ? ' open' : ''}><summary><span>${label}</span><span class="sub-s">${count}</span></summary><div class="set-body">${body}</div></details>`;
 // An on/off switch: html`<input ${SWITCH}…>` (the handler stays literal so the smoke test can check it)
+const ACCENTS = ['#4f7260', '#3b6fb6', '#6d4cf5', '#c2417a', '#c8642b', '#b8893a'];
 const SWITCH = raw('type="checkbox" class="switch" role="switch"');
 
 const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['budgets', 'Budgets'], ['categories', 'Categories'], ['tags', 'Tags'],
@@ -60,7 +61,11 @@ VIEWS.settings = async (r, paint) => {
   const privacy = !!LS.get('privacy', false), compact = !!LS.get('compact', false);
   const look = group('look', 'Appearance', html`
     ${html`<div class="tp-wrap"><div class="tp-title">Theme</div>${themeButtons()}</div>`}
-    ${more('theme-custom', 'Customize colors', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
+    ${row('Text size', 'Everything scales with it', html`<select aria-label="Text size" data-onchange="App.setLook('textSize', this.value)">${htmlList(TEXT_SIZES.map(([v, n]) => opt(v, n, LS.get('textSize', 'm'))))}</select>`)}
+    ${row('Corners', 'How round cards and buttons are', html`<select aria-label="Corners" data-onchange="App.setLook('corners', this.value)">${htmlList(CORNERS.map(([v, n]) => opt(v, n, LS.get('corners', 'm'))))}</select>`)}
+    ${currentTheme() === 'auto' ? '' : row('Accent', 'One tap, or pick any color under Customize colors', html`<span class="themes acc-sw">${htmlList(ACCENTS.map(c => html`<button type="button" aria-label="Accent ${c}" title="${c}" style="background:${c}" data-c="${c}" data-onclick="App.themeVar('accent', this.dataset.c)"></button>`))}</span>`)}
+    ${row('Reset appearance', 'Back to the default text size, corners, density and your colors for this theme', html`<button class="btn small" type="button" data-onclick="App.resetLook()">Reset</button>`)}
+    ${more('theme-custom', 'More: colors and glass', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
     ${row('Language', 'Interface language. Amounts and dates follow the format below.', html`<select aria-label="Language" data-onchange="App.setLang(this.value)">${htmlList(LANGS.map(([v, n]) => opt(v, n, langPref())))}</select>`)}
     ${row('Number & date format', localeSample(), html`<select aria-label="Number and date format" data-onchange="App.setLocale(this.value)">${htmlList(localeOptions())}</select>`)}
     ${row('Hide amounts', 'Blur every amount. Press P to switch.', html`<input ${SWITCH} aria-label="Hide amounts" data-pref="privacy"${privacy ? ' checked' : ''} data-onchange="App.togglePrivacy()">`)}
@@ -270,6 +275,15 @@ function themePhoto(input: HTMLInputElement) {
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast('Couldn’t open that photo'); };
   img.src = url;
+}
+function setLook(k: string, v: string) {
+  const list = k === 'textSize' ? TEXT_SIZES : CORNERS; if (!list.some(x => x[0] === v)) return;
+  LS.set(k, v); applyLook(); buzz(8);
+}
+function resetLook() {
+  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); document.documentElement.classList.remove('compact'); applyLook();
+  const all = readCustom(), t = currentTheme(); if (all[t]) { delete all[t].accent; delete all[t].bg; LS.set(KEY, all); applyCustom(t); }
+  route({ quiet: true }); buzz(8); toast('Appearance reset');
 }
 function resetThemeCustom() {
   const all = readCustom();
@@ -513,6 +527,8 @@ const methods = {
   themeVar,
   themeRange,
   resetThemeCustom,
+  setLook,
+  resetLook,
   themeScene,
   themePhoto,
   skyLocation,
