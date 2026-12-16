@@ -3115,29 +3115,40 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
   #themeTry .tt-chip.on { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Menu position (Settings → Appearance): right, top or bottom, on a computer. Phones keep the tab bar. */
   @media (min-width: 901px) {
+    /* Right: the same floating card as the left, with its margin on the side facing the page and the toggle flipped */
     html.side-right .app { grid-template-columns: minmax(0, 1fr) 224px; }
-    html.side-right .side { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+    html.side-right .side { order: 2; margin: 16px 16px 16px 0; border-right: 1px solid var(--line); }
     html.side-right.side-mini .app { grid-template-columns: minmax(0, 1fr) 74px; }
+    html.side-right .side-tg svg { transform: scaleX(-1); }
+    html.side-right.side-mini .side-tg svg { transform: none; }
+    html.side-right .fab { right: 252px; }
+    /* Top and bottom: one slim bar the full width, groups split by a hairline, icons only for what doesn't fit */
     html.side-top .app, html.side-bottom .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     html.side-bottom .app { grid-template-rows: 1fr auto; }
-    html.side-top .side, html.side-bottom .side { height: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 16px; overflow: visible; z-index: 20; background: var(--bg); border-right: 0; }
-    html.side-top .side { top: 0; border-bottom: 1px solid var(--line); }
-    html.side-bottom .side { order: 2; top: auto; bottom: 0; border-top: 1px solid var(--line); }
-    html.side-top :is(.nav-h, .spacer, .side-tg, .side-search kbd), html.side-bottom :is(.nav-h, .spacer, .side-tg, .side-search kbd) { display: none; }
-    html.side-top .brand, html.side-bottom .brand { padding: 0 8px 0 0; }
-    html.side-top .side #nav, html.side-bottom .side #nav { display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    html.side-top .side .nav a, html.side-bottom .side .nav a { white-space: nowrap; }
-    html.side-top .side .foot, html.side-bottom .side .foot { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-    html.side-top .side .foot .nav a, html.side-bottom .side .foot .nav a { margin-bottom: 0; }
-    html.side-top .toggles, html.side-bottom .toggles { display: flex; margin: 0; }
-    html.side-top .toggles :is(button, a) > span, html.side-bottom .toggles :is(button, a) > span { display: none; }
-    html.side-top .side .foot .toggles :is(button, a), html.side-bottom .side .foot .toggles :is(button, a) { width: auto; }
-    html.side-top .side-search, html.side-bottom .side-search { width: auto; }
-    html.side-top .side-search > span, html.side-bottom .side-search > span { display: none; }
-    html.side-bottom .fab { bottom: 96px; }
-    html.side-top .side .foot, html.side-bottom .side .foot { flex: none; }
-    html.side-top .side .foot .nav a > span, html.side-bottom .side .foot .nav a > span { display: none; }
-    html.side-right .fab { right: 252px; }
-    html.side-top .side .ff-pill, html.side-bottom .side .ff-pill { display: none; }
+    html.side-top .side, html.side-bottom .side { height: auto; margin: 0; padding: 0 20px; min-height: 56px; flex-direction: row; align-items: center; gap: 4px; overflow: visible; z-index: 20; border-radius: 0; border-left: 0; border-right: 0; box-shadow: none; }
+    html.side-top .side { top: 0; border-top: 0; border-bottom: 1px solid var(--line); }
+    html.side-bottom .side { order: 2; top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+    html.side-top .side, html.side-bottom .side { background: var(--bg); }
+    html[data-theme="glass"].side-top .side, html[data-theme="glass"].side-bottom .side { background: rgba(10, 8, 22, .6); }
+    html:is([data-theme="frosted"], [data-theme="spatial"], [data-theme="matte"], [data-theme="polar"], [data-theme="interstellar"]):is(.side-top, .side-bottom) .side { background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+    html:is(.side-top, .side-bottom) :is(.nav-h, .spacer, .side-tg, .side-search kbd, .side .ff-pill, .side-search > span, .side .foot .toggles :is(button, a) > span, .side .foot .nav a > span) { display: none; }
+    html:is(.side-top, .side-bottom) .brand { padding: 0 12px 0 0; flex: none; }
+    html:is(.side-top, .side-bottom) .side-search { width: 36px; height: 36px; padding: 0; margin: 0 8px 0 0; justify-content: center; flex: none; }
+    html:is(.side-top, .side-bottom) .side #nav { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 8px 0; }
+    html:is(.side-top, .side-bottom) .side #nav::-webkit-scrollbar { display: none; }
+    html:is(.side-top, .side-bottom) .side #nav a { flex: none; white-space: nowrap; padding: 8px 12px; margin: 0; }
+    /* Between groups: a hairline in place of the heading */
+    html:is(.side-top, .side-bottom) .side #nav a:is([href="#/budgets"], [href="#/reports"], [href="#/accounts"]) { margin-left: 12px; position: relative; }
+    html:is(.side-top, .side-bottom) .side #nav a:is([href="#/budgets"], [href="#/reports"], [href="#/accounts"])::before { content: ""; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 1px; background: var(--line); }
+    html:is(.side-top, .side-bottom) .side .foot { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 8px; }
+    html:is(.side-top, .side-bottom) .side .foot .nav a { margin: 0; padding: 8px; width: 36px; height: 36px; justify-content: center; }
+    html:is(.side-top, .side-bottom) .toggles { display: flex; margin: 0; gap: 2px; }
+    html:is(.side-top, .side-bottom) .side .foot .toggles :is(button, a) { width: 36px; height: 36px; padding: 0; display: grid !important; place-items: center; }
+    /* Room for the labels only where there is room: below this, just the page you are on keeps its name */
+    html.side-bottom .fab { bottom: 80px; }
+  }
+  @media (min-width: 901px) and (max-width: 1599px) {
+    html:is(.side-top, .side-bottom) .side #nav a:not(.on) > span { display: none; }
+    html:is(.side-top, .side-bottom) .side #nav a:not(.on) { padding: 8px; }
   }
   .leaflet-control-attribution a { color: #00526e !important; }
