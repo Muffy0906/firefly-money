@@ -117,7 +117,7 @@ addEventListener('resize', placePop);
 addEventListener('hashchange', closePop);
 
 export const ffPill = (wide = false) =>
-  html`<button type="button" class="ff-pill${wide ? ' wide' : ''}" data-ff="${FF.state}" data-onclick="App.ffPop(this)" aria-haspopup="dialog" title="${detail()}"><i aria-hidden="true"></i><span>${wide ? longLabel() : shortLabel()}</span></button>`;
+  html`<button type="button" class="ff-pill${wide ? ' wide' : ''}" data-ff="${FF.state}" data-onclick="App.ffPop(this)" aria-haspopup="dialog" title="${detail()}" aria-label="${longLabel()}"><i aria-hidden="true"></i><span>${wide ? longLabel() : shortLabel()}</span></button>`;
 
 function paint() {
   const st = FF.state, short = shortLabel(), long = longLabel();
