@@ -15,7 +15,7 @@ import ingest from '../app/ingest.js';
 
 export type Options = {
   firefly: string, token: string, password: string, staticRoot: string, csp?: string,
-  version?: string, dataDir?: string, fetchImpl?: typeof fetch,      // MONEY_VERSION, MONEY_DATA, and a stand-in for fetch (tests)
+  version?: string, dataDir?: string, cacheDir?: string, fetchImpl?: typeof fetch,      // MONEY_VERSION, MONEY_DATA, and a stand-in for fetch (tests)
 };
 const HERE = new URL('.', import.meta.url).pathname;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
@@ -27,7 +27,7 @@ export function createGateway(o: Options): Server {
   const secrets: Secrets = { password: o.password, token: o.token }, root = resolve(o.staticRoot);
   const signin = new RateLimit(0.1, 6), api = new RateLimit(50, 500);
   const target = new URL(o.firefly);
-  const relay = new Relay(o.fetchImpl), relayLimit = new Map<string, RateLimit>(), pages = new PageCounts(o.dataDir || '/data'), ingestLimit = new RateLimit(20 / 60, 10), pagesLimit = new RateLimit(1, 30);
+  const relay = new Relay(o.fetchImpl, Date.now, undefined, o.cacheDir), relayLimit = new Map<string, RateLimit>(), pages = new PageCounts(o.dataDir || '/data'), ingestLimit = new RateLimit(20 / 60, 10), pagesLimit = new RateLimit(1, 30);
   const read = (f: string) => readFileSync(f, 'utf8');
   const fill = (t: string) => t.replaceAll('${MONEY_VERSION}', o.version || '').replaceAll('${FIREFLY_URL}', o.firefly);      // what nginx's envsubst did
   const indexHtml = fill(read(join(root, 'index.html'))), privacy = existsSync(join(root, 'privacy.html')) ? fill(read(join(root, 'privacy.html'))) : '', notFound = existsSync(join(root, '404.html')) ? read(join(root, '404.html')) : 'Not found';
@@ -140,6 +140,6 @@ export function createGateway(o: Options): Server {
 // node gateway/gateway.ts: FIREFLY_URL, FIREFLY_TOKEN, DASH_PASSWORD, PORT (8080), STATIC_ROOT (app/)
 if (process.argv[1]?.endsWith('gateway.ts')) {
   const e = process.env, root = e.STATIC_ROOT || 'app';
-  createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root, version: e.MONEY_VERSION, dataDir: e.MONEY_DATA || '/data',
+  createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root, version: e.MONEY_VERSION, dataDir: e.MONEY_DATA || '/data', cacheDir: e.MONEY_CACHE || (e.MONEY_DATA || '/data') + '/cache',
     csp: existsSync(join(root, 'default.conf.template')) ? cspFromTemplate(join(root, 'default.conf.template')) : '' }).listen(+(e.LISTEN_PORT || e.PORT || 8080));
 }

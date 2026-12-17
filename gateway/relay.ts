@@ -23,11 +23,36 @@ export const ROUTES: Route[] = [
   { name: 'fx-b', match: /^\/fx\/b\/([A-Z]{3})$/, ttl: 15 * 6e4, failTtl: 6e4, ...json, upstream: m => `https://open.er-api.com/v6/latest/${m[1]}` },
 ];
 
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+
 type Hit = { t: number, ttl: number, status: number, type: string, body: Buffer };
 export class Relay {
   private cache = new Map<string, Hit>(); private bytes = 0; private inflight = new Map<string, Promise<Hit>>();
   private fetchImpl: typeof fetch; private now: () => number; private maxBytes: number;
-  constructor(fetchImpl: typeof fetch = fetch, now: () => number = Date.now, maxBytes = 64 * 2 ** 20) { this.fetchImpl = fetchImpl; this.now = now; this.maxBytes = maxBytes; }
+  private dir: string; private diskMax: number;
+  // dir: where good answers are also kept on disk (survives restarts, like nginx's cache); diskMax: bytes, oldest files go first
+  constructor(fetchImpl: typeof fetch = fetch, now: () => number = Date.now, maxBytes = 64 * 2 ** 20, dir = '', diskMax = 300 * 2 ** 20) {
+    this.fetchImpl = fetchImpl; this.now = now; this.maxBytes = maxBytes; this.dir = dir; this.diskMax = diskMax;
+    if (dir) { try { mkdirSync(dir, { recursive: true }); this.prune(); } catch { this.dir = ''; } }
+  }
+  private file(url: string) { return this.dir + '/' + createHash('sha256').update(url).digest('hex'); }
+  private prune() {
+    const fs = readdirSync(this.dir).filter(f => /^[0-9a-f]{64}(\.json)?$/.test(f)).map(f => ({ f, st: statSync(this.dir + '/' + f) })).sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
+    let total = 0; for (const x of fs) { total += x.st.size; if (total > this.diskMax) try { unlinkSync(this.dir + '/' + x.f); } catch { /* gone */ } }
+  }
+  private readDisk(url: string): Hit | null {
+    if (!this.dir) return null;
+    try {
+      const m = JSON.parse(readFileSync(this.file(url) + '.json', 'utf8')) as { t: number, ttl: number, type: string };
+      if (this.now() - m.t >= m.ttl) return null;
+      return { ...m, status: 200, body: readFileSync(this.file(url)) };
+    } catch { return null; }
+  }
+  private writeDisk(url: string, h: Hit) {
+    if (!this.dir || h.status !== 200) return;
+    try { writeFileSync(this.file(url), h.body); writeFileSync(this.file(url) + '.json', JSON.stringify({ t: h.t, ttl: h.ttl, type: h.type })); } catch { /* read-only folder: memory only */ }
+  }
   /* Returns a response for a relay path, or null when the path isn't a relay (or answers 400 for an invalid query). */
   async handle(path: string, query: URLSearchParams): Promise<{ status: number, headers: Record<string, string>, body: Buffer } | null> {
     for (const r of ROUTES) {
@@ -47,6 +72,7 @@ export class Relay {
   private async get(r: Route, url: string): Promise<Hit> {
     const c = this.cache.get(url);
     if (c && this.now() - c.t < c.ttl) { this.cache.delete(url); this.cache.set(url, c); return c; }      // most recent last
+    const d = this.readDisk(url); if (d) { this.remember(url, d); return d; }
     const f = this.inflight.get(url); if (f) return f;
     const p = this.fetchOne(r, url).finally(() => this.inflight.delete(url));
     this.inflight.set(url, p); return p;
@@ -58,8 +84,11 @@ export class Relay {
       const body = Buffer.from(await res.arrayBuffer());
       hit = { t: this.now(), ttl: res.status === 200 ? r.ttl : r.failTtl, status: res.status === 200 ? 200 : 502, type: res.headers.get('content-type') || 'application/octet-stream', body };
     } catch { hit = { t: this.now(), ttl: r.failTtl, status: 502, type: '', body: Buffer.alloc(0) }; }
+    this.remember(url, hit); this.writeDisk(url, hit);
+    return hit;
+  }
+  private remember(url: string, hit: Hit) {
     this.cache.set(url, hit); this.bytes += hit.body.length;
     for (const [k, v] of this.cache) { if (this.bytes <= this.maxBytes) break; this.cache.delete(k); this.bytes -= v.body.length; }
-    return hit;
   }
 }
