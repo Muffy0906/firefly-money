@@ -24,5 +24,9 @@
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4"
   }
 }
