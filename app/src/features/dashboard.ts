@@ -352,7 +352,7 @@ function dashTidy() {
 function dashCancel() { if (dashBefore !== null) LS.set('dash', JSON.parse(dashBefore)); dashBefore = null; S.dashEdit = false; dashRedraw(); }
 function dashReset() { LS.set('dash', {}); dashRedraw(); }
 // A window resize that changes how many columns fit redraws the overview with that count's arrangement
-addEventListener('resize', (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => {
+addEventListener('resize', (() => { let t = 0; return () => { clearTimeout(t); t = window.setTimeout(() => {
   const d = el('dash'); if (d && !d.classList.contains('moving') && (Number(d.dataset.n) !== dashCount(dashLayout()) || (d.dataset.mode === 'grid') !== gridMode(dashLayout()) || Number(d.dataset.units) !== bentoUnits())) { PAGES.clear(); route({ quiet: true, relayout: true }); }     // (the page key stays, so the redraw patches the tiles in place: no new chart nodes, no entrance replay)
 }, 200); }; })());
 // Moving cards in Customize: pointer events, so it works the same with a mouse, a pen or a finger. A mouse can pick a
