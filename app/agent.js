@@ -13,7 +13,7 @@
 // app clears what it saved and shows the new numbers (core/api.ts).
 //
 // njs supports less JavaScript than a browser: no for…of, and no await inside a call's arguments.
-import crypto from 'crypto';
+import nodeCrypto from 'crypto';
 import fs from 'fs';
 import core from 'agent-core.js';
 
@@ -23,11 +23,17 @@ const BOOT = Math.floor(Date.now() / 1000).toString(36);
 
 const env = k => process.env[k] || '';
 const now = () => Math.floor(Date.now() / 1000);
-const mac = (key, s) => crypto.createHmac('sha256', key).update(s).digest('base64url');
+const mac = (key, s) => nodeCrypto.createHmac('sha256', key).update(s).digest('base64url');
 const dir = () => (env('MONEY_DATA') || '/data').replace(/\/+$/, '');
 const dict = () => ngx.shared.money_agent;
 const rate = () => ngx.shared.money_agent_rate;
 const hashKey = () => mac(env('FIREFLY_TOKEN'), 'money-agent');
+// njs has no crypto.randomBytes: the random numbers come from the Web Crypto global (crypto.getRandomValues)
+function randomBytes(n) {
+  const a = new Uint8Array(n);
+  crypto.getRandomValues(a);
+  return Buffer.from(a);
+}
 const hashOf = t => mac(hashKey(), t);
 function same(a, b) {
   const x = mac('money-compare', a), y = mac('money-compare', b);
@@ -172,6 +178,10 @@ const view = s => ({
 });
 // GET the state. POST {enabled} switches it, {create: {name, scope}} makes a token (returned once), {revoke: id} removes one, {clearLog: true}.
 function admin(r) {
+  try { return adminDo(r); }
+  catch (e) { r.headersOut['Content-Type'] = 'application/json'; return r.return(500, JSON.stringify({ error: 'Agent settings failed: ' + (e && e.message || e) })); }
+}
+function adminDo(r) {
   r.headersOut['Cache-Control'] = 'no-store';
   r.headersOut['Content-Type'] = 'application/json';
   if (r.method === 'GET') return r.return(200, JSON.stringify(view(state())));
@@ -184,7 +194,7 @@ function admin(r) {
   if (typeof b.enabled === 'boolean') s.enabled = b.enabled;
   if (b.create && typeof b.create === 'object') {
     if (s.tokens.length >= MAX_TOKENS) return r.return(409, JSON.stringify({ error: 'At most ' + MAX_TOKENS + ' tokens: remove one first.' }));
-    const id = crypto.randomBytes(6).toString('hex'), t = PREFIX + crypto.randomBytes(30).toString('base64url');
+    const id = randomBytes(6).toString('hex'), t = PREFIX + randomBytes(30).toString('base64url');
     s.tokens.push({ id, name: clean(b.create.name, 40) || 'Agent', scope: b.create.scope === 'write' ? 'write' : 'read', created: now(), hash: hashOf(t) });
     secret = t;
   }
