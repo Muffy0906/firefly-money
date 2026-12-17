@@ -1,13 +1,13 @@
 import { type Html, html, htmlList } from '../core/html';
 import { t } from '../core/spanish';
-import { api, getAll, sleep } from '../core/api';
+import { api, coverWithdrawals, getAll, sleep } from '../core/api';
 import { paceForecast } from '../features/projections';
 import { monthEnd } from '../features/predict';
 import { ALL_START, App, S, absDiff, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, num, sumDiff, todayIso, txHref, type ApiData, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
 import { head, monthNav, toast } from '../core/dom';
 import { acctAmt, normGroup, rankCats, txRows } from '../core/feed';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
-import { type Account, isAsset, isCard, isLiab, lists } from '../core/lists';
+import { type Account, billsWindow, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { FX } from '../core/fx';
 import { VIEWS, quiet } from '../core/router';
 import { type Unusual, loadUnusual } from '../features/unusual';
@@ -20,11 +20,10 @@ import { activityPanel, activityRange, barChart, categoryTagBreakdown, paceChart
 import { type NetWorthPoint, nwGear, nwLine, nwOptsForm, nwWords } from '../features/networth';
 import { bindSwipe } from '../features/phone';
 import { drafts } from '../features/txform';
-import { billAmount, billDueDates, billSettled, billsFrom, subCharges } from './bills';
+import { billAmount, billDueDates, billSettled, subCharges } from './bills';
 import { groupBills } from '../features/billparts';
 import { auditSubs } from '../features/subaudit';
 import { subAuditTile } from '../features/subauditview';
-import { fcHorizon } from './forecast';
 import { type BudgetLimit, budgetLimits, budgetPace } from './budgets';
 import { loanHistory, monthlyRate } from './loans';
 import { type Piggy, normPiggy, paceBits } from './piggy';
@@ -59,7 +58,20 @@ VIEWS[''] = async (r, paint) => {
   // Everything is requested at once (the main numbers first, so they reach Firefly first). The page is drawn
   // as soon as those are in; the slower cards show placeholders and fill in when their data arrives.
   // Refunds come off spending (see refunds.ts): fetched once for the chart's months, and the other ranges use those when they fit
-  const span = { start: months[0].start, end: months[months.length - 1].end }, monthsRs = refundsIn(span.start, span.end);
+  const span = { start: months[0].start, end: months[months.length - 1].end };
+  // Cards that look at the withdrawals of their own ranges (this month, the last three, 13 weeks, a year, six months) share one
+  // fetch of the widest range, and cut theirs out of it (core/api.ts). The refunds likewise: one ask for the widest range.
+  const on = (...ks: string[]) => ks.some(tileOn), wide = [span], need: { start: string, end: string }[] = [];
+  const recentFrom = addDays(t0, -430), cutOut = (x: { start: string, end: string }, refunds = true) => { need.push(x); if (refunds && x.start >= recentFrom) wide.push(x); };
+  if (!monthOnly && on('heatmap', 'pace')) cutOut(cur);
+  if (!monthOnly && on('pace')) cutOut({ start: monthRange(vy, vm - 3).start, end: prev.end });
+  if (on('activity')) { const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start; need.push({ start: a0, end: t0 }); wide.push({ start: a0, end: t0 }); }
+  if (habitsShown()) cutOut({ start: addDays(t0, -(HABIT_DAYS - 1)), end: t0 }, false);
+  if (on('subs')) cutOut({ start: monthRange(ny, nm - 13).start, end: t0 }, false);
+  if (scorecardShown()) cutOut({ start: monthRange(ny, nm - 11).start, end: t0 }, false);
+  if (need.length > 1) coverWithdrawals(need.reduce((a, x) => x.start < a ? x.start : a, need[0].start), need.reduce((a, x) => x.end > a ? x.end : a, need[0].end));
+  refundsIn(wide.reduce((a, x) => x.start < a ? x.start : a, span.start), wide.reduce((a, x) => x.end > a ? x.end : a, span.end)).catch(() => {});     // the later asks are cut out of this one (features/refunds.ts)
+  const monthsRs = refundsIn(span.start, span.end);
   const rsFor = (x: { start: string, end: string }) => x.start >= span.start && x.end <= span.end ? monthsRs : undefined;
   const coreP = Promise.all([
     api('/summary/basic', { params: p(cur) }).catch(() => ({})),
@@ -70,21 +82,21 @@ VIEWS[''] = async (r, paint) => {
     api('/transactions', { params: { limit: tileOpt('recent', 'count'), page: 1 } }),
     Promise.all([api('/budgets', { params: p(cur) }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([b, rs]) => budgetsLessRefunds(arr(b), rs)), all ? {} : budgetLimits(cur, L),
     // From the 1st, so bills still unpaid from earlier this month show as overdue; as far ahead as the safe-to-spend card looks, so it's the same request
-    getAll('/bills', { start: billsFrom(t0), end: addDays(t0, Math.max(45, fcHorizon())) }),
+    getAll('/bills', billsWindow()),
     future ? null : api('/search/transactions', { params: { query: uncatQ, search: uncatQ, limit: 1, page: 1 } }).catch(() => null),
     all ? Promise.all([insight('/insight/income/total', p(cur), rsFor(cur)), insight('/insight/expense/total', p(cur), rsFor(cur))])
       .then(([i, e]) => ({ income: sumDiff(i), spend: sumDiff(e) })) : null,
     soFar ? insight('/insight/expense/total', soFar, rsFor(soFar)).then(sumDiff).catch(() => null) : null,
   ]);
   // Only what the cards on the page need: a card that's off (Customize → Add cards) costs no requests
-  const on = (...ks: string[]) => ks.some(tileOn), none = Promise.resolve([] as any);
+  const none = Promise.resolve([] as any);
   const slowP = Promise.all([on('loans') ? loanHistory(loansShown).catch(() => ({})) : {}, on('safe') ? App.safeCard() : '',
     coreP.then(c => App.insightCards({ cur, future: monthOnly, budgets: arr(c[7]), limits: c[8], cards, trend: c[5], max: 3 })).catch(() => ''),
     on('cash', 'cards') ? App.balanceSparks([...cashShown, ...cardsShown]).catch(() => ({})) : {},
     monthOnly || !on('heatmap', 'pace') ? none : Promise.all([getAll('/transactions', { start: cur.start, end: cur.end, type: 'withdrawal' }).catch(() => []), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([tx, rs]) => lessRefundTx(tx, rs)),
     on('flow', 'income') ? insight('/insight/income/revenue', p(cur), rsFor(cur)).catch(() => []) : none,
     on('payees') ? insight('/insight/expense/expense', p(cur), rsFor(cur)).catch(() => []) : none, all || !on('payees') ? none : insight('/insight/expense/expense', p(prev), rsFor(prev)).catch(() => []),
-    on('goals') ? getAll('/piggy-banks').then(ps => ps.map(normPiggy)).catch(() => []) : none, on('networth') ? App.netWorthHistory().catch(() => null) : null,
+    on('goals') ? getAll('/piggy-banks').then(ps => ps.map(normPiggy)).catch(() => []) : none, on('networth') ? coreP.then(() => App.netWorthHistory()).catch(() => null) : null,     // after the main numbers are in, so its requests don't queue ahead of them
     monthOnly || !on('pace') ? none : Promise.all([getAll('/transactions', { start: monthRange(vy, vm - 3).start, end: prev.end, type: 'withdrawal' }).catch(() => []), refundsIn(monthRange(vy, vm - 3).start, prev.end).catch(() => [])]).then(([tx, rs]) => lessRefundTx(tx, rs)),     // three months back: the pace learns from all of them
     on('trends') ? Promise.all(months.map(mo => insight('/insight/expense/category', p(mo), monthsRs).catch(() => []))) : none,
     // The activity grid ignores the month at the top: it covers its own range up to today (from Firefly only, nothing when it is down)
