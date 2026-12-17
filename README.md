@@ -20,7 +20,7 @@ docker compose up -d   # then open http://<your-server>:8090
 
 **Highlights:** many themes, including a live-sky one · English, Spanish, German and Chinese (Simplified and Traditional) · installable on iPhone and Android · [Apple Pay auto-logging](docs/apple-pay.md) · plain-words quick add · forecast and what-ifs · monthly recap and Year in Money · no database, no AI, no cloud. It doesn't change or replace Firefly; stop using it any time.
 
-It's a small static web app (TypeScript bundled into one script) served by an nginx container, with no server code of its own.
+It's a small static web app (TypeScript bundled into one script) served by a small Node gateway in one container (`gateway/`, no dependencies). The gateway only signs you in and passes calls to Firefly III; the data stays in Firefly.
 
 ![Overview in the Frosted glass theme](docs/screenshots/overview.png)
 
@@ -111,20 +111,20 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 ## How it works
 
 ```
-Browser ──(session cookie)──▶ nginx container ──(your Firefly token)──▶ Firefly III API
+Browser ──(session cookie)──▶ Money container ──(your Firefly token)──▶ Firefly III API
           serves the app         checks the session,
                                  adds the token, proxies /api/
 ```
 
-- nginx serves the app (`index.html` and its `assets/`) and proxies `/api/*` to Firefly III.
+- The gateway serves the app (`index.html` and its `assets/`) and proxies `/api/*` to Firefly III.
 - Your Firefly **access token lives only in the nginx container**. It's added on the server side and never sent to the browser.
-- Signing in with the **dashboard password** gives the browser a session cookie, signed by nginx (`app/session.js`, nginx's built-in JavaScript module). API calls without a valid session get `401`. The cookie is `HttpOnly`, so the page's own scripts can't read it, and the password itself is never stored in the browser.
+- Signing in with the **dashboard password** gives the browser a session cookie, signed by the gateway (`gateway/session.ts`). API calls without a valid session get `401`. The cookie is `HttpOnly`, so the page's own scripts can't read it, and the password itself is never stored in the browser.
 
 ## Requirements
 
 - A running **Firefly III** (built for 6.x; uses API v1).
 - A Firefly **Personal Access Token**: in Firefly go to *Profile → Remote access and tokens* and create a new Personal Access Token.
-- Docker (or any way to run `nginx:alpine`). It uses very little memory.
+- Docker (or Node.js 22.18 or newer, to run `node gateway/gateway.ts` yourself). It uses very little memory.
 
 ## Quick start (Docker)
 
@@ -152,7 +152,7 @@ Open `http://<your-server>:8090` and sign in with your `DASH_PASSWORD`.
 
 **Updating:** `docker compose pull && docker compose up -d`. To stay on a fixed version instead of `latest`, use a release tag such as `:1.2.0`. Those images are built when you push a tag like `v1.2.0`.
 
-**Prefer plain files?** The comments at the bottom of `docker-compose.yml` show how to run the stock `nginx` image with `app/index.html`, `app/default.conf.template` and the `app/assets` folder mounted from a folder. Build the scripts into `app/assets/js` first with `npm install && npm run build` (needs Node.js 20 or newer). In that setup, you update by pulling the repo, building again and restarting the container.
+**Prefer plain files?** Build the scripts with `npm install && npm run build`, then run `FIREFLY_URL=… FIREFLY_TOKEN=… DASH_PASSWORD=… STATIC_ROOT=app node gateway/gateway.ts` (port 8080, or set `LISTEN_PORT`). The comments at the bottom of `docker-compose.yml` show the same with Docker. The previous nginx image is still built from `Dockerfile.nginx`.
 
 ### TrueNAS SCALE
 
@@ -245,7 +245,7 @@ The online demo is the same data ported to TypeScript (`app/src/demo/mockapi.ts`
 ## Development
 
 - The app is HTML, CSS and TypeScript with no framework. [esbuild](https://esbuild.github.io/) bundles the TypeScript into `app/assets/js/`, which isn't kept in git (the Docker build runs it for you):
-  - **`app/index.html`**: the page itself (nginx fills in `FIREFLY_URL` and the version stamp at startup).
+  - **`app/index.html`**: the page itself (the gateway fills in `FIREFLY_URL` and the version stamp at startup).
   - **`app/assets/money.css`**: all styles and themes.
   - **`app/src/`**: the TypeScript, as ES modules. `boot.ts` runs in `<head>` (shell and theme before first paint) and becomes `boot.js`. `main.ts` imports everything else, in the order it runs, and becomes `app.js`:
     - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts, view transitions), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).

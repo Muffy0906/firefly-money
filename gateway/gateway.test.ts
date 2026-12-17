@@ -46,6 +46,20 @@ describe('rate limit', () => {
   });
 });
 
+describe('relay disk cache', () => {
+  it('keeps good answers across a restart and never keeps failures', async () => {
+    const { Relay } = await import('./relay.ts'), dir = mkdtempSync(join(tmpdir(), 'rc-')); let calls = 0;
+    const f = (async (u: string | URL | Request) => { calls++; return String(u).includes('USD') ? new Response('{"r":1}', { status: 200 }) : new Response('', { status: 500 }); }) as typeof fetch;
+    const a = new Relay(f, () => 1000, undefined, dir), q = new URLSearchParams();
+    expect((await a.handle('/fx/b/USD', q))?.status).toBe(200); expect((await a.handle('/fx/b/EUR', q))?.status).toBe(502);
+    const b = new Relay(f, () => 2000, undefined, dir); calls = 0;
+    expect((await b.handle('/fx/b/USD', q))?.status).toBe(200); expect(calls).toBe(0);      // from disk
+    expect((await b.handle('/fx/b/EUR', q))?.status).toBe(502); expect(calls).toBe(1);      // the failure is tried again
+    const c = new Relay(f, () => 1000 + 16 * 6e4, undefined, dir); calls = 0;
+    await c.handle('/fx/b/USD', q); expect(calls).toBe(1);      // 15 minutes later: expired
+  });
+});
+
 describe('gateway', () => {
   it('fills in the version, serves privacy, manifest, service worker and icon', async () => {
     expect(await (await fetch(base + '/privacy.html')).text()).toBe('<p>privacy v9</p>');
