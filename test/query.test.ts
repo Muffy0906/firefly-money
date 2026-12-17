@@ -79,3 +79,13 @@ describe('Firefly tags', () => {
     expect(writeTags('GET', '/accounts')).toEqual([]);
   });
 });
+
+describe('api() targeted invalidation', () => {
+  it('a write marks only the reads it can change as out of date', async () => {
+    const { invalidateFor, CACHE, DATA } = await import('../app/src/core/api');
+    CACHE.clear();
+    CACHE.set('a', { t: 1, v: null, tags: ['bills'] }); CACHE.set('b', { t: 1, v: null, tags: ['about'] });
+    const rev = DATA.rev; invalidateFor('POST', '/transactions');
+    expect(CACHE.get('a')!.dirty).toBe(true); expect(CACHE.get('b')!.dirty).toBeUndefined(); expect(DATA.rev).toBe(rev + 1);
+  });
+});
