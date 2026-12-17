@@ -8,6 +8,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json build.mjs ./
 COPY app/src app/src
+# the demo imports the agent tools, so the type check needs them
+COPY app/agent-core.js app/agent-core.d.ts app/
 RUN npm run check && npm run build
 
 FROM nginx:1.31-alpine
