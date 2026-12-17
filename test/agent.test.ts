@@ -150,8 +150,8 @@ describe('agent.js', () => {
     r = req('POST', { auth: 'Bearer firefly-secret-token', body: ping }); await agent.mcp(r); expect(r.status).toBe(401);
     r = req('POST', { auth: 'Bearer ' + s.json.secret, body: ping }); await agent.mcp(r); expect(r.status).toBe(200);
     expect(admin().json.tokens[0].used).toBeGreaterThan(0);
-    // a new password makes every token stop working
-    g.process.env.DASH_PASSWORD = 'something else';
+    // a new Firefly token makes every agent token stop working
+    g.process.env.FIREFLY_TOKEN = 'another-token';
     r = req('POST', { auth: 'Bearer ' + s.json.secret, body: ping }); await agent.mcp(r); expect(r.status).toBe(401);
   });
   it('removes a token the moment it is revoked, and the switch turns everything off again', async () => {

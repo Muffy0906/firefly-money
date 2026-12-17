@@ -17,7 +17,7 @@ claude mcp add --transport http money https://money.example.com/agent/mcp \
 
 Any other MCP client that supports HTTP servers takes the same address and an `Authorization: Bearer …` header. The address has to be reachable from where the agent runs: outside your home network, use a VPN or a reverse proxy with HTTPS (tokens travel in a header, so don't use plain HTTP over the internet).
 
-Tokens live in `/data/agent.json` (the volume the compose file mounts), so they survive updates. Changing `DASH_PASSWORD` or `FIREFLY_TOKEN` makes every agent token stop working, like the Apple Pay key.
+Tokens live in `/data/agent.json` (the volume the compose file mounts), so they survive updates. Changing `FIREFLY_TOKEN` makes every agent token stop working.
 
 ## What agents can do
 
