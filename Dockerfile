@@ -8,6 +8,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json build.mjs ./
 COPY app/src app/src
+# the demo imports the agent tools, so the type check needs them
+COPY app/agent-core.js app/agent-core.d.ts app/
 RUN npm run check && npm run build
 
 FROM nginx:1.31-alpine
@@ -28,6 +30,8 @@ COPY app/nginx.conf /etc/nginx/nginx.conf
 COPY app/session.js /etc/nginx/money/session.js
 COPY app/ingest.js /etc/nginx/money/ingest.js
 COPY app/pages.js /etc/nginx/money/pages.js
+COPY app/agent.js /etc/nginx/money/agent.js
+COPY app/agent-core.js /etc/nginx/money/agent-core.js
 COPY app/default.conf.template /etc/nginx/templates/default.conf.template
 COPY app/index.html /etc/nginx/templates/index.html.template
 COPY app/404.html /etc/nginx/templates/404.html.template
