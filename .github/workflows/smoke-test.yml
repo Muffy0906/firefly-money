@@ -38,3 +38,19 @@ jobs:
           MOCK_TOKEN=t PORT=8768 python3 dev/mock_server.py &
           FIREFLY_URL=http://127.0.0.1:8768 FIREFLY_TOKEN=t DASH_PASSWORD=demo LISTEN_PORT=8770 MONEY_DATA=/tmp/money-data STATIC_ROOT=app node gateway/gateway.ts &
           curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8770/ && BASE=http://127.0.0.1:8770/ npm run smoke
+  image:
+    # The image builds, starts, and serves the app, the public relays' paths and the sign-in (no real Firefly needed to boot)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t money-next .
+      - name: Run it and check it answers
+        run: |
+          docker run -d --name money -p 8780:80 -e FIREFLY_URL=http://127.0.0.1:1 -e FIREFLY_TOKEN=t -e DASH_PASSWORD=pw money-next
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8780/ || { docker logs money; exit 1; }
+          curl -sf http://127.0.0.1:8780/ | grep -q 'money-version'
+          curl -sf -o /dev/null http://127.0.0.1:8780/assets/js/app.js
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"password":"pw"}' http://127.0.0.1:8780/api/money-session)" = 204
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8780/api/v1/about)" = 401
+          docker logs money
