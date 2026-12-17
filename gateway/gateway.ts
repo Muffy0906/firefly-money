@@ -1,15 +1,23 @@
 /* Money's gateway as plain Node (stage c): the parts of nginx + njs that are logic, in testable code.
    Handles sign-in/out, the /api proxy to Firefly (session + X-Money required, token added, cookies stripped, session renewed),
-   rate limits, security headers, /api/money-alive and the app's static files. The nginx config stays the production
-   server until this reaches parity (logos, map tiles, FX, geo lookups, Apple Pay ingest and page counts are still nginx-only). */
+   rate limits, security headers, /api/money-alive, the public relays (logos, tiles, weather, geo, rates), Apple Pay ingest
+   (app/ingest.js, run unchanged), page counts, and the app's static files. This is what the Dockerfile runs; Dockerfile.nginx is the old image. */
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { RateLimit } from './ratelimit.ts';
 import { type Secrets, issue, readSession, renewal, same, setCookie } from './session.ts';
+import { Relay } from './relay.ts';
+import { PageCounts } from './pages.ts';
+import { type Firefly, runNjs } from './njs.ts';
+import ingest from '../app/ingest.js';
 
-export type Options = { firefly: string, token: string, password: string, staticRoot: string, csp?: string };
+export type Options = {
+  firefly: string, token: string, password: string, staticRoot: string, csp?: string,
+  version?: string, dataDir?: string, fetchImpl?: typeof fetch,      // MONEY_VERSION, MONEY_DATA, and a stand-in for fetch (tests)
+};
+const HERE = new URL('.', import.meta.url).pathname;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 
 // The page's Content-Security-Policy, read from the nginx template so there is one source for it
@@ -19,6 +27,19 @@ export function createGateway(o: Options): Server {
   const secrets: Secrets = { password: o.password, token: o.token }, root = resolve(o.staticRoot);
   const signin = new RateLimit(0.1, 6), api = new RateLimit(50, 500);
   const target = new URL(o.firefly);
+  const relay = new Relay(o.fetchImpl), relayLimit = new Map<string, RateLimit>(), pages = new PageCounts(o.dataDir || '/data'), ingestLimit = new RateLimit(20 / 60, 10), pagesLimit = new RateLimit(1, 30);
+  const read = (f: string) => readFileSync(f, 'utf8');
+  const fill = (t: string) => t.replaceAll('${MONEY_VERSION}', o.version || '').replaceAll('${FIREFLY_URL}', o.firefly);      // what nginx's envsubst did
+  const indexHtml = fill(read(join(root, 'index.html'))), privacy = existsSync(join(root, 'privacy.html')) ? fill(read(join(root, 'privacy.html'))) : '', notFound = existsSync(join(root, '404.html')) ? read(join(root, '404.html')) : 'Not found';
+  const fixed: Record<string, [string, string]> = {
+    '/manifest.webmanifest': ['application/manifest+json', read(join(HERE, 'static/manifest.webmanifest'))],
+    '/icon.svg': ['image/svg+xml', read(join(HERE, 'static/icon.svg'))], '/sw.js': ['application/javascript', read(join(HERE, 'static/sw.js'))],
+  };
+  const ff: Firefly = async (method, path, query, body) => {
+    const r = await (o.fetchImpl || fetch)(o.firefly.replace(/\/$/, '') + '/api/v1' + path + (query ? '?' + query : ''), { method, body: body || undefined, signal: AbortSignal.timeout(30000),
+      headers: { Authorization: 'Bearer ' + o.token, Accept: 'application/vnd.api+json', 'Content-Type': 'application/json' } });
+    return { status: r.status, text: await r.text() };
+  };
   const send = (res: ServerResponse, code: number, headers: Record<string, string> = {}, body = '') => { res.writeHead(code, headers); res.end(body); };
   const page = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()', ...(o.csp ? { 'Content-Security-Policy': o.csp } : {}) };
@@ -63,31 +84,62 @@ export function createGateway(o: Options): Server {
 
   function files(req: IncomingMessage, res: ServerResponse) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
-    const path = decodeURIComponent((req.url || '/').split('?')[0]);
-    let f = normalize(join(root, path));
-    if (!f.startsWith(root)) return send(res, 403);
-    const asset = path.startsWith('/assets/');
-    if (!existsSync(f) || statSync(f).isDirectory()) { if (asset) return send(res, 404); f = join(root, 'index.html'); }
-    const type = TYPES[extname(f)] || 'application/octet-stream';
-    const cache = asset ? (new URL(req.url || '/', 'http://x').searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache') : page['Cache-Control'];
-    res.writeHead(200, { ...(extname(f) === '.html' ? page : { 'X-Content-Type-Options': 'nosniff' }), 'Cache-Control': cache, 'Content-Type': type });
-    if (req.method === 'HEAD') return res.end();
+    const url = new URL(req.url || '/', 'http://x'), path = decodeURIComponent(url.pathname), head = req.method === 'HEAD';
+    const reply = (code: number, type: string, text: string, h: Record<string, string> = {}) => { res.writeHead(code, { 'Content-Type': type, ...h }); res.end(head ? undefined : text); };
+    if (fixed[path]) return reply(200, fixed[path][0], fixed[path][1], { 'Cache-Control': path === '/sw.js' ? 'no-cache' : 'max-age=86400' });
+    if (path === '/privacy.html' && privacy) return reply(200, 'text/html', privacy, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' });
+    if (path === '/404.html') return reply(404, 'text/html', notFound, { 'X-Content-Type-Options': 'nosniff' });
+    if (!path.startsWith('/assets/')) return reply(200, 'text/html', indexHtml, page);
+    const f = normalize(join(root, path));
+    if (!f.startsWith(root + '/') || !existsSync(f) || statSync(f).isDirectory()) return f.startsWith(root + '/') ? reply(404, 'text/html', notFound, { 'X-Content-Type-Options': 'nosniff' }) : send(res, 403);
+    res.writeHead(200, { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' });
+    if (head) return res.end();
     createReadStream(f).pipe(res);
   }
 
-  return createServer((req, res) => {
-    const path = (req.url || '/').split('?')[0];
-    if (path === '/api/money-session') void sign(req, res).catch(() => send(res, 500));
-    else if (path === '/api/money-alive') send(res, 204, { 'X-Money-Server': '1', 'Cache-Control': 'no-store' });
-    else if (path.startsWith('/api/')) proxy(req, res);
-    else if (path === '/robots.txt') send(res, 200, { 'Content-Type': 'text/plain', 'Cache-Control': 'max-age=86400' }, 'User-agent: *\nDisallow: /\n');
-    else files(req, res);
-  });
+  async function publicRelay(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
+    const burst = relay.limitFor(url.pathname); if (burst === undefined) return false;
+    if (req.method !== 'GET') { send(res, 405); return true; }
+    let lim = relayLimit.get(url.pathname.split('/')[1]); if (!lim) relayLimit.set(url.pathname.split('/')[1], lim = new RateLimit(15, burst));
+    if (!lim.allow(ip(req))) { send(res, 429); return true; }
+    const out = await relay.handle(url.pathname, url.searchParams);
+    if (!out) return false;
+    res.writeHead(out.status, out.headers); res.end(out.body); return true;
+  }
+
+  async function app(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url || '/', 'http://x'), path = url.pathname;
+    if (path === '/api/money-session') return sign(req, res);
+    if (path === '/api/money-alive') return send(res, 204, { 'X-Money-Server': '1', 'Cache-Control': 'no-store' });
+    if (path === '/api/money-ingest') {       // POST with the Shortcut's key; GET (signed in) shows the key
+      if (!ingestLimit.allow(ip(req))) return send(res, 429);
+      const text = await body(req, 4096); if (text === null) return send(res, 413);
+      return runNjs(ingest.endpoint as (r: unknown) => unknown, req, res, text, !!readSession(secrets, req.headers.cookie), ff);
+    }
+    if (path === '/api/money-pages') {
+      if (!readSession(secrets, req.headers.cookie)) return send(res, 401, { 'X-Dash-Auth': 'required' });
+      if (!req.headers['x-money']) return send(res, 403);
+      if (!pagesLimit.allow(ip(req))) return send(res, 429);
+      const h = { 'Cache-Control': 'no-store' };
+      if (req.method === 'GET') { pages.flush(false); return send(res, 200, { ...h, 'Content-Type': 'application/json' }, JSON.stringify({ top: pages.top() })); }
+      if (req.method === 'DELETE') { pages.forget(); return send(res, 204, h); }
+      if (req.method !== 'POST') return send(res, 405, h);
+      const text = await body(req, 1024); if (text === null) return send(res, 413, h);
+      let b: { p?: unknown } = {}; try { b = JSON.parse(text || '{}') || {}; } catch { /* refused below */ }
+      return send(res, pages.visit(b.p) ? 204 : 400, h);
+    }
+    if (path.startsWith('/api/')) return proxy(req, res);
+    if (path === '/robots.txt') return send(res, 200, { 'Content-Type': 'text/plain', 'Cache-Control': 'max-age=86400' }, 'User-agent: *\nDisallow: /\n');
+    if (await publicRelay(req, res, url)) return;
+    files(req, res);
+  }
+
+  return createServer((req, res) => { app(req, res).catch(() => { if (!res.headersSent) send(res, 500); else res.destroy(); }); });
 }
 
 // node gateway/gateway.ts: FIREFLY_URL, FIREFLY_TOKEN, DASH_PASSWORD, PORT (8080), STATIC_ROOT (app/)
 if (process.argv[1]?.endsWith('gateway.ts')) {
   const e = process.env, root = e.STATIC_ROOT || 'app';
-  createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root,
-    csp: existsSync(join(root, 'default.conf.template')) ? cspFromTemplate(join(root, 'default.conf.template')) : '' }).listen(+(e.PORT || 8080));
+  createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root, version: e.MONEY_VERSION, dataDir: e.MONEY_DATA || '/data',
+    csp: existsSync(join(root, 'default.conf.template')) ? cspFromTemplate(join(root, 'default.conf.template')) : '' }).listen(+(e.LISTEN_PORT || e.PORT || 8080));
 }
