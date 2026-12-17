@@ -1,0 +1,40 @@
+/// <reference types="vite/client" />
+// Markup of every page, drawn from the demo data, compared with a saved copy (test/golden/<page>.html).
+// A page rewritten as components (stage b) must produce the same markup. UPDATE_GOLDEN=1 npx vitest run test/pagegolden writes the copies.
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createMockApi } from '../app/src/demo/mockapi';
+
+const ROUTES = ['unusual', 'places', 'cleanup', 'review', 'rules', 'recurring', 'piggy', 'loans', 'categories', 'budgets', 'bills', 'scorecard', 'timeline', 'recap', 'year', 'reports', 'accounts', 'transactions', 'forecast'];
+const UPDATE = !!process.env.UPDATE_GOLDEN;
+const norm = (s: string) => { const d = document.createElement('div'); d.innerHTML = s; const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT), drop: Node[] = [];
+  while (w.nextNode()) if (!w.currentNode.textContent!.trim()) drop.push(w.currentNode); drop.forEach(n => n.parentNode!.removeChild(n)); return d.innerHTML.replace(/></g, '>\n<'); };
+
+describe('page markup', () => {
+  beforeAll(async () => {
+    Element.prototype.scrollTo = () => {};
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 9, 20, 12));
+    const handle = createMockApi(new Date(2026, 9, 20));
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const u = new URL(String(input), 'http://x'), at = u.pathname.indexOf('/api/v1/');
+      if (at < 0) return new Response('{}', { status: 200 });
+      let body = {}; try { body = typeof init.body === 'string' ? JSON.parse(init.body) : {}; } catch { /* */ }
+      try { const out = handle(u.pathname.slice(at + 7), Object.fromEntries(u.searchParams), (init.method || 'GET').toUpperCase(), body); return out === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+      catch { return new Response('{"message":"x"}', { status: 404, headers: { 'Content-Type': 'application/json' } }); }
+    });
+    document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+    for (const load of Object.values(import.meta.glob('../app/src/pages/*.{ts,tsx}'))) await load();
+  });
+  afterAll(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  for (const route of ROUTES) it(`/${route}`, async () => {
+    const { VIEWS, parseHash } = await import('../app/src/core/router');
+    const name = route.split('?')[0].split('/')[0];
+    if (!VIEWS[name]) return;
+    location.hash = '#/' + route; let out = '';
+    await VIEWS[name](parseHash() as never, ((h: unknown) => { out = String(h); }) as never);
+    const file = `test/golden/${name || 'overview'}.html`, got = norm(out);
+    if (UPDATE) { writeFileSync(file, got); return; }
+    expect(got.length).toBeGreaterThan(0);
+    if (existsSync(file)) expect(got).toBe(readFileSync(file, 'utf8'));
+  });
+});

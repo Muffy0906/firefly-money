@@ -1,0 +1,551 @@
+<div class="head">
+<div class="head-text">
+<h1>To do</h1>
+<div class="sub-slot">
+<p class="sub">38 new transactions to look over</p>
+</div>
+</div>
+<div class="actions">
+<button class="btn" data-onclick="App.reviewAll()">Mark all reviewed</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="To do">
+<a href="#/review" role="tab" class="on" aria-selected="true">Review new</a>
+<a href="#/inbox" role="tab" class="" aria-selected="false">Categorize</a>
+<a href="#/places" role="tab" class="" aria-selected="false">Places</a>
+</div>
+<section class="panel" style="margin-bottom:20px">
+<div class="panel-head">
+<h2>Transfers to match</h2>
+<span class="neutral">1 found</span>
+</div>
+<p class="lead">These look like one move between your accounts, imported as an expense and an income. Make each one a transfer so it isn’t counted as spending.</p>
+<div class="list">
+<div class="row xfer-pair">
+<span class="name">Everyday Checking → High-Yield Savings<span class="sub-s" style="display:block">Oct 15 “Online transfer to savings” · Oct 16 “Transfer from Everyday Checking”</span>
+</span>
+<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+<span class="num">$250.00</span>
+<button type="button" class="btn small primary" data-onclick="App.mergeTransfer('5956:5957')">Make a transfer</button>
+<button type="button" class="link" data-onclick="App.skipPair('5956:5957')">Not a pair</button>
+</span>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="review-list">
+<div class="review-row" data-gid="5944">
+<button type="button" class="review-main" data-onclick="App.editTx('5944')">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Green Grocer</span>
+<span class="sub-s">Oct 20 · Green Grocer · Groceries · Food</span>
+</span>
+<span class="num neg">-$26.09</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5944')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5945">
+<button type="button" class="review-main" data-onclick="App.editTx('5945')">
+<span class="av " style="--h:189" aria-hidden="true">TS<img class="logo" src="logo/tacostand.com" data-d="tacostand.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Taco Stand</span>
+<span class="sub-s">Oct 20 · Taco Stand · Dining · Food</span>
+</span>
+<span class="num neg">-$42.10</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5945')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5946">
+<button type="button" class="review-main" data-onclick="App.editTx('5946')">
+<span class="av " style="--h:78" aria-hidden="true">RA<img class="logo" src="logo/riversideautofinance.com" data-d="riversideautofinance.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Car loan interest</span>
+<span class="sub-s">Oct 20 · Riverside Auto Finance · Car</span>
+</span>
+<span class="num neg">-$44.07</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5946')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5947">
+<button type="button" class="review-main" data-onclick="App.editTx('5947')">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<span class="txt">
+<span class="desc">Car loan payment</span>
+<span class="sub-s">Oct 20 · Car loan · Transfer</span>
+</span>
+<span class="num neutral">$413.14</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5947')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5948">
+<button type="button" class="review-main" data-onclick="App.editTx('5948')">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<span class="txt">
+<span class="desc">Travel Card payment</span>
+<span class="sub-s">Oct 20 · Travel Card · Transfer</span>
+</span>
+<span class="num neutral">$334.80</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5948')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5954">
+<button type="button" class="review-main" data-onclick="App.editTx('5954')">
+<span class="av " style="--h:207" aria-hidden="true">SB<img class="logo" src="logo/sunrisebakery.com" data-d="sunrisebakery.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Sunrise Bakery</span>
+<span class="sub-s">Oct 19 · Sunrise Bakery · Dining · Food</span>
+</span>
+<span class="num neg">-$9.75</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5954')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5942">
+<button type="button" class="review-main" data-onclick="App.editTx('5942')">
+<span class="av " style="--h:146" aria-hidden="true">CM<img class="logo" src="logo/cornermarket.com" data-d="cornermarket.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Corner Market</span>
+<span class="sub-s">Oct 18 · Corner Market · Groceries · Food</span>
+</span>
+<span class="num neg">-$25.40</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5942')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5943">
+<button type="button" class="review-main" data-onclick="App.editTx('5943')">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<span class="txt">
+<span class="desc">Brokerage deposit</span>
+<span class="sub-s">Oct 18 · Brokerage · Transfer</span>
+</span>
+<span class="num neutral">$400.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5943')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5950">
+<button type="button" class="review-main" data-onclick="App.editTx('5950')">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Burrito Bar</span>
+<span class="sub-s">Oct 18 · Burrito Bar · Dining · Food</span>
+</span>
+<span class="num neg">-$18.50</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5950')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5951">
+<button type="button" class="review-main" data-onclick="App.editTx('5951')">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Burrito Bar</span>
+<span class="sub-s">Oct 18 · Burrito Bar · Dining · Food</span>
+</span>
+<span class="num neg">-$18.50</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5951')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5936">
+<button type="button" class="review-main" data-onclick="App.editTx('5936')">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Green Grocer</span>
+<span class="sub-s">Oct 17 · Green Grocer · Groceries · Food</span>
+</span>
+<span class="num neg">-$27.93</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5936')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5937">
+<button type="button" class="review-main" data-onclick="App.editTx('5937')">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Burrito Bar</span>
+<span class="sub-s">Oct 17 · Burrito Bar · Dining · Food</span>
+</span>
+<span class="num neg">-$23.41</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5937')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5938">
+<button type="button" class="review-main" data-onclick="App.editTx('5938')">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<span class="txt">
+<span class="desc">Online Store</span>
+<span class="sub-s">Oct 17 · Online Store · Shopping</span>
+</span>
+<span class="num neg">-$42.52</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5938')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5939">
+<button type="button" class="review-main" data-onclick="App.editTx('5939')">
+<span class="av " style="--h:217" aria-hidden="true">F<img class="logo" src="logo/fibernet.com" data-d="fibernet.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">FiberNet</span>
+<span class="sub-s">Oct 17 · FiberNet · Utilities</span>
+</span>
+<span class="num neg">-$69.98</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5939')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5940">
+<button type="button" class="review-main" data-onclick="App.editTx('5940')">
+<span class="av " style="--h:207" aria-hidden="true">CC<img class="logo" src="logo/cinemaclub.com" data-d="cinemaclub.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Cinema Club</span>
+<span class="sub-s">Oct 17 · Cinema Club · Entertainment</span>
+</span>
+<span class="num neg">-$16.34</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5940')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5941">
+<button type="button" class="review-main" data-onclick="App.editTx('5941')">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<span class="txt">
+<span class="desc">Emergency fund</span>
+<span class="sub-s">Oct 17 · Emergency Fund · Transfer</span>
+</span>
+<span class="num neutral">$600.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5941')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5953">
+<button type="button" class="review-main" data-onclick="App.editTx('5953')">
+<span class="av " style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Dental Care Associates</span>
+<span class="sub-s">Oct 17 · Dental Care Associates · Health</span>
+</span>
+<span class="num neg">-$420.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5953')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5955">
+<button type="button" class="review-main" data-onclick="App.editTx('5955')">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<span class="txt">
+<span class="desc">Refund: Airline tickets</span>
+<span class="sub-s">Oct 17 · Online Store · Travel</span>
+</span>
+<span class="num pos">+$80.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5955')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5934">
+<button type="button" class="review-main" data-onclick="App.editTx('5934')">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<span class="txt">
+<span class="desc">Monthly savings</span>
+<span class="sub-s">Oct 16 · High-Yield Savings · Transfer</span>
+</span>
+<span class="num neutral">$1,400.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5934')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5935">
+<button type="button" class="review-main" data-onclick="App.editTx('5935')">
+<span class="av " style="--h:46" aria-hidden="true">M<img class="logo" src="logo/mobile.com" data-d="mobile.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Mobile Co</span>
+<span class="sub-s">Oct 16 · Mobile Co · Utilities</span>
+</span>
+<span class="num neg">-$64.98</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5935')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5957">
+<button type="button" class="review-main" data-onclick="App.editTx('5957')">
+<span class="av " style="--h:47" aria-hidden="true">TF<img class="logo" src="logo/transferfromeveryday.com" data-d="transferfromeveryday.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Transfer from Everyday Checking</span>
+<span class="sub-s">Oct 16 · Transfer from Everyday · <span class="chip warn">Uncategorized</span>
+</span>
+</span>
+<span class="num pos">+$250.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5957')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5929">
+<button type="button" class="review-main" data-onclick="App.editTx('5929')">
+<span class="av " style="--h:260" aria-hidden="true">AC<img class="logo" src="logo/acme.com" data-d="acme.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">ACME CORP PAYROLL</span>
+<span class="sub-s">Oct 15 · Acme Corp · Salary</span>
+</span>
+<span class="num pos">+$2,850.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5929')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5930">
+<button type="button" class="review-main" data-onclick="App.editTx('5930')">
+<span class="av " style="--h:7" aria-hidden="true">BT<img class="logo" src="logo/beantherecoffee.com" data-d="beantherecoffee.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Sq *Bean There Coffee</span>
+<span class="sub-s">Oct 15 · SQ *BEAN THERE COFFEE · Dining · Food</span>
+</span>
+<span class="num neg">-$15.25</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5930')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5931">
+<button type="button" class="review-main" data-onclick="App.editTx('5931')">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Burrito Bar</span>
+<span class="sub-s">Oct 15 · Burrito Bar · Dining · Food</span>
+</span>
+<span class="num neg">-$24.52</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5931')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5932">
+<button type="button" class="review-main" data-onclick="App.editTx('5932')">
+<span class="av " style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Pharmacy Plus</span>
+<span class="sub-s">Oct 15 · Pharmacy Plus · Health</span>
+</span>
+<span class="num neg">-$17.72</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5932')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5933">
+<button type="button" class="review-main" data-onclick="App.editTx('5933')">
+<span class="av " style="--h:189" aria-hidden="true">HH<img class="logo" src="logo/hardwarehub.com" data-d="hardwarehub.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Hardware Hub</span>
+<span class="sub-s">Oct 15 · Hardware Hub · Home</span>
+</span>
+<span class="num neg">-$46.88</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5933')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5956">
+<button type="button" class="review-main" data-onclick="App.editTx('5956')">
+<span class="av " style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Online transfer to savings</span>
+<span class="sub-s">Oct 15 · Online transfer · <span class="chip warn">Uncategorized</span>
+</span>
+</span>
+<span class="num neg">-$250.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5956')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5952">
+<button type="button" class="review-main" data-onclick="App.editTx('5952')">
+<span class="av " style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Pharmacy Plus</span>
+<span class="sub-s">Oct 14 · Pharmacy Plus · Health</span>
+</span>
+<span class="num neg">-$189.00</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5952')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5927">
+<button type="button" class="review-main" data-onclick="App.editTx('5927')">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Green Grocer</span>
+<span class="sub-s">Oct 13 · Green Grocer · Groceries · Food</span>
+</span>
+<span class="num neg">-$20.18</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5927')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5928">
+<button type="button" class="review-main" data-onclick="App.editTx('5928')">
+<span class="av " style="--h:242" aria-hidden="true">CP</span>
+<span class="txt">
+<span class="desc">City Power &amp; Light</span>
+<span class="sub-s">Oct 13 · City Power &amp; Light · Utilities</span>
+</span>
+<span class="num neg">-$75.77</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5928')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5925">
+<button type="button" class="review-main" data-onclick="App.editTx('5925')">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Green Grocer</span>
+<span class="sub-s">Oct 12 · Green Grocer · Groceries · Food</span>
+</span>
+<span class="num neg">-$20.43</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5925')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5926">
+<button type="button" class="review-main" data-onclick="App.editTx('5926')">
+<span class="av " style="--h:333" aria-hidden="true">TP<img class="logo" src="logo/tunesplus.com" data-d="tunesplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Tunes Plus</span>
+<span class="sub-s">Oct 12 · Tunes Plus · Subscriptions</span>
+</span>
+<span class="num neg">-$11.99</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5926')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5922">
+<button type="button" class="review-main" data-onclick="App.editTx('5922')">
+<span class="av " style="--h:7" aria-hidden="true">BT<img class="logo" src="logo/beantherecoffee.com" data-d="beantherecoffee.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Sq *Bean There Coffee</span>
+<span class="sub-s">Oct 11 · SQ *BEAN THERE COFFEE · Dining · Food</span>
+</span>
+<span class="num neg">-$14.04</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5922')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5923">
+<button type="button" class="review-main" data-onclick="App.editTx('5923')">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Burrito Bar</span>
+<span class="sub-s">Oct 11 · Burrito Bar · Dining · Food</span>
+</span>
+<span class="num neg">-$19.72</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5923')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5924">
+<button type="button" class="review-main" data-onclick="App.editTx('5924')">
+<span class="av " style="--h:61" aria-hidden="true">S<img class="logo" src="logo/streamflix.com" data-d="streamflix.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">StreamFlix</span>
+<span class="sub-s">Oct 11 · StreamFlix · Subscriptions</span>
+</span>
+<span class="num neg">-$17.99</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5924')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5949">
+<button type="button" class="review-main" data-onclick="App.editTx('5949')">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<span class="txt">
+<span class="desc">Airline tickets</span>
+<span class="sub-s">Oct 11 · Online Store · Travel</span>
+</span>
+<span class="num neg">-$312.40</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5949')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5921">
+<button type="button" class="review-main" data-onclick="App.editTx('5921')">
+<span class="av " style="--h:15" aria-hidden="true">RS<img class="logo" src="logo/rideshare.com" data-d="rideshare.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Ride Share</span>
+<span class="sub-s">Oct 10 · Ride Share · Transport</span>
+</span>
+<span class="num neg">-$14.58</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5921')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+<div class="review-row" data-gid="5920">
+<button type="button" class="review-main" data-onclick="App.editTx('5920')">
+<span class="av " style="--h:146" aria-hidden="true">CM<img class="logo" src="logo/cornermarket.com" data-d="cornermarket.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="txt">
+<span class="desc">Corner Market</span>
+<span class="sub-s">Oct 9 · Corner Market · Groceries · Food</span>
+</span>
+<span class="num neg">-$18.50</span>
+</button>
+<button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('5920')">✓<span class="lbl"> Looks right</span>
+</button>
+</div>
+</div>
+</section>
+<p class="sub-s" style="margin-top:16px">Open a transaction to fix its category, budget or amount, then tick it off. Transactions added since Oct 6 show here.</p>

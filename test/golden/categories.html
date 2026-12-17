@@ -1,0 +1,368 @@
+<div class="head">
+<div class="head-text">
+<h1>Categories &amp; tags</h1>
+<div class="sub-slot">
+<p class="sub">How your spending is grouped</p>
+</div>
+</div>
+<div class="actions">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+</div>
+<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('categories')" title="Charts and cards on this page" aria-label="Customize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M4 7h10M18 7h2M4 17h4M12 17h8">
+</path>
+<circle cx="16" cy="7" r="2">
+</circle>
+<circle cx="10" cy="17" r="2">
+</circle>
+</svg>
+<span>Customize</span>
+</button>
+<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Categories &amp; rules">
+<a href="#/categories" role="tab" class="on" aria-selected="true">Categories &amp; tags</a>
+<a href="#/rules" role="tab" class="" aria-selected="false">Rules</a>
+</div>
+<section class="panel flush" style="margin-bottom:20px">
+<table class="tbl">
+<thead>
+<tr>
+<th>Category</th>
+<th class="r">Spent in Oct</th>
+<th class="r hide-s">vs Sep</th>
+<th class="r hide-s">Earned</th>
+<th>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=10" style="text-decoration:none">Rent</a>
+</td>
+<td class="amt">$2,150.00</td>
+<td class="r hide-s sub-s">Same vs $2,150</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('10')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=6" style="text-decoration:none">Health</a>
+</td>
+<td class="amt">$626.72</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('6')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=1" style="text-decoration:none">Dining</a>
+</td>
+<td class="amt">$248.79</td>
+<td class="r hide-s sub-s">
+<span class="down">−$98</span> vs $347</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('1')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=15" style="text-decoration:none">Travel</a>
+</td>
+<td class="amt">$232.40</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('15')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=16" style="text-decoration:none">Utilities</a>
+</td>
+<td class="amt">$210.73</td>
+<td class="r hide-s sub-s">
+<span class="down">−$33</span> vs $244</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('16')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=12" style="text-decoration:none">Shopping</a>
+</td>
+<td class="amt">$144.16</td>
+<td class="r hide-s sub-s">
+<span class="down">−$156</span> vs $300</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('12')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=5" style="text-decoration:none">Groceries</a>
+</td>
+<td class="amt">$138.53</td>
+<td class="r hide-s sub-s">
+<span class="down">−$64</span> vs $202</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('5')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=7" style="text-decoration:none">Home</a>
+</td>
+<td class="amt">$46.88</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('7')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=18" style="text-decoration:none">Car</a>
+</td>
+<td class="amt">$44.07</td>
+<td class="r hide-s sub-s">
+<span class="down">−$2</span> vs $46</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('18')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=3" style="text-decoration:none">Gas</a>
+</td>
+<td class="amt">$39.62</td>
+<td class="r hide-s sub-s">
+<span class="down">−$22</span> vs $62</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('3')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=14" style="text-decoration:none">Transport</a>
+</td>
+<td class="amt">$36.47</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('14')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=13" style="text-decoration:none">Subscriptions</a>
+</td>
+<td class="amt">$29.98</td>
+<td class="r hide-s sub-s">
+<span class="up">+$3</span> vs $27</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('13')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=2" style="text-decoration:none">Entertainment</a>
+</td>
+<td class="amt">$16.34</td>
+<td class="r hide-s sub-s">
+<span class="down">−$71</span> vs $87</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('2')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=20" style="text-decoration:none">Fees</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('20')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=4" style="text-decoration:none">Gifts</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('4')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=17" style="text-decoration:none">Hobbies</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('17')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=19" style="text-decoration:none">Interest</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('19')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=8" style="text-decoration:none">Personal care</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('8')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=9" style="text-decoration:none">Pets</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="neutral">—</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('9')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?category=11" style="text-decoration:none">Salary</a>
+</td>
+<td class="amt">
+<span class="neutral">—</span>
+</td>
+<td class="r hide-s sub-s">
+</td>
+<td class="amt hide-s">
+<span class="pos">$5,700.00</span>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.categoryForm('11')">Edit</button>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="panel">
+<div class="panel-head">
+<div>
+<h2>Tags</h2>
+<p class="lead">Click a tag to see its transactions</p>
+</div>
+</div>
+<form data-onsubmit="event.preventDefault();App.addTag(this.t)" style="display:flex;gap:12px;margin-bottom:20px;max-width:420px">
+<input type="text" name="t" placeholder="New tag name" style="flex:1" required="">
+<button class="btn">Add tag</button>
+</form>
+<p class="empty">No tags yet.</p>
+</section>

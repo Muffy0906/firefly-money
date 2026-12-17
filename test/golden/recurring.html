@@ -1,0 +1,38 @@
+<div class="head">
+<div class="head-text">
+<h1>Recurring</h1>
+<div class="sub-slot">
+<p class="sub">Transactions that repeat on their own</p>
+</div>
+</div>
+<div class="actions">
+<button class="btn primary" data-onclick="App.recurForm()">+ New recurring</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Bills &amp; recurring">
+<a href="#/bills" role="tab" class="" aria-selected="false">Bills</a>
+<a href="#/recurring" role="tab" class="on" aria-selected="true">Recurring</a>
+</div>
+<section class="panel flush">
+<div class="empty-state">
+<div class="es-ic" aria-hidden="true">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 11a8 8 0 0 1 14-4.5L20 9">
+</path>
+<path d="M20 4v5h-5">
+</path>
+<path d="M20 13a8 8 0 0 1-14 4.5L4 15">
+</path>
+<path d="M4 20v-5h5">
+</path>
+</svg>
+</div>
+<h2>Nothing recurring yet</h2>
+<p>Add rent, a salary or a subscription and Firefly will create each one for you on schedule.</p>
+<div class="es-act">
+<button class="btn primary" data-onclick="App.recurForm()">+ New recurring</button>
+<a class="btn" href="#/bills">Find them in my history</a>
+</div>
+</div>
+</section>
+<p class="sub-s" style="margin-top:16px">Firefly creates these transactions on its daily cron job, so make sure the cron is set up in your Firefly install.</p>
