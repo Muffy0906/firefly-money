@@ -1,4 +1,4 @@
-import { api, getAll } from '../core/api';
+import { DATA, api, getAll } from '../core/api';
 import { S, arr, type ApiData } from '../core/base';
 import { inPrimary } from '../core/fx';
 import { normGroup } from '../core/feed';
@@ -22,9 +22,9 @@ export async function refundLinkType(): Promise<ApiData | null> {
 // The purchase a refund is linked to: its budget, and whether one was found at all
 // (kept until something is changed here, since links and budgets can change)
 const ORIGINAL = new Map<string, Promise<{ budgetId: string, budget: string, known: boolean }>>();
-let originalAt = 0;
+let originalAt = 0, originalRev = 0;
 function originalOf(jid: string) {
-  if (originalAt < S.dirtyAt) { ORIGINAL.clear(); originalAt = Date.now(); }
+  if (originalAt < S.dirtyAt || originalRev !== DATA.rev) { ORIGINAL.clear(); originalAt = Date.now(); originalRev = DATA.rev; }
   if (!ORIGINAL.has(jid)) ORIGINAL.set(jid, (async () => {
     const type = await refundLinkType();
     if (!type) return { budgetId: '', budget: '', known: false };

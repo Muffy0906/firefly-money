@@ -2,6 +2,7 @@ import { type ApiData, S, arr, todayIso } from './base';
 import { LS } from './helpers';
 import { tidyErrors } from '../features/billform';
 import { progPages, progReq } from './progress';
+import { readTags, writeTags } from './data/query';
 
 /* ================= API ================= */
 export class AuthError extends Error {}
@@ -9,7 +10,15 @@ export class AuthError extends Error {}
 export type ApiError = Error & { status?: number, network?: boolean };
 // Responses are kept in memory until something changes (your edits), you pull to refresh, or the app comes back
 // after a while. Nothing is saved on the device (see dropSavedCopies).
-export type CacheEntry = { t: number, v: ApiData };
+export type CacheEntry = { t: number, v: ApiData, tags?: string[], dirty?: boolean };
+// Bumped by every write, so memos built from Firefly data (refunds, unusual) know to rebuild.
+export const DATA = { rev: 0 };
+// A write marks out of date only the saved reads it can change (data/query.ts writeTags); the rest stay fresh.
+export function invalidateFor(method: string, path: string) {
+  DATA.rev++; S.listsAt = 0; PAGES.forEach(p => { p.stale = true; });
+  const tags = new Set(writeTags(method, path));
+  CACHE.forEach(e => { if (!e.dirty && (!e.tags || e.tags.some(t => tags.has(t)))) e.dirty = true; });
+}
 export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<ApiData>>();
 export const PAGES = new Map();     // page key → { frag, scroll, feed, html, chart }
 // Cached responses older than S.freshAfter are fetched again. After a change (S.dirtyAt), saved responses are only
@@ -63,16 +72,17 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
   if (method === 'GET' && !opt.as && !opt.fresh) {
     const key = u.toString(), hit = CACHE.get(key);
     if (hit && (hit.t >= S.freshAfter || (hit.t >= (S.settledAfter || 0) && Date.now() - hit.t < SETTLED_FOR && settled(u)))) {
-      if (hit.t >= S.dirtyAt) return hit.v;
+      if (hit.t >= S.dirtyAt && !hit.dirty) return hit.v;
       if (S.swr && !S.swrOff) { S.staleTok = S.tok; return hit.v; }      // out of date: show it now, update after
     }
     if (INFLIGHT.has(key)) return INFLIGHT.get(key);
-    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e = { t: Date.now(), v }; CACHE.set(key, e); return v; }).finally(() => INFLIGHT.delete(key));
+    const rev = DATA.rev;      // a write that lands while this read is out means the answer may predate it
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e: CacheEntry = { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }; CACHE.set(key, e); return v; }).finally(() => INFLIGHT.delete(key));
     INFLIGHT.set(key, pr);
     return pr;
   }
   const out = await apiRaw(u, opt);
-  if (method !== 'GET' && !opt.keepCache) clearCache();
+  if (method !== 'GET' && !opt.keepCache) invalidateFor(method, path);
   return out;
 }
 // Firefly (often a small PHP server on a NAS) drops requests when too many arrive at once: the proxy then

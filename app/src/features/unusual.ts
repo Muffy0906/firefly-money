@@ -1,5 +1,5 @@
 import { anomaly, quantile } from './predict';
-import { getAll } from '../core/api';
+import { DATA, getAll } from '../core/api';
 import { type ApiData, money0, monthOf, monthRange, nowMonth, parseIso, S, todayIso } from '../core/base';
 import { type Group, normGroup, payeeOf } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
@@ -91,7 +91,7 @@ export function trends(charges: Charge[], today: string) {
 // Six months of spending, up to today. One request shared by the Overview row and the page; dropped on any failure.
 let memo: { key: string, p: Promise<Unusual> } | null = null;
 export function loadUnusual(): Promise<Unusual> {
-  const today = todayIso(), key = today + ':' + S.dirtyAt;
+  const today = todayIso(), key = today + ':' + S.dirtyAt + ':' + DATA.rev;
   if (memo && memo.key === key) return memo.p;
   const [y, m] = nowMonth(), start = monthRange(y, m - 5).start;
   const p = getAll('/transactions', { type: 'withdrawal', start, end: today }).then((raw: ApiData[]) => findUnusual(chargesOf(raw.map(normGroup)), today));
