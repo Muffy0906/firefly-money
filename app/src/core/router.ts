@@ -413,6 +413,7 @@ async function warmMonths(r: RouteInfo, tok: number, stepped?: string) {
   for (const d of stepped === 'next' ? [1, -1] : [-1, 1]) {
     const x = new Date(y, m + d, 1), at: [number, number] = [x.getFullYear(), x.getMonth()];
     if ((at[0] - ny) * 12 + at[1] - nm > 12) continue;      // the month picker stops a year ahead
+    if (r.name === 'transactions' && (at[0] - ny) * 12 + at[1] - nm > 0) continue;      // a month that hasn't started has no transactions: nothing to load ahead
     if (!await quiet(() => tok === S.tok)) return;
     try { await VIEWS[r.name]({ ...r, at }, () => {}); } catch (e) { /* optional */ }
   }
