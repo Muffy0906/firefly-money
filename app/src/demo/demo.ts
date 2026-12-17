@@ -4,7 +4,6 @@
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
 import { DEMO_DASH } from './layout';
 import { NotFound, createMockApi } from './mockapi';
-import agentCore from '../../agent-core.js';
 
 // The demo opens in Polar glass in black with a blue room, a crimson accent, clear cards and no blur (a themeCustom pick for polar), with the Overview arranged by layout.ts (this runs before boot.js
 // reads the theme). The demo starts fresh on every page load, for every visitor
@@ -33,43 +32,10 @@ const handle = createMockApi();
 const realFetch = window.fetch.bind(window);
 const json = { 'Content-Type': 'application/json' };
 
-// AI agents (Settings → AI agents): the switch, tokens and log are kept in memory, and "Try it" runs the real tool code
-// (app/agent-core.js) against the made-up data. Nothing is exposed: there is no server in the demo.
-const agents = { enabled: false, tokens: [] as { id: string, name: string, scope: string, created: number, used: number }[], log: [] as { t: number, who: string, tool: string, what: string, ok: boolean, status: number }[], writesPerMinute: 30 };
-const agentCtx = {
-  scope: 'write' as const,
-  ff: async (method: string, path: string, query: string, body?: unknown) => {
-    try { return { status: 200, data: handle(path, Object.fromEntries(new URLSearchParams(query)), method, body && typeof body === 'object' ? body : {}) }; }
-    catch (e) { return { status: e instanceof NotFound ? 404 : 422, data: { message: e instanceof NotFound ? 'Resource not found' : 'The demo doesn’t support that.' } }; }
-  },
-  wrote: (e: { tool: string, what: string, status: number, ok: boolean }) => { agents.log.unshift({ t: Math.floor(Date.now() / 1000), who: 'Demo agent', ...e }); },
-};
-window.MONEY_AGENT_TRY = async (tool, args) => {
-  const r = await agentCore.callTool(tool, args, agentCtx);
-  return r.content.map(c => c.text).join('\n');
-};
-function agentApi(method: string, body: Record<string, any>) {
-  if (method === 'POST') {
-    if (typeof body.enabled === 'boolean') agents.enabled = body.enabled;
-    if (typeof body.revoke === 'string') agents.tokens = agents.tokens.filter(k => k.id !== body.revoke);
-    if (body.clearLog) agents.log = [];
-    if (body.create) {
-      const rnd = crypto.getRandomValues(new Uint8Array(12)), hex = Array.from(rnd, b => b.toString(16).padStart(2, '0')).join(''), id = hex.slice(0, 8), secret = 'mfa_demo' + hex;
-      agents.tokens.push({ id, name: String(body.create.name || 'Agent').slice(0, 40), scope: body.create.scope === 'write' ? 'write' : 'read', created: Math.floor(Date.now() / 1000), used: 0 });
-      return { ...agents, secret };
-    }
-  }
-  return agents;
-}
-
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const u = new URL(input instanceof Request ? input.url : String(input), location.href);
   if (u.pathname.endsWith('/api/money-session')) return new Response(null, { status: 204 });   // sign in or out
   if (u.pathname.endsWith('/api/money-alive')) return new Response(null, { status: 204, headers: { 'X-Money-Server': '1' } });   // the connection ping's "is Money there?"
-  if (u.pathname.endsWith('/api/money-agent')) {
-    let b = {}; try { b = typeof init.body === 'string' ? JSON.parse(init.body) : {}; } catch (e) { /* not JSON */ }
-    return new Response(JSON.stringify(agentApi((init.method || 'GET').toUpperCase(), b)), { status: 200, headers: json });
-  }
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
