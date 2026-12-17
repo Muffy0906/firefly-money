@@ -217,7 +217,7 @@ export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh
 type Cover = { start: string, end: string, at: number, p: Promise<ApiData[]> };
 let COVERS: Cover[] = [];
 export const COVER_TTL = 30000;
-const coverFresh = (c: Cover) => c.at >= S.freshAfter && c.at >= S.dirtyAt && Date.now() - c.at < COVER_TTL;
+const coverFresh = (c: Cover) => c.at >= S.freshAfter && c.at > S.dirtyAt && Date.now() - c.at < COVER_TTL;
 const isoDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
 function coverFor(path: string, params: ApiOpts['params'] = {}): Cover | undefined {
   if (path !== '/transactions' || !COVERS.length) return;
