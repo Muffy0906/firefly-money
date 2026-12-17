@@ -23,18 +23,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Start demo server
-        run: python3 dev/mock_server.py &
-      - name: Smoke test
-        run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8765/ && python3 dev/smoke_test.py
-      - name: Install the browser for the TypeScript smoke test
+      - name: Install the browser
         run: npx playwright install --with-deps chromium
-      - name: Smoke test (TypeScript Playwright) on a fresh demo server
+      - name: Smoke test (TypeScript Playwright) on a demo server
         run: |
-          PORT=8767 python3 dev/mock_server.py &
-          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8767/ && BASE=http://127.0.0.1:8767/ npm run smoke
-      - name: Start a slow, flaky demo server (1 in 10 reads fails with 502)
-        run: LATENCY=0.1 FAIL_RATE=0.1 PORT=8766 python3 dev/mock_server.py &
-      - name: Smoke test against the flaky server
-        run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8766/ && BASE=http://127.0.0.1:8766/ python3 dev/smoke_test.py
+          python3 dev/mock_server.py &
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8765/ && npm run smoke
+      - name: Smoke test on a slow, flaky demo server (1 in 10 reads fails with 502)
+        run: |
+          LATENCY=0.1 FAIL_RATE=0.1 PORT=8766 python3 dev/mock_server.py &
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8766/ && BASE=http://127.0.0.1:8766/ npm run smoke
