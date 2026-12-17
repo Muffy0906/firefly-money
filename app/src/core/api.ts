@@ -159,14 +159,6 @@ async function netFetchTry(u: URL, init: RequestInit, blob: boolean, pq: ReturnT
     pq.stage('queued');
   }
 }
-// An AI agent (app/agent.js) changed something through the server: the server says so in X-Money-Agent (a counter), so
-// what this tab saved is marked out of date like after one of its own edits. The first answer just sets the baseline.
-let agentMark: string | null = null;
-export function agentSeen(v: string | null) {
-  if (!v) return;
-  if (agentMark !== null && v !== agentMark) clearCache();
-  agentMark = v;
-}
 async function apiRaw(u: URL, opt: ApiOpts): Promise<ApiData> {
   const { r, body } = await netFetch(u, {
     method: opt.method || 'GET', cache: 'no-store',
@@ -175,7 +167,6 @@ async function apiRaw(u: URL, opt: ApiOpts): Promise<ApiData> {
     ...(opt.keepalive ? { keepalive: true } : {}),
   }, opt.as === 'blob');
   if (r.status === 401 && r.headers.get('X-Dash-Auth')) throw new AuthError('Please sign in again.');
-  agentSeen(r.headers.get('X-Money-Agent'));
   ffSeenResponse(r);
   if (r.status === 204) return null;
   if (opt.as === 'blob' && r.ok) return body;
