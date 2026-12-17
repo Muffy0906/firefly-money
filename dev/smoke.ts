@@ -81,6 +81,169 @@ async function check(mobile: boolean): Promise<string[]> {
   await page.locator('#palQ').pressSequentially('acme'); await page.waitForSelector('#palList .pal-item .num', { timeout: 5000 });
   await page.locator('#palList .pal-item:has(.num)').first().click(); await page.waitForSelector('#drawer.open #txForm');
   await page.keyboard.press('Escape'); await page.waitForSelector('#drawer:not(.open)', { state: 'attached' });
+  const ev = <T = unknown>(x: string) => page.evaluate(x) as Promise<T>;
+  const painted = () => page.waitForFunction(fn(PAINTED), null, { timeout: 15000 });
+  const confirmYes = async () => { await page.waitForSelector('#confirm[open]'); await page.locator('#confirm .btn.primary').click(); await page.waitForTimeout(400); };
+  // palette: settings are found too
+  await ev('App.openPalette()'); await page.locator('#palQ').pressSequentially('csv backup');
+  await page.waitForSelector('#palList .pal-item.on .pal-l:text-is("Export to CSV")');
+  await page.keyboard.press('Enter'); await page.waitForSelector('#view details[data-k="export"][open].pal-flash', { timeout: 8000 });
+  // a few interactions
+  await goto(page, 'transactions'); await page.waitForSelector('tr[data-gid]');
+  await page.locator('tr[data-gid]').first().click(); await page.waitForSelector('#drawer.open #txForm');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  await ev('App.quickAdd()'); await page.waitForSelector('#nlq');
+  await page.locator('#nlq').pressSequentially('coffee 4.50 yesterday'); await page.waitForTimeout(300);
+  if (await ev('S.form.splits[0].amount') !== '4.50') errors.push('quick add did not parse the amount');
+  await page.keyboard.press('Escape'); await confirmYes();
+  await page.locator('tr[data-gid]').first().click(); await page.waitForFunction(fn('() => S.form && S.form.id && el("txForm")'));
+  await ev('App.duplicateTx()'); await page.waitForTimeout(300);
+  if (await ev("S.form.id + '|' + S.form.splits.map(s => s.jid).join('')") !== '|') errors.push('duplicate kept the original transaction ids');
+  await page.keyboard.press('Escape'); await confirmYes();
+  await ev("App.editTx(Object.values(S.txMeta).find(m => m.g.type === 'withdrawal').g.id)"); await page.waitForFunction(fn('() => S.form && S.form.id && el("txForm")'));
+  await ev('App.refundTx()'); await page.waitForTimeout(300);
+  if (await ev("S.form.type + '|' + S.form.id + '|' + S.form.splits[0].tags + '|' + !!S.form.refundOf") !== 'deposit||Refund|true') errors.push('the refund form is not an income tagged Refund and linked to the purchase');
+  await ev('App.duplicateTx()'); await page.waitForTimeout(300);
+  await ev('App.saveDraft()'); await goto(page, 'transactions');
+  if (!await page.locator('#view .panel.drafts .row').count()) errors.push('a saved draft is not listed on Transactions');
+  await ev("App.deleteDraft(JSON.parse(localStorage.getItem('money.drafts'))[0].id)"); await page.waitForTimeout(400);
+  await ev("App.setCycleDay('15')"); await goto(page, 'budgets');
+  if (!await page.locator('#view .month small.cycle').count()) errors.push('months starting on the 15th do not show their dates');
+  await ev("App.setCycleDay('1')"); await goto(page, 'review');
+  if (await page.locator('#view .xfer-pair').count() !== 1) errors.push('the transfer imported as an expense and an income is not offered as a match');
+  await goto(page, 'transactions'); await page.waitForSelector('tr[data-gid]');
+  if (mobile) {      // the phone's bento Overview
+    await goto(page, ''); await ev('App.dashReset()'); await painted();
+    await page.waitForSelector('#dash.bento [data-w="spent"]');
+    const half = await ev<number>("el('dash').querySelector('[data-w=spent]').offsetWidth / el('dash').offsetWidth");
+    if (!(half > .3 && half < .6)) errors.push(`the Spent tile is not half the width on a phone: ${half.toFixed(2)}`);
+    await ev('App.dashEdit(true)'); await page.waitForSelector('#dash.bento.editing');
+    await page.locator('#dash [data-w="spent"] [data-onclick^="App.dashSize"]').click(); await page.waitForTimeout(400);
+    if (await ev("JSON.parse(localStorage.getItem('money.dash')).size.spent") !== 'm') errors.push('Full on a phone tile was not kept');
+    await ev("el('dash').querySelector('[data-w=spent]').scrollIntoView({block: 'start'})"); await page.waitForTimeout(200);
+    const a = (await page.locator('#dash [data-w="safe"] .grip').boundingBox())!, b = (await page.locator('#dash [data-w="spent"]').boundingBox())!;
+    await page.mouse.move(a.x + 4, a.y + 4); await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(a.x + 4 + (b.x + 30 - a.x) * i / 12, a.y + 4 + (b.y + 20 - a.y) * i / 12); await page.waitForTimeout(30); }
+    await page.mouse.up(); await page.waitForTimeout(500);
+    const order = await ev<string[]>("JSON.parse(localStorage.getItem('money.dash')).order");
+    if (order.indexOf('safe') > order.indexOf('spent')) errors.push(`dragging a tile earlier on a phone was not kept: ${order}`);
+    await ev('App.dashReset()'); await ev('App.dashEdit(false)');
+  }
+  if (!mobile) {
+    // a background refresh must not drop a selection, stack pages, or disconnect Categorize
+    await ev('App.selAll(false)');
+    const boxes = page.locator('input[data-sel]');
+    await boxes.nth(0).check(); await boxes.nth(1).check();
+    await ev('refreshAll()');
+    if (await ev('S.sel.size') !== 2) errors.push('a background refresh cleared the bulk-edit selection');
+    await ev('App.selAll(false)');
+    for (const p of ['inbox', 'transactions', 'inbox', 'transactions']) { await page.evaluate(p => { location.hash = '#/' + p; }, p); await painted(); await page.waitForTimeout(300); }
+    if (await page.locator('#view .head h1').count() !== 1) errors.push('pages stacked up: ' + (await page.locator('#view .head h1').allInnerTexts()).join(', '));
+    await goto(page, 'inbox'); await ev('refreshAll()');
+    if (!await ev('!!(S.inbox && S.inbox.paint.live)')) errors.push('a background refresh disconnected the Categorize page from the screen');
+    // "All time" applies to every page that has a month selector
+    await goto(page, 'transactions');
+    await page.locator('#view .month button', { hasText: 'All time' }).click();
+    await page.waitForSelector('#view .month span:text-is("All time")', { timeout: 15000 });
+    for (const p of ['transactions', '', 'budgets', 'categories', 'bills', 'account/1']) {
+      await goto(page, p); await page.waitForTimeout(300);
+      if (await page.locator('#view .error').count()) errors.push(`#${p} (all time): page showed an error: ${await page.innerText('#view .error')}`);
+      else if (p !== 'account/1' && await page.locator('#view .month span', { hasText: 'All time' }).count() !== 1) errors.push(`#${p}: the month selector did not stay on All time`);
+    }
+    await painted();
+    await page.locator('#view .seg').getByRole('button', { name: 'Month', exact: true }).click(); await painted();
+    if (await ev('S.all')) errors.push('picking Month on an account did not leave All time');
+    // Customize the Overview
+    await goto(page, ''); await ev('App.dashReset()'); await painted();
+    await page.waitForSelector('#dash [data-w="spending"] .part', { timeout: 15000 });
+    for (const k of ['safe', 'spending', 'budgets', 'cashflow']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`overview card '${k}' is missing`);
+    if (await page.locator('#dash [data-w="payees"]').count()) errors.push('a new overview shows every card instead of the starting few');
+    await ev('App.dashEdit(true)'); await page.waitForSelector('#dashCols');
+    for (const name of ['Top payees', 'Income sources', 'Savings goals', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends', 'Money personality']) {
+      await page.locator('.add-card', { hasText: name }).click(); await painted(); await page.waitForSelector('#dashCols');
+    }
+    for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`adding the '${k}' card from Customize did not show it`);
+    if (await page.locator('.add-card', { hasText: 'Top payees' }).count()) errors.push('an added card is still offered under Add cards');
+    await page.locator('#dashCols button', { hasText: '2' }).click(); await page.waitForTimeout(600);
+    if (await ev("el('dash').dataset.cols + '/' + JSON.parse(localStorage.getItem('money.dash')).cols") !== '2/2') errors.push('picking 2 columns did not apply or save');
+    // freeform tiles: drag, resize, never overlap
+    await page.locator('#dashCols button', { hasText: '3' }).click(); await painted();
+    await page.waitForSelector('#dash.grid.editing'); await page.waitForTimeout(1500);
+    await ev("scrollTo(0, scrollY + el('dash').getBoundingClientRect().top - 120)");
+    const a = (await page.locator('#dash [data-w="safe"] .wctl strong').boundingBox())!, dw = (await page.locator('#dash').boundingBox())!.width;
+    await page.mouse.move(a.x + 5, a.y + 5); await page.mouse.down();
+    for (let i = 1; i <= 15; i++) { await page.mouse.move(a.x + 5 + dw * .45 * i / 15, a.y + 5 + 60 * i / 15); await page.waitForTimeout(30); }
+    await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(500);
+    const moved = await ev<number[] | null>("JSON.parse(localStorage.getItem('money.dash')).free.safe");
+    if (!moved || moved[0] < 8) errors.push(`dragging a tile across did not move it: ${moved}`);
+    const c = (await page.locator('#dash [data-w="safe"] .rsz').boundingBox())!;
+    await page.mouse.move(c.x + 8, c.y + 8); await page.mouse.down();
+    for (let i = 1; i <= 10; i++) { await page.mouse.move(c.x + 8 - dw * .15 * i / 10, c.y + 8); await page.waitForTimeout(30); }
+    await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(500);
+    const sized = await ev<number[] | null>("JSON.parse(localStorage.getItem('money.dash')).free.safe");
+    if (!sized || !moved || sized[2] >= moved[2]) errors.push(`dragging the corner did not make the tile narrower: ${moved} -> ${sized}`);
+    const overlap = await ev<string>(`(() => { const r = [...document.querySelectorAll('#dash > .w')].map(w => [w.dataset.w, w.getBoundingClientRect()]);
+      for (const [a, p] of r) for (const [b, q] of r) if (a < b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) return a + '/' + b; return ''; })()`);
+    if (overlap) errors.push('overview tiles overlap: ' + overlap);
+    await page.locator('#dashCols button', { hasText: '2' }).click(); await painted(); await page.waitForSelector('#dashCols');
+    await page.locator('#dash [data-w="networth"] .hbtn').click(); await painted(); await page.waitForSelector('#dashCols');
+    if (await page.locator('#dash [data-w="networth"]').count() || await ev("el('dash').dataset.cols") !== '2') errors.push('hiding the net worth tile did not stick');
+    await page.locator('.add-card[data-onclick*="networth"]').click(); await painted(); await page.waitForSelector('#dash [data-w="networth"]');
+    // Payees show a total for the month
+    await goto(page, 'accounts?tab=expense'); await page.waitForSelector('#view .tbl td.amt');
+    if (!(await page.locator('#view .tbl tbody tr td.amt').first().innerText()).includes('$') || !await page.locator('#view .month').count()) errors.push('the Payees tab does not show a total for the month');
+    // Bills calendar
+    await goto(page, 'bills?view=calendar'); await page.waitForSelector('#view .bcal-grid');
+    if (await page.locator('#view .bcal .bpill').count() < 3) errors.push('the bills calendar shows fewer than 3 bills');
+    // To do tabs
+    await page.locator('.nav a[href="#/review"]').click(); await painted();
+    await page.locator('#view .tabs a[href="#/inbox"]').click(); await painted();
+    if (!await page.locator('.nav a.on[href="#/review"]').count()) errors.push('To do is not highlighted in the sidebar on the Categorize tab');
+    // Clean up
+    await goto(page, 'cleanup'); await page.waitForSelector('#view .cleanup');
+    const names = await page.locator('#view .cleanup .name').allInnerTexts();
+    for (const n of ['Old Gym Membership', 'Garage sale', 'Hobbies', 'Fun']) if (!names.includes(n)) errors.push(`Clean up did not find the unused '${n}'`);
+    if (names.includes('Green Grocer')) errors.push('Clean up offered a payee that has transactions');
+    await page.locator('#view .cleanup label', { hasText: 'Old Gym Membership' }).click();
+    await page.locator('#view .cleanup form[data-kind="payees"] > .btn').click(); await page.locator('#confirm .btn.primary').click();
+    await painted(); await page.waitForTimeout(600);
+    if (await page.locator('#view .cleanup .name', { hasText: 'Old Gym Membership' }).count()) errors.push('a payee deleted in Clean up is still listed');
+    // Review: ticking one off takes it out of the queue
+    await goto(page, 'review'); await page.waitForSelector('#view .review-row');
+    const n = await page.locator('#view .review-row').count();
+    await page.locator('#view .review-row .btn').first().click();
+    await page.waitForFunction(fn(`() => document.querySelectorAll('#view .review-row').length === ${n - 1}`), null, { timeout: 8000 }).catch(() => {});
+    if (await page.locator('#view .review-row').count() !== n - 1) errors.push('ticking off a transaction did not take it out of the review queue');
+    // Forecast what-if
+    await goto(page, 'forecast');
+    const stored = fn(`() => (JSON.parse(localStorage.getItem('money.fcWhatIf') || '[]')).some(w => w.label === 'Smoke test laptop')`);
+    for (let i = 0; i < 4; i++) {
+      await page.waitForSelector('form.whatif'); await painted();
+      await page.fill('form.whatif input[name=label]', 'Smoke test laptop'); await page.fill('form.whatif input[name=amount]', '900');
+      await page.locator('form.whatif button').click();
+      try { await page.waitForFunction(stored, null, { timeout: 3000 }); break; } catch { /* the page redrew under the form: retry */ }
+    }
+    try { await page.locator('#view .tbl .desc', { hasText: 'Smoke test laptop' }).first().waitFor({ timeout: 10000 }); }
+    catch { errors.push('a forecast what-if did not show up'); }
+    // A tile's own settings
+    await goto(page, ''); await page.waitForSelector('#dash [data-w="payees"] .part', { timeout: 15000 });
+    await ev('App.dashEdit(true)'); await page.waitForSelector('#dashCols');
+    await page.locator('#dash [data-w="recent"] .obtn').click(); await page.waitForSelector('#dash [data-w="recent"] .wopts:not([hidden]) select');
+    await page.locator('#dash [data-w="recent"] .wopts select').selectOption('5'); await painted();
+    await page.waitForFunction(fn(`() => document.querySelectorAll('#dash [data-w="recent"] tr.click').length === 5`), null, { timeout: 10000 }).catch(() => {});
+    const rows = await page.locator('#dash [data-w="recent"] tr.click').count();
+    if (rows !== 5) errors.push(`the recent transactions setting showed ${rows} rows instead of 5`);
+    await ev('App.dashReset()'); await painted();
+    if (!await page.locator('#dash [data-w="networth"]').count()) errors.push('Reset did not bring the net worth tile back');
+    await ev('App.dashEdit(false)');
+    // Signing out ends the session
+    if (!BASE.includes('/demo/')) {
+      await ev('App.signOut()'); await page.waitForSelector('#login:not([hidden])');
+      const st = await ev(`(async () => { for (let i = 0; i < 20; i++) { const s = (await fetch('/api/v1/about', { headers: { 'X-Money': '1' } })).status;
+        if (s !== 502 && s !== 200) return s; await new Promise(r => setTimeout(r, 200)); } return 'still signed in'; })()`);
+      if (st !== 401) errors.push(`the session still worked after signing out: ${st}`);
+    }
+  }
   await br.close();
   return errors;
 }
