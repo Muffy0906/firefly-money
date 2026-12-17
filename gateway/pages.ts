@@ -6,7 +6,9 @@ const TOP = 3, SAVE_EVERY = 15, MAX_TOTAL = 5000;
 
 export class PageCounts {
   private n = new Map<string, number>(); private dirty = false; private saved = 0;
-  constructor(private dir: string, private now: () => number = () => Math.floor(Date.now() / 1000)) {
+  private dir: string; private now: () => number;
+  constructor(dir: string, now: () => number = () => Math.floor(Date.now() / 1000)) {
+    this.dir = dir; this.now = now;
     try {
       const j = JSON.parse(readFileSync(this.file, 'utf8'));
       for (const p of PAGES) { const v = j?.[p]; if (typeof v === 'number' && v > 0 && v < 1e9) this.n.set(p, Math.floor(v)); }
