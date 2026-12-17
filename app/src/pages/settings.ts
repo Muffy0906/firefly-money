@@ -41,8 +41,8 @@ const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['b
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
 VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
-  const [about, rates, hooks, ingest] = await Promise.all([
-    api('/about').catch(() => ({})), getAll('/exchange-rates').catch(() => null), getAll('/webhooks').catch(() => null), ingestKey(),
+  const [about, rates, hooks, ingest, agents] = await Promise.all([
+    api('/about').catch(() => ({})), getAll('/exchange-rates').catch(() => null), getAll('/webhooks').catch(() => null), ingestKey(), agentState(),
     lensOn() ? learnRate() : null,
   ]);
   const cards = ingest ? await loadCards() : null;
@@ -138,7 +138,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
-  const groups: Record<string, unknown> = { months, look, sync, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
+  const groups: Record<string, unknown> = { months, look, sync, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, agents: agentsHtml(agents), data, about: aboutHtml };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
   const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === r.q.s) || (wide ? cats[0] : null);
   const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
@@ -152,7 +152,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)
 export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & budgets', 'Month start, budget warning'], ['look', 'Appearance', 'Theme, colors, logos, haptics'],
   ['sync', 'Sync', 'Settings on all your devices'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
-  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions and what’s new']];
+  ['agents', 'AI agents', 'Let your own agents use Money'], ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions and what’s new']];
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
 const themeName = () => { const t = THEMES.find(x => x[0] === currentTheme()); return t ? t[1] : ''; };
 // The colour the theme shows right now (yours, or its own), as #rrggbb for a colour well
@@ -514,6 +514,71 @@ function applePayHtml(key: string | null, cards: Cards | null, accounts: Account
     ${more('applepay-how', 'How it works', '', html`<p class="sub-s">An iPhone Shortcut sends the amount, merchant, card and (optionally) location here when you pay. Money adds the expense to the card’s account, reuses the category, budget and tags from the merchant’s recent movements, and stores location in Firefly’s location fields. The Apple Pay tag is optional above. Your iPhone must be able to reach this address when you pay, so outside your home network it needs a VPN (like Tailscale) or a reverse proxy. Changing the dashboard password or Firefly token gives a new key.</p>`)}`,
     html`Log purchases the moment you pay. <a class="link" href="https://www.icloud.com/shortcuts/0438843e50e74fb89c7fa20e4eda6ca0" target="_blank" rel="noopener">Add the shortcut ↗</a> (it asks for the address and key) · <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/apple-pay.md" target="_blank" rel="noopener">Setup guide ↗</a>`);
 }
+
+/* ---------- AI agents (app/agent.js): let your own agents read and change your money ----------
+   Off by default. Switching it on opens an MCP server and a small HTTP API on this server for agents that bring a token
+   made here (never the Firefly token). Null when this server doesn't have it (an older image, or plain files). */
+type AgentToken = { id: string, name: string, scope: 'read' | 'write', created: number, used: number };
+type AgentLog = { t: number, who: string, tool: string, what: string, ok: boolean, status: number };
+type AgentState = { enabled: boolean, tokens: AgentToken[], log: AgentLog[], writesPerMinute: number, secret?: string };
+let agentNew: { name: string, token: string } | null = null, agentTried = '';
+async function agentState(): Promise<AgentState | null> {
+  try {
+    const r = await fetch('/api/money-agent', { cache: 'no-store', headers: { 'X-Money': '1' } });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+async function agentSend(body: unknown): Promise<AgentState> {
+  const r = await fetch('/api/money-agent', { method: 'POST', cache: 'no-store', headers: { 'X-Money': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Couldn’t save that (' + r.status + ').');
+  return j;
+}
+async function agentToggle(on: boolean) {
+  try { await agentSend({ enabled: on }); agentTried = ''; if (!on) agentNew = null; toast(on ? 'AI agents on' : 'AI agents off'); }
+  catch (e) { toast((e as Error).message); }
+  route();
+}
+async function agentCreate(form: HTMLFormElement) {
+  const name = (form.elements.namedItem('n') as HTMLInputElement).value.trim(), scope = (form.elements.namedItem('s') as HTMLSelectElement).value;
+  try { const st = await agentSend({ create: { name, scope } }); agentNew = { name: name || 'Agent', token: st.secret || '' }; }
+  catch (e) { toast((e as Error).message); }
+  route();
+}
+async function agentRevoke(id: string) {
+  if (!await confirmBox('Remove this token?', 'Any agent using it stops working right away.', 'Remove')) return;
+  try { await agentSend({ revoke: id }); toast('Token removed'); } catch (e) { toast((e as Error).message); }
+  route();
+}
+async function agentClearLog() { try { await agentSend({ clearLog: true }); } catch (e) { toast((e as Error).message); } route(); }
+function agentDismiss() { agentNew = null; route(); }
+// In the online demo only: runs the same tool an agent would call, in the page, against the made-up data
+async function agentTry(btn: HTMLElement) {
+  const run = window.MONEY_AGENT_TRY;
+  if (!run) return;
+  btn.setAttribute('disabled', '');
+  try { agentTried = await run('money_overview', {}); } catch (e) { agentTried = (e as Error).message; }
+  route();
+}
+function agentsHtml(st: AgentState | null) {
+  if (!st) return '';
+  const url = location.origin + '/agent/mcp', tok = agentNew ? agentNew.token : 'mfa_…your token…';
+  const when = (t: number) => fmtDate(isoDate(new Date(t * 1000))) + ' ' + fmtD(new Date(t * 1000), { hour: 'numeric', minute: '2-digit' });
+  const fresh = agentNew && agentNew.token ? html`<div class="set-row"><div class="set-label"><div>New token for “${agentNew.name}”</div><div class="sub-s">Copy it now: it is shown only once. Money keeps just a fingerprint of it.</div></div><div class="set-ctl set-key"><input type="text" readonly value="${agentNew.token}" aria-label="New agent token" autocomplete="off" spellcheck="false"><button class="link" type="button" data-onclick="App.copyText('${agentNew.token}', 'Token copied')">Copy</button><button class="link" type="button" data-onclick="App.agentDismiss()">Done</button></div></div>` : '';
+  const tokens = st.tokens.length ? html`<div class="list">${htmlList(st.tokens.map(k => html`<div class="row"><span class="name">${k.name} <span class="chip ${k.scope === 'write' ? 'warn' : 'good'}">${k.scope === 'write' ? 'Read and change' : 'Read only'}</span><br><span class="sub-s">Made ${fmtDate(isoDate(new Date(k.created * 1000)))} · ${k.used ? 'last used ' + when(k.used) : 'not used yet'}</span></span><button class="link" type="button" data-onclick="App.agentRevoke('${k.id}')">Remove</button></div>`))}</div>` : html`<p class="sub-s" style="margin:0">No tokens yet.</p>`;
+  const form = html`<form style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" data-onsubmit="event.preventDefault();App.agentCreate(this)"><input name="n" type="text" maxlength="40" placeholder="Agent’s name" aria-label="Agent’s name" style="flex:1;min-width:140px"><select name="s" aria-label="What it can do" style="flex:1;min-width:140px">${opt('read', 'Read only', 'read')}${opt('write', 'Read and change', 'read')}</select><button class="btn small">Make token</button></form>`;
+  const log = st.log.length ? html`<div class="list">${htmlList(st.log.map(e => html`<div class="row"><span class="name">${e.who}: ${e.what}${e.ok ? '' : html` <span class="chip warn">Refused (${e.status})</span>`}<br><span class="sub-s">${when(e.t)}</span></span></div>`))}</div><p style="margin:12px 0 0"><button class="link" type="button" data-onclick="App.agentClearLog()">Clear</button></p>` : html`<p class="sub-s" style="margin:0">Nothing yet. Every change an agent makes is listed here (what kind of item, never amounts or names).</p>`;
+  const snippet = `claude mcp add --transport http money ${url} --header "Authorization: Bearer ${tok}"`;
+  const demoTry = window.MONEY_DEMO ? html`${row('Try it', 'Runs what an agent’s first call, money_overview, does on the made-up data. In the demo nothing is exposed.', html`<button class="btn small" type="button" data-onclick="App.agentTry(this)">Run</button>`)}${agentTried ? html`<pre class="set-code" style="white-space:pre-wrap;overflow:auto;max-height:220px;margin:0 16px 12px">${agentTried}</pre>` : ''}` : '';
+  return group('agents', 'AI agents', html`
+    ${row('Let AI agents use Money', st.enabled ? 'On. Agents with a token below can reach this server’s /agent address.' : 'Off. Nothing is open: no agent address answers.', html`<input ${SWITCH} aria-label="Let AI agents use Money"${st.enabled ? ' checked' : ''} data-onchange="App.agentToggle(this.checked)">`)}
+    ${st.enabled ? html`${fresh}${row('MCP address', html`<code class="set-code">${url}</code>`, html`<button class="link" type="button" data-onclick="App.copyText('${url}', 'Address copied')">Copy</button>`)}
+    ${more('agents-tokens', 'Tokens', st.tokens.length || '', html`<p class="sub-s" style="margin:0 0 8px">One per agent, so you can remove one without touching the others. A read-only token can’t change anything.</p>${tokens}${form}`, !st.tokens.length)}
+    ${more('agents-log', 'What agents changed', st.log.length || '', log)}
+    ${demoTry}
+    ${more('agents-how', 'How to connect', '', html`<p class="sub-s">Any MCP client that supports HTTP servers works. In Claude Code:</p><pre class="set-code" style="white-space:pre-wrap;overflow:auto;margin:0 0 12px">${snippet}</pre><p class="sub-s">Agents can read and change accounts, transactions, budgets, categories, bills, piggy banks, recurring transactions, rules and tags, and ask for totals and searches. They never see the Firefly token. At most ${st.writesPerMinute} changes a minute per token. Deleting needs the agent to confirm. The address must be reachable from where the agent runs, so outside your home network use a VPN or a reverse proxy with HTTPS.</p>`)}` : ''}`,
+    html`Optional and off by default. Your own agents (Claude, ChatGPT, scripts) connect with a token made here. <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/agents.md" target="_blank" rel="noopener">Guide ↗</a>`);
+}
 // The Clipboard API only works over HTTPS (or localhost), and most installs are plain HTTP on a home network,
 // so fall back to the older copy command, and if that's blocked too, show the key selected for copying by hand.
 async function copyText(text: string, done: string) {
@@ -589,6 +654,12 @@ const methods = {
   showKey,
   setCardAccount,
   setApplePayTag,
+  agentToggle,
+  agentCreate,
+  agentRevoke,
+  agentClearLog,
+  agentDismiss,
+  agentTry,
   removeCard,
   addCard,
   addRate,
