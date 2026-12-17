@@ -525,7 +525,8 @@ let agentNew: { name: string, token: string } | null = null, agentTried = '';
 async function agentState(): Promise<AgentState | null> {
   try {
     const r = await fetch('/api/money-agent', { cache: 'no-store', headers: { 'X-Money': '1' } });
-    return r.ok ? await r.json() : null;
+    const j = r.ok ? await r.json() : null;      // anything else (an older server, a proxy's own page) means no agent access here
+    return j && typeof j.enabled === 'boolean' && Array.isArray(j.tokens) && Array.isArray(j.log) ? j : null;
   } catch (e) { return null; }
 }
 async function agentSend(body: unknown): Promise<AgentState> {
