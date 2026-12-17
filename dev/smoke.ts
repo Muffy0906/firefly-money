@@ -12,9 +12,9 @@ const PAGES = ['', 'forecast', 'transactions', 'inbox', 'review', 'places', 'acc
   'bills', 'recurring', 'piggy', 'rules', 'reports', 'reports?preset=last-3&cmp=year', 'recap', 'year', 'year?y=2025', 'scorecard', 'timeline', 'map', 'settings', 'cleanup',
   'forecast?days=365', 'ask', 'ask?q=why%20did%20I%20spend%20more%20this%20month', 'ask?q=which%20bills%20are%20due%20before%20payday', 'ask?q=biggest%20expense%20last%20month'];
 const root = join(import.meta.dirname, '..', 'app');
-const walk = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') ? [p] : []; });
+const walk = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(p) ? [p] : []; });
 const src = readFileSync(join(root, 'index.html'), 'utf8') + walk(join(root, 'src')).map(f => readFileSync(f, 'utf8')).join('');
-const HANDLERS = [...new Set([...src.matchAll(/data-on[a-z]+="(.*?)"/g)].map(m => m[1]
+const HANDLERS = [...new Set([...src.matchAll(/data-on[a-z]+=(?:"(.*?)"|\{`(.*?)`\})/g)].map(m => (m[1] ?? m[2])
   .replace(/' \+ .*? \+ '/g, '1').replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, '1').replaceAll("\\'", "'")))].sort();
 // the page for the current hash has painted and no animation is running
 const PAINTED = `() => { const r = parseHash(); return !S.vtRun && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
