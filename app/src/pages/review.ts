@@ -1,9 +1,9 @@
 import { html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { withAuth } from '../core/auth';
-import { App, S, fmtDay, money, todayIso, type ApiData } from '../core/base';
+import { App, S, fmtDay, money, moneyIn, todayIso, type ApiData } from '../core/base';
 import { confirmBox, head, toast, todoTabs } from '../core/dom';
-import { type Group, avatarHtml, normGroup, payeeOf, signed } from '../core/feed';
+import { type Group, avatarHtml, normGroup, payeeOf, signed, fxEq, signedNative } from '../core/feed';
 import { LS, addDays, daysBetween } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
@@ -72,7 +72,7 @@ VIEWS.review = async (r, paint) => {
   const rows = htmlList(queue.map(normGroup).map(g => {
     const f = g.splits[0], v = signed(g, ''), cats = [...new Set(g.splits.map(s => s.category).filter(Boolean))];
     const what = g.type === 'transfer' ? 'Transfer' : cats.length ? cats.join(', ') : html`<span class="chip warn">Uncategorized</span>`;
-    return html`<div class="review-row" data-gid="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${avatarHtml(g)}<span class="txt"><span class="desc">${g.splits.length > 1 ? g.title || f.description : f.description}</span><span class="sub-s">${fmtDay(g.date)} · ${payeeOf(g).name} · ${what}${f.budget_name && !cats.some(c => c.toLowerCase() === f.budget_name.toLowerCase()) ? ' · ' + f.budget_name : ''}</span></span><span class="num ${v < 0 ? 'neg' : v > 0 ? 'pos' : 'neutral'}">${v > 0 ? '+' : ''}${money(g.type === 'transfer' ? g.total : v)}</span></button><button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('${g.id}')">✓<span class="lbl"> Looks right</span></button></div>`;
+    return html`<div class="review-row" data-gid="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${avatarHtml(g)}<span class="txt"><span class="desc">${g.splits.length > 1 ? g.title || f.description : f.description}</span><span class="sub-s">${fmtDay(g.date)} · ${payeeOf(g).name} · ${what}${f.budget_name && !cats.some(c => c.toLowerCase() === f.budget_name.toLowerCase()) ? ' · ' + f.budget_name : ''}</span></span><span class="num ${v < 0 ? 'neg' : v > 0 ? 'pos' : 'neutral'}">${v > 0 ? '+' : ''}${g.cur && g.type !== 'transfer' ? html`${moneyIn(Math.abs(signedNative(g)), g.cur)}${fxEq(v, g.unconv)}` : money(g.type === 'transfer' ? g.total : v)}</span></button><button type="button" class="btn small" title="Looks right" aria-label="Looks right" data-onclick="App.reviewDone('${g.id}')">✓<span class="lbl"> Looks right</span></button></div>`;
   }));
   paint(html`${head('To do', queue.length ? queue.length + ' new transaction' + (queue.length === 1 ? '' : 's') + ' to look over' : 'Nothing new to look over', queue.length ? html`<button class="btn" data-onclick="App.reviewAll()">Mark all reviewed</button>` : '')}${todoTabs('review')}${pairsPanel(pairs)}<section class="panel">${rows ? html`<div class="review-list">${rows}</div>` : html`${doneState('All reviewed', 'New transactions show up here as Firefly gets them, from imports, rules or other apps.', 60)}`}</section><p class="sub-s" style="margin-top:16px">Open a transaction to fix its category, budget or amount, then tick it off. Transactions added since ${fmtDay(since().slice(0, 10))} show here.</p>`);
 };
