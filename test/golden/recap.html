@@ -1,0 +1,349 @@
+<div class="head">
+<div class="head-text">
+<h1>October 2026 recap</h1>
+<div class="sub-slot">
+<p class="sub">So far, up to Oct 20</p>
+</div>
+</div>
+<div class="actions">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+</div>
+<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('recap')" title="Charts and cards on this page" aria-label="Customize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M4 7h10M18 7h2M4 17h4M12 17h8">
+</path>
+<circle cx="16" cy="7" r="2">
+</circle>
+<circle cx="10" cy="17" r="2">
+</circle>
+</svg>
+<span>Customize</span>
+</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Reports">
+<a href="#/reports" role="tab" class="" aria-selected="false">Reports</a>
+<a href="#/recap" role="tab" class="on" aria-selected="true">Monthly recap</a>
+<a href="#/year" role="tab" class="" aria-selected="false">Year in Money</a>
+<a href="#/timeline" role="tab" class="" aria-selected="false">Timeline</a>
+<a href="#/scorecard" role="tab" class="" aria-selected="false">Money scorecard</a>
+</div>
+<section class="panel recap-notes">
+<ul>
+<li>You kept <strong>29%</strong> of what came in ($1,735).</li>
+<li>Health was <strong>$592 above</strong> usual.</li>
+<li>Your biggest day was Oct 1: $2,150.</li>
+<li>3 new payees, starting with Dental Care Associates.</li>
+</ul>
+</section>
+<div class="kpis">
+<div class="kpi">
+<div class="eyebrow">Money in</div>
+<div class="val num pos">$5,950</div>
+<div class="sub-s">usually $6,732 a month, all deposits · <button type="button" class="link" data-onclick="App.recapSources()">Count only my pay</button>
+</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Spent</div>
+<div class="val num neg">$4,215</div>
+<div class="sub-s">
+<span class="up">▲ $798 (+23%)</span> vs usual</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Kept</div>
+<div class="val num ">$1,735</div>
+<div class="sub-s">29% of income</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Net worth</div>
+<div class="val num pos">+$1,735</div>
+<div class="sub-s">change over the month</div>
+</div>
+</div>
+<div class="flow" data-min="380">
+<section class="panel">
+<div class="panel-head">
+<h2>Where it went</h2>
+<a class="link" href="#/categories">Categories</a>
+</div>
+<p class="lead">Each category against a usual month up to the same day</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Spending by category">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="50.11 49.89" stroke-dashoffset="0.00" style="--at:0.000" data-tip="Rent · $2,150 · 51%" data-i="0" data-cat="Rent" data-go="#/transactions?category=10">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="#4a7bd8" stroke-dasharray="13.97 86.03" stroke-dashoffset="-51.01" style="--at:0.510" data-tip="Health · $627 · 15%" data-i="1" data-cat="Health" data-go="#/transactions?category=6">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--warn)" stroke-dasharray="5.03 94.97" stroke-dashoffset="-65.88" style="--at:0.659" data-tip="Uncategorized · $250 · 6%" data-i="2" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="#9b6bdf" stroke-dasharray="5.00 95.00" stroke-dashoffset="-71.81" style="--at:0.718" data-tip="Dining · $249 · 6%" data-i="3" data-cat="Dining" data-go="#/transactions?category=1">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="#e0607e" stroke-dasharray="4.61 95.39" stroke-dashoffset="-77.72" style="--at:0.777" data-tip="Travel · $232 · 6%" data-i="4" data-cat="Travel" data-go="#/transactions?category=15">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="#3fa7c4" stroke-dasharray="4.10 95.90" stroke-dashoffset="-83.23" style="--at:0.832" data-tip="Utilities · $211 · 5%" data-i="5" data-cat="Utilities" data-go="#/transactions?category=16">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--muted)" stroke-dasharray="10.87 89.13" stroke-dashoffset="-88.23" style="--at:0.882" data-tip="Everything else · $496 · 12%" data-i="6" data-cat="Everything else">
+</circle>
+</svg>
+<div class="mid" data-go="#/transactions?type=withdrawal" title="See these transactions">
+<span class="eyebrow">Spent</span>
+<strong class="num">$4,215</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Rent" data-go="#/transactions?category=10">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/transactions?category=10">Rent</a>
+<span class="sub-s">$2,150 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">51%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Health" data-go="#/transactions?category=6">
+<i style="background:#4a7bd8">
+</i>
+<span class="name">
+<a href="#/transactions?category=6">Health</a>
+<span class="sub-s">$627 · <span class="up">$592 over</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:29.1%;background:#4a7bd8">
+</span>
+</span>
+<span class="num">15%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
+<i style="background:var(--warn)">
+</i>
+<span class="name">
+<a href="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">Uncategorized</a>
+<span class="sub-s">$250 · new</span>
+</span>
+<span class="track">
+<span class="fill" style="width:11.6%;background:var(--warn)">
+</span>
+</span>
+<span class="num">6%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Dining" data-go="#/transactions?category=1">
+<i style="background:#9b6bdf">
+</i>
+<span class="name">
+<a href="#/transactions?category=1">Dining</a>
+<span class="sub-s">$249 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:11.6%;background:#9b6bdf">
+</span>
+</span>
+<span class="num">6%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Travel" data-go="#/transactions?category=15">
+<i style="background:#e0607e">
+</i>
+<span class="name">
+<a href="#/transactions?category=15">Travel</a>
+<span class="sub-s">$232 · new</span>
+</span>
+<span class="track">
+<span class="fill" style="width:10.8%;background:#e0607e">
+</span>
+</span>
+<span class="num">6%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Utilities" data-go="#/transactions?category=16">
+<i style="background:#3fa7c4">
+</i>
+<span class="name">
+<a href="#/transactions?category=16">Utilities</a>
+<span class="sub-s">$211 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:9.8%;background:#3fa7c4">
+</span>
+</span>
+<span class="num">5%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Shopping" data-go="#/transactions?category=12">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=12">Shopping</a>
+<span class="sub-s">$144 · <span class="down">$159 under</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:6.7%;background:var(--muted)">
+</span>
+</span>
+<span class="num">3%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Groceries" data-go="#/transactions?category=5">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=5">Groceries</a>
+<span class="sub-s">$139 · <span class="down">$54 under</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:6.4%;background:var(--muted)">
+</span>
+</span>
+<span class="num">3%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Everything else">
+<i style="background:var(--muted)">
+</i>
+<span class="name">Everything else<span class="sub-s">6 more</span>
+</span>
+<span class="track">
+<span class="fill" style="width:9.9%;background:var(--muted)">
+</span>
+</span>
+<span class="num">5%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="panel">
+<h2>Biggest purchases</h2>
+<p class="lead">37 purchases in all</p>
+<div class="list">
+<button type="button" class="row recap-row" data-onclick="App.editTx('5912')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:28" aria-hidden="true">MS<img class="logo" src="logo/maplestreetapartments.com" data-d="maplestreetapartments.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Maple Street Apartments<br>
+<span class="sub-s">Oct 1 · Rent</span>
+</span>
+</span>
+<span class="num">$2,150.00</span>
+</button>
+<button type="button" class="row recap-row" data-onclick="App.editTx('5953')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Dental Care Associates<br>
+<span class="sub-s">Oct 17 · Health</span>
+</span>
+</span>
+<span class="num">$420.00</span>
+</button>
+<button type="button" class="row recap-row" data-onclick="App.editTx('5949')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:143" aria-hidden="true">OS</span>
+<span>Airline tickets<br>
+<span class="sub-s">Oct 11 · Travel</span>
+</span>
+</span>
+<span class="num">$312.40</span>
+</button>
+<button type="button" class="row recap-row" data-onclick="App.editTx('5956')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Online transfer to savings<br>
+<span class="sub-s">Oct 15</span>
+</span>
+</span>
+<span class="num">$250.00</span>
+</button>
+<button type="button" class="row recap-row" data-onclick="App.editTx('5952')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Pharmacy Plus<br>
+<span class="sub-s">Oct 14 · Health</span>
+</span>
+</span>
+<span class="num">$189.00</span>
+</button>
+</div>
+</section>
+<section class="panel">
+<h2>New payees</h2>
+<p class="lead">Paid this month and not in the year before</p>
+<div class="list">
+<a class="row" href="#/account/152">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>Dental Care Associates</span>
+<span class="num">$420.00</span>
+</a>
+<a class="row" href="#/account/130">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>Online transfer</span>
+<span class="num">$250.00</span>
+</a>
+<a class="row" href="#/account/153">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:207" aria-hidden="true">SB<img class="logo" src="logo/sunrisebakery.com" data-d="sunrisebakery.com" alt="" loading="lazy" decoding="async">
+</span>Sunrise Bakery</span>
+<span class="num">$9.75</span>
+</a>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Bills</h2>
+<a class="link" href="#/bills?view=calendar">Calendar</a>
+</div>
+<p class="lead">5 of 5 paid</p>
+<div class="list">
+<div class="row">
+<span class="name">Paid</span>
+<span class="num pos">$125</span>
+</div>
+<div class="row">
+<span class="name">Still due</span>
+<span class="num">$0</span>
+</div>
+</div>
+</section>
+</div>

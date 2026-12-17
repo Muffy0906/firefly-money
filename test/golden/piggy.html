@@ -1,0 +1,119 @@
+<div class="head">
+<div class="head-text">
+<h1>Piggy banks</h1>
+<div class="sub-slot">
+<p class="sub">$7,153 saved toward $17,400 in goals</p>
+</div>
+</div>
+<div class="actions">
+<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('piggy')" title="Charts and cards on this page" aria-label="Customize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M4 7h10M18 7h2M4 17h4M12 17h8">
+</path>
+<circle cx="16" cy="7" r="2">
+</circle>
+<circle cx="10" cy="17" r="2">
+</circle>
+</svg>
+<span>Customize</span>
+</button>
+<button class="btn primary" data-onclick="App.piggyForm()">+ New piggy bank</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Budgets">
+<a href="#/budgets" role="tab" class="" aria-selected="false">Budgets</a>
+<a href="#/piggy" role="tab" class="on" aria-selected="true">Piggy banks</a>
+</div>
+<div class="flow" data-min="320">
+<section class="panel">
+<div class="panel-head">
+<h2>Emergency fund</h2>
+<button class="btn small" data-onclick="App.piggyForm('1')">Edit</button>
+</div>
+<p class="lead">High-Yield Savings</p>
+<div class="goal">
+<div class="ring good">
+<svg viewBox="0 0 120 120" aria-hidden="true">
+<circle class="base" cx="60" cy="60" r="50">
+</circle>
+<circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="62.00 38.00" style="--at:0">
+</circle>
+</svg>
+<div class="mid">
+<strong class="num">62%</strong>
+<span>saved</span>
+</div>
+</div>
+<div>
+<div class="total num" style="margin-bottom:2px">$6,200</div>
+<div class="neutral">of $10,000</div>
+<div class="sub-s" style="margin-top:8px">$3,800 to go </div>
+</div>
+</div>
+<div style="display:flex;gap:8px">
+<button class="btn small" data-onclick="App.piggyMoney('1',1)">+ Add money</button>
+<button class="btn small" data-onclick="App.piggyMoney('1',-1)">− Take out</button>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Summer trip</h2>
+<button class="btn small" data-onclick="App.piggyForm('2')">Edit</button>
+</div>
+<p class="lead">High-Yield Savings $600.00, Everyday Checking $350.00 · by May 8, 2027</p>
+<div class="goal">
+<div class="ring good">
+<svg viewBox="0 0 120 120" aria-hidden="true">
+<circle class="base" cx="60" cy="60" r="50">
+</circle>
+<circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="39.58 60.42" style="--at:0">
+</circle>
+</svg>
+<div class="mid">
+<strong class="num">40%</strong>
+<span>saved</span>
+</div>
+</div>
+<div>
+<div class="total num" style="margin-bottom:2px">$950</div>
+<div class="neutral">of $2,400</div>
+<div class="sub-s" style="margin-top:8px">Save $207/month to reach it by May 8, 2027 <span class="chip good">On track</span>
+</div>
+</div>
+</div>
+<div style="display:flex;gap:8px">
+<button class="btn small" data-onclick="App.piggyMoney('2',1)">+ Add money</button>
+<button class="btn small" data-onclick="App.piggyMoney('2',-1)">− Take out</button>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>College fund</h2>
+<button class="btn small" data-onclick="App.piggyForm('3')">Edit</button>
+</div>
+<p class="lead">Everyday Checking</p>
+<div class="goal">
+<div class="ring good">
+<svg viewBox="0 0 120 120" aria-hidden="true">
+<circle class="base" cx="60" cy="60" r="50">
+</circle>
+<circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="0.06 99.94" style="--at:0">
+</circle>
+</svg>
+<div class="mid">
+<strong class="num">0%</strong>
+<span>saved</span>
+</div>
+</div>
+<div>
+<div class="total num" style="margin-bottom:2px">$3</div>
+<div class="neutral">of $5,000</div>
+<div class="sub-s" style="margin-top:8px">$4,997 to go </div>
+</div>
+</div>
+<div style="display:flex;gap:8px">
+<button class="btn small" data-onclick="App.piggyMoney('3',1)">+ Add money</button>
+<button class="btn small" data-onclick="App.piggyMoney('3',-1)">− Take out</button>
+</div>
+</section>
+</div>

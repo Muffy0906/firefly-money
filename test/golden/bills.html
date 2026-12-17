@@ -1,0 +1,176 @@
+<div class="head">
+<div class="head-text">
+<h1>Bills</h1>
+<div class="sub-slot">
+<p class="sub">About $170 a month across 5 active bills</p>
+</div>
+</div>
+<div class="actions">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+</div>
+<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>
+</div>
+</div>
+<div class="tabrow">
+<div class="tabs" role="tablist" aria-label="Bills &amp; recurring">
+<a href="#/bills" role="tab" class="on" aria-selected="true">Bills</a>
+<a href="#/recurring" role="tab" class="" aria-selected="false">Recurring</a>
+</div>
+<div class="seg vsw" role="group" aria-label="View">
+<button type="button" class="on" aria-pressed="true" aria-label="List" title="List" data-onclick="App.billsView('list')">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01">
+</path>
+</svg>
+</button>
+<button type="button" class="" aria-pressed="false" aria-label="Calendar" title="Calendar" data-onclick="App.billsView('calendar')">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<rect x="3" y="4" width="18" height="17" rx="2">
+</rect>
+<path d="M3 9h18M8 2v4M16 2v4">
+</path>
+</svg>
+</button>
+</div>
+</div>
+<label class="check" style="margin:-8px 0 20px">
+<input type="checkbox" aria-label="Show all bills" data-onchange="App.billsAll(this.checked)"> Show all bills</label>
+<section class="panel flush">
+<table class="tbl bills-tbl">
+<thead>
+<tr>
+<th>Bill</th>
+<th class="hide-s">October 2026</th>
+<th class="r">Amount</th>
+<th>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td colspan="4" class="eyebrow" style="padding-top:20px">Family</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?bill=5" style="text-decoration:none">India Qardan</a>
+<div class="sub-s">Every month</div>
+<div class="show-s">
+<span class="chip good">Paid this month</span>
+</div>
+</td>
+<td class="hide-s">
+<span class="chip good">Paid this month</span>
+</td>
+<td class="amt">₹1,00,000.00 · ≈ $0.00</td>
+<td class="act">
+<button class="btn small" data-onclick="App.billForm('5')">Edit</button>
+</td>
+</tr>
+<tr>
+<td colspan="4" class="eyebrow" style="padding-top:20px">Home</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?bill=3" style="text-decoration:none">City Power &amp; Light</a>
+<div class="sub-s">Every month</div>
+<div class="show-s">
+<span class="chip good">Paid this month</span>
+</div>
+</td>
+<td class="hide-s">
+<span class="chip good">Paid this month</span>
+</td>
+<td class="amt">$80–$115</td>
+<td class="act">
+<button class="btn small" data-onclick="App.billForm('3')">Edit</button>
+</td>
+</tr>
+<tr>
+<td colspan="4" class="eyebrow" style="padding-top:20px">Subscriptions</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?bill=1" style="text-decoration:none">StreamFlix</a>
+<div class="sub-s">Every month</div>
+<div class="show-s">
+<span class="chip good">Paid this month</span>
+</div>
+</td>
+<td class="hide-s">
+<span class="chip good">Paid this month</span>
+</td>
+<td class="amt">$15.49</td>
+<td class="act">
+<button class="btn small" data-onclick="App.billForm('1')">Edit</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?bill=2" style="text-decoration:none">Tunes Plus</a>
+<div class="sub-s">Every month</div>
+<div class="show-s">
+<span class="chip good">Paid this month</span>
+</div>
+</td>
+<td class="hide-s">
+<span class="chip good">Paid this month</span>
+</td>
+<td class="amt">$11.99</td>
+<td class="act">
+<button class="btn small" data-onclick="App.billForm('2')">Edit</button>
+</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="bills-more">
+<td colspan="4">
+<button type="button" aria-expanded="false" data-onclick="App.billsRest(this)">Not due this month <span class="chip">1</span>
+</button>
+</td>
+</tr>
+</tbody>
+<tbody class="bills-rest" hidden="">
+<tr>
+<td colspan="4" class="eyebrow" style="padding-top:20px">Car</td>
+</tr>
+<tr>
+<td>
+<a class="desc" href="#/transactions?bill=4" style="text-decoration:none">Car insurance</a>
+<div class="sub-s">Every year</div>
+<div class="show-s">
+<span class="chip">Next Nov 7, 2026</span>
+</div>
+</td>
+<td class="hide-s">
+<span class="chip">Next Nov 7, 2026</span>
+</td>
+<td class="amt">$540.00</td>
+<td class="act">
+<button class="btn small primary" data-onclick="App.billPay('4')">Pay now</button>
+<button class="btn small" data-onclick="App.billForm('4')">Edit</button>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<div id="subsBox">
+</div>
+<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p>

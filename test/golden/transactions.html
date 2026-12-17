@@ -1,0 +1,1516 @@
+<div class="head">
+<div class="head-text">
+<h1>Transactions</h1>
+<div class="sub-slot">
+<p class="sub">47 transactions in October 2026</p>
+</div>
+</div>
+<div class="actions">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+</div>
+<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('transactions')" title="Charts and cards on this page" aria-label="Customize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M4 7h10M18 7h2M4 17h4M12 17h8">
+</path>
+<circle cx="16" cy="7" r="2">
+</circle>
+<circle cx="10" cy="17" r="2">
+</circle>
+</svg>
+<span>Customize</span>
+</button>
+<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>
+</div>
+</div>
+<section class="panel txsum" id="txsum" data-selfmorph="" data-k="2026-10-01|2026-10-31|daily">
+</section>
+<div class="txbar">
+<form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="11" cy="11" r="7">
+</circle>
+<path d="M20 20l-4-4">
+</path>
+</svg>
+<input type="search" name="q" placeholder="Search, e.g. amazon or category:Gas" title="Search all transactions — try: amazon, category:Gas, amount_more:100" value="" aria-label="Search transactions">
+</form>
+<div class="tabs">
+<a href="#/transactions" class="on">All</a>
+<a href="#/transactions?type=withdrawal" class="">Expenses</a>
+<a href="#/transactions?type=deposit" class="">Income</a>
+<a href="#/transactions?type=transfer" class="">Transfers</a>
+</div>
+<label class="check selall">
+<input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>
+</div>
+<div id="bulkbar" class="bulkbar" hidden="">
+</div>
+<section class="daycards">
+<table class="tbl feed has-sel">
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-20">
+<td colspan="5">
+<div>
+<span class="dl">Today<span class="dd"> · Tue, Oct 20</span>
+</span>
+<span class="num ">-$112.26</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5944" data-day="2026-10-20" style="--cat:hsl(51 50% 55%)" data-onclick="App.editTx('5944')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5944" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Green Grocer</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Green Grocer</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+</td>
+<td class="amt neg">
+<span>-$26.09</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5945" data-day="2026-10-20" style="--cat:#9b6bdf" data-onclick="App.editTx('5945')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5945" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:189" aria-hidden="true">TS<img class="logo" src="logo/tacostand.com" data-d="tacostand.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Taco Stand</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Taco Stand</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$42.10</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5946" data-day="2026-10-20" style="--cat:hsl(340 50% 55%)" data-onclick="App.editTx('5946')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5946" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:78" aria-hidden="true">RA<img class="logo" src="logo/riversideautofinance.com" data-d="riversideautofinance.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Car loan interest</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Car</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Car loan → Riverside Auto Finance</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Car</span>
+</td>
+<td class="amt neg">
+<span>-$44.07</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5947" data-day="2026-10-20" data-onclick="App.editTx('5947')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5947" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<div class="txt">
+<div class="desc">Car loan payment</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Everyday Checking → Car loan</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Car loan</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neutral">$413.14</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5948" data-day="2026-10-20" data-onclick="App.editTx('5948')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5948" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<div class="txt">
+<div class="desc">Travel Card payment</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Everyday Checking → Travel Card</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Travel Card</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neutral">$334.80</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-19">
+<td colspan="5">
+<div>
+<span class="dl">Yesterday<span class="dd"> · Mon, Oct 19</span>
+</span>
+<span class="num ">-$9.75</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5954" data-day="2026-10-19" style="--cat:#9b6bdf" data-onclick="App.editTx('5954')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5954" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:207" aria-hidden="true">SB<img class="logo" src="logo/sunrisebakery.com" data-d="sunrisebakery.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Sunrise Bakery</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Sunrise Bakery</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$9.75</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-18">
+<td colspan="5">
+<div>
+<span class="dl">Sunday<span class="dd"> · Oct 18</span>
+</span>
+<span class="num ">-$62.40</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5942" data-day="2026-10-18" style="--cat:hsl(51 50% 55%)" data-onclick="App.editTx('5942')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5942" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:146" aria-hidden="true">CM<img class="logo" src="logo/cornermarket.com" data-d="cornermarket.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Corner Market</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → Corner Market</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+</td>
+<td class="amt neg">
+<span>-$25.40</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5943" data-day="2026-10-18" data-onclick="App.editTx('5943')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5943" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<div class="txt">
+<div class="desc">Brokerage deposit</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">High-Yield Savings → Brokerage</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>High-Yield Savings → Brokerage</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neutral">$400.00</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5950" data-day="2026-10-18" style="--cat:#9b6bdf" data-onclick="App.editTx('5950')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5950" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Burrito Bar</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Burrito Bar</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$18.50</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5951" data-day="2026-10-18" style="--cat:#9b6bdf" data-onclick="App.editTx('5951')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5951" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Burrito Bar</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Burrito Bar</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$18.50</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-17">
+<td colspan="5">
+<div>
+<span class="dl">Saturday<span class="dd"> · Oct 17</span>
+</span>
+<span class="num ">-$520.18</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5936" data-day="2026-10-17" style="--cat:hsl(51 50% 55%)" data-onclick="App.editTx('5936')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5936" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Green Grocer</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Green Grocer</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+</td>
+<td class="amt neg">
+<span>-$27.93</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5937" data-day="2026-10-17" style="--cat:#9b6bdf" data-onclick="App.editTx('5937')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5937" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Burrito Bar</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → Burrito Bar</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$23.41</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5938" data-day="2026-10-17" style="--cat:hsl(264 50% 55%)" data-onclick="App.editTx('5938')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5938" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<div class="txt">
+<div class="desc">Online Store</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Shopping</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Shopping budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → Online Store</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Shopping</span>
+</td>
+<td class="amt neg">
+<span>-$42.52</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5939" data-day="2026-10-17" style="--cat:#3fa7c4" data-onclick="App.editTx('5939')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5939" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:217" aria-hidden="true">F<img class="logo" src="logo/fibernet.com" data-d="fibernet.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">FiberNet</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Utilities</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+<span class="tag-s">#Internet</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → FiberNet</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Utilities</span>
+</td>
+<td class="amt neg">
+<span>-$69.98</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5940" data-day="2026-10-17" style="--cat:hsl(355 50% 55%)" data-onclick="App.editTx('5940')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5940" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:207" aria-hidden="true">CC<img class="logo" src="logo/cinemaclub.com" data-d="cinemaclub.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Cinema Club</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Entertainment</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → Cinema Club</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Entertainment</span>
+</td>
+<td class="amt neg">
+<span>-$16.34</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5941" data-day="2026-10-17" data-onclick="App.editTx('5941')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5941" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<div class="txt">
+<div class="desc">Emergency fund</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">High-Yield Savings → Emergency Fund</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>High-Yield Savings → Emergency Fund</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neutral">$600.00</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5953" data-day="2026-10-17" style="--cat:#4a7bd8" data-onclick="App.editTx('5953')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5953" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Dental Care Associates</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Health</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Dental Care Associates</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Health</span>
+</td>
+<td class="amt neg">
+<span>-$420.00</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5955" data-day="2026-10-17" style="--cat:#e0607e" data-onclick="App.editTx('5955')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5955" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<div class="txt">
+<div class="desc">Refund: Airline tickets</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Travel</span>
+<span class="tag-s">#Refund</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Online Store → Rewards Card</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Travel</span>
+</td>
+<td class="amt pos">
+<span>+$80.00</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-16">
+<td colspan="5">
+<div>
+<span class="dl">Friday<span class="dd"> · Oct 16</span>
+</span>
+<span class="num pos">+$185.02</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5934" data-day="2026-10-16" data-onclick="App.editTx('5934')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5934" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<div class="txt">
+<div class="desc">Monthly savings</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Everyday Checking → High-Yield Savings</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → High-Yield Savings</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neutral">$1,400.00</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5935" data-day="2026-10-16" style="--cat:#3fa7c4" data-onclick="App.editTx('5935')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5935" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:46" aria-hidden="true">M<img class="logo" src="logo/mobile.com" data-d="mobile.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Mobile Co</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Utilities</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+<span class="tag-s">#Telecomunicaciones</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Mobile Co</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Utilities</span>
+</td>
+<td class="amt neg">
+<span>-$64.98</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5957" data-day="2026-10-16" data-onclick="App.editTx('5957')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5957" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:47" aria-hidden="true">TF<img class="logo" src="logo/transferfromeveryday.com" data-d="transferfromeveryday.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Transfer from Everyday Checking</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Income</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Transfer from Everyday → High-Yield Savings</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt pos">
+<span>+$250.00</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-15">
+<td colspan="5">
+<div>
+<span class="dl">Thursday<span class="dd"> · Oct 15</span>
+</span>
+<span class="num pos">+$2,495.63</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5929" data-day="2026-10-15" style="--cat:hsl(82 50% 55%)" data-onclick="App.editTx('5929')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5929" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:260" aria-hidden="true">AC<img class="logo" src="logo/acme.com" data-d="acme.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">ACME CORP PAYROLL</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Salary</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Acme Corp → Everyday Checking</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Salary</span>
+</td>
+<td class="amt pos">
+<span>+$2,850.00</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5930" data-day="2026-10-15" style="--cat:#9b6bdf" data-onclick="App.editTx('5930')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5930" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:7" aria-hidden="true">BT<img class="logo" src="logo/beantherecoffee.com" data-d="beantherecoffee.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Sq *Bean There Coffee</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → SQ *BEAN THERE COFFEE</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$15.25</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5931" data-day="2026-10-15" style="--cat:#9b6bdf" data-onclick="App.editTx('5931')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5931" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Burrito Bar</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → Burrito Bar</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$24.52</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5932" data-day="2026-10-15" style="--cat:#4a7bd8" data-onclick="App.editTx('5932')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5932" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Pharmacy Plus</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Health</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Pharmacy Plus</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Health</span>
+</td>
+<td class="amt neg">
+<span>-$17.72</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5933" data-day="2026-10-15" style="--cat:hsl(95 50% 55%)" data-onclick="App.editTx('5933')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5933" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:189" aria-hidden="true">HH<img class="logo" src="logo/hardwarehub.com" data-d="hardwarehub.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Hardware Hub</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Home</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Hardware Hub</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Home</span>
+</td>
+<td class="amt neg">
+<span>-$46.88</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5956" data-day="2026-10-15" data-onclick="App.editTx('5956')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5956" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Online transfer to savings</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Uncategorized</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Online transfer</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neg">
+<span>-$250.00</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-14">
+<td colspan="5">
+<div>
+<span class="dl">Wednesday<span class="dd"> · Oct 14</span>
+</span>
+<span class="num ">-$189.00</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5952" data-day="2026-10-14" style="--cat:#4a7bd8" data-onclick="App.editTx('5952')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5952" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Pharmacy Plus</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Health</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Pharmacy Plus</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Health</span>
+</td>
+<td class="amt neg">
+<span>-$189.00</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-13">
+<td colspan="5">
+<div>
+<span class="dl">Tue, Oct 13</span>
+<span class="num ">-$95.95</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5927" data-day="2026-10-13" style="--cat:hsl(51 50% 55%)" data-onclick="App.editTx('5927')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5927" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Green Grocer</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → Green Grocer</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+</td>
+<td class="amt neg">
+<span>-$20.18</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5928" data-day="2026-10-13" style="--cat:#3fa7c4" data-onclick="App.editTx('5928')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5928" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:242" aria-hidden="true">CP</span>
+<div class="txt">
+<div class="desc">City Power &amp; Light</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Utilities</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+<span class="tag-s">#Electricidad</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → City Power &amp; Light</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Utilities</span>
+</td>
+<td class="amt neg">
+<span>-$75.77</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-12">
+<td colspan="5">
+<div>
+<span class="dl">Mon, Oct 12</span>
+<span class="num ">-$32.42</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5925" data-day="2026-10-12" style="--cat:hsl(51 50% 55%)" data-onclick="App.editTx('5925')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5925" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Green Grocer</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Green Grocer</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+</td>
+<td class="amt neg">
+<span>-$20.43</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5926" data-day="2026-10-12" style="--cat:hsl(166 50% 55%)" data-onclick="App.editTx('5926')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5926" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:333" aria-hidden="true">TP<img class="logo" src="logo/tunesplus.com" data-d="tunesplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Tunes Plus</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Subscriptions</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Tunes Plus</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Subscriptions</span>
+</td>
+<td class="amt neg">
+<span>-$11.99</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-11">
+<td colspan="5">
+<div>
+<span class="dl">Sun, Oct 11</span>
+<span class="num ">-$364.15</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5922" data-day="2026-10-11" style="--cat:#9b6bdf" data-onclick="App.editTx('5922')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5922" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:7" aria-hidden="true">BT<img class="logo" src="logo/beantherecoffee.com" data-d="beantherecoffee.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Sq *Bean There Coffee</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → SQ *BEAN THERE COFFEE</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$14.04</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5923" data-day="2026-10-11" style="--cat:#9b6bdf" data-onclick="App.editTx('5923')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5923" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Burrito Bar</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → Burrito Bar</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$19.72</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5924" data-day="2026-10-11" style="--cat:hsl(166 50% 55%)" data-onclick="App.editTx('5924')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5924" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:61" aria-hidden="true">S<img class="logo" src="logo/streamflix.com" data-d="streamflix.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">StreamFlix</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Subscriptions</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → StreamFlix</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Subscriptions</span>
+</td>
+<td class="amt neg">
+<span>-$17.99</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5949" data-day="2026-10-11" style="--cat:#e0607e" data-onclick="App.editTx('5949')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5949" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<div class="txt">
+<div class="desc">Airline tickets</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Travel</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Online Store</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Travel</span>
+</td>
+<td class="amt neg">
+<span>-$312.40</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-10">
+<td colspan="5">
+<div>
+<span class="dl">Sat, Oct 10</span>
+<span class="num ">-$14.58</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5921" data-day="2026-10-10" style="--cat:hsl(289 50% 55%)" data-onclick="App.editTx('5921')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5921" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:15" aria-hidden="true">RS<img class="logo" src="logo/rideshare.com" data-d="rideshare.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Ride Share</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Transport</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Transport budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Ride Share</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Transport</span>
+</td>
+<td class="amt neg">
+<span>-$14.58</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-09">
+<td colspan="5">
+<div>
+<span class="dl">Fri, Oct 9</span>
+<span class="num ">-$18.50</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5920" data-day="2026-10-09" style="--cat:hsl(51 50% 55%)" data-onclick="App.editTx('5920')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5920" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:146" aria-hidden="true">CM<img class="logo" src="logo/cornermarket.com" data-d="cornermarket.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Corner Market</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → Corner Market</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Groceries</span>
+</td>
+<td class="amt neg">
+<span>-$18.50</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-05">
+<td colspan="5">
+<div>
+<span class="dl">Mon, Oct 5</span>
+<span class="num ">-$39.62</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5919" data-day="2026-10-05" style="--cat:hsl(225 50% 55%)" data-onclick="App.editTx('5919')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5919" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:264" aria-hidden="true">FS<img class="logo" src="logo/fuelstop.com" data-d="fuelstop.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Fuel Stop</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Gas</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Transport budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → Fuel Stop</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Gas</span>
+</td>
+<td class="amt neg">
+<span>-$39.62</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-04">
+<td colspan="5">
+<div>
+<span class="dl">Sun, Oct 4</span>
+<span class="num ">-$21.89</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5918" data-day="2026-10-04" style="--cat:hsl(289 50% 55%)" data-onclick="App.editTx('5918')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5918" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:15" aria-hidden="true">RS<img class="logo" src="logo/rideshare.com" data-d="rideshare.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Ride Share</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Transport</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Transport budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → Ride Share</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Transport</span>
+</td>
+<td class="amt neg">
+<span>-$21.89</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-03">
+<td colspan="5">
+<div>
+<span class="dl">Sat, Oct 3</span>
+<span class="num ">-$96.48</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5915" data-day="2026-10-03" style="--cat:#9b6bdf" data-onclick="App.editTx('5915')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5915" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:189" aria-hidden="true">TS<img class="logo" src="logo/tacostand.com" data-d="tacostand.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Taco Stand</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → Taco Stand</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$53.34</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5916" data-day="2026-10-03" style="--cat:hsl(264 50% 55%)" data-onclick="App.editTx('5916')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5916" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:143" aria-hidden="true">OS</span>
+<div class="txt">
+<div class="desc">Online Store</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Shopping</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Shopping budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Cashback Card → Online Store</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Shopping</span>
+</td>
+<td class="amt neg">
+<span>-$43.14</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5917" data-day="2026-10-03" data-onclick="App.editTx('5917')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5917" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av xfer " aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4">
+</path>
+</svg>
+</span>
+<div class="txt">
+<div class="desc">Rewards Card payment</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Everyday Checking → Rewards Card</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Rewards Card</span>
+</td>
+<td class="catcol hide-s">
+<span class="neutral inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">—</span>
+</td>
+<td class="amt neutral">$588.35</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-02">
+<td colspan="5">
+<div>
+<span class="dl">Fri, Oct 2</span>
+<span class="num ">-$68.16</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5913" data-day="2026-10-02" style="--cat:#9b6bdf" data-onclick="App.editTx('5913')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5913" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:7" aria-hidden="true">BT<img class="logo" src="logo/beantherecoffee.com" data-d="beantherecoffee.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Sq *Bean There Coffee</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Food budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Rewards Card → SQ *BEAN THERE COFFEE</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Dining</span>
+</td>
+<td class="amt neg">
+<span>-$9.66</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5914" data-day="2026-10-02" style="--cat:hsl(264 50% 55%)" data-onclick="App.editTx('5914')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5914" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:111" aria-hidden="true">BB<img class="logo" src="logo/bigbox.com" data-d="bigbox.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Big Box Store</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Shopping</span>
+<span class="bud-s inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">Shopping budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Travel Card → Big Box Store</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Shopping</span>
+</td>
+<td class="amt neg">
+<span>-$58.50</span>
+</td>
+</tr>
+</tbody>
+<tbody class="day">
+<tr class="dayhead" data-day="2026-10-01">
+<td colspan="5">
+<div>
+<span class="dl">Thu, Oct 1</span>
+<span class="num pos">+$700.00</span>
+</div>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5911" data-day="2026-10-01" style="--cat:hsl(82 50% 55%)" data-onclick="App.editTx('5911')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5911" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:260" aria-hidden="true">AC<img class="logo" src="logo/acme.com" data-d="acme.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">ACME CORP PAYROLL</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Salary</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Acme Corp → Everyday Checking</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Salary</span>
+</td>
+<td class="amt pos">
+<span>+$2,850.00</span>
+</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-gid="5912" data-day="2026-10-01" style="--cat:var(--accent)" data-onclick="App.editTx('5912')">
+<td class="sel" data-onclick="event.stopPropagation()">
+<input type="checkbox" data-sel="5912" data-onchange="App.selChanged()" aria-label="Select">
+</td>
+<td>
+<div class="txmain">
+<span class="av " style="--h:28" aria-hidden="true">MS<img class="logo" src="logo/maplestreetapartments.com" data-d="maplestreetapartments.com" alt="" loading="lazy" decoding="async">
+</span>
+<div class="txt">
+<div class="desc">Maple Street Apartments</div>
+<div class="meta">
+<span class="cat-s inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Rent</span>
+<span class="chip ghost inl" data-k="budget" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change budget">+ Budget</span>
+</div>
+</div>
+</div>
+</td>
+<td class="fromto hide-s">
+<span>Everyday Checking → Maple Street Apartments</span>
+</td>
+<td class="catcol hide-s">
+<span class=" inl" data-k="category" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change category">Rent</span>
+</td>
+<td class="amt neg">
+<span>-$2,150.00</span>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
