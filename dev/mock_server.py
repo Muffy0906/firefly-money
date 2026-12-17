@@ -462,9 +462,12 @@ class H(BaseHTTPRequestHandler):
             self.send_response(204)
             self.send_header('Set-Cookie', 'money_session=%s; Path=/api/; HttpOnly; SameSite=Strict' % ('demo' if ok else '') + ('' if ok else '; Max-Age=0'))
             self.end_headers(); return
-        if 'money_session=demo' not in (self.headers.get('Cookie') or ''):
-            self.send_response(401); self.send_header('X-Dash-Auth', 'required'); self.end_headers(); return
-        if not self.headers.get('X-Money'): self.send_response(403); self.end_headers(); return
+        # MOCK_TOKEN=<t>: behave like Firefly behind the Node gateway, which signs in itself and sends this bearer token
+        behind_gateway = bool(os.environ.get('MOCK_TOKEN')) and self.headers.get('Authorization') == 'Bearer ' + os.environ['MOCK_TOKEN']
+        if not behind_gateway:
+            if 'money_session=demo' not in (self.headers.get('Cookie') or ''):
+                self.send_response(401); self.send_header('X-Dash-Auth', 'required'); self.end_headers(); return
+            if not self.headers.get('X-Money'): self.send_response(403); self.end_headers(); return
         if u.path == '/api/money-ingest':      # stands in for app/ingest.js: the key Settings → Apple Pay shows
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(b'{"key":"demo-key"}'); return
         if u.path == '/api/money-pages':       # stands in for app/pages.js: which pages are used most

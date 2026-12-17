@@ -33,3 +33,8 @@ jobs:
         run: |
           LATENCY=0.1 FAIL_RATE=0.1 PORT=8766 python3 dev/mock_server.py &
           curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8766/ && BASE=http://127.0.0.1:8766/ npm run smoke
+      - name: Smoke test through the Node gateway (demo server stands in for Firefly)
+        run: |
+          MOCK_TOKEN=t PORT=8768 python3 dev/mock_server.py &
+          FIREFLY_URL=http://127.0.0.1:8768 FIREFLY_TOKEN=t DASH_PASSWORD=demo LISTEN_PORT=8770 MONEY_DATA=/tmp/money-data STATIC_ROOT=app node gateway/gateway.ts &
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8770/ && BASE=http://127.0.0.1:8770/ npm run smoke

@@ -47,12 +47,47 @@ describe('rate limit', () => {
 });
 
 describe('gateway', () => {
-  let ff: Server, gw: Server, base = '', seen: IncomingMessage[] = [];
+  it('fills in the version, serves privacy, manifest, service worker and icon', async () => {
+    expect(await (await fetch(base + '/privacy.html')).text()).toBe('<p>privacy v9</p>');
+    expect((await fetch(base + '/manifest.webmanifest')).headers.get('content-type')).toBe('application/manifest+json');
+    expect(await (await fetch(base + '/sw.js')).text()).toContain('money-v1');
+    expect(await (await fetch(base + '/icon.svg')).text()).toContain('<svg');
+  });
+  it('relays logos, weather, geo and rates without a session, only for valid paths', async () => {
+    expect((await fetch(base + '/wx/51.5/-0.1')).status).toBe(200);
+    expect(relayed.at(-1)).toBe('https://api.open-meteo.com/v1/forecast?latitude=51.5&longitude=-0.1&current=weather_code');
+    expect((await fetch(base + '/fx/a/USD/EUR,GBP')).headers.get('cache-control')).toBe('no-store');
+    expect((await fetch(base + '/geo?q=Paris&l=es')).status).toBe(200); expect(relayed.at(-1)).toContain('language=es');
+    expect((await fetch(base + '/geo?q=a')).status).toBe(400);
+    expect((await fetch(base + '/wx/1/2')).status).toBe(200);      // not a relay path: the app page, never forwarded
+    const n = relayed.length; await fetch(base + '/wx/51.5/-0.1'); expect(relayed.length).toBe(n);      // second one from the cache
+    const logo = await fetch(base + '/logo/nope.example'); expect(logo.status).toBe(404); expect(logo.headers.get('cache-control')).toBe('public, max-age=86400');
+    expect((await fetch(base + '/logo/acme.com', { method: 'POST' })).status).toBe(405);
+  });
+  it('counts page visits for a signed-in app only', async () => {
+    expect((await fetch(base + '/api/money-pages')).status).toBe(401);
+    const c = await login(), h = { cookie: c, 'X-Money': '1' };
+    expect((await fetch(base + '/api/money-pages', { method: 'POST', headers: h, body: '{"p":"bills"}' })).status).toBe(204);
+    expect((await fetch(base + '/api/money-pages', { method: 'POST', headers: h, body: '{"p":"nope"}' })).status).toBe(400);
+    expect(await (await fetch(base + '/api/money-pages', { headers: h })).json()).toEqual({ top: [{ p: 'bills', n: 1 }] });
+    expect((await fetch(base + '/api/money-pages', { method: 'DELETE', headers: h })).status).toBe(204);
+  });
+  it('hands the Apple Pay key to a signed-in app and rejects a wrong key', async () => {
+    const c = await login();
+    const k = (await (await fetch(base + '/api/money-ingest', { headers: { cookie: c, 'X-Money': '1' } })).json() as { key: string }).key;
+    expect(k.length).toBeGreaterThan(20);
+    expect((await fetch(base + '/api/money-ingest', { method: 'POST', headers: { Authorization: 'Bearer wrong' }, body: '{}' })).status).toBe(401);
+    expect((await fetch(base + '/api/money-ingest', { method: 'POST', headers: { Authorization: 'Bearer ' + k }, body: '{"amount":"x","merchant":"a"}' })).status).toBe(400);
+  });
+  let ff: Server, gw: Server, base = '', seen: IncomingMessage[] = [], relayed: string[] = [];
   beforeAll(async () => {
     ff = createServer((req, res) => { seen.push(req); res.writeHead(200, { 'Content-Type': 'application/vnd.api+json', 'Set-Cookie': 'x=1' }); res.end('{"data":[]}'); });
     const fp = await listen(ff), root = mkdtempSync(join(tmpdir(), 'gw-'));
-    mkdirSync(join(root, 'assets')); writeFileSync(join(root, 'index.html'), '<html>app</html>'); writeFileSync(join(root, 'assets', 'a.js'), 'x');
-    gw = createGateway({ firefly: `http://127.0.0.1:${fp}`, token: S.token, password: S.password, staticRoot: root, csp: "default-src 'self'" });
+    mkdirSync(join(root, 'assets')); writeFileSync(join(root, 'index.html'), '<html>app ${MONEY_VERSION}</html>'); writeFileSync(join(root, 'assets', 'a.js'), 'x');
+    writeFileSync(join(root, 'privacy.html'), '<p>privacy ${MONEY_VERSION}</p>');
+    relayed = [];
+    const fake = (async (u: string | URL | Request) => { relayed.push(String(u)); return String(u).includes('nope.example') ? new Response('', { status: 404 }) : new Response('{"ok":1}', { status: 200, headers: { 'content-type': 'application/json' } }); }) as typeof fetch;
+    gw = createGateway({ firefly: `http://127.0.0.1:${fp}`, token: S.token, password: S.password, staticRoot: root, csp: "default-src 'self'", version: 'v9', dataDir: mkdtempSync(join(tmpdir(), 'gwd-')), fetchImpl: fake });
     base = `http://127.0.0.1:${await listen(gw)}`;
   });
   afterAll(() => { ff.close(); gw.close(); });
@@ -60,10 +95,10 @@ describe('gateway', () => {
 
   it('serves the app with security headers, falls back to index.html, 404s a missing asset', async () => {
     const r = await fetch(base + '/some/route');
-    expect(await r.text()).toBe('<html>app</html>'); expect(r.headers.get('content-security-policy')).toBe("default-src 'self'"); expect(r.headers.get('x-frame-options')).toBe('DENY');
+    expect(await r.text()).toBe('<html>app v9</html>'); expect(r.headers.get('content-security-policy')).toBe("default-src 'self'"); expect(r.headers.get('x-frame-options')).toBe('DENY');
     expect((await fetch(base + '/assets/missing.js')).status).toBe(404);
     expect((await fetch(base + '/assets/a.js?v=1')).headers.get('cache-control')).toContain('immutable');
-    expect((await fetch(base + '/..%2f..%2fetc/passwd')).status).toBe(403);
+    expect((await fetch(base + '/assets/..%2f..%2fetc/passwd')).status).toBe(403);
   });
   it('refuses a wrong password, accepts the right one', async () => {
     const bad = await fetch(base + '/api/money-session', { method: 'POST', body: '{"password":"no"}' });
