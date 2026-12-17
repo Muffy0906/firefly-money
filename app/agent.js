@@ -5,7 +5,7 @@
 // sign-in. A token is shown once when it's made, only its hash is kept, and it can be revoked any time. It is
 // either read-only or read-write. Two doors: /agent/mcp (an MCP server, for Claude and other MCP clients) and
 // /agent/api/v1/ (the same allowed resources as plain HTTP). app/agent-core.js has the tools themselves.
-// Changing DASH_PASSWORD or FIREFLY_TOKEN makes every agent token stop working, like the Apple Pay key.
+// Changing FIREFLY_TOKEN makes every agent token stop working. (Tokens are random, so only their hash is kept, keyed with that.)
 //
 // Saved in MONEY_DATA (default /data): agent.json (on/off and the tokens' hashes) and agent-log.json (the last
 // 100 changes an agent made: which tool, which kind of item, and whether Firefly accepted it; never amounts or
@@ -27,7 +27,7 @@ const mac = (key, s) => crypto.createHmac('sha256', key).update(s).digest('base6
 const dir = () => (env('MONEY_DATA') || '/data').replace(/\/+$/, '');
 const dict = () => ngx.shared.money_agent;
 const rate = () => ngx.shared.money_agent_rate;
-const hashKey = () => mac(env('FIREFLY_TOKEN'), 'money-agent\n' + env('DASH_PASSWORD'));
+const hashKey = () => mac(env('FIREFLY_TOKEN'), 'money-agent');
 const hashOf = t => mac(hashKey(), t);
 function same(a, b) {
   const x = mac('money-compare', a), y = mac('money-compare', b);
