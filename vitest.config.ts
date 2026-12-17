@@ -5,7 +5,7 @@ export default defineConfig({
   esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
   test: {
     environment: 'jsdom',
-    include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    include: ['test/**/*.test.ts', 'test/**/*.test.tsx', 'gateway/**/*.test.ts'],
     setupFiles: ['test/setup.ts'],
   },
 });
