@@ -35,6 +35,8 @@ services:
     #   - ./app/session.js:/etc/nginx/money/session.js:ro
     #   - ./app/ingest.js:/etc/nginx/money/ingest.js:ro
     #   - ./app/pages.js:/etc/nginx/money/pages.js:ro
+    #   - ./app/agent.js:/etc/nginx/money/agent.js:ro
+    #   - ./app/agent-core.js:/etc/nginx/money/agent-core.js:ro
     #   - ./app/default.conf.template:/etc/nginx/templates/default.conf.template:ro
     #   - ./app/index.html:/etc/nginx/templates/index.html.template:ro
     #   - ./app/404.html:/etc/nginx/templates/404.html.template:ro
