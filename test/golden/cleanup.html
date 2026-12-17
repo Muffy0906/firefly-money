@@ -1,0 +1,86 @@
+<p class="back-row">
+<a class="back" href="#/settings?s=data">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+<span>Data</span>
+</a>
+</p>
+<div class="head">
+<div class="head-text">
+<h1>Clean up</h1>
+<div class="sub-slot">
+<p class="sub">4 unused items found</p>
+</div>
+</div>
+<div class="actions">
+</div>
+</div>
+<p class="sub-s" style="margin:-10px 0 20px;max-width:640px">Nothing is selected until you pick it, and deleting asks first. Rules that mention a deleted item may need a look afterwards.</p>
+<div class="cleanup-list">
+<section class="panel cleanup">
+<form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="payees">
+<div class="panel-head">
+<h2>Payees</h2>
+<button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button>
+</div>
+<p class="lead">1 unused · Shops and people you’ve paid, with no transactions</p>
+<div class="list">
+<label class="row check">
+<input type="checkbox" name="id" value="140" data-onchange="App.cleanupCount(this)">
+<span class="name">Old Gym Membership</span>
+</label>
+</div>
+<button class="btn small" disabled="">Delete selected</button>
+</form>
+</section>
+<section class="panel cleanup">
+<form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="sources">
+<div class="panel-head">
+<h2>Income sources</h2>
+<button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button>
+</div>
+<p class="lead">1 unused · Who paid you, with no transactions</p>
+<div class="list">
+<label class="row check">
+<input type="checkbox" name="id" value="141" data-onchange="App.cleanupCount(this)">
+<span class="name">Garage sale</span>
+</label>
+</div>
+<button class="btn small" disabled="">Delete selected</button>
+</form>
+</section>
+<section class="panel cleanup">
+<form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="categories">
+<div class="panel-head">
+<h2>Categories</h2>
+<button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button>
+</div>
+<p class="lead">1 unused · With no transactions or recurring transactions</p>
+<div class="list">
+<label class="row check">
+<input type="checkbox" name="id" value="17" data-onchange="App.cleanupCount(this)">
+<span class="name">Hobbies</span>
+</label>
+</div>
+<button class="btn small" disabled="">Delete selected</button>
+</form>
+</section>
+<section class="panel cleanup">
+<form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="budgets">
+<div class="panel-head">
+<h2>Budgets</h2>
+<button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button>
+</div>
+<p class="lead">1 unused · With no transactions. A new budget you haven’t spent from yet shows up here too.</p>
+<div class="list">
+<label class="row check">
+<input type="checkbox" name="id" value="2" data-onchange="App.cleanupCount(this)">
+<span class="name">Fun</span>
+</label>
+</div>
+<button class="btn small" disabled="">Delete selected</button>
+</form>
+</section>
+</div>

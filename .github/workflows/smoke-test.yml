@@ -48,7 +48,7 @@ jobs:
       - name: Run it and check it answers
         run: |
           docker run -d --name money -p 8780:80 -e FIREFLY_URL=http://127.0.0.1:1 -e FIREFLY_TOKEN=t -e DASH_PASSWORD=pw money-next
-          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8780/ || { docker logs money; exit 1; }
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8780/ || { docker logs money; exit 1; }
           curl -sf http://127.0.0.1:8780/ | grep -q 'money-version'
           curl -sf -o /dev/null http://127.0.0.1:8780/assets/js/app.js
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"password":"pw"}' http://127.0.0.1:8780/api/money-session)" = 204

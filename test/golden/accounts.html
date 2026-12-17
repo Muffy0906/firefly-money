@@ -1,0 +1,128 @@
+<div class="head">
+<div class="head-text">
+<h1>Accounts</h1>
+<div class="sub-slot">
+<p class="sub">$208,482.07 total</p>
+</div>
+</div>
+<div class="actions">
+<button class="btn primary" data-onclick="App.accountForm(null,'asset')">+ New account</button>
+</div>
+</div>
+<div class="tabs">
+<a href="#/accounts?tab=assets" class="on">Bank accounts <span class="neutral">4</span>
+</a>
+<a href="#/accounts?tab=cards" class="">Credit cards <span class="neutral">3</span>
+</a>
+<a href="#/accounts?tab=liabilities" class="">Loans &amp; debts <span class="neutral">5</span>
+</a>
+<a href="#/accounts?tab=expense" class="">Payees <span class="neutral">37</span>
+</a>
+<a href="#/accounts?tab=revenue" class="">Income sources <span class="neutral">7</span>
+</a>
+</div>
+<section class="panel mh" aria-label="Savings runway">
+<header class="mh-head">
+<div>
+<h2>Savings runway</h2>
+<p class="lead">How long your cash and savings would last</p>
+</div>
+<span class="chip good">Well covered</span>
+</header>
+<div class="mh-big">
+<strong class="num">43 months</strong>
+<span class="sub-s">of spending covered · $172,780</span>
+</div>
+<dl class="bi-stats">
+<div>
+<dt>Usual month</dt>
+<dd class="num ">$3,985 · avg of 3</dd>
+</div>
+<div>
+<dt>Cash alone lasts</dt>
+<dd class="num ">under a month</dd>
+</div>
+<div>
+<dt>In cash</dt>
+<dd class="num ">$881</dd>
+</div>
+<div>
+<dt>In savings</dt>
+<dd class="num ">$171,899</dd>
+</div>
+</dl>
+<div class="mh-fund">
+<div class="mh-line">
+<span>Emergency fund</span>
+<label class="sub-s">Goal<select class="mh-sel" data-onchange="App.fundMonths(this.value)" aria-label="Emergency fund goal in months of spending">
+<option value="3">3 months</option>
+<option value="6" selected="">6 months</option>
+<option value="9">9 months</option>
+<option value="12">12 months</option>
+</select>
+</label>
+</div>
+<div class="track" role="img" aria-label="29% of the emergency fund goal">
+<div class="fill " style="width:29.1%">
+</div>
+</div>
+<div class="sub-s">$6,950 of $23,912 (Emergency Fund) · $16,962 to go</div>
+</div>
+</section>
+<section class="panel flush">
+<table class="tbl">
+<thead>
+<tr>
+<th>Name</th>
+<th class="hide-s">Type</th>
+<th class="r">Balance</th>
+</tr>
+</thead>
+<tbody>
+<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/8')">
+<td class="desc">
+<span class="acct">
+<span class="av sm" style="--h:22" aria-hidden="true">B<img class="logo" src="logo/brokerage.com" data-d="brokerage.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="nm">Brokerage</span>
+</span>
+</td>
+<td class="hide-s neutral">Savings</td>
+<td class="amt">$35,701.71</td>
+</tr>
+<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/7')">
+<td class="desc">
+<span class="acct">
+<span class="av sm" style="--h:269" aria-hidden="true">EF<img class="logo" src="logo/emergencyfund.com" data-d="emergencyfund.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="nm">Emergency Fund</span>
+</span>
+</td>
+<td class="hide-s neutral">Savings</td>
+<td class="amt">$6,950.00</td>
+</tr>
+<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/1')">
+<td class="desc">
+<span class="acct">
+<span class="av sm" style="--h:206" aria-hidden="true">EC<img class="logo" src="logo/everyday.com" data-d="everyday.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="nm">Everyday Checking</span>
+</span>
+</td>
+<td class="hide-s neutral">Checking / default</td>
+<td class="amt">$881.49</td>
+</tr>
+<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/2')">
+<td class="desc">
+<span class="acct">
+<span class="av sm" style="--h:304" aria-hidden="true">HY<img class="logo" src="logo/highyield.com" data-d="highyield.com" alt="" loading="lazy" decoding="async">
+</span>
+<span class="nm">High-Yield Savings</span>
+</span>
+</td>
+<td class="hide-s neutral">Savings</td>
+<td class="amt">$164,948.87</td>
+</tr>
+</tbody>
+</table>
+</section>
