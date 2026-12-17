@@ -26,7 +26,8 @@ export const ROUTES: Route[] = [
 type Hit = { t: number, ttl: number, status: number, type: string, body: Buffer };
 export class Relay {
   private cache = new Map<string, Hit>(); private bytes = 0; private inflight = new Map<string, Promise<Hit>>();
-  constructor(private fetchImpl: typeof fetch = fetch, private now: () => number = Date.now, private maxBytes = 64 * 2 ** 20) {}
+  private fetchImpl: typeof fetch; private now: () => number; private maxBytes: number;
+  constructor(fetchImpl: typeof fetch = fetch, now: () => number = Date.now, maxBytes = 64 * 2 ** 20) { this.fetchImpl = fetchImpl; this.now = now; this.maxBytes = maxBytes; }
   /* Returns a response for a relay path, or null when the path isn't a relay (or answers 400 for an invalid query). */
   async handle(path: string, query: URLSearchParams): Promise<{ status: number, headers: Record<string, string>, body: Buffer } | null> {
     for (const r of ROUTES) {
