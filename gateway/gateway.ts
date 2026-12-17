@@ -5,6 +5,7 @@
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import { RateLimit } from './ratelimit.ts';
 import { type Secrets, issue, readSession, renewal, same, setCookie } from './session.ts';
@@ -17,6 +18,7 @@ export type Options = {
   firefly: string, token: string, password: string, staticRoot: string, csp?: string,
   version?: string, dataDir?: string, cacheDir?: string, fetchImpl?: typeof fetch,      // MONEY_VERSION, MONEY_DATA, and a stand-in for fetch (tests)
 };
+const GZIP = new Set(['.js', '.css', '.svg', '.json', '.webmanifest', '.html', '.txt']), gz = new Map<string, { m: number, b: Buffer }>();
 const HERE = new URL('.', import.meta.url).pathname;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 
@@ -68,7 +70,7 @@ export function createGateway(o: Options): Server {
     if (!readSession(secrets, req.headers.cookie)) return send(res, 401, { 'X-Dash-Auth': 'required' });
     if (!req.headers['x-money']) return send(res, 403);
     if (!api.allow(ip(req))) return send(res, 429);
-    if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) return send(res, 405);
+    if (!['GET', 'HEAD', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) return send(res, 405);
     const headers: Record<string, string | string[] | undefined> = { ...req.headers, host: target.host, authorization: 'Bearer ' + o.token, accept: 'application/vnd.api+json' };
     delete headers.cookie; delete headers['x-money'];
     const renew = renewal(secrets, req.headers.cookie, https(req));
@@ -92,7 +94,13 @@ export function createGateway(o: Options): Server {
     if (!path.startsWith('/assets/')) return reply(200, 'text/html', indexHtml, page);
     const f = normalize(join(root, path));
     if (!f.startsWith(root + '/') || !existsSync(f) || statSync(f).isDirectory()) return f.startsWith(root + '/') ? reply(404, 'text/html', notFound, { 'X-Content-Type-Options': 'nosniff' }) : send(res, 403);
-    res.writeHead(200, { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' });
+    const hs: Record<string, string> = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Type': TYPES[extname(f)] || 'application/octet-stream', Vary: 'Accept-Encoding' };
+    const st = statSync(f);
+    if (GZIP.has(extname(f)) && st.size >= 1024 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {      // text assets are sent compressed (kept in memory, per file version)
+      let z = gz.get(f); if (!z || z.m !== st.mtimeMs) gz.set(f, z = { m: st.mtimeMs, b: gzipSync(readFileSync(f)) });
+      res.writeHead(200, { ...hs, 'Content-Encoding': 'gzip', 'Content-Length': String(z.b.length) }); return res.end(head ? undefined : z.b);
+    }
+    res.writeHead(200, hs);
     if (head) return res.end();
     createReadStream(f).pipe(res);
   }

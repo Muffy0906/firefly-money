@@ -61,6 +61,12 @@ describe('relay disk cache', () => {
 });
 
 describe('gateway', () => {
+  it('compresses big text assets for clients that accept it, and lets HEAD through to Firefly', async () => {
+    const r = await fetch(base + '/assets/big.js', { headers: { 'Accept-Encoding': 'gzip' } });
+    expect(r.headers.get('content-encoding')).toBe('gzip'); expect((await r.text()).length).toBe(5000);
+    const plain = await fetch(base + '/assets/big.js', { headers: { 'Accept-Encoding': 'identity' } }); expect(plain.headers.get('content-encoding')).toBeNull();
+    const c = cookieOf(issue(S, false, false)); expect((await fetch(base + '/api/v1/about', { method: 'HEAD', headers: { cookie: c, 'X-Money': '1' } })).status).toBe(200);
+  });
   it('fills in the version, serves privacy, manifest, service worker and icon', async () => {
     expect(await (await fetch(base + '/privacy.html')).text()).toBe('<p>privacy v9</p>');
     expect((await fetch(base + '/manifest.webmanifest')).headers.get('content-type')).toBe('application/manifest+json');
@@ -97,7 +103,7 @@ describe('gateway', () => {
   beforeAll(async () => {
     ff = createServer((req, res) => { seen.push(req); res.writeHead(200, { 'Content-Type': 'application/vnd.api+json', 'Set-Cookie': 'x=1' }); res.end('{"data":[]}'); });
     const fp = await listen(ff), root = mkdtempSync(join(tmpdir(), 'gw-'));
-    mkdirSync(join(root, 'assets')); writeFileSync(join(root, 'index.html'), '<html>app ${MONEY_VERSION}</html>'); writeFileSync(join(root, 'assets', 'a.js'), 'x');
+    mkdirSync(join(root, 'assets')); writeFileSync(join(root, 'index.html'), '<html>app ${MONEY_VERSION}</html>'); writeFileSync(join(root, 'assets', 'a.js'), 'x'); writeFileSync(join(root, 'assets', 'big.js'), 'a'.repeat(5000));
     writeFileSync(join(root, 'privacy.html'), '<p>privacy ${MONEY_VERSION}</p>');
     relayed = [];
     const fake = (async (u: string | URL | Request) => { relayed.push(String(u)); return String(u).includes('nope.example') ? new Response('', { status: 404 }) : new Response('{"ok":1}', { status: 200, headers: { 'content-type': 'application/json' } }); }) as typeof fetch;
