@@ -30,11 +30,10 @@ describe('demo Overview layout', () => {
 });
 
 describe('demo defaults', () => {
-  it('opens in Interstellar over New York City with a clear sky, without asking for a location', () => {
+  it('opens in Polar glass with a black, blue-room, crimson look, without asking for a location', () => {
     const src = readFileSync('app/src/demo/demo.ts', 'utf8');
-    expect(src).toContain("setItem('moneyTheme', 'interstellar')");
-    expect(src).toMatch(/money\.skyLoc', JSON\.stringify\(\{ lat: 40\.7, lon: -74, name: 'New York/);
-    expect(src).toContain("setItem('money.skyWx', 'clear')");
+    expect(src).toContain("setItem('moneyTheme', 'polar')");
+    expect(src).toMatch(/money\.themeCustom', JSON\.stringify\(\{ polar: \{ bg: '#000000', accent: '#e8173c'/);
     expect(src).not.toContain('geolocation');
   });
 });
