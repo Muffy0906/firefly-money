@@ -57,7 +57,7 @@ export const REFUND_TTL = 30000;
 const askKey = () => (skipOneOffs() ? 'o' : '-') + (hideClosed() ? 'h' : '-');
 export function refundsIn(start: string, end: string): Promise<Refund[]> {
   const key = askKey();
-  ASKS = ASKS.filter(a => a.at >= S.freshAfter && a.at >= S.dirtyAt && Date.now() - a.at < REFUND_TTL);
+  ASKS = ASKS.filter(a => a.at >= S.freshAfter && a.at > S.dirtyAt && Date.now() - a.at < REFUND_TTL);
   const hit = ASKS.find(a => a.key === key && a.start <= start && a.end >= end);
   if (hit) return hit.p.then(rs => hit.start === start && hit.end === end ? rs : rs.filter(r => r.date >= start && r.date <= end));
   const ask: RefundAsk = { start, end, key, at: Date.now(), p: refundsFetch(start, end) };

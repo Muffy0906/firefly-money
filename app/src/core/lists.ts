@@ -72,9 +72,9 @@ export const billsWindow = () => { const t = todayIso(); return { start: addDays
 let loading: { p: Promise<Lists>, at: number } | null = null;
 export function lists(force?: boolean): Promise<Lists> {
   if (S.lists && !force && Date.now() - S.listsAt! < 300000) return Promise.resolve(S.lists);
-  if (loading && !force && loading.at >= S.dirtyAt && loading.at >= S.freshAfter) return loading.p;
+  if (loading && !force && loading.at > S.dirtyAt && loading.at >= S.freshAfter) return loading.p;
   const ld = { at: Date.now(), p: null as unknown as Promise<Lists> };
-  ld.p = loadLists().then(L => { if (ld.at < S.dirtyAt) S.listsAt = 0; return L; }).finally(() => { if (loading === ld) loading = null; });     // changed meanwhile: don't keep it as current
+  ld.p = loadLists().then(L => { if (ld.at <= S.dirtyAt) S.listsAt = 0; return L; }).finally(() => { if (loading === ld) loading = null; });     // changed meanwhile: don't keep it as current
   loading = ld;
   return ld.p;
 }
