@@ -1,5 +1,6 @@
 import { HIDE, clearCache, getAll } from './api';
-import { type ApiData, S, moneyIn, num, parseAmount } from './base';
+import { type ApiData, S, moneyIn, num, parseAmount, todayIso } from './base';
+import { LS, addDays } from './helpers';
 import { convertToPrimary, fxEnsure, fxSetup, isForeign } from './fx';
 
 /* ================= Reference lists (cached) ================= */
@@ -63,10 +64,23 @@ export type Lists = {
   accounts: Account[], byId: Record<string, Account>, own: Account[], expense: Account[], revenue: Account[],
   categories: Category[], budgets: Budget[], bills: Bill[], tags: Tag[], currencies: Currency[], foreign: Currency[],
 };
-export async function lists(force?: boolean): Promise<Lists> {
-  if (S.lists && !force && Date.now() - S.listsAt! < 300000) return S.lists;
+// The bills window the Overview and the forecast ask for (from 45 days before this month starts, as far ahead as the safe-to-spend
+// card looks). The lists ask for the same, so the three share one request: the bill rows are the same whatever the dates are.
+export const billsWindow = () => { const t = todayIso(); return { start: addDays(t.slice(0, 8) + '01', -45), end: addDays(t, Math.max(45, +LS.get('fcDays', 60) || 60)) }; };
+// Lists being loaded right now: whoever asks meanwhile gets that load (not one more of each request), unless something
+// was changed since it started, in which case it may hold the old data and a new load starts.
+let loading: { p: Promise<Lists>, at: number } | null = null;
+export function lists(force?: boolean): Promise<Lists> {
+  if (S.lists && !force && Date.now() - S.listsAt! < 300000) return Promise.resolve(S.lists);
+  if (loading && !force && loading.at > S.dirtyAt && loading.at >= S.freshAfter) return loading.p;
+  const ld = { at: Date.now(), p: null as unknown as Promise<Lists> };
+  ld.p = loadLists().then(L => { if (ld.at <= S.dirtyAt) S.listsAt = 0; return L; }).finally(() => { if (loading === ld) loading = null; });     // changed meanwhile: don't keep it as current
+  loading = ld;
+  return ld.p;
+}
+async function loadLists(): Promise<Lists> {
   const [accounts, categories, budgets, bills, tags, currencies] = await Promise.all([
-    getAll('/accounts', { type: 'all' }), getAll('/categories'), getAll('/budgets'), getAll('/bills'), getAll('/tags'), getAll('/currencies', {}, true).catch(() => [])   // always fresh: a currency just enabled must show up in pickers, not the saved list,
+    getAll('/accounts', { type: 'all' }), getAll('/categories'), getAll('/budgets'), getAll('/bills', billsWindow()), getAll('/tags'), getAll('/currencies', {}, true).catch(() => [])   // always fresh: a currency just enabled must show up in pickers, not the saved list,
   ]);
   const cur = currencies.map(c => ({ id: String(c.id), code: c.attributes.code, name: c.attributes.name, symbol: c.attributes.symbol, enabled: !!c.attributes.enabled,
     primary: !!(c.attributes.primary || c.attributes.default || c.attributes.native) }));
