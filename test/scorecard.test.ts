@@ -190,15 +190,15 @@ describe('placement', () => {
     for (const k of Object.keys(SC_TILES)) expect(String(scoreTile(SC_TILES[k], null))).toContain('Firefly isn’t answering, so nothing is shown.');
     expect(String(scorecardTile(null))).toContain('Firefly isn’t answering, so nothing is shown.');
     expect(String(scorecardTile(null))).not.toContain('sc-mini');
-    const src = readFileSync('app/src/pages/scorecard.ts', 'utf8');
+    const src = readFileSync('app/src/pages/scorecard.tsx', 'utf8');
     expect(src).toContain('} catch (e) { return null; }');
     expect(src).not.toMatch(/localStorage|fetch\(|sessionStorage/);                  // nothing is stored, and no new calls
   });
   it('keeps every handler a literal App call and never joins markup with +', () => {
     const page = String(scorecardPage(s)) + String(scorecardTile(s));
     expect(page).not.toMatch(/data-on\w+="(?!App\.\w+\()/);
-    expect(readFileSync('app/src/pages/scorecard.ts', 'utf8')).toContain('data-onclick="App.scorePreview()"');
-    expect(readFileSync('app/src/pages/scorecard.ts', 'utf8')).not.toMatch(/html`[^`]*`\s*\+\s*html`/);
+    expect(readFileSync('app/src/pages/scorecard.tsx', 'utf8')).toContain('data-onclick="App.scorePreview()"');
+    expect(readFileSync('app/src/pages/scorecard.tsx', 'utf8')).not.toMatch(/html`[^`]*`\s*\+\s*html`/);
   });
   it('shows ratings in words with a link to improve each, on the page and as a card', () => {
     const page = String(scorecardPage(s)), tile = String(scorecardTile(s));
