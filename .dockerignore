@@ -9,6 +9,7 @@
 !app/pages.js
 !app/agent.js
 !app/agent-core.js
+!app/agent-core.d.ts
 !app/assets
 !app/assets/**
 app/assets/js
