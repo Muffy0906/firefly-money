@@ -55,7 +55,7 @@ function agentApi(method: string, body: Record<string, any>) {
     if (typeof body.revoke === 'string') agents.tokens = agents.tokens.filter(k => k.id !== body.revoke);
     if (body.clearLog) agents.log = [];
     if (body.create) {
-      const id = Math.random().toString(16).slice(2, 10), secret = 'mfa_demo' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
+      const rnd = crypto.getRandomValues(new Uint8Array(12)), hex = Array.from(rnd, b => b.toString(16).padStart(2, '0')).join(''), id = hex.slice(0, 8), secret = 'mfa_demo' + hex;
       agents.tokens.push({ id, name: String(body.create.name || 'Agent').slice(0, 40), scope: body.create.scope === 'write' ? 'write' : 'read', created: Math.floor(Date.now() / 1000), used: 0 });
       return { ...agents, secret };
     }
