@@ -46,7 +46,9 @@ async function check(mobile: boolean): Promise<string[]> {
   } else { await page.evaluate("localStorage.setItem('moneyKey', 'demo')"); await page.reload(); }
   await page.waitForFunction(fn(PAINTED), null, { timeout: 15000 });
   if (await page.evaluate("localStorage.getItem('moneyKey')")) errors.push('the password saved by an older version was not deleted');
-  if (!mobile) {
+  if (!mobile) {      // someone updating from an older version sees What's new once
+    try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .btn.primary'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
+    catch { errors.push("What's new did not open and close after an update"); }
     await goto(page, '');
     for (const h of HANDLERS) {
       const bad = await page.evaluate((h: string) => {
