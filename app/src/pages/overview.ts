@@ -242,7 +242,11 @@ export function rememberHeights() {
   const d = document.getElementById('dash');
   if (!d || S.dashEdit || d.querySelector('.sk, [aria-busy]')) return;      // only once every card has arrived
   const h = skHeights();
+  // Measured at their own height (not stretched to the tallest tile in the row): a stretched height saved here would be used for the
+  // placeholder next time, and so keep every tile in that row stretched for good
+  const bento = d.classList.contains('bento'); if (bento) d.classList.add('natural');
   d.querySelectorAll<HTMLElement>(':scope .w[data-w]').forEach(w => { const r = w.getBoundingClientRect().height; if (r > 0) h[skKey(w.dataset.w!)] = Math.round(r * 10) / 10; });
+  if (bento) d.classList.remove('natural');
   const keys = Object.keys(h); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(x => delete h[x]);
   try { localStorage.setItem('money.skh', JSON.stringify(h)); } catch (e) { /* storage blocked */ }
 }
