@@ -13,7 +13,7 @@ import './core/feed';
 import './core/lists';
 import './core/dom';
 import './core/auth';
-import { parseHash, refreshAll } from './core/router';
+import { loadLazy, parseHash, refreshAll } from './core/router';
 import './features/refunds';
 import './features/a11y';
 import './features/fxnote';
@@ -71,5 +71,5 @@ import './features/nlparse';
 import './features/shell';
 import './features/whatsnew';
 
-// For the smoke test (dev/smoke_test.py) and the browser console
-Object.assign(window, { S, el, parseHash, refreshAll });
+// For the smoke test (dev/smoke.ts) and the browser console
+Object.assign(window, { S, el, parseHash, refreshAll, loadLazy });
