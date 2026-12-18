@@ -3,6 +3,7 @@ import { LS } from './helpers';
 import { tidyErrors } from '../features/billform';
 import { progPages, progReq } from './progress';
 import { readTags, writeTags } from './data/query';
+import { baseCover, baseTooBig } from './data/base';
 
 /* ================= API ================= */
 export class AuthError extends Error {}
@@ -19,7 +20,7 @@ export function invalidateFor(method: string, path: string) {
   const tags = new Set(writeTags(method, path));
   CACHE.forEach(e => { if (!e.dirty && (!e.tags || e.tags.some(t => tags.has(t)))) e.dirty = true; });
 }
-export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<ApiData>>();
+export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<ApiData>>(), INFLIGHT_REV = new Map<string, number>();
 export const PAGES = new Map();     // page key → { frag, scroll, feed, html, chart }
 // Cached responses older than S.freshAfter are fetched again. After a change (S.dirtyAt), saved responses are only
 // "out of date", not thrown away: the page you're on reloads fresh, other pages show their saved data at once and
@@ -69,6 +70,12 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
   for (const [k, v] of Object.entries(opt.params || {})) if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
   const method = opt.method || 'GET';
   if (method === 'GET') hideParams(path, u);
+  if (method === 'GET' && !opt.as && opt.fresh) {
+    // A fresh read can share a request that is already on its way, if no write has landed since it started
+    // (it can't be older than what this read would fetch). Two callers asking for the same thing fresh send one request.
+    const key = u.toString(), pend = INFLIGHT.get(key);
+    if (pend && INFLIGHT_REV.get(key) === DATA.rev) return pend;
+  }
   if (method === 'GET' && !opt.as && !opt.fresh) {
     const key = u.toString(), hit = CACHE.get(key);
     if (hit && (hit.t >= S.freshAfter || (hit.t >= (S.settledAfter || 0) && Date.now() - hit.t < SETTLED_FOR && settled(u)))) {
@@ -77,8 +84,14 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
     }
     if (INFLIGHT.has(key)) return INFLIGHT.get(key);
     const rev = DATA.rev;      // a write that lands while this read is out means the answer may predate it
-    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e: CacheEntry = { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }; CACHE.set(key, e); return v; }).finally(() => INFLIGHT.delete(key));
-    INFLIGHT.set(key, pr);
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e: CacheEntry = { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }; CACHE.set(key, e); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
+    INFLIGHT.set(key, pr); INFLIGHT_REV.set(key, rev);
+    return pr;
+  }
+  if (method === 'GET' && !opt.as) {      // fresh: skip the saved answer, but still save this one for the next reader
+    const key = u.toString(), rev = DATA.rev;
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { CACHE.set(key, { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
+    INFLIGHT.set(key, pr); INFLIGHT_REV.set(key, rev);
     return pr;
   }
   const out = await apiRaw(u, opt);
@@ -204,10 +217,10 @@ export async function eachLimited<T>(items: T[], n: number, fn: (item: T, i: num
 export const PAGE_ROWS = 500, MAX_ROWS = 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
 export const capNote = (n = MAX_ROWS) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
 // fresh: skip the saved answer (even an out-of-date one that would be shown first and updated later)
-export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false): Promise<ApiData[]> {
+async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }): Promise<ApiData[]> {
   const first = await api(path, { params: { ...params, page: 1, limit: PAGE_ROWS }, fresh });
   const total = (first && first.meta && first.meta.pagination && first.meta.pagination.total_pages) || 1, pages = Math.min(MAX_PAGES, total);
-  if (total > MAX_PAGES) CAP.at = Date.now();
+  if (total > MAX_PAGES) cap.at = Date.now();
   progPages(path, pages);
   const out = [...arr(first)];
   for (let p = 2; p <= pages; p += 6) {      // remaining pages, six at a time
@@ -215,4 +228,24 @@ export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh
     batch.forEach(r => out.push(...arr(r)));
   }
   return out;
+}
+
+/* ---------- Shared base windows (core/data/base.ts) ----------
+   Many pages ask for the same spending in different windows (this month, last month, the last 90 days, the year,
+   13 months). The windows are all inside one standard window, so that is fetched once (through api(), so it is cached,
+   shared while in flight, marked out of date by writes, and refreshed on pull-to-refresh and return-to-app like any other
+   read) and each page gets its own days cut from it. */
+export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false): Promise<ApiData[]> {
+  const cover = baseCover(path, params, p => cachedPage(path, p));
+  if (!cover) return getAllDirect(path, params, fresh, CAP);
+  const cap = { at: 0 }, rows = await getAllDirect(path, cover.params, fresh, cap);
+  if (cap.at) { baseTooBig(); return getAllDirect(path, params, fresh, CAP); }      // the standard window is longer than we load: ask for exactly this one
+  return cover.slice(rows);
+}
+// is page 1 of this read saved or on its way? (a small window is only widened to the standard one when that costs nothing)
+function cachedPage(path: string, params: NonNullable<ApiOpts['params']>) {
+  const u = new URL('/api/v1' + path, location.origin);
+  for (const [k, v] of Object.entries({ ...params, page: 1, limit: PAGE_ROWS } as Record<string, unknown>)) if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
+  const key = u.toString();
+  return CACHE.has(key) || INFLIGHT.has(key);
 }
