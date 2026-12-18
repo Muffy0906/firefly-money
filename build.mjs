@@ -1,4 +1,4 @@
-// Bundles app/src into app/assets/js: boot.js (runs in <head> before first paint), app.js (everything else) and
+// Bundles app/src into app/assets/js: boot.js (runs in <head> before first paint), app.js (the app; an ES module whose rarely used pages are split into a chunk, see pages/lazy.ts) and
 // leaflet.js + leaflet.css (the map library, loaded by the Map page when it opens).
 // npm run build, or npm run watch to rebuild on every save while dev/mock_server.py is running.
 // npm run build:demo builds the online demo into site/ instead: the same app plus demo.js, which answers
@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const demo = process.argv.includes('--demo');
 const options = {
-  entryPoints: { boot: 'app/src/boot.ts', app: 'app/src/main.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
+  entryPoints: { boot: 'app/src/boot.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
   outdir: demo ? 'site/assets/js' : 'app/assets/js',
   bundle: true,
   jsx: 'automatic', jsxImportSource: 'preact',      // .tsx components render to HTML strings (core/view.ts)
@@ -21,9 +21,13 @@ const options = {
   logLevel: 'info',
 };
 
+// app.js is an ES module with the rarely visited pages split into chunks (router.ts LAZY); the rest stay plain scripts
+const appOptions = { ...options, entryPoints: { app: 'app/src/main.ts' }, format: 'esm', splitting: true, chunkNames: 'chunk-[hash]' };
+const build = async () => { await esbuild.build(options); await esbuild.build(appOptions); };
+
 if (demo) {
   rmSync('site', { recursive: true, force: true });
-  await esbuild.build(options);
+  await build();
   cpSync('app/assets/money.css', 'site/assets/money.css');
   cpSync('docs/icon.svg', 'site/icon.svg');
   cpSync('app/assets/icons', 'site/assets/icons', { recursive: true });
@@ -68,5 +72,5 @@ ${gc ? `<script data-goatcounter="${gcHost}/count" async src="https://gc.zgo.at/
   mkdirSync('site', { recursive: true });
   writeFileSync('site/index.html', page);
   writeFileSync('site/.nojekyll', '');
-} else if (process.argv.includes('--watch')) await (await esbuild.context(options)).watch();
-else await esbuild.build(options);
+} else if (process.argv.includes('--watch')) { await (await esbuild.context(options)).watch(); await (await esbuild.context(appOptions)).watch(); }
+else { rmSync('app/assets/js', { recursive: true, force: true }); await build(); }

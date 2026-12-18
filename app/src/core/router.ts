@@ -49,6 +49,18 @@ export type RouteInfo = ReturnType<typeof parseHash> & { at?: [number, number] }
 export type Paint = ((markup: Html | string) => void) & { live?: boolean, month?: boolean, relayout?: boolean };
 export type View = (r: RouteInfo, paint: Paint) => Promise<unknown> | void;
 export const VIEWS: Record<string, View> = {};
+// Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
+const LAZY_PAGES = new Set(['settings', 'year', 'recap', 'ask', 'rules', 'map', 'places', 'cleanup', 'timeline', 'inbox', 'review', 'reconcile']);
+let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
+const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => { lazyLoad = null; throw e; });
+async function viewFor(name: string): Promise<View> {
+  if (!VIEWS[name] && LAZY_PAGES.has(name)) await loadLazy();
+  return VIEWS[name] || VIEWS[''];
+}
+// Once the first page has settled, fetch the rarely used pages in the background so they work offline too
+export function preloadLazyPages() {
+  if (mayLoadAhead()) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLazy().catch(() => {}); }), 6000);
+}
 
 /* ---------- Page cache: tabs you've opened come back exactly as you left them ---------- */
 const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'recurring', 'loans', 'recap', 'timeline']);
@@ -290,7 +302,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   };
   paint.live = true; paint.month = month; paint.relayout = !!opts.relayout; paint.relayout = !!opts.relayout;
   try {
-    await (VIEWS[r.name] || VIEWS[''])(r, paint);
+    await (await viewFor(r.name))(r, paint);
     netFails = 0;
     if (S.staleTok === tok && tok === S.tok) setTimeout(revalidate, 50);
     warmMonths(r, tok, stepped);
@@ -324,7 +336,7 @@ function retryWhenBack(tok: number) {
 async function revalidate() {
   const r = parseHash(), key = S.pageKey, tok = S.tok; let markup: Html | string | null = null;
   S.swrOff = (S.swrOff || 0) + 1;
-  try { await (VIEWS[r.name] || VIEWS[''])(r, h => { markup = h; }); }
+  try { await (await viewFor(r.name))(r, h => { markup = h; }); }
   catch (e) { if (e instanceof AuthError) showLogin(e.message); return; }
   finally { S.swrOff--; }
   if (tok === S.tok && key === S.pageKey && markup !== null && markup !== S.pageHtml && !busyHere()) route({ quiet: true });
@@ -346,7 +358,7 @@ export async function refreshAll(opts: { visible?: boolean } = {}) {
       if (opts.visible) { S.settledAfter = Date.now(); await route({ quiet: true }); return; }
       const r = parseHash(), key = S.pageKey, tok = S.tok;
       let markup: Html | string | null = null;
-      try { await (VIEWS[r.name] || VIEWS[''])(r, h => { markup = h; }); }
+      try { await (await viewFor(r.name))(r, h => { markup = h; }); }
       catch (e) { if (e instanceof AuthError) showLogin(e.message); return; }
       if (tok === S.tok && key === S.pageKey && markup !== null && markup !== S.pageHtml && !busyHere()) await route({ quiet: true });
     } finally {
@@ -394,6 +406,7 @@ export async function quiet(stillWanted: () => boolean) {
 // After a refresh, quietly load the main tabs (this month) so opening them is instant.
 const WARM_TABS = ['', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast'];
 async function warmTabs() {
+  preloadLazyPages();
   const cur = parseHash().name, at: [number, number] | undefined = S.all ? undefined : [S.y, S.m];
   await sleep(1200);
   for (const name of WARM_TABS) {
