@@ -1850,6 +1850,7 @@
   .cards.bento > .w.m, .cards.bento .dash-rest > .w.m { grid-column: span 12; }      /* a unit is 6 columns (BENTO_SUB) */
   .cards.bento > .w.l, .cards.bento .dash-rest > .w.l { grid-column: 1 / -1; }
   .cards.bento .dash-rest:not([hidden]) { display: contents; }
+  .cards.bento.natural > .w, .cards.bento.natural .dash-rest > .w { align-self: start; }      /* (only while rememberHeights measures) */
   .cards.bento .dash-more { grid-column: 1 / -1; }
   .cards.bento .wctl { flex-wrap: nowrap; }
   .cards.bento .wctl strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
