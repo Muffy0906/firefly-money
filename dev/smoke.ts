@@ -50,6 +50,7 @@ async function check(mobile: boolean): Promise<string[]> {
     try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .btn.primary'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
     catch { errors.push("What's new did not open and close after an update"); }
     await goto(page, '');
+    await page.evaluate('loadLazy()');      // the rarely used pages add their handlers to App when they load
     for (const h of HANDLERS) {
       const bad = await page.evaluate((h: string) => {
         try { const miss = parseHandler(h).filter((x: { fn?: string }) => x.fn && typeof App[x.fn] !== 'function'); return miss.length ? 'no App.' + miss[0].fn : ''; } catch (e) { return (e as Error).message; }

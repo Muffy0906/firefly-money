@@ -52,7 +52,7 @@ export const VIEWS: Record<string, View> = {};
 // Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
 const LAZY_PAGES = new Set(['settings', 'year', 'recap', 'ask', 'rules', 'map', 'places', 'cleanup', 'timeline', 'inbox', 'review', 'reconcile']);
 let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
-const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => { lazyLoad = null; throw e; });
+export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => { lazyLoad = null; throw e; });
 async function viewFor(name: string): Promise<View> {
   if (!VIEWS[name] && LAZY_PAGES.has(name)) await loadLazy();
   return VIEWS[name] || VIEWS[''];
