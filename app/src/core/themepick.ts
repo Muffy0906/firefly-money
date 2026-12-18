@@ -5,6 +5,7 @@ import { currentTheme } from './themevars';
 export const THEMES = [
   ['auto', 'Calm (follows your system)', 'linear-gradient(135deg,#f6f5f1 50%,#1d1e1b 50%)'],
   ['light', 'Calm light', '#f6f5f1'], ['dark', 'Calm dark', '#1d1e1b'],
+  ['neumorph', 'Neumorphic coral', 'linear-gradient(135deg,#1c1f27 45%,#f4694a 45%,#f89c7c)'],
   ['carbon', 'Carbon neon', 'linear-gradient(135deg,#1f1f23 45%,#39ff9f 45%,#19e3ff)'],
   ['midnight', 'Midnight', 'linear-gradient(135deg,#7c5cff,#38bdf8)'], ['neon', 'Neon', 'linear-gradient(135deg,#ff2e97,#00e0ff)'],
   ['glass', 'Liquid glass neon', 'radial-gradient(circle at 30% 30%,#ffffffcc 0 12%,transparent 13%),linear-gradient(135deg,#37f5ff,#b86bff 50%,#ff4fd8)'],
@@ -29,7 +30,7 @@ export const THEMES = [
 export const MODES: [string, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['glass', 'Liquid glass'], ['frosted', 'Frosted glass'], ['spatial', 'Spatial glass'], ['matte', 'Matte glass'], ['polar', 'Polar glass'], ['interstellar', 'Interstellar']];
 export const ACCENTS: Record<string, [string, string][]> = {
   light: [['light', 'Calm'], ['sakura', 'Sakura Milk'], ['mint', 'Mint Cream'], ['lavender', 'Lavender Haze'], ['peach', 'Peach Fizz'], ['sky', 'Sky Powder'], ['butter', 'Butter & Sage'], ['sunrise', 'Sunrise'], ['rose', 'Rosé']],
-  dark: [['dark', 'Calm'], ['carbon', 'Carbon neon'], ['midnight', 'Midnight'], ['neon', 'Neon'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['nord', 'Nord']],
+  dark: [['dark', 'Calm'], ['neumorph', 'Neumorphic coral'], ['carbon', 'Carbon neon'], ['midnight', 'Midnight'], ['neon', 'Neon'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['nord', 'Nord']],
 };
 // Which mode a theme belongs to (a pastel is Light with an accent)
 export const modeOf = (k: string) => ACCENTS.light.some(a => a[0] === k) ? 'light' : ACCENTS.dark.some(a => a[0] === k) ? 'dark' : k;
