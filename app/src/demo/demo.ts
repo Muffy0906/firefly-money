@@ -5,7 +5,7 @@
 import { DEMO_DASH } from './layout';
 import { NotFound, createMockApi } from './mockapi';
 
-// The demo opens in the Interstellar theme over New York City, with the Overview arranged by layout.ts (this runs before boot.js
+// The demo opens in Polar glass in black with a blue room, a crimson accent, clear cards and no blur (a themeCustom pick for polar), with the Overview arranged by layout.ts (this runs before boot.js
 // reads the theme). The demo starts fresh on every page load, for every visitor
 // and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first,
 // and the data is made up in memory, so a reload or a new visit always shows the same starting point.
@@ -21,9 +21,8 @@ try {
   {
     if (lang) localStorage.setItem('money.lang', lang);
     if (skh) localStorage.setItem('money.skh', skh);
-    localStorage.setItem('moneyTheme', 'interstellar');
-    localStorage.setItem('money.skyLoc', JSON.stringify({ lat: 40.7, lon: -74, name: 'New York, New York, United States' }));   // set here, so the browser never asks for a location
-    localStorage.setItem('money.skyWx', 'clear');                                                                           // the demo has no weather relay, so the sky shows the clear preview
+    localStorage.setItem('moneyTheme', 'polar');
+    localStorage.setItem('money.themeCustom', JSON.stringify({ polar: { bg: '#000000', accent: '#e8173c', glow1: '#06589a', glow2: '#06589a', glow3: '#3a3d44', tint: '#000000', frost: 0, blur: 0 } }));
     localStorage.setItem('money.nwMonths', '60');
     localStorage.setItem('money.dash', JSON.stringify(DEMO_DASH));
   }

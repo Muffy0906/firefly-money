@@ -14,8 +14,8 @@ const block = (k: string) => { const at = css.indexOf('html[data-theme="' + k + 
 const v = (b: string, name: string) => new RegExp('--' + name + ': (#[0-9a-f]{6})', 'i').exec(b)![1].toLowerCase();
 
 describe('Pastel themes', () => {
-  it('has 22 themes plus Auto, each reachable as a mode or an accent once', () => {
-    expect(THEMES).toHaveLength(23);
+  it('has 23 themes plus Auto, each reachable as a mode or an accent once', () => {
+    expect(THEMES).toHaveLength(24);
     const reach = [...MODES.map(m => m[0]), ...Object.values(ACCENTS).flat().map(a => a[0])];
     expect(new Set(reach)).toEqual(new Set(THEMES.map(t => t[0])));
     expect(MODES.map(m => m[0]).filter(k => ['light', 'dark'].includes(k))).toHaveLength(2);
@@ -184,5 +184,18 @@ describe('Activity grid', () => {
     for (const l of ['l1', 'l2', 'l3', 'l4']) expect(css).toContain('.ag-c.' + l);
     expect(css).toContain('html { --ag: var(--spend); }');
     for (const k of PASTEL) expect(block(k)).toContain('--ag:');
+  });
+});
+
+describe('Neumorphic coral theme', () => {
+  const b = block('neumorph');
+  it('is a dark accent with raised and pressed surfaces and a coral gradient', () => {
+    expect(ACCENTS.dark.map(x => x[0])).toContain('neumorph');
+    expect(v(b, 'accent')).toBe('#f4694a');
+    expect(css).toMatch(/html\[data-theme="neumorph"\] \.track \{[^}]*--n-in/);
+  });
+  it('keeps text, muted text and coral at 4.5:1 on the page and cards', () => {
+    for (const surface of [v(b, 'bg'), v(b, 'panel')]) for (const c of ['text', 'muted', 'accent', 'good-t', 'spend-t', 'warn-t']) expect(ratio(v(b, c), surface), c).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
   });
 });
