@@ -126,7 +126,7 @@ export function createMockApi(now = new Date()) {
     TX.push({ id: gid, type: 'transactions', attributes: { group_title: null, created_at: iso(d) + 'T18:00:00-05:00', transactions: [{
       transaction_journal_id: gid, type, date: iso(d) + 'T12:00:00-05:00', amount: amt.toFixed(2), description,
       source_id: src, source_name: s.name, source_type: s.type, destination_id: dst, destination_name: t.name, destination_type: t.type,
-      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null, bill_name: bill ? bill[1] : null, tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricidad' : t.name === 'Mobile Co' ? 'Telecomunicaciones' : 'Internet'] : [], notes: '',
+      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null, bill_name: bill ? bill[1] : null, tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
       foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: spot ? spot[0] : null, longitude: spot ? spot[1] : null,
       source_balance_after: src in BAL ? BAL[src].toFixed(2) : null, destination_balance_after: dst in BAL ? BAL[dst].toFixed(2) : null }] } });
   };
@@ -401,7 +401,8 @@ export function createMockApi(now = new Date()) {
     if (path === '/rule-groups') return page(RULE_GROUPS.map(([id, title, description], i) => ({ id, attributes: { title, description, order: i + 1, active: true } })), q);
     if (path === '/rules') return page(RULES.map(([id, gid, title, cat, word], i) => ({ id, attributes: { title, rule_group_id: gid, order: i + 1, active: true, strict: true, stop_processing: false, trigger: 'store-journal',
       triggers: [{ type: 'description_contains', value: word, prohibited: false }], actions: [{ type: 'set_category', value: cat }] } })), q);
-    if (['/tags', '/recurrences', '/webhooks', '/available-budgets'].includes(path)) return page([], q);
+    if (path === '/tags') return page([...new Set(TX.flatMap(g => jd(g).tags))].map(tag => ({ id: tag, type: 'tags', attributes: { tag } })), q);
+    if (['/recurrences', '/webhooks', '/available-budgets'].includes(path)) return page([], q);
     if (path === '/currencies') return page([{ id: '1', attributes: { code: 'USD', name: 'US Dollar', symbol: '$', enabled: true, primary: true } }], q);
     if (path === '/summary/basic') return { 'net-worth-in-USD': { monetary_value: ACC.filter(a => ['asset', 'liability'].includes(a.attributes.type)).reduce((s, a) => s + +a.attributes.current_balance, 0).toFixed(2) } };
     if (path === '/insight/expense/category') return expenseByCat(q);

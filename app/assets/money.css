@@ -645,6 +645,7 @@
   .barchart text.bv { font-size: var(--fs-2xs); font-weight: 600; fill: var(--text); }
   .barchart .bar { fill: var(--good); }
   .barchart .bar.neg { fill: var(--spend); }
+  .barchart.upbad .bar { fill: var(--spend); } .barchart.upbad .bar.neg { fill: var(--good); }      /* spending against a usual day: more is the bad way */
   .barchart .bar.part { fill: var(--muted); opacity: .45; }
   .barchart text.bv.part { fill: var(--muted); font-weight: 500; }
   .trends { display: grid; }
@@ -917,6 +918,7 @@
   }
   .cc-cell { position: relative; }
   .cc-cell.risk { color: var(--text); }
+  .cc-cell.risk .cc-amt em:is(.in, .out) { color: var(--text); }      /* red on the red day was unreadable */
   .cc-cell.tight { box-shadow: inset 0 0 0 2px var(--warn); }
   .cc-cell.today.tight { box-shadow: inset 0 0 0 2px var(--warn), 0 0 0 2px var(--accent); }
   .cc-dots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 4px; line-height: 0; pointer-events: none; }
@@ -1793,8 +1795,8 @@
   .nw-open { margin-left: 4px; font: inherit; font-weight: 600; }
 
   /* ---------- Year in Money (pages/year.ts): a full-screen story ---------- */
-  html:has(#story) { overflow: hidden; }
-  html:has(#story) .tabbar, html:has(#story) .fab { visibility: hidden; }
+  html.has-story { overflow: hidden; }
+  html.has-story .tabbar, html.has-story .fab { visibility: hidden; }
   .story { --st-pad: max(28px, calc(50% - 240px)); position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); overflow: hidden; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* The bars, the × and every card's text share one column (--st-pad), so their edges line up */
@@ -1813,6 +1815,7 @@
   .st-prev, .st-next { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
   .st-prev { right: auto; left: var(--st-pad); }
   .st-deck { position: absolute; inset: 0; }
+  .story:focus { outline: none; }      /* it fills the screen: the ring was a white line around the edge */
   .st-card { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px;
     padding: calc(80px + env(safe-area-inset-top) + var(--edge)) var(--st-pad) calc(60px + env(safe-area-inset-bottom));
     background: radial-gradient(90% 45% at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
@@ -1861,7 +1864,9 @@
   
   @media (prefers-reduced-motion: reduce) {
     .st-card, .st-card.on { transition: opacity .2s; transform: none; }
-    .st-card.on .st-in, .st-card.on .st-day i, .st-card.on .st-bar::before, .st-card.on .st-months i { animation-duration: .01s; animation-delay: 0s; }
+/* nothing animates here (every animation is off), so each part starts where its animation would have ended: without this the cards were blank */
+    .st-in { opacity: 1; transform: none; }
+    .st-day i { width: var(--p); } .st-bar::before { width: var(--w); } .st-months i { height: max(3px, var(--v)); }
   }
   /* ---------- Bento Overview (dashboard.ts): tiles small, medium or large; phones two small ones to a row ---------- */
   .cards .w { container-type: inline-size; }
@@ -2131,7 +2136,8 @@
     .tl > li { --sx: 50%; }
     .tl-item, .tl-more { width: 50%; box-sizing: border-box; }
     .tl-item.l { padding: 0 var(--gap) 24px 0; --sx: 100%; }
-    .tl-item.r, .tl-more { margin-left: 50%; padding: 0 0 24px var(--gap); --sx: 0%; }
+    .tl-item.r, .tl-more { margin-left: 50%; padding: 0 0 24px var(--gap); }
+    .tl > :is(.tl-item.r, .tl-more) { --sx: 0%; }
     .tl-date { display: block; position: absolute; top: var(--dy, 31px); transform: translateY(-50%); color: var(--muted); font-size: var(--fs-xs); line-height: 16px; font-variant-numeric: tabular-nums; }
     .tl-date strong { display: block; color: var(--text); font-size: var(--fs-lg); line-height: 22px; font-weight: 600; }
     .tl-item.l .tl-date { left: calc(100% + var(--gap)); }
@@ -2264,8 +2270,6 @@
   @media (max-width: 900px) { .ld { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } }      /* above the tab bar */
   @media (max-width: 420px) { .ld-d { display: none; } .ld-t { white-space: normal; line-height: 1.25; } .ld-row { align-items: flex-start; } }
   @media (min-width: 901px) { .ld { left: calc(50% + 112px); } html.side-mini .ld { left: calc(50% + 35px); } }
-  body:has(.demo-badge) .ld { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }      /* the online demo's badge sits where the bar would */
-  @media (max-width: 900px) { body:has(.demo-badge) .ld { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); } }
   html.ff-out .ld { display: none; }
   @media print { .ld { display: none !important; } }
   /* While Firefly can't be reached: the page gives way to this screen (no saved data to show instead) */
@@ -2324,11 +2328,11 @@
     main#view { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; box-sizing: border-box; padding-bottom: 0 !important; }
     html.native-tabs main#view { padding-bottom: 0 !important; }
     #view > .head { flex: none; margin-bottom: 0 !important; }
-    #view > .pg { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-y: contain;
+    #view > .pg { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: clip; overscroll-behavior-y: contain;
       margin-inline: calc(-1 * var(--pg-side, 40px)); padding: var(--head-gap) var(--pg-side, 40px) var(--pb);       /* the side room (main's 44px padding on desktop) keeps card shadows, up to Spatial's 40px blur, from being clipped */
       -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
     @media (max-width: 900px) { #view > .pg { --pg-side: 16px; } }
-    html:has(#story) :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; }     /* the full-screen story sits in the page */
+    html.has-story :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; }     /* the full-screen story sits in the page */
     html .tbl.feed tr.dayhead { top: 14px !important; }
     html .bulkbar { top: 18px !important; }
   }
@@ -3067,7 +3071,7 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 @container (max-width: 260px) { .bill-end { flex-wrap: wrap; justify-content: flex-start; row-gap: 8px; } }
 .panel > .list > .row:last-child { padding-bottom: 0; }     /* the card's own padding is the bottom edge, not 12px more */
 @container (max-width: 240px) { .w[data-w="bills"] .panel-head { margin-bottom: 16px; } }     /* the lead is hidden in a narrow tile: keep the gap it left */
-html:has(#story) .search-btn { display: none; }     /* the full-screen story has its own pause and close at the top right; the search button sat over its progress bar */
+html.has-story .search-btn { display: none; }     /* the full-screen story has its own pause and close at the top right; the search button sat over its progress bar */
 
 /* ---------- Heavy themes on a phone: lighter blur, a calmer sky, sky layers kept on their own compositor layers ---------- */
 html[data-theme="interstellar"] #sky { contain: paint; }
@@ -3173,3 +3177,16 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     html:is(.side-top, .side-bottom) .side #nav a:not(.on) { padding: 8px; }
   }
   .leaflet-control-attribution a { color: #00526e !important; }
+
+/* Desktop rows with no budget or tag: the only thing under the name is the "+ Budget" that shows on hover, and the line kept for it
+   pushed the name off centre. It sits beside the name instead. */
+@media (hover: hover) and (min-width: 901px) {
+  .tbl.feed .txt:has(> .meta > .ghost):not(:has(> .meta > :is(.bud-s, .tag-s, .chip:not(.ghost)))) { display: flex; align-items: center; gap: 8px; }
+  .tbl.feed .txt:has(> .meta > .ghost):not(:has(> .meta > :is(.bud-s, .tag-s, .chip:not(.ghost)))) > .meta { margin: 0; flex: none; }
+}
+/* the count after a tab's name: the tabs are flex boxes on a phone, which drop the space before it ("Bank accounts4") */
+@media (max-width: 600px) { .tabs a > .neutral { margin-left: 4px; } }
+/* a link that wraps in a right-aligned cell lines up with the rest of it */
+.tbl td.r button.link { text-align: right; }
+/* the edit form's five buttons fit on one row of the desktop drawer (Save used to drop to a line of its own) */
+@media (min-width: 601px) { .drawer footer:has(> .btn + .btn + .btn) { gap: 8px; } .drawer footer:has(> .btn + .btn + .btn) > .btn { padding-inline: 8px; } }
