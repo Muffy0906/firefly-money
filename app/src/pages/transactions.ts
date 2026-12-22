@@ -113,7 +113,7 @@ async function monthStrip(cur: Period, key: string, rank = true) {
   const p = { start: cur.start, end: cur.end }, rs = refundsIn(cur.start, cur.end), days = daysBetween(cur.start, cur.end) + 1;
   const [inc, exp, cats, noCat, spends] = await Promise.all([insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
     insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs).catch(() => []),
-    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }).catch(() => []) : []]);
+    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => []) : []]);
   if (rank) rankCats([...arr(cats).map(x => ({ name: String(x.name), v: absDiff(x) })), { name: 'Uncategorized', v: sumDiff(noCat) }]);
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const byDay: Record<string, number> = {}, nDay: Record<string, number> = {};
