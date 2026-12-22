@@ -3,7 +3,7 @@ import { type Snap, morph, morphOk, snapshot } from '../core/morph';
 import { api, getAll } from '../core/api';
 import { absDiff, App, arr, el, fmtD, fmtDate, fmtDay, money, money0, monthOf, monthRange, PAGE_SIZE, parseIso, period, type Period, S, sumDiff, todayIso, viewPeriod } from '../core/base';
 import { head, icon, monthNav, toast } from '../core/dom';
-import { catColor, normGroup, rankCats, txRows } from '../core/feed';
+import { catColor, normGroup, rankCats, signed, txRows } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { insight, refundsIn } from '../features/refunds';
 import { draftsPanel } from '../features/txform';
@@ -40,10 +40,16 @@ VIEWS.transactions = async (r, paint) => {
   const groups = arr(res).map(normGroup), pg = (res && res.meta && res.meta.pagination) || {};
   if (paint.live) S.txPage = groups;
   const pages = pg.total_pages || 1, total = pg.total ?? groups.length;
+  // Filtered by a tag, budget, category or bill: the net of every transaction in the period (all pages, not just this one)
+  let net: number | null = null;
+  if (scope && !search && groups.length) {
+    const every = pages > 1 ? await getAll(endpoint, { start: cur.start, end: cur.end, type }).then(a => a.map(normGroup)).catch(() => null) : groups;
+    if (every) net = every.reduce((t, g) => t + signed(g), 0);
+  }
   if (paint.live) S.feed = { next: page + 1, pages: pg.total_pages || 1, opts: { select: true }, more: async n => arr(await load(n)).map(normGroup) };
   const tab = (t: string, label: string) => html`<a href="${hashWith({ type: t === 'all' ? '' : t, page: '' })}" class="${type === t ? 'on' : ''}">${label}</a>`;
   paint(
-    html`${head(scope || 'Transactions', search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : ' in ' + cur.label)}${scope ? html` · <a class="link" href="${range ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions'}">Show all</a>` : ''}${range ? html` · <a class="link" href="${hashWith({ start: '', end: '', page: '' })}">Show ${period().label}</a>` : ''}`,
+    html`${head(scope || 'Transactions', search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${net != null ? html`<strong class="num${net < 0 ? ' neg' : net > 0 ? ' pos' : ''}">Total ${net > 0 ? '+' : ''}${money(net)}</strong> · ` : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : ' in ' + cur.label)}${scope ? html` · <a class="link" href="${range ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions'}">Show all</a>` : ''}${range ? html` · <a class="link" href="${hashWith({ start: '', end: '', page: '' })}">Show ${period().label}</a>` : ''}`,
       html`${search || range ? '' : monthNav()}${customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`)}${strip}<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${icon('search')}<input type="search" name="q" placeholder="Search, e.g. amazon or category:Gas" title="Search all transactions — try: amazon, category:Gas, amount_more:100" value="${search}" aria-label="Search transactions"></form><div class="tabs">${tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : ''}</div><div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, empty: search ? 'No match. Try a shorter search.' : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { const box = el('txsum'); if (box && box.dataset.k === stripKey && !box.childElementCount) box.remove(); });
 };
