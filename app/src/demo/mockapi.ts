@@ -106,7 +106,7 @@ export function createMockApi(now = new Date()) {
     ['2', 'Tunes Plus', 11.99, 11.99, 'monthly', utc(2026, 0, 12), 'Subscriptions', 'Tunes Plus'],
     ['3', 'City Power & Light', 80, 115, 'monthly', utc(2026, 0, 13), 'Home', 'City Power & Light'],
     ['4', 'Car insurance', 540, 540, 'yearly', TODAY + 18 * DAY - 365 * DAY, 'Car', null],
-    ['5', 'India Qardan', 100000, 100000, 'monthly', TODAY + 7 * DAY - 30 * DAY, 'Family', null],       // an INR bill, paid early in two parts, in Firefly's shape: amounts in the bill's currency, the USD figure in foreign_*
+    ['5', 'School Fees', 100000, 100000, 'monthly', TODAY + 7 * DAY - 30 * DAY, 'Family', null],       // an INR bill, paid early in two parts, in Firefly's shape: amounts in the bill's currency, the USD figure in foreign_*
   ];
   const BILL_OF = Object.fromEntries(BILLS.filter(b => b[7]).map(b => [b[7], b]));
 

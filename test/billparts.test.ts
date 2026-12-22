@@ -11,15 +11,15 @@ const DEC = { start: '2026-12-01', end: '2026-12-31' }, NOV = { start: '2026-11-
 
 describe('split bill parts', () => {
   it('reads the part marker', () => {
-    expect(billPart('India Qardan (part 1/2)')).toEqual({ base: 'India Qardan', n: 1, of: 2 });
-    expect(billPart('India Qardan part 2')).toMatchObject({ base: 'India Qardan', n: 2 });
-    expect(billPart('India Qardan #2')).toMatchObject({ base: 'India Qardan', n: 2 });
-    expect(billPart('India Qardan (2 of 2)')).toMatchObject({ base: 'India Qardan', n: 2 });
-    expect(billPart('India Qardan')).toBeNull();
+    expect(billPart('School Fees (part 1/2)')).toEqual({ base: 'School Fees', n: 1, of: 2 });
+    expect(billPart('School Fees part 2')).toMatchObject({ base: 'School Fees', n: 2 });
+    expect(billPart('School Fees #2')).toMatchObject({ base: 'School Fees', n: 2 });
+    expect(billPart('School Fees (2 of 2)')).toMatchObject({ base: 'School Fees', n: 2 });
+    expect(billPart('School Fees')).toBeNull();
   });
   it('joins parts with the same base name; a lone part or single bill stays alone', () => {
-    const items = groupBills([bill('1', 'India Qardan (part 2/2)', []), bill('2', 'Rent', []), bill('3', 'India Qardan (part 1/2)', []), bill('4', 'Loan (part 1)', [])]);
-    expect(items.map(i => [i.name, i.parts.map(p => p.id)])).toEqual([['India Qardan', ['3', '1']], ['Rent', ['2']], ['Loan (part 1)', ['4']]]);
+    const items = groupBills([bill('1', 'School Fees (part 2/2)', []), bill('2', 'Rent', []), bill('3', 'School Fees (part 1/2)', []), bill('4', 'Loan (part 1)', [])]);
+    expect(items.map(i => [i.name, i.parts.map(p => p.id)])).toEqual([['School Fees', ['3', '1']], ['Rent', ['2']], ['Loan (part 1)', ['4']]]);
   });
   it('does not join parts in different currencies', () => {
     expect(groupBills([bill('1', 'X (part 1/2)', [], [], { currency_code: 'USD' }), bill('2', 'X (part 2/2)', [], [], { currency_code: 'INR' })]).length).toBe(2);
@@ -50,8 +50,8 @@ describe('split bill parts', () => {
 });
 
 describe('early and split payments', () => {
-  // India Qardan: $1,050 due Dec 1, paid Nov 28 in two INR payments (one with its USD amount, one without), plus Nov 2 for the Nov 1 date
-  const qardan = bill('24', 'India Qardan', ['2026-12-01'], [
+  // School Fees: $1,050 due Dec 1, paid Nov 28 in two INR payments (one with its USD amount, one without), plus Nov 2 for the Nov 1 date
+  const fees = bill('24', 'School Fees', ['2026-12-01'], [
     { date: '2026-11-28', amount: '57770', cur: 'INR', fa: '617.86', fc: 'USD' }, { date: '2026-11-28', amount: '42230', cur: 'INR' }, { date: '2026-11-02', amount: '100000', cur: 'INR', fa: '1050', fc: 'USD' }],
   { amount_min: '1050', amount_max: '1050' });
   it('counts a payment made days before the due date as paying it', () => {
@@ -60,11 +60,11 @@ describe('early and split payments', () => {
     expect(billSettled(b.attributes, DEC).map(x => x.date)).toEqual(['2026-12-01']);
   });
   it('settles the due date with two payments in another currency', () => {
-    expect(billDueDates(qardan.attributes, DEC)).toEqual([]);
-    expect(billSettled(qardan.attributes, DEC)[0].payments).toHaveLength(2);
+    expect(billDueDates(fees.attributes, DEC)).toEqual([]);
+    expect(billSettled(fees.attributes, DEC)[0].payments).toHaveLength(2);
   });
   it('is partly paid when the payments checked fall short', () => {
-    const b = bill('1', 'India Qardan', ['2026-12-01'], [{ date: '2026-11-28', amount: '57770', cur: 'INR', fa: '617.86', fc: 'USD' }], { amount_min: '1050', amount_max: '1050' });
+    const b = bill('1', 'School Fees', ['2026-12-01'], [{ date: '2026-11-28', amount: '57770', cur: 'INR', fa: '617.86', fc: 'USD' }], { amount_min: '1050', amount_max: '1050' });
     expect(billDues(b.attributes)[0]).toMatchObject({ state: 'part', got: 617.86 });
     expect(billDueDates(b.attributes, DEC)).toEqual(['2026-12-01']);
   });
@@ -81,7 +81,7 @@ describe('early and split payments', () => {
     expect(billDueDates(b.attributes, DEC)).toEqual([]);
   });
   it('shows what each payment covered, without double counting the bill', () => {
-    const { days, sum } = billDays([qardan], '2026-11-28', NOV);
+    const { days, sum } = billDays([fees], '2026-11-28', NOV);
     expect(days['2026-11-28']).toHaveLength(1);
     expect(days['2026-11-28'][0].amt).toBeCloseTo(1050, 2);
     expect(sum.paid).toBeCloseTo(2100, 2);      // Nov 2 ($1,050, the Nov 1 date) and Nov 28 ($617.86 + the $432.14 left of $1,050)

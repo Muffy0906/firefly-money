@@ -20,7 +20,7 @@ describe('one question per payee', () => {
     expect(span(asks[0])).toEqual(['2026-12-17', '2026-12-20']);
   });
   it('asks about the branches of a shop together, by the name they share', () => {
-    f.add('WAL-MART #3826', null, 1); f.add('WAL-MART #1021', null, 2);
+    f.add('WAL-MART #2460', null, 1); f.add('WAL-MART #1021', null, 2);
     expect(todo().asks.map(b => [b.name, b.names, b.items.length])).toEqual([['WAL-MART', 2, 2]]);
   });
   it('asks about cash and payment apps by what each was for', () => {
@@ -92,7 +92,7 @@ describe('answers', () => {
 
 describe('names of a bunch', () => {
   it('is what the names share, without a cut-off word or number', () => {
-    expect(bunchName(['WAL-MART #3826', 'WAL-MART #1021'])).toBe('WAL-MART');
+    expect(bunchName(['WAL-MART #2460', 'WAL-MART #1021'])).toBe('WAL-MART');
     expect(bunchName(['Target', 'Target'])).toBe('Target');
     expect(bunchName(['Trader Joe’s #12', 'Trader Joe’s'])).toBe('Trader Joe’s');
     expect(bunchName(['H&M', 'Hardware Hub'])).toBe('H&M');      // nothing in common: the latest

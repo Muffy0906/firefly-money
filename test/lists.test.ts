@@ -34,15 +34,15 @@ describe('accounts', () => {
 });
 
 describe('amount owed on a loan', () => {
-  const loan = (extra: Record<string, unknown>) => normAccount({ id: 1, attributes: { name: 'Qardan', type: 'loan', current_balance: '-942230.00', currency_code: 'USD', ...extra } });
+  const loan = (extra: Record<string, unknown>) => normAccount({ id: 1, attributes: { name: 'Family loan', type: 'loan', current_balance: '-800000.00', currency_code: 'USD', ...extra } });
   it('prefers debt_amount over a different current_balance', () => {
-    expect(loan({ debt_amount: '900000.00' })).toMatchObject({ debt: 900000, balance: -942230 });
+    expect(loan({ debt_amount: '900000.00' })).toMatchObject({ debt: 900000, balance: -800000 });
   });
   it('falls back to current_debt, then current_balance', () => {
     expect(loan({ current_debt: '850000' }).debt).toBe(850000);
     expect(loan({ debt_amount: '900000', current_debt: '850000' }).debt).toBe(900000);
-    expect(loan({}).debt).toBe(942230);
-    expect(loan({ debt_amount: null, current_debt: '' }).debt).toBe(942230);
+    expect(loan({}).debt).toBe(800000);
+    expect(loan({ debt_amount: null, current_debt: '' }).debt).toBe(800000);
   });
   it('is positive whatever the sign or direction', () => {
     expect(loan({ debt_amount: '-900000', liability_direction: 'credit' }).debt).toBe(900000);

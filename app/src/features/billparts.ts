@@ -1,8 +1,8 @@
 import type { ApiData } from '../core/base';
 
 /* A repayment split into parts is several Firefly bills (Firefly has no bill grouping, and a bill's group is already the loan/subscription
-   type). The parts are linked by name: the same base name plus a part marker, "India Qardan (part 1/2)", "India Qardan part 2", "India Qardan #2",
-   "India Qardan (2 of 2)". Two or more active bills with the same base name and currency are one split bill; a lone "(part 1)" stays a plain bill. */
+   type). The parts are linked by name: the same base name plus a part marker, "School Fees (part 1/2)", "School Fees part 2", "School Fees #2",
+   "School Fees (2 of 2)". Two or more active bills with the same base name and currency are one split bill; a lone "(part 1)" stays a plain bill. */
 const MARK = /^(.*?)[\s–—-]*[([]?\s*(?:(?:part|pt\.?|#)\s*(\d+)(?:\s*(?:\/|of)\s*(\d+))?|(\d+)\s*(?:\/|of)\s*(\d+))\s*[)\]]?\s*$/i;
 export function billPart(name: string): { base: string, n: number, of: number } | null {
   const m = MARK.exec(String(name).trim());

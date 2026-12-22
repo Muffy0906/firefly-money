@@ -71,7 +71,7 @@ function showSpot(i: number) {
 const spotList = (s: Spot, i: number) => html`<h2 style="margin:0 0 2px">${s.name}</h2><p class="sub-s" style="margin:0 0 12px">${money(s.total)} in ${s.groups.length} purchase${s.groups.length === 1 ? '' : 's'} · <a class="link" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&amp;q=${encodeURIComponent(s.name)}" target="_blank" rel="noopener">Open in Maps ↗</a> · <button type="button" class="link" data-onclick="App.fixSpot(${i})">Correct location</button></p><div class="list">${htmlList(s.groups.map(g => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.editTx('${g.id}')"><span class="name" style="display:flex;gap:12px;align-items:center">${avatarHtml(g)}<span>${g.splits[0].description}<br><span class="sub-s">${fmtDay(g.date)}</span></span></span><span class="num neg">${money(-g.total)}</span></button>`))}</div>`;
 
 /* ---------- Which store was it? (features/stores.ts) ---------- */
-// Purchases without a place whose payee names a chain and a store number ("WAL-MART #3826") get suggested stores,
+// Purchases without a place whose payee names a chain and a store number ("WAL-MART #2460") get suggested stores,
 // from stores you confirmed before, the bundled lists, and (if you turned it on) OpenStreetMap. Nothing is written
 // to Firefly until you tap a suggestion.
 let wants: Want[] = [], found: Place[][] = [], allGroups: Group[] = [], fix: { i: number, marker: Leaflet.Marker, at: Leaflet.LatLng, key: string, want: Want | null, alts: Place[] } | null = null;

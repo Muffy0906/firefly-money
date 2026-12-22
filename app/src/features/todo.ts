@@ -15,7 +15,7 @@ const newest = (a: Item, b: Item) => String(b.t.date || '').localeCompare(String
 
 // What to call it: the shop, or what it was for when the other side is no one in particular ("Cash", "Venmo")
 export const label = (t: RawPart) => { const o = other(t); return String((o.anyone && t.description) || o.name || t.description || '').trim(); };
-// "WAL-MART #3826" and "WAL-MART #1021" are asked about together, as WAL-MART; names with nothing in common go by the latest
+// "WAL-MART #2460" and "WAL-MART #1021" are asked about together, as WAL-MART; names with nothing in common go by the latest
 export function bunchName(names: string[]): string {
   let same = names[0] || '';
   for (const n of names) while (same && !n.toLowerCase().startsWith(same.toLowerCase())) same = same.slice(0, -1);

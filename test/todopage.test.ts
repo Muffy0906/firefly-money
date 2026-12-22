@@ -89,7 +89,7 @@ describe('To do', () => {
     expect(row('ask', 'Harbor Books')).toBeTruthy(); expect(cat(g)).toBeNull();
   });
   it('makes a rule from an answer, for branches by how their names start', async () => {
-    buy('WAL-MART #1021'); buy('WAL-MART #3826'); await open(); const rules: { triggers: { type: string, value: string }[], actions: { value: string }[] }[] = [], was = handle;
+    buy('WAL-MART #1021'); buy('WAL-MART #2460'); await open(); const rules: { triggers: { type: string, value: string }[], actions: { value: string }[] }[] = [], was = handle;
     handle = ((path: string, q: Record<string, string>, method?: string, body?: any) => { if (path === '/rules' && method === 'POST') { rules.push(body); return { data: { id: '9' } }; } if (path === '/rule-groups' && method === 'POST') return { data: { id: '8' } }; return was(path, q, method, body); }) as typeof handle;
     App.todoRule(key('ask', 'WAL-MART'), true); App.todoPick(key('ask', 'WAL-MART'), 'Shopping');
     await until(() => rules.length === 1);

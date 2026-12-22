@@ -4,13 +4,13 @@ import { billPart, groupBills } from '../app/src/features/billparts';
 import { moneyIn, S } from '../app/src/core/base';
 import { readFileSync } from 'node:fs';
 
-const ok: BillInput = { name: 'India Qardan', min: '100000', max: '100000', date: '2026-12-05', freq: 'monthly', skip: '0', end: '', ext: '', group: '', notes: '', active: true, currency: 'INR' };
+const ok: BillInput = { name: 'School Fees', min: '100000', max: '100000', date: '2026-12-05', freq: 'monthly', skip: '0', end: '', ext: '', group: '', notes: '', active: true, currency: 'INR' };
 const mk = (id: string, name: string, cur: string) => ({ id, attributes: { name, amount_min: '1', amount_max: '1', currency_code: cur, repeat_freq: 'monthly', pay_dates: [], paid_dates: [] } });
 
 describe('bill form payload', () => {
   it('sends the currency and amounts as strings, and no null dates when the bill has none', () => {
     const r = billPayload(ok, true);
-    expect(r.body).toEqual({ name: 'India Qardan', amount_min: '100000', amount_max: '100000', date: '2026-12-05', repeat_freq: 'monthly', skip: 0, active: true, notes: '', object_group_title: '',
+    expect(r.body).toEqual({ name: 'School Fees', amount_min: '100000', amount_max: '100000', date: '2026-12-05', repeat_freq: 'monthly', skip: 0, active: true, notes: '', object_group_title: '',
       currency_code: 'INR' });
   });
   it('round-trips dates, and only clears a date that was set', () => {
@@ -56,10 +56,10 @@ describe('bill currency and name', () => {
     expect(moneyIn(100000, 'INR')).toBe('₹1,00,000.00');
   });
   it('split parts group by name and currency, so a rename or currency change regroups them', () => {
-    expect(billPart('India Qardan (part 1/2)')).toMatchObject({ base: 'India Qardan' });
-    expect(groupBills([mk('1', 'India Qardan (part 1/2)', 'INR'), mk('2', 'India Qardan (part 2/2)', 'INR')]).length).toBe(1);
-    expect(groupBills([mk('1', 'India Qardan (part 1/2)', 'INR'), mk('2', 'India Qardan (part 2/2)', 'USD')]).length).toBe(2);
-    expect(groupBills([mk('1', 'India Qardan (part 1/2)', 'INR'), mk('2', 'Qardan (part 2/2)', 'INR')]).length).toBe(2);
+    expect(billPart('School Fees (part 1/2)')).toMatchObject({ base: 'School Fees' });
+    expect(groupBills([mk('1', 'School Fees (part 1/2)', 'INR'), mk('2', 'School Fees (part 2/2)', 'INR')]).length).toBe(1);
+    expect(groupBills([mk('1', 'School Fees (part 1/2)', 'INR'), mk('2', 'School Fees (part 2/2)', 'USD')]).length).toBe(2);
+    expect(groupBills([mk('1', 'School Fees (part 1/2)', 'INR'), mk('2', 'Fees (part 2/2)', 'INR')]).length).toBe(2);
   });
   it('the form is wired to the payload, the currency picker and the confirmed delete', () => {
     const src = readFileSync('app/src/pages/bills.ts', 'utf8');

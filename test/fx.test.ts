@@ -165,8 +165,8 @@ describe('fetching rates', () => {
 describe('where amounts enter the app', () => {
   beforeEach(() => seed({ INR: '83.9' }));
   it('an account keeps its own currency and joins totals in the main one', () => {
-    const sbi = normAccount({ id: 7, attributes: { name: 'Rabab’s SBI', type: 'asset', currency_code: 'INR', current_balance: '125000.00', opening_balance: '1000.00' } });
-    expect(sbi).toMatchObject({ balance: 1489.87, opening: 11.92, currency: 'INR', unconv: false, nat: { balance: 125000, opening: 1000 } });
+    const rupees = normAccount({ id: 7, attributes: { name: 'Rupee savings', type: 'asset', currency_code: 'INR', current_balance: '125000.00', opening_balance: '1000.00' } });
+    expect(rupees).toMatchObject({ balance: 1489.87, opening: 11.92, currency: 'INR', unconv: false, nat: { balance: 125000, opening: 1000 } });
     const card = normAccount({ id: 8, attributes: { name: 'Card', type: 'asset', account_role: 'ccAsset', currency_code: 'INR', current_balance: '-2500.00' } });
     expect(card).toMatchObject({ balance: -29.8, debt: 29.8, nat: { balance: -2500, debt: 2500 } });
     const usd = normAccount({ id: 9, attributes: { name: 'Checking', type: 'asset', currency_code: 'USD', current_balance: '1000.00' } });

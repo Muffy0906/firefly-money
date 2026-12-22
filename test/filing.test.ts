@@ -21,7 +21,7 @@ describe('names', () => {
   });
   it('asks about branches of one shop together, and about cash by what it was for', () => {
     const key = (name: string, description = name) => askKey({ transaction_journal_id: '1', type: 'withdrawal', destination_id: '9', destination_name: name, description });
-    expect(key('WAL-MART #3826')).toBe(key('Wal-Mart 1021 Austin TX'));
+    expect(key('WAL-MART #2460')).toBe(key('Wal-Mart 1021 Austin TX'));
     expect(key('Venmo', 'Rent December')).not.toBe(key('Venmo', 'Pizza night'));
     expect(key('#123')).toBe('withdrawal:#9');
   });

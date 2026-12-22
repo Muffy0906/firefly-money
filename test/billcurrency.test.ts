@@ -5,7 +5,7 @@ import { S } from '../app/src/core/base';
 
 type Pay = { date: string, amount: string, cur?: string, fa?: string, fc?: string };
 const bill = (cur: string, min: string, pay: string[], paid: Pay[]) => ({
-  id: '1', attributes: { name: 'India Qardan', amount_min: min, amount_max: min, currency_code: cur, repeat_freq: 'monthly', pay_dates: pay.map(d => d + 'T00:00:00-06:00'),
+  id: '1', attributes: { name: 'School Fees', amount_min: min, amount_max: min, currency_code: cur, repeat_freq: 'monthly', pay_dates: pay.map(d => d + 'T00:00:00-06:00'),
     paid_dates: paid.map(p => ({ transaction_group_id: 'g' + p.date + p.amount, date: p.date + 'T00:00:00-06:00', amount: p.amount, currency_code: p.cur, foreign_amount: p.fa, foreign_currency_code: p.fc })) },
 });
 const DEC = { start: '2026-12-01', end: '2026-12-31' };

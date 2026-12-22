@@ -222,7 +222,7 @@ export function loanBills(loans: FcLoan[], bills: ApiData[]) {
     const l = loans.find(l => {
       if (linked.has(l.id)) return false;
       const ln = norm(l.name), monthly = l.plan ? l.plan.amount : l.last ? l.last.a : 0;
-      const sameish = ln === name || (ln.length >= 5 && ` ${name} `.includes(` ${ln} `));      // "India Qardan", "Payment to India Qardan"
+      const sameish = ln === name || (ln.length >= 5 && ` ${name} `.includes(` ${ln} `));      // "Harbor Loan", "Payment to Harbor Loan"
       return sameish && monthly > 0 && Math.abs(amt - monthly) <= monthly * .1;
     });
     if (l) { out[id] = l.id; linked.add(l.id); }

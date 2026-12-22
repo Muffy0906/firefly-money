@@ -8,7 +8,7 @@ const accts: Acct[] = [
   { id: '2', name: 'Savings', balance: 10000, currency: 'USD' },
   { id: '3', name: 'Rupee account', balance: 90000, currency: 'INR' },
 ];
-// Rabab's Tuition holds $3 on Chase; the Trip holds nothing there
+// One piggy bank holds $3 on Chase; the other holds nothing there
 const piggies: Holder[] = [{ id: '10', accounts: [{ id: '1', amount: 3 }] }, { id: '11', accounts: [{ id: '2', amount: 600 }] }];
 
 describe('free balance', () => {

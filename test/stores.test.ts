@@ -9,7 +9,7 @@ const tx = (id: string, desc: string, payee = desc, lat?: number, lng?: number) 
 
 describe('store descriptor parser', () => {
   it.each([
-    ['WAL-MART #3826', 'walmart', '3826'], ['WALMART SUPERCENTER #0412 AUSTIN TX', 'walmart', '412'], ['WM SUPERCENTER #5260', 'walmart', '5260'],
+    ['WAL-MART #2460', 'walmart', '2460'], ['WALMART SUPERCENTER #0412 AUSTIN TX', 'walmart', '412'], ['WM SUPERCENTER #5260', 'walmart', '5260'],
     ['TARGET T-1234 SEATTLE', 'target', '1234'], ['TARGET 00001234', 'target', '1234'], ['COSTCO WHSE #0123', 'costco', '123'],
     ['THE HOME DEPOT #6804', 'homedepot', '6804'], ["LOWE'S #01234", 'lowes', '1234'], ['STARBUCKS STORE 12345', 'starbucks', '12345'],
     ["MCDONALD'S F12345", 'mcdonalds', '12345'], ['WHOLEFDS ABC #10005', 'wholefoods', '10005'], ['CVS/PHARMACY #01234', 'cvs', '1234'],
@@ -30,16 +30,16 @@ describe('store descriptor parser', () => {
 
 describe('store lists', () => {
   const atp = { type: 'FeatureCollection', features: [
-    { properties: { ref: '3826', 'addr:housenumber': '1', 'addr:street': 'Main St', 'addr:city': 'Austin', 'addr:state': 'TX' }, geometry: { type: 'Point', coordinates: [-97.7, 30.3] } },
+    { properties: { ref: '2460', 'addr:housenumber': '1', 'addr:street': 'Main St', 'addr:city': 'Austin', 'addr:state': 'TX' }, geometry: { type: 'Point', coordinates: [-97.7, 30.3] } },
     { properties: { ref: 'nope' }, geometry: { type: 'Point', coordinates: [0, 0] } },
     { properties: { ref: '0412' }, geometry: { type: 'Point', coordinates: [-122.3, 47.6] } },
   ] };
   it('reads AllThePlaces GeoJSON, the compact file and plain arrays', () => {
     const a = parseDataset(atp);
-    expect(a.get('3826')![0]).toMatchObject({ lat: 30.3, lng: -97.7, addr: '1 Main St, Austin, TX' });
+    expect(a.get('2460')![0]).toMatchObject({ lat: 30.3, lng: -97.7, addr: '1 Main St, Austin, TX' });
     expect(a.has('412')).toBe(true);
-    expect([...a.keys()].sort()).toEqual(['3826', '412']);
-    expect(parseDataset({ v: 1, s: [['3826', 30.3, -97.7, '1 Main St']] }).get('3826')![0].addr).toBe('1 Main St');
+    expect([...a.keys()].sort()).toEqual(['2460', '412']);
+    expect(parseDataset({ v: 1, s: [['2460', 30.3, -97.7, '1 Main St']] }).get('2460')![0].addr).toBe('1 Main St');
     expect(parseDataset([{ ref: '9', lat: 1, lon: 2, address: 'x' }]).get('9')![0]).toMatchObject({ lat: 1, lng: 2 });
     expect(parseDataset('<html>').size).toBe(0);
   });
@@ -53,18 +53,18 @@ describe('store lists', () => {
   });
   it('reads OpenStreetMap answers, only for this store number', () => {
     const els = { elements: [
-      { type: 'node', lat: 30.3, lon: -97.7, tags: { ref: '3826', 'addr:housenumber': '1', 'addr:street': 'Main St', 'addr:city': 'Austin' } },
+      { type: 'node', lat: 30.3, lon: -97.7, tags: { ref: '2460', 'addr:housenumber': '1', 'addr:street': 'Main St', 'addr:city': 'Austin' } },
       { type: 'way', center: { lat: 1, lon: 2 }, tags: { ref: '99' } }, { type: 'node', lat: 5, lon: 6, tags: {} },
     ] };
-    expect(parseOsm(els, '3826')).toEqual([{ lat: 30.3, lng: -97.7, addr: '1 Main St, Austin', src: 'osm' }]);
+    expect(parseOsm(els, '2460')).toEqual([{ lat: 30.3, lng: -97.7, addr: '1 Main St, Austin', src: 'osm' }]);
     expect(parseOsm({}, '1')).toEqual([]);
   });
 });
 
 describe('finding a store', () => {
   beforeEach(() => localStorage.clear());
-  const w: Want = { key: 'walmart:3826', label: 'Walmart', num: '3826', chain: 'walmart', osm: 'walmart', groups: [], total: 0 };
-  const list = async () => parseDataset({ s: [['3826', 30.3, -97.7, 'Dataset']] });
+  const w: Want = { key: 'walmart:2460', label: 'Walmart', num: '2460', chain: 'walmart', osm: 'walmart', groups: [], total: 0 };
+  const list = async () => parseDataset({ s: [['2460', 30.3, -97.7, 'Dataset']] });
   const osm = async () => [{ lat: 1, lng: 2, addr: 'OSM', src: 'osm' as const }];
   it('uses a store you confirmed before, over the lists', async () => {
     learn(w.key, { lat: 9, lng: 8, addr: 'Mine', src: 'dataset' });
@@ -90,8 +90,8 @@ describe('finding a store', () => {
 
 describe('purchases that name a store', () => {
   it('groups unplaced purchases by chain and store, skipping placed ones', () => {
-    const ws = wantedStores([tx('1', 'WAL-MART #3826'), tx('2', 'WALMART SUPERCENTER #3826'), tx('3', 'WAL-MART #3826', 'Walmart', 30, -97), tx('4', 'Blue Bottle'), tx('5', 'TARGET T-1234'), tx('6', 'Gas', 'Costco', undefined, undefined)]);
-    expect(ws.map(x => [x.key, x.groups.length])).toEqual([['walmart:3826', 2], ['target:1234', 1]]);
+    const ws = wantedStores([tx('1', 'WAL-MART #2460'), tx('2', 'WALMART SUPERCENTER #2460'), tx('3', 'WAL-MART #2460', 'Walmart', 30, -97), tx('4', 'Blue Bottle'), tx('5', 'TARGET T-1234'), tx('6', 'Gas', 'Costco', undefined, undefined)]);
+    expect(ws.map(x => [x.key, x.groups.length])).toEqual([['walmart:2460', 2], ['target:1234', 1]]);
   });
 });
 
@@ -111,11 +111,11 @@ describe('store data files and server', () => {
     }
     expect(total).toBeLessThan(20_000_000);
   });
-  it('Walmart #3826 is Lubbock, TX', () => {
-    const w = parseDataset(JSON.parse(readFileSync(dir + '/walmart.json', 'utf8'))).get('3826')!;
+  it('Walmart #5260 is Rogers, AR', () => {
+    const w = parseDataset(JSON.parse(readFileSync(dir + '/walmart.json', 'utf8'))).get('5260')!;
     expect(w).toHaveLength(1);
-    expect(w[0].addr).toContain('Lubbock');
-    expect(Math.abs(w[0].lat - 33.59)).toBeLessThan(0.1);
+    expect(w[0].addr).toContain('Rogers');
+    expect(Math.abs(w[0].lat - 36.28)).toBeLessThan(0.1);
   });
   it('the OSM proxy is rate-limited, read-only and only takes a chain pattern and a number', () => {
     const conf = readFileSync('app/default.conf.template', 'utf8'), at = conf.indexOf('location ~ "^/osm/');

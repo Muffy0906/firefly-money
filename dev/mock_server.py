@@ -96,7 +96,7 @@ BILLS = [  # id, name, lowest, highest, repeats, first due date, group, payee
     ('3', 'City Power & Light', 80, 115, 'monthly', date(2026, 1, 13), 'Home', 'City Power & Light'),
     ('4', 'Car insurance', 540, 540, 'yearly', TODAY + timedelta(days=18) - timedelta(days=365), 'Car', None),
     # an INR bill, paid early in two parts, in Firefly's shape: amounts in the bill's currency, the USD figure in foreign_*
-    ('5', 'India Qardan', 100000, 100000, 'monthly', TODAY + timedelta(days=7) - timedelta(days=30), 'Family', None),
+    ('5', 'School Fees', 100000, 100000, 'monthly', TODAY + timedelta(days=7) - timedelta(days=30), 'Family', None),
 ]
 BILL_OF = {b[7]: b for b in BILLS if b[7]}
 BILL_X = {}       # edits made through PUT /bills/{id}: fields the tuples above don't hold, and the ones they do
@@ -478,7 +478,7 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(200); self.send_header('Content-Type', 'image/svg+xml'); self.end_headers(); self.wfile.write(body)
             elif u.path == '/geo':   # stands in for nginx's place search (Settings > Interstellar)
                 q = (parse_qs(u.query).get('q') or [''])[0].lower()
-                places = [{'name': 'Philadelphia', 'admin1': 'Pennsylvania', 'country': 'United States', 'latitude': 39.95233, 'longitude': -75.16379}, {'name': 'Lubbock', 'admin1': 'Texas', 'country': 'United States', 'latitude': 33.57786, 'longitude': -101.85517},
+                places = [{'name': 'Philadelphia', 'admin1': 'Pennsylvania', 'country': 'United States', 'latitude': 39.95233, 'longitude': -75.16379}, {'name': 'Austin', 'admin1': 'Texas', 'country': 'United States', 'latitude': 30.26715, 'longitude': -97.74306},
                           {'name': 'London', 'admin1': 'England', 'country': 'United Kingdom', 'latitude': 51.50853, 'longitude': -0.12574}, {'name': 'Tromsø', 'admin1': 'Troms', 'country': 'Norway', 'latitude': 69.6496, 'longitude': 18.95508}]
                 body = json.dumps({'results': [x for x in places if q and x['name'].lower().startswith(q[:3])]}).encode()
                 self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)

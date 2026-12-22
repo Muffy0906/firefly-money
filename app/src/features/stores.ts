@@ -2,7 +2,7 @@ import { type Group, payeeOf } from '../core/feed';
 import { LS } from '../core/helpers';
 
 /* ================= Stores: which real store a purchase was made at =================
-   A card statement says "WAL-MART #3826". Chain + store number is enough to find the place, in this order:
+   A card statement says "WAL-MART #2460". Chain + store number is enough to find the place, in this order:
    1. stores you confirmed before (kept in a synced setting, so every device knows them),
    2. the bundled store lists, app/assets/stores/<chain>.json (AllThePlaces-style: store number, address, position),
    3. only if you turn it on, OpenStreetMap, asked through this server (/osm/ in default.conf.template).
@@ -68,7 +68,7 @@ export const CHAINS: Chain[] = [
 
 export type Parsed = { chain: string, label: string, num: string, key: string, osm: string };
 const stripZeros = (n: string) => n.replace(/^0+(?=\d)/, '');
-// "WAL-MART #3826" → walmart, 3826. Needs a store number: without one there is no single store to find.
+// "WAL-MART #2460" → walmart, 2460. Needs a store number: without one there is no single store to find.
 export function parseDescriptor(raw: string): Parsed | null {
   const s = String(raw || '');
   for (const c of CHAINS) {
@@ -127,7 +127,7 @@ export const dist = (a: { lat: number, lng: number }, b: { lat: number, lng: num
   const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 };
-// Nearest first to the places you already pinned (a Walmart #3826 near where you shop beats one across the country)
+// Nearest first to the places you already pinned (a Walmart #2460 near where you shop beats one across the country)
 export function rankPlaces(cands: Place[], anchors: { lat: number, lng: number }[]): Place[] {
   if (!anchors.length) return cands.slice();
   const near = (c: Place) => Math.min(...anchors.map(a => dist(a, c)));

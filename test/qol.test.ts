@@ -16,7 +16,7 @@ describe('search by amount', () => {
       ['$47', 'amount:47'], ['walmart $47.08', 'walmart amount:47.08'], ['walmart over:50 under:90', 'walmart more:50 less:90']]) expect(amountQuery(q)).toBe(want);
   });
   it('leaves everything else alone', () => {
-    for (const q of ['amazon', '3826', 'category:Gas', 'over the moon', 'moreover:5', 'more:100', 'iOS 17.2', 'over:abc', '1.2.3', 'date_after:2026-01-01']) expect(amountQuery(q)).toBe(q);
+    for (const q of ['amazon', '2460', 'category:Gas', 'over the moon', 'moreover:5', 'more:100', 'iOS 17.2', 'over:abc', '1.2.3', 'date_after:2026-01-01']) expect(amountQuery(q)).toBe(q);
     expect(plainAmount('1.234,50')).toBe('1234.50'); expect(plainAmount('1,2,3')).toBe('');
   });
 });

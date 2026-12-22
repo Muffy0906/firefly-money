@@ -76,7 +76,7 @@ export class Past {
   // A shop (or one that looks like it) whose purchases you have split between categories
   splits(t: RawPart): boolean { return this.split.has(t.type + '#' + other(t).id) || this.split.has(askKey(t)); }
   /* Where this one goes, or null to ask. The payee's own last three decide; a payee seen less often goes by the ones with the
-     same name apart from numbers ("WAL-MART #3826" and "#1021" are two payees to Firefly), then by the ones that start
+     same name apart from numbers ("WAL-MART #2460" and "#1021" are two payees to Firefly), then by the ones that start
      alike, which must all agree. */
   habit(g: RawGroup): Habit | null {
     const ps = parts(g), t = ps[0];

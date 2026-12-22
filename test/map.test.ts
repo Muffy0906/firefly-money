@@ -39,21 +39,21 @@ describe('map pins group by place', () => {
 });
 
 describe('stores to pin on To do', () => {
-  const walmart = (id: string) => tx(id, 'WAL-MART #3826', 30);
+  const walmart = (id: string) => tx(id, 'WAL-MART #2460', 30);
   const box = () => { document.body.innerHTML = '<section id="storeList" hidden></section>'; return document.getElementById('storeList')!; };
   it('lists a purchase naming a store with its learned place, even before it is on the Map', async () => {
-    localStorage.clear(); learn('walmart:3826', { lat: 36.3, lng: -94.1, addr: '2110 W Walnut St', src: 'learned' });
+    localStorage.clear(); learn('walmart:2460', { lat: 36.3, lng: -94.1, addr: '2110 W Walnut St', src: 'learned' });
     const b = box(); await suggestStores([walmart('1'), walmart('2')], true);
     expect(b.hidden).toBe(false);
     expect(b.textContent).toContain('2 purchases name a store');
-    expect(b.textContent).toContain('3826');
+    expect(b.textContent).toContain('2460');
     expect(b.textContent).toContain('2110 W Walnut St');
     expect(b.textContent).not.toContain('Stores found');
     expect(b.querySelectorAll('[data-onclick^="App.pinStore("]').length).toBe(1);
   });
   it('says there is nothing to pin when every purchase has a place, but the Map panel only offers Re-analyze all', async () => {
     localStorage.clear();
-    const placed = [tx('3', 'WAL-MART #3826', 30, 36.3, -94.1)];
+    const placed = [tx('3', 'WAL-MART #2460', 30, 36.3, -94.1)];
     let b = box(); await suggestStores(placed, true);
     expect(b.hidden).toBe(false); expect(b.textContent).toContain('No places to pin');
     b = box(); await suggestStores(placed, false, false);
