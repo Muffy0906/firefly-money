@@ -83,7 +83,9 @@ describe('places tab: pin several stores in one go', () => {
     vi.stubGlobal('location', { origin: 'http://x', href: 'http://x/', hash: '' });
     vi.stubGlobal('navigator', { onLine: true });
     vi.stubGlobal('fetch', async (u: string, init: RequestInit) => {
-      const id = String(u).split('/').pop()!, t = JSON.parse(String(init.body)).transactions[0];
+      const id = String(u).split('/').pop()!;
+      if (init.method !== 'PUT') return new Response(JSON.stringify({ data: { id, attributes: { transactions: [{ transaction_journal_id: id, type: 'withdrawal' }] } } }), { status: 200 });      // each save reads the whole transaction first
+      const t = JSON.parse(String(init.body)).transactions[0];
       puts.push({ id, lat: t.latitude, lng: t.longitude, zoom: t.zoom_level });
       return id === failId ? new Response('{"message":"nope"}', { status: 422 }) : new Response('{"data":{}}', { status: 200 });
     });

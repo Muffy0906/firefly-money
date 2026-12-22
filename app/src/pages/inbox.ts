@@ -3,11 +3,12 @@ import { AuthError, api, eachLimited, getAll } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, el, fmtDate, money, moneyIn, todayIso } from '../core/base';
 import { head, opt, toast, todoTabs } from '../core/dom';
-import { type Group, type Split, fxEq, groupUpdate, normGroup } from '../core/feed';
+import { type Group, type Split, fxEq, normGroup } from '../core/feed';
 import { addDays } from '../core/helpers';
 import { buzz } from '../core/haptics';
 import { lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
+import { saveParts } from '../core/save';
 import { doneState } from '../core/ui';
 
 /* ================= Categorize inbox ================= */
@@ -78,11 +79,11 @@ async function inboxQuick() {
   if (!top) return toast('No suggestion yet. Pick a category.');
   const cat = top.c, bud = s.type === 'withdrawal' ? pickBud(cat) : '', at = I.i;
   busyQuick = true;
-  const setBud: Record<string, boolean> = {};
+  const setCat = new Set<string>(), setBud = new Set<string>();      // the parts this filled in, which are the only ones Undo empties again
   try {
-    await api('/transactions/' + g.id, { method: 'PUT', body: groupUpdate(g, x => {
+    await saveParts(g.id, x => {
       if (x.category) return null;
-      const o: any = { category_name: cat }; if (bud && x.type === 'withdrawal' && !x.budget_id) { o.budget_id = bud; setBud[x.jid] = true; } return o; }) });
+      const o: any = { category_name: cat }; setCat.add(x.jid); if (bud && x.type === 'withdrawal' && !x.budget_id) { o.budget_id = bud; setBud.add(x.jid); } return o; });
   } catch (e) { busyQuick = false; if (e instanceof AuthError) return showLogin(e.message); return toast((e as Error).message); }
   busyQuick = false;
   I.items = I.items.filter((x: Group) => x.id !== g.id); I.done++;
@@ -95,7 +96,7 @@ async function inboxQuick() {
   box.querySelector('button')!.onclick = async () => {
     clearTimeout(S.undoT); box.hidden = true;
     try {
-      await api('/transactions/' + g.id, { method: 'PUT', body: groupUpdate(g, x => ({ category_name: '', ...(setBud[x.jid] ? { budget_id: '0' } : {}) })) });
+      await saveParts(g.id, x => setCat.has(x.jid) ? { category_name: '', ...(setBud.has(x.jid) ? { budget_id: '0' } : {}) } : null);
     } catch (e) { if (e instanceof AuthError) return showLogin(e.message); return toast('Couldn’t undo: ' + (e as Error).message); }
     if (S.inbox === I) {
       I.items.splice(Math.min(at, I.items.length), 0, g); I.done = Math.max(0, I.done - 1); I.i = Math.min(at, I.items.length - 1);
@@ -149,9 +150,9 @@ async function inboxSave() {
   const bud = el<HTMLSelectElement>('ib-bud') ? el<HTMLSelectElement>('ib-bud').value : '';
   const alsoSimilar = el<HTMLInputElement>('ib-similar') && el<HTMLInputElement>('ib-similar').checked, makeRule = el<HTMLInputElement>('ib-rule') && el<HTMLInputElement>('ib-rule').checked;
   const btn = el<HTMLButtonElement>('ib-save'); btn.disabled = true; btn.textContent = 'Saving…';
-  const put = (grp: Group) => api('/transactions/' + grp.id, { method: 'PUT', body: groupUpdate(grp, x => {
+  const put = (grp: Group) => saveParts(grp.id, x => {
     if (x.category) return null;
-    const o: any = { category_name: cat }; if (bud && x.type === 'withdrawal' && !x.budget_id) o.budget_id = bud; return o; }) });
+    const o: any = { category_name: cat }; if (bud && x.type === 'withdrawal' && !x.budget_id) o.budget_id = bud; return o; });
   try {
     await put(g);
     let n = 1;
