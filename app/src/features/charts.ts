@@ -49,8 +49,9 @@ function donutSegments(parts: Part[], radius: number) {
 // a row for each part with its colour, a bar and its share. The biggest six get colours and their own slice; the rest
 // are grey and share one slice. limit: rows listed (the others are summed into one); ring false: the rows only.
 export type Share = { name: string, v: number, href?: string, sub?: Html | string, children?: { name: string, v: number }[] };
+// skip: leave out the biggest few (another chart lists them); colours and shares are still those of the whole.
 // go: where the total leads (all of it); a row's href is where its slice, name and bar lead; rest: where the grouped row does
-export function shareChart(rows: Share[], middle: Html | string, label: string, o: { limit?: number, ring?: boolean, other?: string, go?: string, rest?: string } = {}) {
+export function shareChart(rows: Share[], middle: Html | string, label: string, o: { limit?: number, ring?: boolean, other?: string, go?: string, rest?: string, skip?: number } = {}) {
   rows = rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v);
   if (!rows.length) return '';
   const limit = o.limit || 6, total = rows.reduce((s, r) => s + r.v, 0), shown: (Share & { c: string })[] = rows.slice(0, limit).map((r, i) => ({ ...r, c: i < 6 ? SERIES[i] : 'var(--muted)' }));
@@ -71,11 +72,11 @@ export function shareChart(rows: Share[], middle: Html | string, label: string, 
   const slices: Part[] = shown.slice(0, 6).map(r => ({ name: r.name, v: r.v, color: r.c, go: r.href, detail: tagDetail(r), key: r.name })), greyRows = shown.slice(6), grey = greyRows.reduce((s, r) => s + r.v, 0);
   const greyName = shown.length > 7 ? t('Everything else') : shown[6]?.name;
   if (grey) slices.push({ name: greyName!, v: grey, color: 'var(--muted)', go: shown.length > 7 ? o.rest : shown[6].href, detail: greyRows.map(tagDetail).filter(Boolean).join('\n'), key: greyName });
-  const most = Math.max(1, ...shown.map(r => r.v));
-  const list = html`<div class="parts">${htmlList(shown.map(r => html`<div class="part-wrap"><div class="part" data-cat="${r.name}"${r.href ? html` data-go="${r.href}"` : ''}${r.children && r.children.length ? html` data-tip="${r.name}\n${tagDetail(r)}"` : ''}><i style="background:${r.c}"></i><span class="name">${r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}${r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span><span class="track"><span class="fill" style="width:${(r.v / most * 100).toFixed(1)}%;background:${r.c}"></span></span><span class="num">${(r.v / total * 100).toFixed(0)}%</span></div></div>`))}</div>`;
+  const listed = shown.slice(o.skip || 0), most = Math.max(1, ...listed.map(r => r.v));
+  const list = html`<div class="parts">${htmlList(listed.map(r => html`<div class="part-wrap"><div class="part" data-cat="${r.name}"${r.href ? html` data-go="${r.href}"` : ''}${r.children && r.children.length ? html` data-tip="${r.name}\n${tagDetail(r)}"` : ''}><i style="background:${r.c}"></i><span class="name">${r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}${r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span><span class="track"><span class="fill" style="width:${(r.v / most * 100).toFixed(1)}%;background:${r.c}"></span></span><span class="num">${(r.v / total * 100).toFixed(0)}%</span></div></div>`))}</div>`;
   const children = shown.flatMap((r, i) => (r.children || []).filter(x => x.v > 0).map(x => ({ ...x, parent: i > 5 ? greyName! : r.name, color: r.c })));
   const inner = children.length ? nestedTagRing(children, total) : '';
-  return o.ring === false ? list : html`<div class="share">${inner ? html`<div class="donut nested-donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${donutSegments(slices, 48)}${inner}</svg><div class="mid"${o.go ? html` data-go="${o.go}" title="See these transactions"` : ''}>${middle}</div></div>` : donut(slices, middle, label, o.go)}${list}</div>`;
+  return o.ring === false || o.skip ? list : html`<div class="share">${inner ? html`<div class="donut nested-donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${donutSegments(slices, 48)}${inner}</svg><div class="mid"${o.go ? html` data-go="${o.go}" title="See these transactions"` : ''}>${middle}</div></div>` : donut(slices, middle, label, o.go)}${list}</div>`;
 }
 function nestedTagRing(children: ({ name: string, v: number, parent: string, color: string })[], total: number) {
   const gap = .9; let at = 0;
@@ -289,7 +290,7 @@ export function activityRange(key: string, today: string, first: string) {
   const start = key === '1m' ? back(1) : key === '3m' ? back(3) : key === '6m' ? back(6) : key === 'all' ? (first || today) : today.slice(0, 4) + '-01-01';
   return { start, end: today };
 }
-export function activityPanel(buys: { date: string, amount: number }[], start: string, end: string, tile?: { range: string, weeks?: number }) {
+export function activityPanel(buys: { date: string, amount: number }[], start: string, end: string, tile?: { range: string, weeks?: number } | null, heading: Html | string = '') {
   const days = activityDays(buys, start, end, todayIso(), tile ? 2000 : AG_WEEKS);
   if (!days.length || !buys.length) return tile ? html`<section class="panel chart ag-card" aria-label="Activity"><p class="ag-none">No spending in this range.</p></section>` : '';
   const lead = leadDays(parseIso(days[0].iso));    // blank cells before the first day, so each row is one weekday
@@ -324,7 +325,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   const priv = !!LS.get('privacy', false);
   const summary = active + ' of ' + days.length + ' days with spending' + (top && top.v ? '; the biggest was ' + fmtDate(top.iso) + (priv ? '' : ' at ' + money0(top.v)) : '');
   const rows = htmlList([...byMonth].map(([m, x]) => html`<tr><td><a href="${txHref({ type: 'withdrawal' }, { start: m + '-01', end: days.filter(d => d.iso.startsWith(m)).pop()!.iso })}">${fmtD(m + '-01', { month: 'long', year: 'numeric' })}</a></td><td class="num">${x.d}</td><td class="num">${x.n}</td><td class="num">${money0(x.v)}</td></tr>`));
-  return html`<section class="panel chart ag-card" aria-label="Activity"><div class="ag-scroll"><div class="ag-wrap" style="--agm:${activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div></div></div><div class="sr-only"><p>${summary}</p><table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  return html`<section class="panel chart ag-card" aria-label="Activity">${heading}<div class="ag-scroll"><div class="ag-wrap" style="--agm:${activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div></div></div><div class="sr-only"><p>${summary}</p><table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 /* ---------- Daily spending heatmap ---------- */
