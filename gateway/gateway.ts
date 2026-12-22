@@ -25,6 +25,9 @@ const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'applicatio
 // The page's Content-Security-Policy, read from the nginx template so there is one source for it
 export function cspFromTemplate(path: string) { return /add_header Content-Security-Policy "(.*?)";/.exec(readFileSync(path, 'utf8'))?.[1] ?? ''; }
 
+// A malformed %-escape in the path (e.g. /%E0%A4%A) is a bad request, not a crash
+const safeDecode = (p: string) => { try { return decodeURIComponent(p); } catch { return '\0'; } };
+
 export function createGateway(o: Options): Server {
   const secrets: Secrets = { password: o.password, token: o.token }, root = resolve(o.staticRoot);
   const signin = new RateLimit(0.1, 6), api = new RateLimit(50, 500);
@@ -87,6 +90,7 @@ export function createGateway(o: Options): Server {
       }
       res.writeHead(code, out); up.pipe(res);
     });
+    res.on('close', () => { if (!res.writableFinished) rq.destroy(); });      // the browser left: stop asking Firefly
     rq.on('timeout', () => rq.destroy(new Error('timeout')));
     rq.on('error', () => { if (!res.headersSent) send(res, 502); else res.destroy(); });
     req.pipe(rq);
@@ -94,8 +98,9 @@ export function createGateway(o: Options): Server {
 
   function files(req: IncomingMessage, res: ServerResponse) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405);
-    const url = new URL(req.url || '/', 'http://x'), path = decodeURIComponent(url.pathname), head = req.method === 'HEAD';
+    const url = new URL(req.url || '/', 'http://x'), path = safeDecode(url.pathname), head = req.method === 'HEAD';
     const reply = (code: number, type: string, text: string, h: Record<string, string> = {}) => { res.writeHead(code, { 'Content-Type': type, ...h }); res.end(head ? undefined : text); };
+    if (path === '\0') return send(res, 400);
     if (fixed[path]) return reply(200, fixed[path][0], fixed[path][1], { 'Cache-Control': path === '/sw.js' ? 'no-cache' : 'max-age=86400' });
     if (path === '/privacy.html' && privacy) return reply(200, 'text/html', privacy, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' });
     if (path === '/404.html') return reply(404, 'text/html', notFound, { 'X-Content-Type-Options': 'nosniff' });
@@ -153,12 +158,19 @@ export function createGateway(o: Options): Server {
     files(req, res);
   }
 
-  return createServer((req, res) => { app(req, res).catch(() => { if (!res.headersSent) send(res, 500); else res.destroy(); }); });
+  const server = createServer((req, res) => { app(req, res).catch(() => { if (!res.headersSent) send(res, 500); else res.destroy(); }); });
+  // Node closes idle connections after 5 s, shorter than a reverse proxy keeps them (nginx/Traefik/Caddy ~60 s): the proxy then
+  // reuses a connection just closed and shows a 502. Keep them longer than any proxy does.
+  server.keepAliveTimeout = 75000; server.headersTimeout = 80000;
+  server.on('close', () => pages.flush(true));
+  return server;
 }
 
 // node gateway/gateway.ts: FIREFLY_URL, FIREFLY_TOKEN, DASH_PASSWORD, PORT (8080), STATIC_ROOT (app/)
 if (process.argv[1]?.endsWith('gateway.ts')) {
   const e = process.env, root = e.STATIC_ROOT || 'app';
-  createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root, version: e.MONEY_VERSION, dataDir: e.MONEY_DATA || '/data', cacheDir: e.MONEY_CACHE || (e.MONEY_DATA || '/data') + '/cache',
+  const srv = createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root, version: e.MONEY_VERSION, dataDir: e.MONEY_DATA || '/data', cacheDir: e.MONEY_CACHE || (e.MONEY_DATA || '/data') + '/cache',
     csp: existsSync(join(root, 'default.conf.template')) ? cspFromTemplate(join(root, 'default.conf.template')) : '' }).listen(+(e.LISTEN_PORT || e.PORT || 8080));
+  // As PID 1 in a container, Node ignores SIGTERM unless told otherwise: `docker stop` would wait 10 s and kill it. Finish open requests, save the page counts, exit.
+  for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, () => { srv.close(() => process.exit(0)); srv.closeIdleConnections(); setTimeout(() => process.exit(0), 5000).unref(); });
 }

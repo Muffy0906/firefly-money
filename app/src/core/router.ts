@@ -52,7 +52,12 @@ export const VIEWS: Record<string, View> = {};
 // Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
 const LAZY_PAGES = new Set(['settings', 'year', 'recap', 'ask', 'rules', 'map', 'places', 'cleanup', 'timeline', 'inbox', 'review', 'reconcile']);
 let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
-export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => { lazyLoad = null; throw e; });
+// If the file is gone (an update replaced it while this tab was open), reload once to pick up the new build instead of showing an error
+export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => {
+  lazyLoad = null;
+  try { if (navigator.onLine && !sessionStorage.getItem('money-chunk-reload')) { sessionStorage.setItem('money-chunk-reload', '1'); location.reload(); return new Promise<never>(() => {}); } } catch { /* storage blocked: fall through to the error */ }
+  throw e;
+});
 async function viewFor(name: string): Promise<View> {
   if (!VIEWS[name] && LAZY_PAGES.has(name)) await loadLazy();
   return VIEWS[name] || VIEWS[''];
