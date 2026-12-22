@@ -209,8 +209,9 @@ function palKey(e: KeyboardEvent) {
   else if (e.key === 'ArrowUp') { e.preventDefault(); palIdx = Math.max(0, palIdx - 1); drawPal(); }
   else if (e.key === 'Enter') { e.preventDefault(); palRun(palIdx); }
 }
-// Escape closes it from anywhere in it: an answer has links to step through, and on a touch screen the box gave up the keyboard
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !el('palette').hidden) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
+// Escape closes it from anywhere in it: an answer has links to step through, and on a touch screen the box gave up the keyboard.
+// Once it is on its way out, the next Escape is for what opened under it.
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('pal-open')) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
 function palRun(i: number) {
   const it = palShown[i]; if (!it) return;
   if (it.kind === 'Ask') { remember(it); palAsk(new URLSearchParams((it.go || '').split('?')[1] || '').get('q') || ''); return; }
