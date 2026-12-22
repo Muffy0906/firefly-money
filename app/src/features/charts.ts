@@ -160,7 +160,7 @@ export function paceChart(days: number[], before: number[], dim: number, label: 
 
 /* ---------- Bars: one value a month (the savings rate), below the line when negative ---------- */
 // size: a narrower drawing for a small card (its text then stays readable when the card scales it down)
-export function barChart(pts: { label: string, v: number | null, go?: string, part?: boolean }[], fmt: (v: number) => string, label: string, size?: { w: number, h: number }) {
+export function barChart(pts: { label: string, v: number | null, go?: string, part?: boolean }[], fmt: (v: number) => string, label: string, size?: { w: number, h: number }, upBad = false) {
   const W = size ? size.w : innerWidth < 600 ? 360 : 640, H = size ? size.h : 200, pt = 18, n = pts.length, vals = pts.map(p => p.v || 0);
   const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), rng = hi - lo || 1, pb = lo < 0 ? 42 : 26;     // room under a bar below zero for its amount
   const y = (v: number) => pt + (H - pb - pt) * (hi - v) / rng, zero = y(0), slot = W / n, bw = Math.min(38, slot * .5);
@@ -168,7 +168,7 @@ export function barChart(pts: { label: string, v: number | null, go?: string, pa
     const cx = slot * i + slot / 2, v = p.v, top = v == null ? zero : Math.min(y(v), zero), h = v == null ? 0 : Math.max(2, Math.abs(y(v) - zero));
     return html`<g data-tip="${p.label + ' · ' + (v == null ? 'no income' : fmt(v) + (p.part ? ' so far' : ''))}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"></rect>${v == null ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(8, bw / 3).toFixed(1)}"></rect><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${(v < 0 ? top + h + 13 : top - 6).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>`}<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.label}</text></g>`;
   }));
-  return html`<svg class="barchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><line x1="0" x2="${W}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="var(--line)"/>${bars}</svg>`;
+  return html`<svg class="barchart${upBad ? ' upbad' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><line x1="0" x2="${W}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="var(--line)"/>${bars}</svg>`;
 }
 
 /* ---------- Pairs of bars: two amounts side by side in each slot (earned and spent by month, budgeted and spent) ---------- */

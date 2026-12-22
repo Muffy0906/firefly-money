@@ -39,7 +39,8 @@ export function budgetPace(spent: number, amount: number, start: string, end: st
   }
   const runDay = spent > 0 ? Math.ceil(amount / (spent / gone)) : Infinity;
   if (gone >= 3 && runDay <= len) return { at, tone: 'warn', text: 'Ahead of pace · may run out around ' + fmtDay(addDays(start, runDay - 1)) };
-  return { at, tone: 'ok', text: used <= at ? 'On pace' : 'A little ahead of pace' };
+  // the same words as the budget's card under Budget insights, from the same rule
+  return { at, tone: 'ok', text: PACE_TEXT[paceStatus(spent, amount, { ...budgetOutlook(spent, gone, len, []), ahead: null })] };
 }
 // This period's amount for each budget, by budget id
 // A budget can have several amounts that overlap the period (an auto-budget that resets every week has one per week),

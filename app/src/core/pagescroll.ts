@@ -37,3 +37,11 @@ export function pagedHtml(markup: unknown): DocumentFragment {
   const t = document.createElement('template'); t.innerHTML = String(markup);
   return paged(t.content);
 }
+
+/* Year in Money fills the screen, so the tab bar, + button and search step aside while it's open. This is a class rather than
+   html:has(#story): a :has() on the root restyles the whole document every time any element is added or removed. */
+const view = document.getElementById('view');
+if (view) new MutationObserver(() => {
+  const on = !!document.getElementById('story'), c = document.documentElement.classList;
+  if (c.contains('has-story') !== on) c.toggle('has-story', on);
+}).observe(view, { childList: true, subtree: true });

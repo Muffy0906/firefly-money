@@ -357,12 +357,49 @@
 <div class="panel-head">
 <div>
 <h2>Tags</h2>
-<p class="lead">Click a tag to see its transactions</p>
+<p class="lead">Pick a tag to see its transactions</p>
 </div>
 </div>
 <form data-onsubmit="event.preventDefault();App.addTag(this.t)" style="display:flex;gap:12px;margin-bottom:20px;max-width:420px">
 <input type="text" name="t" placeholder="New tag name" style="flex:1" required="">
 <button class="btn">Add tag</button>
 </form>
-<p class="empty">No tags yet.</p>
+<div class="tagcloud">
+<span class="chip">
+<a href="#/transactions?tag=Electricity">Electricity</a>
+<button title="Delete tag" data-onclick="App.deleteTag('Electricity')">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3.5 3.5l9 9M12.5 3.5l-9 9">
+</path>
+</svg>
+</button>
+</span>
+<span class="chip">
+<a href="#/transactions?tag=Internet">Internet</a>
+<button title="Delete tag" data-onclick="App.deleteTag('Internet')">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3.5 3.5l9 9M12.5 3.5l-9 9">
+</path>
+</svg>
+</button>
+</span>
+<span class="chip">
+<a href="#/transactions?tag=Phone">Phone</a>
+<button title="Delete tag" data-onclick="App.deleteTag('Phone')">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3.5 3.5l9 9M12.5 3.5l-9 9">
+</path>
+</svg>
+</button>
+</span>
+<span class="chip">
+<a href="#/transactions?tag=Refund">Refund</a>
+<button title="Delete tag" data-onclick="App.deleteTag('Refund')">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3.5 3.5l9 9M12.5 3.5l-9 9">
+</path>
+</svg>
+</button>
+</span>
+</div>
 </section>
