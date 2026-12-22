@@ -18,7 +18,7 @@ VIEWS.unusual = async (r, paint) => {
     return;
   }
   const none = !u.flags.length && !u.risers.length && !u.fallers.length && !u.fresh.length;
-  paint(html`${head('Unusual charges', 'Charges worth a second look, and who moved most', '')}${none ? html`<section class="panel">${doneState('Nothing unusual', 'No repeated, oversized or brand-new large charges in the last 30 days.', 50)}</section>` : html`<div class="cards">
+  paint(html`${head('Unusual charges', 'Worth a second look, and who moved most', '')}${none ? html`<section class="panel">${doneState('Nothing unusual', 'No repeated, oversized or brand-new large charges in the last 30 days.', 50)}</section>` : html`<div class="cards">
 ${section('Unusual charges', 'Last 30 days. Tap one to look at it.', u.flags.map(flagRow))}
 ${section('Rising merchants', 'This month so far against the same days of the last 3 months', u.risers.map(m => moverRow(m, 'up')))}
 ${section('Falling merchants', 'This month so far against the same days of the last 3 months', u.fallers.map(m => moverRow(m, 'down')))}
