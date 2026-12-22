@@ -3034,16 +3034,32 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 .drawer .toggles.sheet { margin: 24px 0 0; }
 .drawer header :is(h2, .dname, [tabindex="-1"]):focus, .drawer header:focus { outline: none; }     /* the title takes focus so a screen reader lands in the sheet; it is not a control */
 
-/* Phones: scrolling down shrinks the page title to a slim bar (html.head-slim, phone.ts); scrolling up or the top brings it back.
-   The title row's height changes at once and phone.ts slides the page below by transform; the title scales in step and the rest fades. */
-@media (max-width: 600px) {
-  #view > .head .head-text h1 { transform-origin: left center; transition: transform var(--dur-slow) var(--ease-glide); }
-  #view > .head :is(.sub-slot, .actions) { transition: opacity .2s ease .08s, visibility 0s; }
-  html.head-slim #view > .head { height: 40px; align-items: flex-start; }
-  html.head-slim #view > .head .head-text h1 { transform: scale(.72); }
-  html.head-slim #view > .head :is(.sub-slot, .actions) { opacity: 0; visibility: hidden; transition: opacity .1s ease, visibility 0s .1s; }
+/* Phones: the page title shrinks to a slim 40px bar in step with the scroll, like an iPhone large title (html.head-roll, phone.ts). The title
+   row keeps its size and the page scrolls under the part that goes away (--hd tall), starting with a gap of that height, so at rest nothing
+   looks different. The month picker and filters move up with the page and fade out under the bar like the content does; no layout, no trigger point. */
+@keyframes roll-title { to { scale: .72; } }
+@keyframes roll-sub { to { opacity: 0; translate: 0 -12px; visibility: hidden; } }
+@keyframes roll-actions { to { translate: 0 calc(-1 * var(--hd)); visibility: hidden; } }
+@media screen and (max-width: 600px) {
+  html.head-roll #view { timeline-scope: --pg; }
+  html.head-roll #view > .pg { scroll-timeline: --pg y; overflow-anchor: none; }
+  html.head-roll #view > .pg::before { content: ""; display: block; height: var(--hd); }
+  html.head-roll #view > .head { position: relative; z-index: 1; margin-bottom: calc(-1 * var(--hd)) !important; pointer-events: none; }
+  html.head-roll #view > .head :is(.sub-slot, .actions) > * { pointer-events: auto; }
+  /* its box starts just under the bar's edge, where the controls fade out; the side room keeps their shadows */
+  html.head-roll #view > .head > .actions { box-sizing: border-box; width: calc(100% + 48px); flex: none; max-width: none; margin: -32px -32px -20px -16px; padding: 32px 32px 20px 16px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
+  html.head-roll #view > .head h1 { transform-origin: left center; }
+  html.head-roll #view > .head :is(h1, .sub-slot, .actions > *) { animation: roll-title 1s linear both paused; animation-delay: calc(var(--hs, 0) / var(--roll) * -1s); }
+  html.head-roll #view > .head h1 { --roll: 78; }
+  html.head-roll #view > .head .sub-slot { --roll: 24; animation-name: roll-sub; }
+  html.head-roll #view > .head .actions > * { --roll: var(--hn); animation-name: roll-actions; }
+  @supports (animation-timeline: --pg) and (timeline-scope: --pg) {
+    html.head-roll #view > .head :is(h1, .sub-slot, .actions > *) { animation-duration: auto; animation-delay: 0s; animation-play-state: running; animation-timeline: --pg; animation-range: 0px 78px; }
+    html.head-roll #view > .head .sub-slot { animation-range: 0px 24px; }
+    html.head-roll #view > .head .actions > * { animation-range: 0px var(--hd); }
+  }
 }
-@media (max-width: 600px) and (prefers-reduced-motion: reduce) { #view > .head, #view > .head * { transition: none !important; } }
 
 /* Navigation, one pattern everywhere: back button above the title, tab strips and close buttons at least 44px on a phone */
 .back-row { margin: 0 0 8px; }
