@@ -45,6 +45,8 @@ describe('one page head', () => {
     expect(phone).toContain("'(max-width: 600px)'");
     expect(phone).toContain("root.classList.toggle('head-slim', on)");
     expect(phone).toMatch(/passive: true/);
+    expect(phone).toContain('pg.animate([{ transform: `translateY(${by}px)` }');      // the page slides by transform: no height animation, no reflow per frame
+    expect(css).not.toMatch(/#view > \.head \{ transition: height/);
     expect(phone).toContain('room > y + 160');      // never folds a page that would then be too short to scroll (flicker)
     expect(css).toMatch(/html\.head-slim #view > \.head \{ height: 40px;/);
     expect(css).toMatch(/html\.head-slim #view > \.head \.head-text h1 \{ transform: scale\(\.72\); \}/);
