@@ -7,7 +7,7 @@ I use Firefly III but wanted something quicker on my phone, so I built Money. It
 
 - Type `coffee 5.40 amex yesterday` and it fills in the form
 - iPhone Shortcut logs each Apple Pay tap
-- Safe to spend until payday, forecast, bills calendar, monthly recap
+- Safe to spend until payday, forecast, bills calendar, monthly reports
 - 12 themes, installable as an app
 - Docker compose, TrueNAS catalog, Unraid template
 

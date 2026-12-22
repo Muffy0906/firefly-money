@@ -8,9 +8,8 @@ import asyncio, os, re, sys
 from playwright.async_api import async_playwright
 
 BASE = os.environ.get('BASE', 'http://127.0.0.1:8765/')   # e.g. a flaky demo server: BASE=http://127.0.0.1:8766/
-PAGES = ['', 'forecast', 'transactions', 'review', 'inbox', 'accounts', 'account/1', 'account/3?range=all', 'account/102', 'loans', 'budgets', 'categories',
-         'bills', 'recurring', 'piggy', 'rules', 'reports', 'reports?preset=last-3&cmp=year', 'recap', 'year', 'year?y=2025', 'scorecard', 'timeline', 'map', 'settings', 'cleanup',
-         'forecast?days=365', 'ask', 'ask?q=why%20did%20I%20spend%20more%20this%20month', 'ask?q=which%20bills%20are%20due%20before%20payday', 'ask?q=biggest%20expense%20last%20month']
+PAGES = ['', 'forecast', 'transactions', 'review', 'accounts', 'account/1', 'account/3?range=all', 'account/102', 'loans', 'budgets', 'categories',
+         'bills', 'piggy', 'rules', 'reports', 'reports?preset=last-3&cmp=year', 'year', 'year?y=2025', 'scorecard', 'timeline', 'transactions?view=map', 'settings', 'cleanup', 'forecast?days=365']
 # The markup's event handlers (data-onclick="App.x(…)") in the page and the TypeScript sources (not the minified
 # bundle), with the JS concatenations ' + … + ' and template values ${…} filled in with 1
 _root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
@@ -376,8 +375,8 @@ def shot_dash(phone):
 
 # The README's theme gallery and the TrueNAS catalog: (route, page, theme, action)
 GALLERY = [('transactions', 'transactions', 'glass', None), ('reports', 'reports', 'light', None), ('forecast', 'forecast', 'dark', None),
-           ('budgets', 'budgets', 'carbon', None), ('bills', 'bills', 'midnight', None), ('ask?q=why%20did%20I%20spend%20more%20this%20month', 'ask', 'neon', None),
-           ('piggy', 'piggy', 'ocean', None), ('recap', 'recap', 'sunrise', None), ('year', 'year', 'forest', None), ('review', 'todo', 'nord', None),
+           ('budgets', 'budgets', 'carbon', None), ('bills', 'bills', 'midnight', None), ('transactions', 'ask', 'neon', None),
+           ('piggy', 'piggy', 'ocean', None), ('scorecard', 'scorecard', 'sunrise', None), ('year', 'year', 'forest', None), ('review', 'todo', 'nord', None),
            ('categories', 'categories', 'rose', None)]
 
 
@@ -412,8 +411,10 @@ async def screenshots(pw, out):
     # The gallery: one page in each of the other themes
     async def year_places(pg):     # Year in Money opens on a title card; step on to the places slide
         for _ in range(4): await pg.mouse.click(1100, 450); await pg.wait_for_timeout(1800)
+    async def question(pg):        # answered in the search
+        await pg.evaluate("App.openPalette('why did I spend more this month?')"); await pg.wait_for_selector('#palAnswer .ask-title'); await pg.wait_for_timeout(700)
     for route, page, theme, action in GALLERY:
-        await shot(route, f'theme-{theme}-{page}', theme=theme, action=year_places if page == 'year' else action)
+        await shot(route, f'theme-{theme}-{page}', theme=theme, action={'year': year_places, 'ask': question}.get(page, action))
     await br.close()
 
 

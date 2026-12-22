@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseAmount } from '../app/src/core/base';
-import { closestTarget, examples, parseQuestion, spendSubject } from '../app/src/pages/ask';
+import { closestTarget, examples, parseQuestion, spendSubject } from '../app/src/features/ask';
 import { nextBillDate } from '../app/src/pages/bills';
 import { simulate, rollsOnly, chosenTarget } from '../app/src/pages/loans';
 import { isCashOut, yearStats } from '../app/src/pages/year';
