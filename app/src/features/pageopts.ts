@@ -26,7 +26,7 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     on('creep', 'Lifestyle creep', true, 'Income against fixed and everyday spending over 12 months'),
     on('yoy', 'Year over year', true, 'This month against the same month last year'),
     on('rhythm', 'When you spend', true, 'Which weekdays and parts of the month cost most'),
-    on('cat', 'Spending by category'), on('bud', 'Spending by budget'), on('tag', 'Spending by tag'), on('inccat', 'Income by category'),
+    on('cat', 'Spending by category', true, 'The smaller ones, or all of them when comparing or with “Where it went” off'), on('bud', 'Spending by budget'), on('tag', 'Spending by tag'), on('inccat', 'Income by category'),
     on('payee', 'Top payees'), on('src', 'Income by source'), on('fees', 'Fees and interest', true, 'The last 12 months, whatever dates are picked'), on('balances', 'Account balances'),
   ] },
   recap: { title: 'Monthly recap', opts: [

@@ -962,7 +962,7 @@
   .tbl.feed tr.saving .amt, .tbl.feed tr.saving .inl { background: linear-gradient(90deg, transparent, var(--faint), transparent); background-size: 200% 100%; animation: shimmer 1s infinite linear; }
   .tbl.feed tr.saved td { animation: savedFlash .9s ease; }
   @keyframes savedFlash { from { background: color-mix(in srgb, var(--good) 16%, var(--panel)); } }
-  .tbl.feed tbody.day { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+  .tbl.feed tbody.day { content-visibility: auto; contain-intrinsic-size: auto calc(36px + var(--rows, 3) * 66px); }
   .more { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 20px; color: var(--muted); font-size: var(--fs-sm); border-top: 1px solid var(--line); }
   .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; display: inline-block; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -2413,6 +2413,11 @@
   .donut { width: min(240px, 72%); }
   @container (min-width: 420px) {
     .panel:not(.cards .panel) > .share { grid-template-columns: clamp(140px, 34%, 260px) minmax(0, 560px); }
+  }
+  /* a long list beside a ring in a half-width card leaves the ring small and alone: put the ring on top of it */
+  @container (min-width: 420px) and (max-width: 640px) {
+    .panel:not(.cards .panel) > .share:has(.part-wrap:nth-child(8)) { grid-template-columns: minmax(0, 1fr); }
+    .panel:not(.cards .panel) > .share:has(.part-wrap:nth-child(8)) .donut { width: 220px; margin: 0 auto; }
   }
   .panel:has(> .share):not(.cards .panel) { display: flex; flex-direction: column; }
   .panel:has(> .share):not(.cards .panel) > .share { flex: 1; align-content: center; }
