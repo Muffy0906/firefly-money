@@ -188,6 +188,10 @@ describe('questions in the search', () => {
     for (const from of [() => input(), () => box().querySelector('a, button.row')!, () => document.body]) {
       void App.openPalette('What was my biggest expense last month?'); await until(() => box().querySelector('a, button.row')); await shut(from());
     }
+    // while it fades out, Escape is for what opened under it (a transaction picked from the results)
+    void App.openPalette(); const fades = vi.spyOn(window, 'getComputedStyle').mockReturnValue({ animationName: 'pal-out' } as never); App.closePalette(); fades.mockRestore();
+    expect(document.getElementById('palette')!.hidden).toBe(false);
+    const next = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); document.body.dispatchEvent(next); expect(next.defaultPrevented).toBe(false);
   });
 });
 
