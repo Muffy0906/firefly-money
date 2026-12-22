@@ -156,6 +156,14 @@ export function fmtD(d: Date | string, opts: Intl.DateTimeFormatOptions) {
   const dt = typeof d === 'string' ? new Date(d.slice(0, 10) + 'T12:00:00') : d;
   return fmtFor('d' + JSON.stringify(opts), loc => new Intl.DateTimeFormat(loc, opts)).format(dt);
 }
+// How long ago, in the interface's language: "just now", "5 minutes ago", "yesterday"; the date once it's over a week
+export function agoText(ms: number, now = Date.now()): string {
+  const s = Math.max(0, (now - ms) / 1000), lang = langPref();
+  if (s < 60) return 'just now';
+  if (s >= 7 * 86400) return fmtD(new Date(ms), { month: 'short', day: 'numeric' });
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  return s < 3600 ? rtf.format(-Math.floor(s / 60), 'minute') : s < 86400 ? rtf.format(-Math.floor(s / 3600), 'hour') : rtf.format(-Math.floor(s / 86400), 'day');
+}
 export const fmtDay = (s: string | null | undefined) => s ? fmtD(String(s), { month: 'short', day: 'numeric' }) : '';
 export const fmtDate = (s: string | null | undefined) => s ? fmtD(String(s), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 // The locale's decimal mark: '.' in en-US, ',' in de-DE
