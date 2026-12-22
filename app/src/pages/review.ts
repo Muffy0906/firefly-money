@@ -240,7 +240,9 @@ async function makeRule(b: Bunch, cat: string, bud: string): Promise<string> {
   return String(res?.data?.id || '');
 }
 function todoPick(key: string, cat: string) { const b = find(M?.asks, key); if (b) answer(b, cat); }
-function todoOther(node: HTMLElement, key: string) { pickCategory(node, '', cat => todoPick(key, cat)); }
+// A category you make here is there for the next question too (the lists are only read again on another page)
+const named = (cat: string, created: boolean) => { if (created) S.lists!.categories.push({ id: '', name: cat, notes: '' }); return cat; };
+function todoOther(node: HTMLElement, key: string) { pickCategory(node, '', (cat, created) => todoPick(key, named(cat, created))); }
 function todoTick(j: string, on: boolean) { if (on) off.delete(j); else off.add(j); redraw(); }
 function todoBudget(key: string, id: string) { if (id) buds.set(key, id); else buds.delete(key); }
 function todoRule(key: string, on: boolean) { if (on) rules.add(key); else rules.delete(key); }
@@ -288,7 +290,7 @@ async function todoSeen() {
   try { const f = await filing({ seen: Math.max(...log.map(e => e.t)) }); if (T) T.filing = f; lookedAt(ids); } catch (e) { failed(e, 'Couldn’t clear them: '); }
   repaint();
 }
-function todoSwap(node: HTMLElement, key: string) { const b = find(M?.ready, key); if (b) pickCategory(node, swaps.get(key) || b.cat, cat => { swaps.set(key, cat); redraw(); }); }
+function todoSwap(node: HTMLElement, key: string) { const b = find(M?.ready, key); if (b) pickCategory(node, swaps.get(key) || b.cat, (cat, created) => { swaps.set(key, named(cat, created)); redraw(); }); }
 
 /* ---------- Ones from before the past year or so ---------- */
 const olderQuery = (from: string, rest: string) => { const query = 'has_no_category:true date_before:' + addDays(from, -1) + rest; return { query, search: query }; };

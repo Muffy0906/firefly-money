@@ -105,6 +105,14 @@ describe('To do', () => {
     expect(cat(early)).toBeNull(); expect(row('ready', 'Green Grocer')).toBeTruthy();
     await App.todoSeen(); expect(row('filed', 'Fuel Stop')).toBeFalsy(); expect(cat(late)).toBe('Gas');
   });
+  it('offers a category you just made for the next question', async () => {
+    buy('Harbor Books'); buy('Oak Street Vet'); await open();
+    const other = (name: string, q: string) => { App.todoOther(row('ask', name)!.querySelector('.td-act .ghost') as HTMLElement, key('ask', name)); App.pickFilter(q); };
+    other('Harbor Books', 'Reading'); expect(document.getElementById('pkList')!.textContent).toContain('Create “Reading”');
+    App.pickKey(new KeyboardEvent('keydown', { key: 'Enter' })); await until(() => !row('ask', 'Harbor Books'));
+    other('Oak Street Vet', 'Reading'); expect(document.getElementById('pkList')!.textContent).toBe('Reading');
+    App.pickKey(new KeyboardEvent('keydown', { key: 'Escape' }));
+  });
   it('puts a question off to the end', async () => {
     buy('Harbor Books'); buy('Harbor Books'); buy('Oak Street Vet'); await open(); const names = () => [...view().querySelectorAll('#tdAsks .td-row .txt > .desc')].map(n => n.textContent), first = names()[0]!;
     App.todoLater(key('ask', first)); expect(names().at(-1)).toBe(first);

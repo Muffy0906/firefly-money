@@ -278,7 +278,7 @@ function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual 
   const nd = drafts().length;
   if (nd) items.push(html`<a class="row" href="#/transactions"><span class="name">${nd} draft${nd === 1 ? '' : 's'} to finish</span><span class="neutral">Open →</span></a>`);
   const forYou = filed ? t('{count} filed for you', { count: filed }) : '';
-  if (n) items.push(html`<a class="row" href="#/review"><span class="name">${n} expense${n === 1 ? '' : 's'} without a category${forYou ? ' · ' + forYou : ''}</span><span class="neutral">Categorize →</span></a>`);
+  if (n) items.push(html`<a class="row" href="#/review"><span class="name">${t(n === 1 ? '{count} expense without a category' : '{count} expenses without a category', { count: n })}${forYou ? ' · ' + forYou : ''}</span><span class="neutral">Categorize →</span></a>`);
   else if (forYou) items.push(html`<a class="row" href="#/review"><span class="name">${forYou}</span><span class="neutral">See it →</span></a>`);
   if (unusual && unusual.flags.length) {
     const fl = unusual.flags, one = fl.length === 1 ? fl[0] : null;
