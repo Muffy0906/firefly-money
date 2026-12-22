@@ -49,17 +49,21 @@ addEventListener('resize', movePill);
   let last = scrollY, folded = false, lockUntil = 0;
   const mq = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches;
   const phone = { get matches() { return mq('(max-width: 600px)'); } };
-  /* The page title shrinks to a slim bar on a phone (html.head-slim, money.css). Its height is the one thing that changes, once per fold
-     and not per scroll frame: it is measured here and eased, so the page below glides up instead of jumping. */
+  /* The page title shrinks to a slim bar on a phone (html.head-slim, money.css). The layout changes once, at the start; the page below then
+     slides from where it was to its new place by transform alone, so no frame of the animation needs a reflow. */
+  let slide: Animation | null = null;
   const slim = (on: boolean) => {
-    const h = document.querySelector<HTMLElement>('#view > .head'), root = document.documentElement;
-    if (!h || !phone.matches) { root.classList.remove('head-slim'); if (h) h.style.height = ''; return; }
-    const from = h.offsetHeight;
-    h.style.height = ''; root.classList.toggle('head-slim', on);
-    const to = h.offsetHeight;
-    if (from === to || mq('(prefers-reduced-motion: reduce)')) return;
-    h.style.overflow = 'hidden'; h.style.height = from + 'px'; void h.offsetHeight; h.style.height = to + 'px';
-    h.addEventListener('transitionend', () => { h.style.height = ''; h.style.overflow = ''; }, { once: true });
+    const root = document.documentElement, pg = document.querySelector<HTMLElement>('#view > .pg');
+    if (!pg || !document.querySelector('#view > .head') || !phone.matches) { root.classList.remove('head-slim'); return; }
+    const from = pg.getBoundingClientRect().top;     // where it is on screen now, also halfway through a slide
+    if (slide) { slide.cancel(); slide = null; pg.style.marginBottom = ''; }
+    root.classList.toggle('head-slim', on);
+    const by = from - pg.getBoundingClientRect().top;
+    if (!by || !pg.animate || mq('(prefers-reduced-motion: reduce)')) return;
+    if (by < 0) pg.style.marginBottom = by + 'px';     // sliding down: reach past the bottom edge meanwhile, or a gap would show there
+    const a = slide = pg.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.32, .72, 0, 1)' });     // --dur-slow and --ease-glide, in step with the title (money.css)
+    const done = () => { if (slide === a) { slide = null; pg.style.marginBottom = ''; } };
+    a.onfinish = done;
   };
   const fold = (on: boolean) => {
     if (on === folded) return;
