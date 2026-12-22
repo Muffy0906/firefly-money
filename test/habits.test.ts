@@ -77,7 +77,7 @@ describe('to do', () => {
     const t = habitTodo({ uncat: 3, billsDue: 0, atRisk: ['Food'], drafts: 1 });
     expect(t.map(x => x.text)).toEqual(['Categorize 3 expenses', 'No bills due this week', 'Check the Food budget', 'Finish 1 draft']);
     expect(t.map(x => x.done)).toEqual([false, true, false, false]);
-    expect(t[0].href).toBe('#/inbox');
+    expect(t[0].href).toBe('#/review');
   });
   it('leaves out bills and budgets that are not set up', () => {
     expect(habitTodo({ uncat: 0, billsDue: null, atRisk: null, drafts: 0 })).toEqual([{ text: 'Everything is categorized', done: true }]);

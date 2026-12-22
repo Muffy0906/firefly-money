@@ -1,6 +1,6 @@
 /* A fake Firefly III API with made-up data, for the online demo (demo.ts). It's a port of dev/mock_server.py:
-   only the endpoints the UI uses are implemented, writes are accepted but not stored (except deletes), and
-   all names and amounts are invented. Keep the two in step when the demo data changes. */
+   only the endpoints the UI uses are implemented, what you change about transactions is kept until the page is
+   reloaded (most other writes are accepted but not stored), and all names and amounts are invented. Keep the two in step when the demo data changes. */
 
 // A small seeded random number generator (mulberry32), so the demo data is the same on every visit
 function seeded(seed: number) {
@@ -254,7 +254,8 @@ export function createMockApi(now = new Date()) {
   addTx(TODAY - 4 * DAY, 'deposit', 250, 'Transfer from Everyday Checking', '131', '2');
   for (const id in BAL) ACC_BY[id].attributes.current_balance = BAL[id].toFixed(2);
   ACC_BY['5'].attributes.current_debt = (-BAL['5']).toFixed(2);
-  TX.sort((a, b) => (jd(b).date > jd(a).date ? 1 : jd(b).date < jd(a).date ? -1 : 0));
+  const byDate = () => TX.sort((a, b) => { const x = jd(a).date.slice(0, 10), y = jd(b).date.slice(0, 10); return y > x ? 1 : y < x ? -1 : 0; });      // newest first
+  byDate();
 
   function jd(g: MockGroup) { return g.attributes.transactions[0]; }
   type Query = Record<string, string>;
@@ -323,6 +324,18 @@ export function createMockApi(now = new Date()) {
       if (j.source_id === a.id) moved -= +j.amount;
     }
     return { ...a, attributes: { ...t, current_balance: (+t.current_balance - moved).toFixed(2) } };
+  };
+  // One part of a transaction with what a request says about it on top. New payees and categories are made as they're named, like in Firefly.
+  const saved = (old: Partial<MockSplit>, s: any, id: string): MockSplit => {
+    const t: any = { foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: null, longitude: null, tags: [], notes: '', bill_id: null, bill_name: null, ...old, ...s, transaction_journal_id: id };
+    for (const k of ['source', 'destination']) if (k + '_id' in s || k + '_name' in s) {
+      const kind = k === 'source' ? 'revenue' : 'expense', name = s[k + '_name'], to = ACC_BY[s[k + '_id']] || ACC.find(a => a.attributes.name === name && a.attributes.type === kind);
+      const a = to || (name ? (ACC_BY[String(Math.max(...ACC.map(x => +x.id)) + 1)] = acc(Math.max(...ACC.map(x => +x.id)) + 1, name, kind)) : null);
+      Object.assign(t, { [k + '_id']: a?.id ?? null, [k + '_name']: a?.attributes.name ?? 'Cash', [k + '_type']: a?.attributes.type ?? kind });
+    }
+    if (t.category_name && !(t.category_name in CAT_ID)) { CATS.push(t.category_name); CAT_ID[t.category_name] = String(Math.max(...Object.values(CAT_ID).map(Number)) + 1); }
+    const bud = t.budget_id && t.budget_id !== '0' ? String(t.budget_id) : null;
+    return { ...t, category_name: t.category_name || null, category_id: CAT_ID[t.category_name ?? ''] ?? null, budget_id: bud, budget_name: Object.keys(BUDGETS).find(n => BUDGETS[n] === bud) ?? null };
   };
   // The days a bill is due from start to end (ISO dates)
   type MockBill = (typeof BILLS)[number];
@@ -429,12 +442,9 @@ export function createMockApi(now = new Date()) {
     if (path === '/attachments' && method === 'POST') return { data: { id: '1', type: 'attachments', attributes: body } };
     if (/^\/attachments\/\d+\/upload$/.test(path)) return null;
     if (path === '/transactions' && method === 'POST') {      // kept until the page is reloaded; balances don't change
-      const id = String(Math.max(0, ...TX.map(g => +g.id)) + 1), side = (s: any, k: string) => { const a = ACC_BY[s[k + '_id']]?.attributes; return { [k + '_id']: s[k + '_id'] ?? null, [k + '_name']: a?.name ?? s[k + '_name'] ?? 'Cash', [k + '_type']: a?.type ?? 'expense' }; };
-      const g: any = { id, type: 'transactions', attributes: { group_title: body.group_title ?? null, created_at: new Date().toISOString(), transactions: (body.transactions || []).map((s: any, i: number) => ({
-        foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: null, longitude: null, tags: [], notes: '', bill_id: null, bill_name: null, ...s, ...side(s, 'source'), ...side(s, 'destination'),
-        transaction_journal_id: id + (i ? '-' + i : ''), category_name: s.category_name || null, category_id: CAT_ID[s.category_name ?? ''] ?? null,
-        budget_id: s.budget_id && s.budget_id !== '0' ? s.budget_id : null, budget_name: Object.keys(BUDGETS).find(n => BUDGETS[n] === s.budget_id) ?? null })) } };
-      const at = TX.findIndex(x => jd(x).date.slice(0, 10) <= String(jd(g).date).slice(0, 10)); TX.splice(at < 0 ? TX.length : at, 0, g);
+      const id = String(Math.max(0, ...TX.map(g => +g.id)) + 1);
+      const g: MockGroup = { id, type: 'transactions', attributes: { group_title: body.group_title ?? null, created_at: new Date().toISOString(), transactions: (body.transactions || []).map((s: any, i: number) => saved({}, s, id + (i ? '-' + i : ''))) } };
+      TX.unshift(g); byDate();
       return { data: g };
     }
     if (path === '/transactions') {
@@ -442,15 +452,25 @@ export function createMockApi(now = new Date()) {
       return page(TX.filter(g => inRange(g, q) && (type === 'all' || type === 'default' || jd(g).type === type)), q);
     }
     if ((m = path.match(/^\/transactions\/(\d+)$/))) {
-      if (method === 'DELETE') { TX = TX.filter(g => g.id !== m![1]); return null; }
-      return { data: TX.find(g => g.id === m![1]) };
+      const g = TX.find(x => x.id === m![1]);
+      if (method === 'DELETE') { TX = TX.filter(x => x !== g); return null; }
+      if (g && method === 'PUT') {      // like in Firefly, a part that isn't mentioned is taken out
+        const was = g.attributes.transactions, now = (body.transactions || was) as { transaction_journal_id?: string }[];
+        g.attributes.transactions = now.map((s, i) => { const old = was.find(t => t.transaction_journal_id === String(s.transaction_journal_id)); return saved(old || {}, s, old?.transaction_journal_id || g.id + '-' + (was.length + i)); });
+        if ('group_title' in body) g.attributes.group_title = body.group_title || null;
+        byDate();
+      }
+      return { data: g };
     }
     if (path === '/search/transactions') {
-      const s = (q.query || '').toLowerCase();
-      if (s.includes('has_no_category')) return page(TX.filter(g => jd(g).type === 'withdrawal' && !jd(g).category_name), q);
-      const amt = (k: string) => { const m = s.match(new RegExp('(?:^| )' + k + ':([\\d.]+)')); return m ? +m[1] : null; }, more = amt('more'), less = amt('less'), is = amt('amount'), type = s.match(/transaction_type:(\w+)/)?.[1];
-      const text = s.split(' ').find(w => w && !/^(more|less|amount|transaction_type):/.test(w)) || '';
-      return page(TX.filter(g => { const t = jd(g), v = +t.amount; return t.description.toLowerCase().includes(text) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type); }), q);
+      const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':([^ ]+)'))?.[1], num = (k: string) => op(k) == null ? null : +op(k)!;
+      const more = num('more'), less = num('less'), is = num('amount'), type = op('transaction_type'), not = op('-transaction_type'), after = op('date_after'), before = op('date_before'), added = op('created_at_after'), bare = op('has_no_category') === 'true';
+      const text = s.split(' ').find(w => w && !/^-?[a-z_]+:/.test(w)) || '';
+      return page(TX.filter(g => {
+        const t = jd(g), v = +t.amount, d = t.date.slice(0, 10);
+        return t.description.toLowerCase().includes(text) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type) && t.type !== not
+          && (!bare || !t.category_name) && (!after || d >= after) && (!before || d <= before) && (!added || g.attributes.created_at.slice(0, 10) >= added);
+      }), q);
     }
     if ((m = path.match(/^\/(budgets|categories)\/(\d+)\/transactions$/))) {
       const key = m[1] === 'budgets' ? 'budget_id' : 'category_id';
