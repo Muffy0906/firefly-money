@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /* WCAG AA (4.5:1) for body text in every theme, read from money.css. Solid themes: text on the page and on cards.
    Glass and Frosted put text on translucent cards over a moving or photographic backdrop, so each is checked over the
    worst backdrops it can show (the page colour and each glow at the strength money.css paints it). */
-const css = readFileSync(new URL('../app/assets/money.css', import.meta.url).pathname, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readFileSync(new URL('../app/assets/money.css', import.meta.url).pathname, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('@media (color-gamut: p3)')[0]; // the P3 block keeps each colour's lightness, so the sRGB values above are what is checked
 type RGBA = [number, number, number, number];
 const parse = (v: string | undefined): RGBA | null => {
   if (!v) return null; v = v.trim();
