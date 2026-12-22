@@ -6,10 +6,12 @@
    ===================================================================== */
 const SEL = '#view :is(svg.lines, svg.barchart, svg.flowchart, svg.sbars, .chart > svg)';
 const seen = new WeakSet<Element>();
-const ro = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => fit(e.target as SVGSVGElement))) : null;
+const ro = 'ResizeObserver' in window ? new ResizeObserver(es => fitAll(es.map(e => e.target as SVGSVGElement))) : null;
 
-function fit(svg: SVGSVGElement) {
-  const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect();
+// every chart is measured before any is written to: taking turns would lay the page out again for each one
+function fitAll(svgs: SVGSVGElement[]) { svgs.map(s => [s, s.getBoundingClientRect()] as const).forEach(([s, r]) => fit(s, r)); }
+function fit(svg: SVGSVGElement, r: DOMRect) {
+  const vb = svg.viewBox.baseVal;
   if (!vb || !vb.width || !r.width || !r.height) return;
   if (svg.getAttribute('preserveAspectRatio') !== 'none') svg.setAttribute('preserveAspectRatio', 'none');
   // how much the drawing is magnified across and down (equal while the card is the drawing's shape; unequal once it
@@ -22,7 +24,9 @@ function fit(svg: SVGSVGElement) {
   if (st.maxHeight !== cap) st.maxHeight = cap;
 }
 function scan() {
-  document.querySelectorAll<SVGSVGElement>(SEL).forEach(svg => { if (!seen.has(svg)) { seen.add(svg); ro && ro.observe(svg); } fit(svg); });
+  const all = [...document.querySelectorAll<SVGSVGElement>(SEL)];
+  all.forEach(svg => { if (!seen.has(svg)) { seen.add(svg); ro && ro.observe(svg); } });
+  fitAll(all);
 }
 let queued = false;
 const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); } };

@@ -218,12 +218,13 @@ export const ICON_X = svgIcon('M3.5 3.5l9 9M12.5 3.5l-9 9');
 export const ICON_PREV = svgIcon('M10 3L5 8l5 5');
 export const ICON_NEXT = svgIcon('M6 3l5 5-5 5');
 // Today keeps its place (hidden) in the current month, so the arrows don't jump when you step to another month
-export function monthNav() {
+// all: whether to offer All time (not on an account's page, which has its own All time tab)
+export function monthNav(all = true) {
   if (S.all) return html`<div class="month"><span>All time</span><button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">By month</button></div>`;
   const r = monthRange(S.y, S.m), [ny, nm] = nowMonth();
   const ahead = (S.y - ny) * 12 + (S.m - nm);
   const isNow = ahead >= 12;   // allow planning up to a year ahead
-  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button></div>`;
+  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>` : ''}</div>`;
 }
 export function head(title: string | Html, sub: string | Html = '', actions?: string | Html, side?: string | Html) {
   const tabs = hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0], side);

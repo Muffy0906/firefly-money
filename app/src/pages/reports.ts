@@ -86,7 +86,7 @@ function overviewRow(pts: LinePoint[], daily: boolean, cats: ShareRow[], spent: 
   const pic = style === 'bars' ? pairBars(by, ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Earned and spent over the period')
     : style === 'net' ? barChart(by.map(p => ({ label: p.label, v: p.a - p.b, go: p.go })), v => (v < 0 ? '−' : '') + money0(Math.abs(v)), 'What you kept over the period')
     : twoLines(pts, ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Earned and spent over the period');
-  const lead = style === 'net' ? unit + ' · earned minus spent' : style === 'bars' ? unit : (daily ? 'Adding up day by day' : 'Month by month') + ' · hover the chart to compare';
+  const lead = style === 'net' ? unit + ' · earned minus spent' : style === 'bars' ? unit : (daily ? 'Adding up day by day' : 'Month by month') + (matchMedia?.('(hover: none)').matches ? '' : ' · hover the chart to compare');
   const lines = pageCard('reports', 'lines') && pts.length > 1 ? html`<section class="panel chart"><h2>${style === 'net' ? 'What you kept' : 'Earned vs. spent'}</h2><p class="lead">${lead}</p>${pic}</section>` : '';
   const chart = pageCard('reports', 'ring') ? shareChart(cats, html`<span class="eyebrow">Spent</span><strong class="num" data-count="${spent}">${money0(spent)}</strong>`, 'Spending by category', { limit: 6, ring: pageOpt('reports', 'share') !== 'bars', go: txHref({ type: 'withdrawal' }, R) }) : '';
   const ring = chart ? html`<section class="panel">${panelHead('Where it went', 'Spending by category')}${chart}</section>` : '';
@@ -152,7 +152,7 @@ function shareTable(title: string, rows: ShareRow[], opts: any = {}) {
   csvRows.push(...rows.map(r => [title, r.name, r.v, ...(prev ? [prev.get(r.name) || 0] : [])]));
   if (!show) return '';
   const items = rows.map(r => ({ ...r, sub: prev ? html`${money0(r.v)} · ${delta(r.v - (prev.get(r.name) || 0), !!opts.good)}` : money0(r.v) }));
-  const chart = shareChart(items, html`<span class="eyebrow">${opts.good ? 'Earned' : 'Total'}</span><strong class="num">${money0(total)}</strong>`, title, { limit: Math.min(opts.limit || 99, pageOpt('reports', 'rows')), ring: pageOpt('reports', 'share') !== 'bars' && (title !== 'Spending by category' || !pageCard('reports', 'ring')), other: 'Others', go: R && !opts.tagged ? txHref({ type: opts.good ? 'deposit' : 'withdrawal' }, R) : undefined });
+  const chart = shareChart(items, html`<span class="eyebrow">${opts.good ? 'Earned' : 'Total'}</span><strong class="num">${money0(total)}</strong>`, title, { limit: Math.min(opts.limit || 99, pageOpt('reports', 'rows')), ring: pageOpt('reports', 'share') !== 'bars' && (title !== 'Spending by category' || !pageCard('reports', 'ring')), go: R && !opts.tagged ? txHref({ type: opts.good ? 'deposit' : 'withdrawal' }, R) : undefined });
   const all = R && !opts.tagged ? txHref({ type: opts.good ? 'deposit' : 'withdrawal' }, R) : '';
   return html`<section class="panel"><div class="panel-head"><h2>${title}</h2>${all ? html`<a class="num go-num" href="${all}" title="See these transactions">${money0(total)}</a>` : html`<span class="num">${money0(total)}</span>`}</div><p class="lead">${opts.lead || ''}</p>${chart}</section>`;
 }
