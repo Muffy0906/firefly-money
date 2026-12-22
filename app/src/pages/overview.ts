@@ -86,6 +86,7 @@ VIEWS[''] = async (r, paint) => {
     all ? Promise.all([insight('/insight/income/total', p(cur), rsFor(cur)), insight('/insight/expense/total', p(cur), rsFor(cur))])
       .then(([i, e]) => ({ income: sumDiff(i), spend: sumDiff(e) })) : null,
     soFar ? insight('/insight/expense/total', soFar, rsFor(soFar)).then(sumDiff).catch(() => null) : null,
+    filedLately(),
   ]);
   // Only what the cards on the page need: a card that's off (Customize → Add cards) costs no requests
   const none = Promise.resolve([] as any);
@@ -112,7 +113,7 @@ VIEWS[''] = async (r, paint) => {
     ])).catch(() => new Map<string, Map<string, number>>()) : Promise.resolve(new Map<string, Map<string, number>>())]);
   slowP.catch(() => {});
   if (r.at) { await Promise.all([coreP, slowP]).catch(() => {}); return; }     // loading a month ahead: the data is all it needs
-  const [summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar] = await coreP;
+  const [summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, filed] = await coreP;
   const nwKey = Object.keys(summary || {}).find(k => k.startsWith('net-worth-in'));
   const computedNW = own.filter(a => isAsset(a) && a.netWorth).reduce((s, a) => s + a.balance, 0) - loans.filter(l => l.netWorth).reduce((s, l) => s + l.debt, 0);
   // Firefly's own net worth figure only counts the main currency (or converts with its stored rates), so with accounts
@@ -142,7 +143,7 @@ VIEWS[''] = async (r, paint) => {
       ['earned', earnedTile(last.income, last.spend, !!soFar)],
       ['insights', monthOnly ? idle('insights') : wait('insights') ?? (insights || quietPanel('insights', 'Nothing unusual this month.'))],
       ['safe', future ? idle('safe') : wait('safe') ?? (safe || idle('safe'))],
-      ['attention', attentionPanel({ uncat, uncatQ, bills: arr(bills), budgets: arr(budgets), limits, future, unusual })],
+      ['attention', attentionPanel({ uncat, uncatQ, filed, bills: arr(bills), budgets: arr(budgets), limits, future, unusual })],
       ['spending', spendingPanel([...cats.values()], future, all, tileOpt('spending', 'count'), tileOpt('spending', 'compare'), noneHref('category', cur), tagTotals)],
       ['budgets', budgetsMini(arr(budgets), limits, all, tileOpt('budgets', 'unset'), all || future ? null : cur)],
       ['cash', balancesPanel('Cash & savings', 'Bank account balances', cashShown.filter(a => !INVEST_RE.test(a.name)), a => a.balance, false, tileOpt('cash', 'sparks') ? sparks : {}, cashShown.filter(a => INVEST_RE.test(a.name)))],
@@ -267,14 +268,18 @@ function skeletonPanel(k: string) {
   const known = skHeights()[skKey(k)];
   return html`<section class="panel sk-panel" aria-busy="true"${known ? html` style="height:${known}px;min-height:0;flex:1 0 ${known}px"` : ''}><h2>${DASH_NAMES[k] || ''}</h2><p class="lead">&nbsp;</p><div class="sk"${known ? '' : html` style="height:${SK_FALLBACK[k] || 120}px"`}></div></section>`;
 }
-function attentionPanel({ uncat, bills, budgets, limits, future, unusual }: { uncat: ApiData, uncatQ: string, bills: ApiData[], budgets: ApiData[], limits: Record<string, BudgetLimit>, future: boolean, unusual?: Unusual | null }) {
+// How many were filed for you lately (core/filing.ts), asked only when that's switched on
+const filedLately = () => LS.get('filingOn', false) ? api('/preferences/money_filing').then(r => (JSON.parse(r.data.attributes.data).log as { t: number }[]).filter(e => e.t > Date.now() / 1000 - 14 * 86400).length).catch(() => 0) : 0;
+function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual }: { uncat: ApiData, filed: number, uncatQ: string, bills: ApiData[], budgets: ApiData[], limits: Record<string, BudgetLimit>, future: boolean, unusual?: Unusual | null }) {
   const items: Html[] = [];
   const n = uncat && uncat.meta && uncat.meta.pagination ? uncat.meta.pagination.total : 0;
   const [ny, nm] = nowMonth(), lastMonth = monthRange(ny, nm - 1), cur = monthRange(ny, nm);
   if (!future && !S.all && S.y === ny && S.m === nm && todayIso() < addDays(cur.start, 7)) items.push(html`<a class="row" href="#/recap" data-onclick="event.preventDefault();App.recapLast()"><span class="name">${t('Your {month} recap is ready', { month: lastMonth.label })}</span><span class="neutral">See it →</span></a>`);
   const nd = drafts().length;
   if (nd) items.push(html`<a class="row" href="#/transactions"><span class="name">${nd} draft${nd === 1 ? '' : 's'} to finish</span><span class="neutral">Open →</span></a>`);
-  if (n) items.push(html`<a class="row" href="#/inbox"><span class="name">${n} expense${n === 1 ? '' : 's'} without a category</span><span class="neutral">Categorize →</span></a>`);
+  const forYou = filed ? t('{count} filed for you', { count: filed }) : '';
+  if (n) items.push(html`<a class="row" href="#/review"><span class="name">${n} expense${n === 1 ? '' : 's'} without a category${forYou ? ' · ' + forYou : ''}</span><span class="neutral">Categorize →</span></a>`);
+  else if (forYou) items.push(html`<a class="row" href="#/review"><span class="name">${forYou}</span><span class="neutral">See it →</span></a>`);
   if (unusual && unusual.flags.length) {
     const fl = unusual.flags, one = fl.length === 1 ? fl[0] : null;
     items.push(one ? html`<a class="row" href="#/unusual" data-onclick="event.preventDefault();App.editTx('${one.charge.id}')"><span class="name">${one.charge.payee}: ${t(one.why)}</span><span class="neutral">Look →</span></a>`
@@ -292,7 +297,7 @@ function attentionPanel({ uncat, bills, budgets, limits, future, unusual }: { un
   });
   if (!items.length) return html`<section class="panel attention">${panelHead('Needs attention', 'Quick things to tidy up')}<p class="all-clear"><span aria-hidden="true">✓</span> All caught up</p></section>`;
   // The most urgent first (overdue, over budget, unusual, uncategorized), then upcoming and routine ones, so a recap or a draft never pushes a deadline behind "more"
-  const rank = (h: unknown) => { const t = String(h), row = (href: string) => t.startsWith('<a class="row" href="#/' + href + '"'); return /<span class="up">overdue since/.test(t) ? 0 : /is over budget<\/span>/.test(t) ? 1 : row('unusual') ? 2 : row('inbox') ? 3 : row('bills') ? 4 : row('recap') ? 7 : /^<a class="row" href="#\/transactions"><span class="name">\d+ drafts? to finish/.test(t) ? 6 : 5; };
+  const rank = (h: unknown) => { const t = String(h), row = (href: string) => t.startsWith('<a class="row" href="#/' + href + '"'); return /<span class="up">overdue since/.test(t) ? 0 : /is over budget<\/span>/.test(t) ? 1 : row('unusual') ? 2 : row('review') ? (/>Categorize →</.test(t) ? 3 : 8) : row('bills') ? 4 : row('recap') ? 7 : /^<a class="row" href="#\/transactions"><span class="name">\d+ drafts? to finish/.test(t) ? 6 : 5; };
   items.sort((a, b) => rank(a) - rank(b));
   // Two rows at most, so the card is the same height from month to month; the rest open from the heading
   const more = items.length - 2;

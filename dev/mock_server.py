@@ -5,8 +5,8 @@ Lets you try the UI (or develop on it) without a Firefly server.
     python3 dev/mock_server.py            # then open http://127.0.0.1:8765  (password: demo)
     LATENCY=0.15 FAIL_RATE=0.1 python3 dev/mock_server.py   # slow, flaky server: tests retries
 
-Only the endpoints the UI uses are implemented, and writes are accepted but not stored
-(except deletes). All names and amounts are invented.
+Only the endpoints the UI uses are implemented. What you change about transactions is kept until it
+stops; most other writes are accepted but not stored. All names and amounts are invented.
 """
 import hashlib, io, json, random, re, sys
 from datetime import date, timedelta
@@ -219,7 +219,8 @@ add_tx(TODAY - timedelta(days=5), 'withdrawal', 250, 'Online transfer to savings
 add_tx(TODAY - timedelta(days=4), 'deposit', 250, 'Transfer from Everyday Checking', '131', '2')
 for id, v in BAL.items(): ACC_BY[id]['attributes']['current_balance'] = '%.2f' % v
 ACC_BY['5']['attributes']['current_debt'] = '%.2f' % -BAL['5']
-TX.sort(key=lambda g: g['attributes']['transactions'][0]['date'], reverse=True)
+def by_date(): TX.sort(key=lambda g: g['attributes']['transactions'][0]['date'][:10], reverse=True)      # newest first
+by_date()
 
 def jd(g): return g['attributes']['transactions'][0]
 def in_range(g, q):
@@ -245,6 +246,21 @@ def expense_by_cat(q, nocat=False):
 def total(q, typ):
     v = sum(float(jd(g)['amount']) for g in TX if jd(g)['type'] == typ and in_range(g, q))
     return [{'difference': '%.2f' % v, 'difference_float': v, 'currency_code': 'USD'}]
+
+# One part of a transaction with what a request says about it on top. New payees and categories are made as they're named, like in Firefly.
+def saved(old, s, jid):
+    t = {'foreign_amount': None, 'foreign_currency_code': None, 'reconciled': False, 'latitude': None, 'longitude': None, 'tags': [], 'notes': '', 'bill_id': None, 'bill_name': None, **old, **s, 'transaction_journal_id': jid}
+    for k, kind in (('source', 'revenue'), ('destination', 'expense')):
+        if k + '_id' not in s and k + '_name' not in s: continue
+        name = s.get(k + '_name'); a = ACC_BY.get(s.get(k + '_id')) or next((a for a in ACC if a['attributes']['name'] == name and a['attributes']['type'] == kind), None)
+        if not a and name:
+            a = acc(max(int(x['id']) for x in ACC) + 1, name, kind); ACC_BY[a['id']] = a
+        t[k + '_id'] = a and a['id']; t[k + '_name'] = a['attributes']['name'] if a else 'Cash'; t[k + '_type'] = a['attributes']['type'] if a else kind
+    cat = t['category_name'] = t.get('category_name') or None
+    if cat and cat not in CAT_ID: CATS.append(cat); CAT_ID[cat] = str(max(map(int, CAT_ID.values())) + 1)
+    bud = t.get('budget_id'); t['budget_id'] = str(bud) if bud and str(bud) != '0' else None
+    t['category_id'] = CAT_ID.get(cat); t['budget_name'] = next((n for n, b in BUDGETS.items() if b == t['budget_id']), None)
+    return t
 
 # An account as it stood at the end of a past day: today's balance minus everything that moved it since
 def balance_on(a, day):
@@ -392,32 +408,35 @@ def handle(path, q, method, body=None):
     if path == '/attachments' and method == 'POST': return {'data': {'id': '1', 'type': 'attachments', 'attributes': body}}
     if re.match(r'/attachments/\d+/upload$', path): return None
     if path == '/transactions' and method == 'POST':
-        def side(s, k):
-            a = ACC_BY.get(s.get(k + '_id'), {}).get('attributes', {})
-            return {k + '_id': s.get(k + '_id'), k + '_name': a.get('name') or s.get(k + '_name') or 'Cash', k + '_type': a.get('type') or 'expense'}
         gid = str(max(int(g['id']) for g in TX) + 1)
-        g = {'id': gid, 'type': 'transactions', 'attributes': {'group_title': body.get('group_title'), 'created_at': date.today().isoformat() + 'T12:00:00Z', 'transactions': [{
-            'foreign_amount': None, 'foreign_currency_code': None, 'reconciled': False, 'latitude': None, 'longitude': None, 'tags': [], 'notes': '', 'bill_id': None, 'bill_name': None, **s, **side(s, 'source'), **side(s, 'destination'),
-            'transaction_journal_id': gid, 'category_name': s.get('category_name') or None, 'category_id': CAT_ID.get(s.get('category_name')), 'budget_id': s.get('budget_id') if s.get('budget_id') != '0' else None,
-            'budget_name': next((n for n, b in BUDGETS.items() if b == s.get('budget_id')), None)} for s in body.get('transactions', [])]}}
-        TX.insert(next((i for i, x in enumerate(TX) if jd(x)['date'][:10] <= jd(g)['date'][:10]), len(TX)), g)
+        g = {'id': gid, 'type': 'transactions', 'attributes': {'group_title': body.get('group_title'), 'created_at': date.today().isoformat() + 'T12:00:00Z',
+             'transactions': [saved({}, s, gid + ('-%d' % i if i else '')) for i, s in enumerate(body.get('transactions', []))]}}
+        TX.insert(0, g); by_date()
         return {'data': g}
     if path == '/transactions':
         typ = q.get('type', 'all')
         return page([g for g in TX if in_range(g, q) and (typ in ('all', 'default') or jd(g)['type'] == typ)], q)
     m = re.match(r'/transactions/(\d+)$', path)
     if m:
+        g = next((g for g in TX if g['id'] == m.group(1)), None)
         if method == 'DELETE':
-            TX[:] = [g for g in TX if g['id'] != m.group(1)]; return None
-        return {'data': next(g for g in TX if g['id'] == m.group(1))}
+            TX[:] = [x for x in TX if x is not g]; return None
+        if g is None: raise NotFound()
+        if method == 'PUT':           # like in Firefly, a part that isn't mentioned is taken out
+            was = {t['transaction_journal_id']: t for t in g['attributes']['transactions']}
+            g['attributes']['transactions'] = [saved(was.get(str(s.get('transaction_journal_id')), {}), s, str(s['transaction_journal_id']) if str(s.get('transaction_journal_id')) in was else '%s-%d' % (g['id'], len(was) + i))
+                                               for i, s in enumerate(body.get('transactions') or list(was.values()))]
+            if 'group_title' in body: g['attributes']['group_title'] = body['group_title'] or None
+            by_date()
+        return {'data': g}
     if path == '/search/transactions':
-        s = q.get('query', '').lower()
-        if 'has_no_category' in s: return page([g for g in TX if jd(g)['type'] == 'withdrawal' and not jd(g)['category_name']], q)
-        words = s.split(); amt = {k: float(v) for k, v in re.findall(r'(?:^| )(more|less|amount):([\d.]+)', s)}; typ = re.search(r'transaction_type:(\w+)', s)
-        text = next((w for w in words if not re.match(r'(more|less|amount|transaction_type):', w)), '')
+        s = q.get('query', '').lower(); op = dict(re.findall(r'(?:^|(?<= ))(-?[a-z_]+):(\S+)', s))
+        text = next((w for w in s.split() if not re.match(r'-?[a-z_]+:', w)), '')
         def hit(g):
-            t = jd(g); v = float(t['amount'])
-            return text in t['description'].lower() and v > amt.get('more', -1) and v < amt.get('less', 1e12) and v == amt.get('amount', v) and (not typ or t['type'] == typ.group(1))
+            t = jd(g); v = float(t['amount']); d = t['date'][:10]
+            return (text in t['description'].lower() and v > float(op.get('more', -1)) and v < float(op.get('less', 1e12)) and v == float(op.get('amount', v))
+                    and t['type'] == op.get('transaction_type', t['type']) and t['type'] != op.get('-transaction_type') and not (op.get('has_no_category') == 'true' and t['category_name'])
+                    and op.get('date_after', d) <= d <= op.get('date_before', d) and g['attributes']['created_at'][:10] >= op.get('created_at_after', ''))
         return page([g for g in TX if hit(g)], q)
     m = re.match(r'/(budgets|categories)/(\d+)/transactions$', path)
     if m:
@@ -498,6 +517,8 @@ class H(BaseHTTPRequestHandler):
             now = int(time.time())
             out = {'saved': True} if method == 'DELETE' else {'devices': [{'id': 'a', 'name': 'Chrome on Mac', 'first': now - 900, 'seen': now, 'current': True}, {'id': 'b', 'name': 'Safari on iPhone', 'first': now - 9000, 'seen': now - 600, 'current': False}]} if u.path.endswith('devices') else {'since': now * 1000, 'problems': [], 'slow': []}
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(json.dumps(out).encode()); return
+        if u.path == '/api/money-filing':      # the older nginx image has no such thing: the app files by itself then (features/filing.ts)
+            self.rfile.read(int(self.headers.get('Content-Length', 0))); self.send_response(404); self.end_headers(); return
         if u.path == '/api/money-pages':       # stands in for app/pages.js: which pages are used most
             self.rfile.read(int(self.headers.get('Content-Length', 0)))
             if method == 'GET':

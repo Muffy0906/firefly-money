@@ -46,12 +46,15 @@ const parts = (g: RawGroup) => (g.attributes && g.attributes.transactions) || []
 
 export class Past {
   private payee: Votes = new Map(); private same: Votes = new Map(); private like: Votes = new Map(); private word: Votes = new Map(); private text: Votes = new Map();
-  private all: Votes = new Map(); private split = new Set<string>(); private sorted = true;
+  private all: Votes = new Map(); private mixed: Votes = new Map(); private split = new Set<string>(); private sorted = true;
   constructor(groups: RawGroup[] = []) { groups.forEach(g => this.add(g)); }
   add(g: RawGroup) {
     const ps = parts(g).filter(isMoney), cats = [...new Set(ps.map(t => t.category_name || '').filter(Boolean))];
     if (cats.length > 1) {      // one purchase over several categories: this shop has no single answer
-      for (const t of ps) { const o = other(t); if (!o.anyone) { this.split.add(t.type + '#' + o.id); this.split.add(askKey(t)); } }
+      for (const t of ps) {
+        const o = other(t); if (!o.anyone) { this.split.add(t.type + '#' + o.id); this.split.add(askKey(t)); }
+        if (t.category_name) push(this.mixed, askKey(t), { at: '', id: 0, cat: t.category_name, bud: '' });      // what it was split into is still worth offering
+      }
       return;
     }
     if (!cats.length || ps.some(t => !t.category_name)) return;
@@ -85,17 +88,17 @@ export class Past {
     const last = by.slice(0, AGREE), bud = last[0].bud;
     return { cat: by[0].cat, bud: t.type === 'withdrawal' && !t.budget_id && last.every(v => v.bud === bud) ? bud : '' };
   }
-  /* Categories to offer for one it asks about, best guess first: what this payee, then similar names, went to. Topped up
-     with the ones you use most. */
-  suggest(t: RawPart, n = 3): string[] {
+  /* Categories to offer for one it asks about, best guess first: what this payee, then similar names, went to (seen). Topped
+     up with the ones you use most, which say nothing about this one. */
+  suggest(t: RawPart, n = 3): { cat: string, seen: boolean }[] {
     const score = new Map<string, number>(), o = other(t), w = words(o.anyone ? t.description : o.name), d = words(t.description);
     const count = (votes: Vote[], weight: number) => { for (const v of votes) score.set(v.cat, (score.get(v.cat) || 0) + weight / votes.length); };
     if (!o.anyone) count(this.get(this.payee, t.type + '#' + o.id), 3);
-    count(this.get(this.like, askKey(t)), 2);
+    count(this.get(this.like, askKey(t)), 2); count(this.get(this.mixed, askKey(t)), 2);
     if (d.length && d.slice(0, 2).join(' ') !== w.slice(0, 2).join(' ')) count(this.get(this.text, t.type + ':' + d.slice(0, 2).join(' ')), 2);
     if (w.length) count(this.get(this.word, t.type + ':' + w[0]), .7);
-    count(this.get(this.all, t.type), .01);      // far below any of the above, so it only fills what they leave
-    return [...score].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(x => x[0]);
+    const seen = new Set(score.keys()); count(this.get(this.all, t.type), .01);
+    return [...score].map(([cat, v]) => ({ cat, v, seen: seen.has(cat) })).sort((a, b) => +b.seen - +a.seen || b.v - a.v || a.cat.localeCompare(b.cat)).slice(0, n).map(({ cat, seen }) => ({ cat, seen }));
   }
   // The budget that usually goes with a category: with this payee if it has been there, else anywhere
   budgetFor(t: RawPart, cat: string): string {
@@ -162,7 +165,8 @@ export class Filer {
     return out;
   }
 
-  state(): Promise<Filing> { return this.one(async () => (await this.load()).s); }
+  // Doesn't wait for a run to finish: what it files goes on the list first, so the list is right at any moment
+  state(): Promise<Filing> { return this.load().then(r => r.s); }
   setOn(on: boolean): Promise<Filing> {
     return this.one(async () => { const { s, at } = await this.load(); if (s.on !== on) { s.on = on; if (on) s.since = new Date(at).toISOString(); await this.save(s); } return s; });
   }

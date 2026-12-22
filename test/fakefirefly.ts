@@ -8,7 +8,7 @@ export class FakeFirefly {
   tx: Group[] = []; prefs = new Map<string, string>(); calls: string[] = []; now = Date.parse('2026-12-22T12:00:00Z');
   refuse: (method: string, path: string) => number | undefined = () => undefined;      // the status to answer with instead
   // What a transaction was: payee name (the same name is the same account), category, days ago
-  add(payee: string, cat: string | string[] | null, daysAgo = 1, more: Partial<Part> & { created?: string } = {}): Group {
+  add(payee: string, cat: string | (string | null)[] | null, daysAgo = 1, more: Partial<Part> & { created?: string } = {}): Group {
     const id = String(this.tx.length + 1), { created, ...rest } = more, cats = Array.isArray(cat) ? cat : [cat], at = new Date(this.now - daysAgo * 864e5).toISOString();
     const g: Group = { id, attributes: { created_at: created ?? at, group_title: cats.length > 1 ? 'Split ' + id : null, transactions: cats.map((c, i) => ({
       transaction_journal_id: id + String(i), type: 'withdrawal', date: at, amount: '10.00', description: payee, source_id: '1', source_name: 'Checking', destination_id: String(1000 + this.account(payee)), destination_name: payee, category_name: c, budget_id: null, ...rest })) } };
@@ -19,7 +19,7 @@ export class FakeFirefly {
   cat(g: Group) { return this.tx.find(x => x.id === g.id)!.attributes.transactions.map(t => t.category_name); }
   filing() { return JSON.parse(this.prefs.get('money_filing') || 'null'); }
   send = async (method: string, path: string, query: string, body: string): Promise<{ status: number, text: string, date: string }> => {
-    this.calls.push(method + ' ' + path); await null;
+    this.calls.push(method + ' ' + path); await Promise.resolve();
     const no = this.refuse(method, path), reply = (status: number, data?: unknown, meta?: unknown) => ({ status, text: JSON.stringify({ data, meta }), date: new Date(this.now).toUTCString() });
     if (no) return reply(no);
     const q = new URLSearchParams(query), b = body ? JSON.parse(body) : {}, id = /^\/transactions\/(\d+)$/.exec(path)?.[1], pref = /^\/preferences\/(\w+)$/.exec(path)?.[1];

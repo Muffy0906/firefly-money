@@ -60,6 +60,32 @@ describe('demo API', () => {
     expect(api('/transactions/1', {}, 'DELETE')).toBeNull();
     expect(api('/transactions/1', {})).toEqual({ data: undefined });
   });
+  it('keeps what you change about a transaction, and takes out parts you leave out', () => {
+    const api = createMockApi(now), one = (id: string) => (api('/transactions/' + id, {}) as any).data.attributes.transactions;
+    const added = (api('/transactions', {}, 'POST', { transactions: [{ type: 'withdrawal', date: '2026-10-19', amount: '12.00', description: 'Books', source_id: '3', destination_name: 'Harbor Books' }] }) as any).data;
+    expect(added.attributes.transactions[0]).toMatchObject({ category_name: null, budget_id: null, destination_name: 'Harbor Books', destination_type: 'expense' });
+    const payee = added.attributes.transactions[0].destination_id;
+    expect((api('/transactions', {}, 'POST', { transactions: [{ type: 'withdrawal', date: '2026-10-19', amount: '5.00', description: 'Books', source_id: '3', destination_name: 'Harbor Books' }] }) as any).data.attributes.transactions[0].destination_id).toBe(payee);
+    api('/transactions/' + added.id, {}, 'PUT', { transactions: [{ transaction_journal_id: added.id, category_name: 'Books', budget_id: '2' }] });
+    expect(one(added.id)[0]).toMatchObject({ category_name: 'Books', budget_name: 'Fun', amount: '12.00', destination_id: payee });
+    expect((api('/categories', { limit: '500' }) as any).data.map((c: any) => c.attributes.name)).toContain('Books');
+    api('/transactions/' + added.id, {}, 'PUT', { group_title: 'Two', transactions: [{ transaction_journal_id: added.id, amount: '7.00' }, { type: 'withdrawal', date: '2026-10-19', amount: '5.00', description: 'More', category_name: 'Gifts' }] });
+    expect(one(added.id).map((t: any) => [t.amount, t.category_name])).toEqual([['7.00', 'Books'], ['5.00', 'Gifts']]);
+    api('/transactions/' + added.id, {}, 'PUT', { transactions: [{ transaction_journal_id: added.id, category_name: '', budget_id: '0' }] });
+    expect(one(added.id)).toMatchObject([{ category_name: null, budget_id: null }]);
+  });
+  it('finds what has no category, by day and by kind', () => {
+    const api = createMockApi(now), find = (query: string) => (api('/search/transactions', { query, limit: '500' }) as any).data.map((g: any) => g.attributes.transactions[0]);
+    const none = find('has_no_category:true');
+    expect(none.length).toBeGreaterThan(2);
+    expect(none.every((t: any) => !t.category_name)).toBe(true);
+    expect(new Set(none.map((t: any) => t.type))).toEqual(new Set(['withdrawal', 'deposit', 'transfer']));
+    expect(find('has_no_category:true -transaction_type:transfer').some((t: any) => t.type === 'transfer')).toBe(false);
+    const day = none[2].date.slice(0, 10);
+    expect(find('has_no_category:true date_before:' + day).every((t: any) => t.date.slice(0, 10) <= day)).toBe(true);
+    expect(find('has_no_category:true date_after:' + day + ' date_before:' + day).length).toBeGreaterThan(0);
+    expect(find('has_no_category:true created_at_after:2026-10-21')).toEqual([]);
+  });
   it('keeps preferences, and answers 404 for one never saved', () => {
     const api = createMockApi(now);
     expect(() => api('/preferences/money_settings', {})).toThrow(NotFound);
