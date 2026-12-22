@@ -18,7 +18,10 @@ services:
       FIREFLY_TOKEN: ${FIREFLY_TOKEN}
       # The password you type on the Money sign-in screen.
       DASH_PASSWORD: ${DASH_PASSWORD}
-    # Keeps which pages you use most, so they load ahead on every device (a few bytes). Optional.
+      # Optional: your reverse proxy's address or range, and 1 to log every request (see the README).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      LOG_REQUESTS: ${LOG_REQUESTS:-}
+    # Keeps your signed-in devices (and which were signed out), your most-used pages, and fetched logos and map pictures.
     volumes:
       - money-data:/data
 
@@ -28,7 +31,7 @@ services:
     # image: node:26-alpine
     # working_dir: /srv/money
     # command: node gateway/gateway.ts
-    # environment:  (keep the three variables above, and add:)
+    # environment:  (keep the variables above, and add:)
     #   STATIC_ROOT: /srv/money/app
     #   LISTEN_PORT: "80"
     #   MONEY_DATA: /data
