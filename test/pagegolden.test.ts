@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createMockApi } from '../app/src/demo/mockapi';
 
-const ROUTES = ['unusual', 'places', 'cleanup', 'review', 'rules', 'recurring', 'piggy', 'loans', 'categories', 'budgets', 'bills', 'scorecard', 'timeline', 'recap', 'year', 'reports', 'accounts', 'transactions', 'forecast'];
+const ROUTES = ['unusual', 'cleanup', 'review', 'rules', 'recurring', 'piggy', 'loans', 'categories', 'budgets', 'bills', 'scorecard', 'timeline', 'recap', 'year', 'reports', 'accounts', 'transactions', 'forecast'];
 // Pages whose demo data is empty get a second case with made-up rows, so their row markup is compared too
 const REC = (i: number, over: object = {}) => ({ id: String(i), type: 'recurrences', attributes: { title: 'Rent <b>' + i, type: 'withdrawal', active: true, first_date: '2026-01-01', repeat_until: i === 2 ? '2027-01-01' : null, nr_of_repetitions: i === 3 ? 12 : null,
   repetitions: [{ type: 'monthly', description: 'monthly on the 1st', occurrences: ['2026-10-21', '2026-11-21', '2026-12-21', '2027-01-21', '2020-01-01'] }],

@@ -13,7 +13,6 @@ const ICONS: Record<string, Html> = {
   categories: html`<path class="p1" d="M4 4h7v7H4z"/><path class="p2" d="M13 4h7v7h-7z"/><path class="p3" d="M4 13h7v7H4z"/><path class="p4" d="M13 13h7v7h-7z"/>`,
   bills: html`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path class="p1" pathLength="1" d="M9 8h6"/><path class="p2" pathLength="1" d="M9 12h6"/>`,
   forecast: html`<path class="p1" pathLength="1" d="M3 17l6-6 4 4 8-8"/><path class="p2" d="M15 7h6v6"/>`,
-  inbox: html`<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>`,
   loans: html`<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>`,
   recurring: html`<path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/>`,
   rules: html`<path d="M4 6h10M4 12h16M4 18h7M17 4v4M11 16v4"/>`,
@@ -52,7 +51,7 @@ export const HUBS: Record<string, [string, string][]> = {
 };
 // The menu label of a hub, where it is not its first page's name
 const HUB_LABEL: Record<string, string> = { unusual: 'Insights', categories: 'Categories & rules', bills: 'Bills & recurring' };
-export const hubOf = (r: string) => Object.keys(HUBS).find(h => HUBS[h].some(([p]) => p === r)) || (r === 'inbox' || r === 'places' ? 'review' : r === 'account' || r === 'reconcile' ? 'accounts' : r);
+export const hubOf = (r: string) => Object.keys(HUBS).find(h => HUBS[h].some(([p]) => p === r)) || (r === 'account' || r === 'reconcile' ? 'accounts' : r);
 // How the sidebar and the phone's More menu group the pages (Settings sits at the bottom of the sidebar)
 export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'review']],
   ['Plan', ['budgets', 'bills', 'forecast']], ['Insights', ['reports', 'unusual']],
@@ -76,8 +75,6 @@ export const hubTabs = (on: string, side?: string | Html) => { const t = HUBS[hu
 // sits on the tab strip's row instead of under it. Its buttons are viewBtn()s (the markup keeps a literal App.x() handler).
 export const viewSwitch = (label: string, buttons: Html) => html`<div class="seg vsw" role="group" aria-label="${label}">${buttons}</div>`;
 export const viewBtn = (on: boolean, ic: string, label: string, click: Html) => html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${label}" title="${label}" ${click}>${icon(ic)}</button>`;
-// To do: Review (new transactions to look over) and Categorize (ones without a category), as two tabs of one page
-export const todoTabs = (on: string) => html`<div class="tabs" role="tablist" aria-label="To do">${htmlList([['review', 'Review new'], ['inbox', 'Categorize'], ['places', 'Places']].map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>`;
 // The way back from a page that sits under another: one button, in the same place above the title on every page
 export const backLink = (href: string, label: string) => html`<p class="back-row"><a class="back" href="${href}">${ICON_PREV}<span>${label}</span></a></p>`;
 export function drawNav(active: string) {

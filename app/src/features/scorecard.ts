@@ -97,7 +97,7 @@ const COPY: Record<GradeKey, { name: string, href: string, action: string }> = {
   consistency: { name: 'Consistency', href: '#/recap', action: 'See the monthly recap' },
   bills: { name: 'Bills on time', href: '#/bills', action: 'Open bills' },
   cushion: { name: 'Cushion', href: '#/piggy', action: 'Set a savings goal' },
-  tidiness: { name: 'Tidiness', href: '#/inbox', action: 'Categorize purchases' },
+  tidiness: { name: 'Tidiness', href: '#/review', action: 'Categorize purchases' },
   debt: { name: 'Debt', href: '#/loans', action: 'Open the loan planner' },
 };
 const REASON: Record<GradeKey, (v: number, r: Rating) => string> = {
