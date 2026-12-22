@@ -1,15 +1,11 @@
-<div class="head">
-<div class="head-text">
-<h1>Recurring</h1>
-<div class="sub-slot">
-<p class="sub">Transactions that repeat on their own</p>
+<section class="panel flush" id="recurring">
+<div style="padding:var(--card-pad) var(--card-pad) 8px">
+<div class="panel-head">
+<h2>Recurring transactions</h2>
+<button class="btn small" data-onclick="App.recurForm()">+ New recurring</button>
 </div>
+<p class="lead">Firefly adds these by itself when they are due, as long as its daily cron job is set up.</p>
 </div>
-<div class="actions">
-<button class="btn primary" data-onclick="App.recurForm()">+ New recurring</button>
-</div>
-</div>
-<section class="panel flush">
 <table class="tbl">
 <thead>
 <tr>
@@ -63,4 +59,3 @@
 </tbody>
 </table>
 </section>
-<p class="sub-s" style="margin-top:16px">Firefly creates these transactions on its daily cron job, so make sure the cron is set up in your Firefly install.</p>

@@ -106,7 +106,7 @@ TX = []
 # Every balance is worked out from the history, so it adds up whatever day it is: checking and savings start with
 # these amounts, and the cards and the car loan start at nothing
 BAL = {'1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0}
-# Where the in-store payees are (a few blocks of one town), for the Map page; three in four purchases there have a place
+# Where the in-store payees are (a few blocks of one town), for the map; three in four purchases there have a place
 SPOTS = {'Green Grocer': (40.7290, -73.9890), 'Corner Market': (40.7265, -73.9815), 'SQ *BEAN THERE COFFEE': (40.7308, -73.9973),
          'Burrito Bar': (40.7223, -73.9874), 'Taco Stand': (40.7195, -73.9960), 'Fuel Stop': (40.7410, -73.9780), 'Pharmacy Plus': (40.7340, -73.9900), 'Big Box Store': (40.7480, -73.9860)}
 def add_tx(d, typ, amt, desc, src, dst, cat=None, bud=None):

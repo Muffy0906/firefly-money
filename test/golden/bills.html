@@ -26,14 +26,6 @@
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
 <button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
 </div>
-<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>
-</div>
-</div>
-<div class="tabrow">
-<div class="tabs" role="tablist" aria-label="Bills &amp; recurring">
-<a href="#/bills" role="tab" class="on" aria-selected="true">Bills</a>
-<a href="#/recurring" role="tab" class="" aria-selected="false">Recurring</a>
-</div>
 <div class="seg vsw" role="group" aria-label="View">
 <button type="button" class="on" aria-pressed="true" aria-label="List" title="List" data-onclick="App.billsView('list')">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -49,6 +41,8 @@
 </path>
 </svg>
 </button>
+</div>
+<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>
 </div>
 </div>
 <label class="check" style="margin:-8px 0 20px">
@@ -171,6 +165,8 @@
 </tbody>
 </table>
 </section>
+<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p>
+<div id="recurBox">
+</div>
 <div id="subsBox">
 </div>
-<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p>

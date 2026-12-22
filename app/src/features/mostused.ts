@@ -12,7 +12,7 @@ import { toast } from '../core/dom';
    cellular connections. Settings → Sync turns it off or clears the history. */
 const ENDPOINT = '/api/money-pages', DWELL = 4000, AGAIN = 60000, IDLE = 2500;
 // The pages that can be loaded ahead, as their route names ('' is the Overview); app/pages.js lists the same ones
-export const PRELOAD = ['', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'recurring', 'loans', 'recap', 'timeline'];
+export const PRELOAD = ['', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline'];
 export const pageId = (name: string) => name === '' ? 'overview' : name;
 const nameOf = (id: string) => id === 'overview' ? '' : id;
 export const mostUsedOn = () => LS.get('mostUsed', true) !== false && !window.MONEY_DEMO;

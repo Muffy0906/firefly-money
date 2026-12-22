@@ -21,7 +21,7 @@ describe('keyboard and screen reader basics', () => {
   });
   it('accounts and recurring rows are reachable and open from the keyboard', () => {
     expect(src('pages/accounts.ts')).toContain('<tr class="click" tabindex="0" role="link"');
-    expect(src('pages/recurring.tsx')).toContain('<tr class="click" tabindex={0} role="button"');
+    expect(src('features/recurring.tsx')).toContain('<tr class="click" tabindex={0} role="button"');
     expect(src('features/a11y.ts')).toContain("tr.click[tabindex]:not([data-gid])");
   });
   it('the current page, tab and segment are announced', () => {

@@ -3,27 +3,29 @@ import { savedSearches } from './savedsearch';
 import { type Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { App, S, arr, el, fmtDay, money, money0, moneyIn } from '../core/base';
-import { NAV, closeDrawer } from '../core/dom';
+import { NAV, closeDrawer, errText } from '../core/dom';
 import { normGroup, payeeOf, signed } from '../core/feed';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
 import { THEMES, setTheme } from '../core/login';
+import { loadLazy } from '../core/router';
 import { normPiggy } from '../pages/piggy';
 import { drafts, draftLabel } from './txform';
 
 /* ---------- Universal search (⌘K, / , the search button on phones) ----------
    One box for pages, settings, actions, accounts, budgets, categories, tags, bills, payees, piggy banks,
-   recurring transactions, rules, drafts, and, as you type, matching transactions from Firefly. */
+   recurring transactions, rules, drafts, and, as you type, matching transactions from Firefly. A question
+   ("why did I spend more this month?") is answered right in it. */
 type PalItem = { label: string, kind: string, sub?: string, keys?: string, go?: string, focus?: string, run?: () => void, low?: boolean, tx?: boolean, amt?: number };
 let palItems: PalItem[] = [], palShown: PalItem[] = [], palIdx = 0;
 
 // Extra words each page answers to, so "debt" finds the Loan planner and "savings" finds Piggy banks
 const PAGE_KEYS: Record<string, string> = {
   '': 'home dashboard summary net worth', forecast: 'future cash flow safe to spend what if scenarios', transactions: 'activity spending history expenses income transfers',
-  review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations', unusual: 'anomalies duplicate double charged odd spike merchants payees trends rising falling new', accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
-  budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar', recurring: 'repeating scheduled automatic',
-  piggy: 'savings goals', rules: 'automation auto categorize', recap: 'month summary', scorecard: 'grades ratings personality habits score share report card', year: 'wrapped year review annual story recap', timeline: 'history past months net worth over time story milestones scroll back', ask: 'question how much', map: 'places locations',
-  reports: 'charts compare year csv sankey', settings: 'preferences options',
+  review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations unusual anomalies duplicate double charged odd spike', accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
+  budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar recurring repeating scheduled automatic',
+  piggy: 'savings goals', rules: 'automation auto categorize', scorecard: 'grades ratings personality habits score share report card', year: 'wrapped year review annual story recap', timeline: 'history past months net worth over time story milestones scroll back',
+  reports: 'charts compare year csv sankey month monthly summary recap highlights merchants payees trends rising falling new pay', settings: 'preferences options',
 };
 // Settings: [label, extra words, where on the Settings page: a group (#set-…) or a folded section (data-k), which opens]
 const SETTINGS: [string, string, string][] = [
@@ -60,14 +62,16 @@ async function extras() {
   const [piggies, recs] = await Promise.all([getAll('/piggy-banks').catch(() => []), getAll('/recurrences').catch(() => [])]);
   const items: PalItem[] = [];
   piggies.map(normPiggy).forEach(p => items.push({ label: p.name, kind: 'Piggy bank', sub: money0(p.current) + (p.target ? ' of ' + money0(p.target) : ' saved'), go: '#/piggy' }));
-  recs.forEach(x => items.push({ label: x.attributes.title, kind: 'Recurring', keys: x.attributes.description || '', go: '#/recurring', low: true }));
+  recs.forEach(x => items.push({ label: x.attributes.title, kind: 'Recurring', keys: x.attributes.description || '', go: '#/bills', focus: '#recurring', low: true }));
   extra = { at: Date.now(), items };
   return items;
 }
 function baseItems(): PalItem[] {
-  const items: PalItem[] = NAV.map(([r, label]) => ({ label, kind: 'Page', keys: PAGE_KEYS[r], go: '#/' + r }));
+  const items: PalItem[] = [{ label: 'Ask a question', kind: 'Ask', sub: 'Plain questions, answered from your Firefly data', keys: 'how much why which where', go: '#/ask' },
+    ...NAV.map(([r, label]) => ({ label, kind: 'Page', keys: PAGE_KEYS[r], go: '#/' + r })),
+    { label: 'Spending map', kind: 'Page', keys: 'places locations where pins stores', go: '#/transactions?view=map' }];
   items.push({ label: 'New transaction', kind: 'Action', keys: 'add expense income create', run: () => App.quickAdd() }, { label: 'New rule', kind: 'Action', run: () => { location.hash = '#/rules'; setTimeout(() => App.ruleForm(), 400); } },
-    { label: 'New recurring transaction', kind: 'Action', run: () => { location.hash = '#/recurring'; setTimeout(() => App.recurForm(), 400); } },
+    { label: 'New recurring transaction', kind: 'Action', run: () => { location.hash = '#/bills'; setTimeout(async () => { await lists(); App.recurForm(); }, 400); } },
     { label: 'Reconcile an account', kind: 'Action', go: '#/accounts' },
     { label: 'Clean up unused payees, categories and tags', kind: 'Action', keys: 'delete remove tidy unused empty zero transactions budgets income sources', go: '#/cleanup' },
     { label: 'Recalculate everything (fetch all numbers fresh)', kind: 'Action', run: () => App.recalcAll() });
@@ -83,7 +87,8 @@ function baseItems(): PalItem[] {
   return items;
 }
 let palOpener: HTMLElement | null = null;
-export async function openPalette() {
+// question: open with its answer ('' for the examples)
+export async function openPalette(question?: string) {
   const was = document.activeElement; palOpener = was instanceof HTMLElement && was !== document.body && !was.closest('#palette') ? was : palOpener;
   closeDrawer();
   const q = el<HTMLInputElement>('palQ');
@@ -91,6 +96,7 @@ export async function openPalette() {
   el('palette').hidden = false; q.value = ''; q.focus();      // focus before any await, or iPhone won't show the keyboard
   document.documentElement.classList.add('pal-open');
   palItems = baseItems(); palFilter();
+  if (question !== undefined) palAsk(question);
   const [L, more] = await Promise.all([lists().catch(() => null), extras().catch(() => [])]);
   if (el('palette').hidden) return;
   const items = baseItems();
@@ -157,12 +163,13 @@ function remember(it: PalItem) {
 
 // keepIdx: results updated underneath (data or transactions arrived), so leave the highlight where it is
 function palFilter(keepIdx?: boolean) {
+  if (!keepIdx) showAnswer(false);
   const typed = el<HTMLInputElement>('palQ').value.trim(), q = typed.toLowerCase();
   const prev = keepIdx === true ? palShown[palIdx] : null;
   let shown: PalItem[];
   if (!q) {
     const rec: PalItem[] = recents().map(r => ({ ...r, sub: 'Recent' }));
-    shown = rec.concat(palItems.filter(it => it.kind === 'Page' || it.kind === 'Action').filter(it => !rec.some(r => r.go === it.go && r.label === it.label)));
+    shown = rec.concat(palItems.filter(it => it.kind === 'Page' || it.kind === 'Action' || it.kind === 'Ask').filter(it => !rec.some(r => r.go === it.go && r.label === it.label)));
   } else {
     shown = palItems.map(it => ({ it, s: itemScore(it, q) - (it.low && q.length < 3 ? 50 : 0) })).filter(x => x.s > 0)
       .sort((a, b) => b.s - a.s).slice(0, 30).map(x => x.it);
@@ -197,13 +204,16 @@ function drawPal() {
 }
 function palHover(i: number) { if (i !== palIdx) { palIdx = i; drawPal(); } }
 function palKey(e: KeyboardEvent) {
+  if (!el('palAnswer').hidden) return;      // the results are out of sight: typing brings them back
   if (e.key === 'ArrowDown') { e.preventDefault(); palIdx = Math.min(palShown.length - 1, palIdx + 1); drawPal(); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); palIdx = Math.max(0, palIdx - 1); drawPal(); }
   else if (e.key === 'Enter') { e.preventDefault(); palRun(palIdx); }
-  else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
 }
+// Escape closes it from anywhere in it: an answer has links to step through, and on a touch screen the box gave up the keyboard
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !el('palette').hidden) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
 function palRun(i: number) {
   const it = palShown[i]; if (!it) return;
+  if (it.kind === 'Ask') { remember(it); palAsk(new URLSearchParams((it.go || '').split('?')[1] || '').get('q') || ''); return; }
   closePalette(); remember(it);
   if (it.go) {
     const same = (location.hash || '#/') === it.go;
@@ -211,7 +221,28 @@ function palRun(i: number) {
     if (it.focus) jumpTo(it.focus, same ? 0 : 4000);
   } else if (it.run) it.run();
 }
-// Scroll to a part of the Settings page once it has drawn (opening it if it's folded away), and flash it
+/* ---------- Questions (features/ask.ts): the answer takes the place of the results until you type again ---------- */
+let asked = 0;
+function showAnswer(on: boolean) {
+  asked++;
+  const box = el('palAnswer'), q = el('palQ');
+  box.hidden = !on; el('palList').hidden = on; q.setAttribute('aria-expanded', String(!on));
+  if (on) q.removeAttribute('aria-activedescendant'); else box.replaceChildren();
+}
+// label: what the search box says, when an example was picked in another language than the one Money reads
+async function palAsk(question: string, label = question) {
+  const q = el<HTMLInputElement>('palQ'), box = el('palAnswer');
+  clearTimeout(txTimer); q.value = label.trim(); showAnswer(true);
+  if (question && matchMedia('(hover: none)').matches) q.blur();      // the phone's keyboard would cover the answer
+  box.innerHTML = String(html`<p class="neutral"><span class="spin"></span>Working…</p>`);
+  const n = asked; let out: Html;
+  try { await loadLazy(); out = await App.askCard(question.trim()); } catch (e) { out = html`<p class="form-err">${errText(e)}</p>`; }
+  if (n !== asked || el('palette').hidden) return;
+  box.innerHTML = String(out); box.scrollTop = 0;
+}
+// A link or a transaction in an answer leaves the search
+function palLeave(e: Event) { if ((e.target as Element).closest('a, button.row')) closePalette(); }
+// Scroll to a part of a page once it has drawn (opening it if it's folded away), and flash it
 function jumpTo(target: string, wait: number) {
   const t0 = Date.now();
   const look = () => {
@@ -229,7 +260,7 @@ function closePalette() {
   const p = el('palette'); if (p.hidden) return;
   clearTimeout(txTimer); document.documentElement.classList.remove('pal-open');
   if (p.contains(document.activeElement)) { (document.activeElement as HTMLElement).blur(); if (palOpener && palOpener.isConnected && palOpener.matches('a,button,[tabindex]')) palOpener.focus({ preventScroll: true }); }     // the keyboard goes with it, and focus goes back to what opened the search
-  const hide = () => { p.hidden = true; p.classList.remove('out'); };
+  const hide = () => { p.hidden = true; p.classList.remove('out'); showAnswer(false); };
   if (getComputedStyle(p).animationName === 'none') return hide();
   p.classList.add('out'); clearTimeout(palOut); palOut = setTimeout(hide, 140);
 }
@@ -242,6 +273,9 @@ const methods = {
   palKey,
   palRun,
   palHover,
+  palAsk,
+  palLeave,
+  jumpTo,
 };
 Object.assign(App, methods);
 type Methods = typeof methods;

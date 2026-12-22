@@ -1,20 +1,19 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
 import { absDiff, type ApiData, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseIso, sumDiff, todayIso, weekdayOf } from '../core/base';
-import { head, icon } from '../core/dom';
 import { normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, lists } from '../core/lists';
-import { VIEWS } from '../core/router';
-import { fcHorizon, forecastModel, horizonText, shortText } from './forecast';
-import { compareRange, monthSpan } from './reports';
-import { insight } from '../features/refunds';
-import { netWorthOn } from '../features/networth';
+import { fcHorizon, forecastModel, horizonText, shortText } from '../pages/forecast';
+import { compareRange, monthSpan } from '../pages/reports';
+import { insight } from './refunds';
+import { netWorthOn } from './networth';
 import { t } from '../core/spanish';
 
 /* ================= Ask: plain questions answered from your Firefly data =================
-   No AI: the question is matched against a few kinds Money knows how to answer, and every answer shows how it was
-   worked out and links to the transactions behind it. Anything else becomes a transaction search. */
+   Asked in the search (features/palette.ts). No AI: the question is matched against a few kinds Money knows how to
+   answer, and every answer shows how it was worked out and links to the transactions behind it. Anything else becomes a
+   transaction search. */
 type Range = { start: string, end: string, label: string };
 export type Target = { kind: 'category' | 'payee' | 'tag' | 'budget', id: string, name: string };
 export type Question = { intent: string, range: Range, target: Target | null, words: string, unmatched?: string };
@@ -184,24 +183,17 @@ export function examples(L: Pick<Lists, 'categories'>) {
   return ['Why did I spend more this month?', 'Which bills are due before payday?', 'How much can I spend?', 'Where did my money go last month?',
     ...(cat ? ['How much did I spend on ' + cat.name + ' this year?'] : []), 'What was my biggest expense last month?', 'How much did I earn this year?', 'What is my net worth?'];
 }
-VIEWS.ask = async (r, paint) => {
-  const L = await lists(), text = (r.q.q || '').trim();
-  let out: Html | string = '';
-  if (text) {
-    const q = parseQuestion(text, L, todayIso());
-    try {
-      const a = await answer(q, L);
-      out = html`<section class="panel ask-answer"><div class="eyebrow">${text}</div><p class="ask-title">${a.title}</p>${a.lines && a.lines.length ? html`<div class="list">${htmlList(a.lines)}</div>` : ''}<p class="sub-s" style="margin-top:12px"><strong>How this was worked out:</strong> ${a.how}</p>${a.more ? html`<a class="btn small" href="${a.more.href}" style="margin-top:8px">${a.more.label} →</a>` : ''}</section>`;
-    } catch (e) { out = html`<section class="panel"><p class="form-err">${(e as Error).message}</p></section>`; }
-  }
-  paint(html`${head('Ask a question', 'Plain words in, answers from your data')}<form class="ask" data-onsubmit="event.preventDefault();App.ask(this.q.value)">${icon('spark')}<input type="text" id="askQ" name="q" value="${text}" placeholder="${t('Ask about your money, e.g. why did I spend more this month?')}" autocomplete="off" enterkeyhint="go"></form>${out}<div class="ask-examples">${htmlList(examples(L).map(x => html`<button type="button" class="chip" data-onclick="App.ask(this.textContent)">${x}</button>`))}</div>`);
-};
-function ask(q: string) { const t = String(q || '').trim(); if (t) location.hash = '#/ask?q=' + encodeURIComponent(t); }
+// What the search shows for a question (features/palette.ts): the answer, how it was worked out and where to look
+// further, then the examples; only the examples when nothing is asked yet
+async function askCard(text: string): Promise<Html> {
+  const L = await lists(), a = text ? await answer(parseQuestion(text, L, todayIso()), L) : null;
+  const tries = html`<div class="ask-examples">${htmlList(examples(L).map(x => html`<button type="button" class="chip" data-q="${x}" data-onclick="App.palAsk(this.dataset.q,this.textContent)">${x}</button>`))}</div>`;
+  if (!a) return html`<p class="sub-s">Plain questions, answered from your Firefly data</p>${tries}`;
+  return html`<p class="ask-title">${a.title}</p>${a.lines && a.lines.length ? html`<div class="list">${htmlList(a.lines)}</div>` : ''}<p class="sub-s ask-how"><strong>How this was worked out:</strong> ${a.how}</p>${a.more ? html`<a class="btn small" href="${a.more.href}">${a.more.label}<span aria-hidden="true"> →</span></a>` : ''}${tries}`;
+}
 
 // The methods markup handlers call (see events.ts), added to App and to its type
-const methods = {
-  ask,
-};
+const methods = { askCard };
 Object.assign(App, methods);
 type Methods = typeof methods;
 declare module '../core/base' { interface AppApi extends Methods {} }

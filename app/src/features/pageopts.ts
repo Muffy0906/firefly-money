@@ -14,12 +14,17 @@ type Val = string | number | boolean;
 type PageOpt = { id: string, label: string, hint?: string, def: Val, choices?: [Val, string][], card?: boolean };
 const on = (id: string, label: string, def = true, hint?: string): PageOpt => ({ id, label, def, hint, card: true });
 const STYLE_SHARE: [Val, string][] = [['donut', 'Donut and bars'], ['bars', 'Bars only']];
+const ONE = 'For one month';
 export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
   reports: { title: 'Reports', opts: [
     { id: 'trend', label: 'Earned vs. spent', hint: 'How the top chart draws the period', def: 'lines', choices: [['lines', 'Lines'], ['bars', 'Bars'], ['net', 'What you kept']] },
     { id: 'share', label: 'Breakdowns', hint: 'The category, budget, tag and payee cards', def: 'donut', choices: STYLE_SHARE },
     { id: 'rows', label: 'Rows in each breakdown', def: 12, choices: [[6, '6'], [8, '8'], [12, '12'], [20, '20']] },
-    on('kpis', 'Totals'), on('lines', 'Earned vs. spent'), on('ring', 'Where it went'), on('months', 'Cash flow by month', true, 'For periods longer than a month'),
+    { id: 'usual', label: 'A usual month', hint: 'What one month is compared with', def: 3, choices: [[1, 'Last month'], [3, 'The 3 months before'], [6, 'The 6 months before'], [12, 'The 12 months before']] },
+    { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
+    on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'), on('ring', 'Where it went'),
+    on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Merchants up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
+    on('months', 'Cash flow by month', true, 'For periods longer than a month'),
     on('activity', 'Activity grid', true, 'A year of days, stronger colour when you spend more'),
     on('weekday', 'Spending by weekday', false, 'Which days of the week you spend the most'),
     on('daily', 'Average day', false, 'What a typical day cost, and your biggest days'),
@@ -28,13 +33,6 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     on('rhythm', 'When you spend', true, 'Which weekdays and parts of the month cost most'),
     on('cat', 'Spending by category', true, 'The smaller ones, or all of them when comparing or with “Where it went” off'), on('bud', 'Spending by budget'), on('tag', 'Spending by tag'), on('inccat', 'Income by category'),
     on('payee', 'Top payees'), on('src', 'Income by source'), on('fees', 'Fees and interest', true, 'The last 12 months, whatever dates are picked'), on('balances', 'Account balances'),
-  ] },
-  recap: { title: 'Monthly recap', opts: [
-    { id: 'usual', label: 'Compare with', hint: 'What “usual” means on this page', def: 3, choices: [[1, 'Last month'], [3, 'The 3 months before'], [6, 'The 6 months before'], [12, 'The 12 months before']] },
-    { id: 'share', label: 'Where it went', def: 'donut', choices: STYLE_SHARE },
-    { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
-    on('notes', 'Highlights'), on('kpis', 'Totals'), on('cats', 'Where it went'), on('weeks', 'Week by week', false, 'What you spent each week of the month'),
-    on('buys', 'Biggest purchases'), on('fresh', 'New payees'), on('bills', 'Bills'),
   ] },
   categories: { title: 'Categories', opts: [
     { id: 'chart', label: 'Chart', hint: 'Shown above the table', def: 'none', choices: [['none', 'None'], ['donut', 'Donut and bars'], ['bars', 'Bars only'], ['change', 'Change vs. last month']] },
@@ -59,7 +57,13 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     on('strip', 'Month strip', true, 'The month’s totals and its day-by-day bars'),
   ] },
 };
-const saved = (): Record<string, Record<string, Val>> => LS.get('pageOpts', {}) || {};
+// The Monthly recap is part of Reports now: what was picked for it carries over, until it's changed there
+const FROM_RECAP = ['usual', 'top', 'show.notes', 'show.buys', 'show.fresh', 'show.bills', 'show.weeks'];
+function saved(): Record<string, Record<string, Val>> {
+  const { recap, ...all } = LS.get('pageOpts', {}) || {};
+  if (recap) all.reports = { ...Object.fromEntries(FROM_RECAP.filter(k => k in recap).map(k => [k, recap[k]])), ...all.reports };
+  return all;
+}
 // An option's value, or its default when unset or no longer one of the choices
 export function pageOpt(page: string, id: string): any {
   const o = (PAGE_OPTS[page] || { opts: [] }).opts.find(x => x.id === id && !x.card) || (PAGE_OPTS[page] || { opts: [] }).opts.find(x => x.id === id);

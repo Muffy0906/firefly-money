@@ -11,18 +11,20 @@ import { LS, addDays, daysBetween, lookedAt } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
 import { type Paint, VIEWS, parseHash, route } from '../core/router';
 import { saveParts } from '../core/save';
+import { t as tr } from '../core/spanish';
 import { doneState } from '../core/ui';
 import { type FilingNow, filing } from '../features/filing';
 import { pickCategory } from '../features/picker';
 import { wantedStores } from '../features/stores';
 import { type Answer, type Bunch, type Found, type Item, answered, filedOf, label, newOnes, outdated, pastOf, span, toCheck, todoOf } from '../features/todo';
 import { doneBar } from '../features/txform';
-import { suggestStores } from './map';
+import { type Flag, loadUnusual, setFine, stillOdd } from '../features/unusual';
+import { suggestStores } from '../features/map';
 
 /* ================= To do =================
-   Everything that still needs you, in one list: what was filed for you or is ready to be (core/filing.ts), transfers that
-   came in as two, and one question per payee (features/todo.ts). Two folded lists can be skipped: new ones that already
-   have a category, and purchases to pin to a store. */
+   Everything that still needs you, in one list: charges that look wrong (features/unusual.ts), what was filed for you or is
+   ready to be (core/filing.ts), transfers that came in as two, and one question per payee (features/todo.ts). Two folded
+   lists can be skipped: new ones that already have a category, and purchases to pin to a store. */
 
 /* ---------- New ones, until you've looked at them ----------
    Firefly has no "reviewed" flag, so these are the transactions added (created_at) after the moment you last cleared the
@@ -78,11 +80,23 @@ async function mergeTransfer(id: string) {
 }
 function skipPair(id: string) { LS.set('xferSkip', [...new Set([...LS.get('xferSkip', []), id])].slice(-200)); repaint(); }
 
+/* ---------- Unusual charges: a second look, until you say they're fine ---------- */
+function oddPanel(odd: Flag[]) {
+  if (!odd.length) return '';
+  const row = ({ charge: c, why }: Flag) => html`<div class="td-row td-odd" data-id="odd:${c.id}"><button type="button" class="td-who review-main" data-onclick="App.editTx('${c.id}')">${nameAvatar(c.payee)}<span class="txt"><span class="desc">${c.payee}</span><span class="sub-s">${fmtDay(c.date)} · ${tr(why)}</span></span><span class="num">${money(c.amount)}</span></button><div class="td-act"><button type="button" class="btn small" data-onclick="App.oddFine('${c.id}')">Looks right</button></div></div>`;
+  return html`<section class="panel" id="tdOdd"><div class="panel-head"><h2>${odd.length} unusual charge${s(odd.length)}</h2>${odd.length > 1 ? html`<button type="button" class="btn small" data-onclick="App.oddFine()">All look right</button>` : ''}</div><p class="lead">From the last 30 days. Tap one to look at it.</p><div class="td-list">${htmlList(odd.map(row))}</div></section>`;
+}
+function oddFine(id?: string) {
+  const done = (M?.odd || []).filter(f => !id || f.charge.id === id), ids = done.map(f => f.charge.id); if (!ids.length) return;
+  setFine(ids, true); repaint();
+  doneBar(done.length === 1 ? done[0].charge.payee + ' looks right' : done.length + ' charges look right', () => { setFine(ids, false); repaint(); });
+}
+
 /* ---------- The page ---------- */
 // older: how many before `from` have no category (null: not counted yet). buys: a year of purchases, for the stores to pin
-type Todo = { money: Found[], moves: RawGroup[], from: string, older: number | null, buys: Group[], pin: number, filing: FilingNow | null, paint: Paint };
+type Todo = { money: Found[], moves: RawGroup[], odd: Flag[], from: string, older: number | null, buys: Group[], pin: number, filing: FilingNow | null, paint: Paint };
 // What it comes down to right now: worked out again after every answer, without asking Firefly
-type Model = { past: Past, ready: Bunch[], asks: Bunch[], filed: Bunch[], pairs: XferPair[], fresh: RawGroup[] };
+type Model = { past: Past, odd: Flag[], ready: Bunch[], asks: Bunch[], filed: Bunch[], pairs: XferPair[], fresh: RawGroup[] };
 let T: Todo | null = null, M: Model | null = null;
 // What you set on the page. Kept while the app is open, so a refresh doesn't undo it.
 const off = new Set<string>(), rules = new Set<string>(), buds = new Map<string, string>(), swaps = new Map<string, string>();      // left out of the answer; "make a rule"; a budget you picked; another category for ones ready to file
@@ -95,8 +109,8 @@ const dated = (g: RawGroup) => String(g.attributes.transactions[0]?.date || '').
 VIEWS.review = async (r, paint) => {
   await lists();
   const win = baseWindow(), today = todayIso(), load = (fresh = false) => Promise.all(['withdrawal', 'deposit'].map(type => getAll('/transactions', { type, ...win }, fresh))).then(x => x.flat() as Found[]);
-  const [rows, moves, now] = await Promise.all([load(), getAll('/transactions', { type: 'transfer', start: addDays(today, -LOOKBACK), end: addDays(today, 7) }),
-    filing().catch(e => { if (e instanceof AuthError) throw e; return null; })]);
+  const [rows, moves, now, odd] = await Promise.all([load(), getAll('/transactions', { type: 'transfer', start: addDays(today, -LOOKBACK), end: addDays(today, 7) }),
+    filing().catch(e => { if (e instanceof AuthError) throw e; return null; }), loadUnusual().catch(() => [])]);
   let own = rows;
   if (now && outdated(own, now.log.filter(e => !cleared.has(e.j)))) {      // filed since these were loaded
     own = await load(true);
@@ -105,7 +119,7 @@ VIEWS.review = async (r, paint) => {
   const buys = own.filter(g => dated(g) >= addDays(today, -365) && g.attributes.transactions[0]?.type === 'withdrawal').map(normGroup);
   const was = T?.from === win.start ? T : null, have = new Set(own.map(g => g.id));
   const t: Todo = { money: [...own, ...(was ? was.money.filter(g => dated(g) < win.start && !have.has(g.id)) : [])],      // older ones you asked for stay in the list
-    moves: moves as RawGroup[], from: win.start, older: was ? was.older : null, buys, pin: wantedStores(buys).reduce((n, w) => n + w.groups.length, 0), filing: now, paint };
+    moves: moves as RawGroup[], odd, from: win.start, older: was ? was.older : null, buys, pin: wantedStores(buys).reduce((n, w) => n + w.groups.length, 0), filing: now, paint };
   // Forget ticked-off ids that have left the stretch this looks at
   const ids = new Set([...t.money, ...t.moves].map(g => String(g.id))), done: string[] = LS.get('reviewed', []);
   if (done.some(id => !ids.has(id))) LS.set('reviewed', done.filter(id => ids.has(id)));
@@ -126,7 +140,7 @@ function build(t: Todo): Model {
   // Without the list of what was filed there is nothing to undo from, so everything is a question then
   const { ready, asks } = todoOf(groups, past, new Set(pairs.flatMap(p => [p.out.id, p.in.id])), t.filing && new Set([...t.filing.no, ...log.map(e => e.j)]));
   asks.sort((a, b) => later.indexOf(a.key) - later.indexOf(b.key));      // the ones put off go to the end (-1: not put off)
-  return { past, ready, asks, pairs, filed: filedOf(groups, log, now / 1000 - FILED_DAYS * 86400), fresh: newOnes(reviewQueue([...recent, ...t.moves], since(), LS.get('reviewed', [])) as RawGroup[], log) };
+  return { past, odd: stillOdd(t.odd), ready, asks, pairs, filed: filedOf(groups, log, now / 1000 - FILED_DAYS * 86400), fresh: newOnes(reviewQueue([...recent, ...t.moves], since(), LS.get('reviewed', [])) as RawGroup[], log) };
 }
 const redraw = () => { if (T?.paint.live && M) T.paint(draw(T, M)); };
 const repaint = () => { if (T?.paint.live) { M = build(T); redraw(); } };
@@ -163,16 +177,16 @@ function newRow(raw: RawGroup) {
 }
 function draw(t: Todo, m: Model) {
   const f = t.filing, count = (list: Bunch[]) => list.reduce((n, b) => n + b.items.length, 0), nReady = count(m.ready), nFiled = count(m.filed), more = m.asks.length - shown;
-  const sub = [m.asks.length ? m.asks.length + ' question' + s(m.asks.length) : '', nReady ? nReady + ' to file' : '', m.pairs.length ? m.pairs.length + ' transfer' + s(m.pairs.length) : ''].filter(Boolean).join(' · ');
+  const sub = [m.odd.length ? m.odd.length + ' unusual' : '', m.asks.length ? m.asks.length + ' question' + s(m.asks.length) : '', nReady ? nReady + ' to file' : '', m.pairs.length ? m.pairs.length + ' transfer' + s(m.pairs.length) : ''].filter(Boolean).join(' · ');
   const names = m.filed.slice(0, 3).map(b => b.name), rest = m.filed.length - names.length;
   const filed = nFiled ? html`<section class="panel" id="tdFiled"><div class="panel-head"><h2>${nFiled} filed for you</h2><button type="button" class="btn small" data-onclick="App.todoSeen()">Looks right</button></div><details class="td-fold"><summary><span class="sub-s"><span class="name">${names.join(', ')}</span>${rest ? ' and ' + rest + ' more' : ''}</span></summary><div class="td-list">${htmlList(m.filed.map(filedRow))}</div><p class="sub-s">Undo one and Money won’t file it again.</p></details></section>` : '';
   const ready = nReady ? html`<section class="panel" id="tdReady"><div class="panel-head"><h2>Ready to file</h2><button type="button" class="btn small primary" data-onclick="App.todoFile()"${filingNow ? ' disabled' : ''}>${filingNow ? 'Filing ' + filingNow.done + ' of ' + filingNow.total + '…' : 'File ' + nReady}</button></div><p class="lead">The last three from each of these went to the same category.</p><div class="td-list">${htmlList(m.ready.slice(0, readyAll ? undefined : READY).map(readyRow))}</div>${readyAll || m.ready.length <= READY ? '' : html`<button type="button" class="btn td-show" data-onclick="App.todoReady()">Show ${m.ready.length - READY} more</button>`}${autoRow(f)}</section>` : '';
   const asks = m.asks.length ? html`<section class="panel" id="tdAsks"><h2>Which category?</h2><p class="lead" id="tdLead">One answer covers the whole row. Open a row to leave some out.</p><div class="td-list">${htmlList(m.asks.slice(0, shown).map((b, i) => askRow(b, m.past, !i)))}</div>${more > 0 ? html`<button type="button" class="btn td-show" data-onclick="App.todoMore()">Show ${Math.min(more, STEP)} more</button>` : ''}<p class="sub-s td-keys"><span class="kbd-hint">Keys: 1–3 answer the first one, S puts it off.</span><span class="swipe-hint">Swipe a row right for its first suggestion, or left to put it off.</span></p></section>`
-    : nReady || m.pairs.length ? '' : html`<section class="panel" id="tdDone">${doneState('All caught up', 'Every transaction has a category.', nFiled ? 32 : 60)}</section>`;
+    : nReady || m.pairs.length || m.odd.length ? '' : html`<section class="panel" id="tdDone">${doneState('All caught up', 'Every transaction has a category.', nFiled ? 32 : 60)}</section>`;
   const older = t.older ? html`<p class="sub-s td-older">${t.older} older purchase${s(t.older)} ha${t.older === 1 ? 's' : 've'} no category either. <button type="button" class="link" data-onclick="App.todoOlder(this)">Add to this list</button></p>` : '';
   const pins = t.pin ? html`<details class="panel td-fold" id="tdStores"><summary><h2>${t.pin} purchase${s(t.pin)} to pin to a store</h2></summary><div id="storeList"></div></details>` : '';
   const fresh = m.fresh.length ? html`<details class="panel td-fold" id="tdNew"${m.fresh.some(toCheck) ? ' open' : ''}><summary><h2>${m.fresh.length} new, already with a category</h2></summary><div class="panel-head"><p class="lead">Added since ${fmtDay(since().slice(0, 10))}, by an import or another app.</p><button type="button" class="btn small" data-onclick="App.reviewAll()">Looks right</button></div><div class="review-list">${htmlList(m.fresh.slice(0, 100).map(newRow))}</div></details>` : '';
-  return html`${head('To do', sub || 'Nothing left to do')}<div class="todo">${filed}${ready}${pairsPanel(m.pairs)}${asks}${older}${fresh}${pins}${nReady || !f ? '' : html`<section class="panel" id="tdAuto">${autoRow(f)}</section>`}</div>`;
+  return html`${head('To do', sub || 'Nothing left to do')}<div class="todo">${oddPanel(m.odd)}${filed}${ready}${pairsPanel(m.pairs)}${asks}${older}${fresh}${pins}${nReady || !f ? '' : html`<section class="panel" id="tdAuto">${autoRow(f)}</section>`}</div>`;
 }
 
 /* ---------- Answering a question ---------- */
@@ -362,6 +376,7 @@ const methods = {
   reviewAll,
   mergeTransfer,
   skipPair,
+  oddFine,
   todoPick,
   todoOther,
   todoTick,
