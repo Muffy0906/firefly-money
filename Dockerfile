@@ -39,5 +39,5 @@ LABEL org.opencontainers.image.title="Money" \
       org.opencontainers.image.licenses="MIT"
 
 EXPOSE 80
-HEALTHCHECK --interval=60s --timeout=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:${LISTEN_PORT}/ || exit 1
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:${LISTEN_PORT}/ || exit 1
 CMD ["node", "gateway/gateway.ts"]
