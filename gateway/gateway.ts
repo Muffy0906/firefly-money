@@ -1,7 +1,8 @@
 /* Money's gateway as plain Node (stage c): the parts of nginx + njs that are logic, in testable code.
    Handles sign-in/out, the /api proxy to Firefly (session + X-Money required, token added, cookies stripped, session renewed),
    rate limits, security headers, /api/money-alive, the public relays (logos, tiles, weather, geo, rates), Apple Pay ingest
-   (app/ingest.js, run unchanged), page counts, and the app's static files. This is what the Dockerfile runs; Dockerfile.nginx is the old image. */
+   (app/ingest.js, run unchanged), filing by habit (filer.ts), page counts, and the app's static files. This is what the Dockerfile
+   runs; Dockerfile.nginx is the old image. */
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { Devices } from './devices.ts';
 import { Log } from './log.ts';
 import { Relay } from './relay.ts';
 import { PageCounts } from './pages.ts';
+import { AutoFiler } from './filer.ts';
 import { type Firefly, runNjs } from './njs.ts';
 import ingest from '../app/ingest.js';
 
@@ -52,8 +54,9 @@ export function createGateway(o: Options): Server {
   const ff: Firefly = async (method, path, query, body) => {
     const r = await (o.fetchImpl || fetch)(o.firefly.replace(/\/$/, '') + '/api/v1' + path + (query ? '?' + query : ''), { method, body: body || undefined, signal: AbortSignal.timeout(30000),
       headers: { Authorization: 'Bearer ' + o.token, Accept: 'application/vnd.api+json', 'Content-Type': 'application/json' } });
-    return { status: r.status, text: await r.text() };
+    return { status: r.status, text: await r.text(), date: r.headers.get('date') };
   };
+  const filer = new AutoFiler(ff, text => log.line(text)); filer.start();
   const send = (res: ServerResponse, code: number, headers: Record<string, string> = {}, body = '') => { res.writeHead(code, headers); res.end(body); };
   const page = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()', ...(o.csp ? { 'Content-Security-Policy': o.csp } : {}) };
@@ -92,7 +95,7 @@ export function createGateway(o: Options): Server {
     if (!['GET', 'HEAD', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) return send(res, 405);
     const tooBig = () => { why.set(res, 'larger than 50 MB'); res.on('finish', () => setTimeout(() => req.destroy(), 500).unref()); send(res, 413, { Connection: 'close', 'Content-Type': 'application/json' }, '{"message":"That file is over 50 MB, the most Money passes on."}'); };
     if (+(req.headers['content-length'] || 0) > MAX_UPLOAD) { req.resume(); return tooBig(); }
-    firefly.add(res);
+    firefly.add(res); filer.seen();
     const headers: Record<string, string | string[] | undefined> = { ...req.headers, host: target.host, authorization: 'Bearer ' + o.token, accept: 'application/vnd.api+json' };
     delete headers.cookie; delete headers['x-money']; delete headers['accept-encoding'];      // Firefly answers plain; this gateway compresses below
     const ae = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
@@ -196,6 +199,18 @@ export function createGateway(o: Options): Server {
       // saved: false when /data can't be written, so a restart would let the device back in
       return send(res, 200, h, JSON.stringify({ saved: ids.map(id => devices.signOut(id)).every(Boolean) }));
     }
+    if (path === '/api/money-filing') {       // GET: what was filed by habit; POST: {on}, {run}, {file}, {undo} or {seen}
+      const h = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+      if (!session(req)) return send(res, 401, { 'X-Dash-Auth': 'required' });
+      if (!req.headers['x-money']) return send(res, 403);
+      if (!api.allow(ip(req))) return send(res, 429);
+      if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, h);
+      const text = await body(req, 65536); if (text === null) return send(res, 413, h);
+      let b: Record<string, unknown> | null = null; if (req.method === 'POST') try { b = Object(JSON.parse(text)); } catch { b = {}; }
+      const work = filer.handle(b); if (!work) return send(res, 400, h, '{"message":"That isn’t something it can do."}');
+      try { return send(res, 200, h, JSON.stringify(await work)); }
+      catch (e) { why.set(res, 'Filing by habit: ' + ((e as NodeJS.ErrnoException).code || (e as Error).message).replace(/[^\x20-\x7e]/g, '?')); return send(res, 502, h, '{"message":"Firefly III didn’t take that. Try again in a moment."}'); }
+    }
     if (path.startsWith('/api/')) return proxy(req, res);
     if (path === '/robots.txt') return send(res, 200, { 'Content-Type': 'text/plain', 'Cache-Control': 'max-age=86400' }, 'User-agent: *\nDisallow: /\n');
     if (await publicRelay(req, res, url)) return;
@@ -221,7 +236,7 @@ export function createGateway(o: Options): Server {
   // Node closes idle connections after 5 s, shorter than a reverse proxy keeps them (nginx/Traefik/Caddy ~60 s): the proxy then
   // reuses a connection just closed and shows a 502. Keep them longer than any proxy does.
   server.keepAliveTimeout = 75000; server.headersTimeout = 80000;
-  server.on('close', () => { pages.flush(true); devices.flush(true); });
+  server.on('close', () => { pages.flush(true); devices.flush(true); filer.stop(); });
   return server;
 }
 
