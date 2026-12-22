@@ -124,6 +124,7 @@ describe('gateway', () => {
     const r = await fetch(base + '/some/route');
     expect(await r.text()).toBe('<html>app v9</html>'); expect(r.headers.get('content-security-policy')).toBe("default-src 'self'"); expect(r.headers.get('x-frame-options')).toBe('DENY');
     expect((await fetch(base + '/assets/missing.js')).status).toBe(404);
+    expect((await fetch(base + '/assets/%E0%A4%A')).status).toBe(400);      // malformed %-escape
     expect((await fetch(base + '/assets/a.js?v=1')).headers.get('cache-control')).toContain('immutable');
     expect((await fetch(base + '/assets/..%2f..%2fetc/passwd')).status).toBe(403);
   });
