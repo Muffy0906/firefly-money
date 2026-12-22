@@ -22,8 +22,11 @@ describe('fluid motion', () => {
   it('a newer count-up on a number replaces the older one', () => {
     expect(readFileSync('app/src/features/polish.ts', 'utf8')).toMatch(/node\.dataset\.cu !== String\(t0\)/);
   });
-  it('nothing eases with the scroll: the title scrolls away with the page', () => {
-    expect(css).not.toMatch(/subEase|animation-timeline/);
+  it('only the phone title row moves with the scroll (test/pagehead.test.ts), nothing else on the page', () => {
+    expect(css).not.toMatch(/subEase/);
+    const linked = css.split('\n').filter(l => /animation-timeline:/.test(l) && !/@supports/.test(l));
+    expect(linked).toHaveLength(1);
+    expect(linked[0]).toMatch(/html\.head-roll #view > \.head /);
   });
 });
 
