@@ -178,7 +178,8 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   const cols = (opts.select ? 1 : 0) + 4;
   // Net per day (relative to the account when one is in view; transfers count as zero otherwise)
   const byDay: Record<string, number> = {};
-  groups.forEach(g => { const d = String(g.date).slice(0, 10); byDay[d] = (byDay[d] || 0) + signed(g, opts.accountId); });
+  const perDay: Record<string, number> = {};     // rows in each day, for the height a day off screen is given (money.css)
+  groups.forEach(g => { const d = String(g.date).slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; byDay[d] = (byDay[d] || 0) + signed(g, opts.accountId); });
   let lastDay = '';
   const rows = htmlList(groups.map(g => {
     const f = g.splits[0], multi = g.splits.length > 1, day = String(g.date).slice(0, 10);
@@ -195,7 +196,7 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
     let dh: Html | '' = '';
     if (day !== lastDay) {
       const close = lastDay ? html`</tbody>` : ''; lastDay = day; const net = byDay[day];
-      dh = html`${close}<tbody class="day"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${dayTitle(day)}</span>${Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
+      dh = html`${close}<tbody class="day" style="--rows:${perDay[day]}"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${dayTitle(day)}</span>${Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
     }
     return html`${dh}<tr class="click" tabindex="0" role="button" data-gid="${g.id}" data-day="${day}"${cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${(S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select"></td>` : ''}<td><div class="txmain">${avatarHtml(g)}<div class="txt"><div class="desc">${desc}</div><div class="meta">${chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
   }));
