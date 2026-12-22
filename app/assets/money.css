@@ -412,6 +412,25 @@
   .drawer footer .grow { flex: 1; }
   .split { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--card-pad) var(--card-pad) 4px; margin-bottom: var(--card-gap); }
   .split .split-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: 600; font-size: var(--fs-sm); }
+  /* Splitting: the charge and what's left of it, then the sales tax sheet under the parts */
+  .split-total { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: center; }
+  .split-total > * { min-width: 0; }
+  .split-total output { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); padding-top: 4px; }
+  .split-total output[data-k="over"] { color: var(--warn); }
+  .split-total output[data-k="left"] { color: var(--text); }
+  .split-total output[data-k="even"] { color: var(--good); }
+  .split-tax { margin: 0 0 16px; }
+  .split-tax > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+  .split-tax > summary::-webkit-details-marker { display: none; }
+  .split-tax > summary::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+  .split-tax[open] > summary::before { transform: rotate(45deg); }
+  .split-tax p { margin: 0 0 12px; line-height: 1.45; }
+  .split-tax .tax-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 16px; align-items: center; margin: 0 0 12px; }
+  .tax-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split-tax .tax-row input { margin: 0; width: 100%; }
+  /* Settings → About: recent problems and slowest calls */
+  .row .name.prob { display: flex; flex-direction: column; gap: 4px; min-width: 0; white-space: normal; }
+  .row .prob code { font-size: var(--fs-xs); white-space: normal; overflow-wrap: anywhere; }
   .form-err { background: var(--faint); color: var(--spend); border-radius: var(--r-md); padding: 12px 12px; margin-bottom: 16px; font-size: var(--fs-sm); white-space: pre-line; }
   .hint { font-size: var(--fs-xs); color: var(--muted); margin: -8px 0 16px; }
   /* Piggy banks: the accounts a goal sits on, one row each with the amount held there */
