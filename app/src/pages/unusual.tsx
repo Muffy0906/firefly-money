@@ -33,7 +33,7 @@ const Page = ({ u }: { u: Awaited<ReturnType<typeof loadUnusual>> }) => {
   const none = !u.flags.length && !u.risers.length && !u.fallers.length && !u.fresh.length;
   const pace = 'This month so far against the same days of the last 3 months';
   return <>
-    <Raw html={head('Unusual charges', 'Charges worth a second look, and who moved most', '')} />
+    <Raw html={head('Unusual charges', 'Worth a second look, and who moved most', '')} />
     {none ? <section class="panel"><Raw html={doneState('Nothing unusual', 'No repeated, oversized or brand-new large charges in the last 30 days.', 50)} /></section> : <div class="cards">
       <Section n={u.flags.length} title="Unusual charges" lead="Last 30 days. Tap one to look at it.">{u.flags.map(f => <FlagRow f={f} />)}</Section>
       <Section n={u.risers.length} title="Rising merchants" lead={pace}>{u.risers.map(m => <MoverRow m={m} mode="up" />)}</Section>
