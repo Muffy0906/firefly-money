@@ -3211,3 +3211,6 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 .tbl td.r button.link { text-align: right; }
 /* the edit form's five buttons fit on one row of the desktop drawer (Save used to drop to a line of its own) */
 @media (min-width: 601px) { .drawer footer:has(> .btn + .btn + .btn) { gap: 8px; } .drawer footer:has(> .btn + .btn + .btn) > .btn { padding-inline: 8px; } }
+
+/* No soft shadow haze under the floating tab bar, the + button or the phone's bottom edge */
+html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
