@@ -1,4 +1,4 @@
-import { isoDate, parseIso } from '../core/base';
+import { isoDate, money0, parseIso } from '../core/base';
 import { daysBetween, sum } from '../core/helpers';
 import { type Acct, INTEREST_RE, runway } from './moneyhealth';
 import { type Charge, findRecurring } from './subs';
@@ -207,7 +207,7 @@ export function scorecard(inp: ScoreIn): Score {
     const then = inp.debt.ago, now = inp.debt.now;
     if (then !== null) {
       const change = then > 0 ? (now - then) / then * 100 : 100, ic = interestIn(cur), ip = interestIn(prev);
-      grades.push(grade('debt', change, null, ic > 0 ? 'Interest paid: ' + Math.round(ic) : '', prevOk ? trendOf('debt', ic, ip) : { trend: null, move: 0 }));
+      grades.push(grade('debt', change, null, ic > 0 ? 'Interest paid: ' + money0(ic) : '', prevOk ? trendOf('debt', ic, ip) : { trend: null, move: 0 }));
     }
   }
   const ranks: Behaviour['ranks'] = {}; grades.forEach(x => { ranks[x.key] = x.rank; });

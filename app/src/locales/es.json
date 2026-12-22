@@ -716,7 +716,7 @@
   "Budget insights": "Análisis del presupuesto",
   "Couldn’t load the budget history. Try again in a moment.": "No se pudo cargar el historial del presupuesto. Vuelve a intentarlo en un momento.",
   "Nothing spent or earned in any category.": "No se ha gastado ni ingresado nada en ninguna categoría.",
-  "Click a tag to see its transactions": "Pulsa una etiqueta para ver sus movimientos",
+  "Pick a tag to see its transactions": "Pulsa una etiqueta para ver sus movimientos",
   "No tags yet.": "Aún no hay etiquetas.",
   "Delete tag": "Eliminar etiqueta",
   "New tag name": "Nombre de la nueva etiqueta",
