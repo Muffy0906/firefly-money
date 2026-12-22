@@ -30,13 +30,22 @@ try {
 
 const handle = createMockApi();
 const realFetch = window.fetch.bind(window);
-const json = { 'Content-Type': 'application/json' };
+const json = { 'Content-Type': 'application/json' }, signedOut: string[] = [];
 
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const u = new URL(input instanceof Request ? input.url : String(input), location.href);
   if (u.pathname.endsWith('/api/money-session')) return new Response(null, { status: 204 });   // sign in or out
   if (u.pathname.endsWith('/api/money-alive')) return new Response(null, { status: 204, headers: { 'X-Money-Server': '1' } });   // the connection ping's "is Money there?"
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
+  const now = Math.floor(Date.now() / 1000);
+  if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Devices
+    if (init.method === 'DELETE') { const b = JSON.parse(String(init.body)); signedOut.push(...(b.others ? ['b', 'c'] : [b.id])); return new Response('{"saved":true}', { status: 200, headers: json }); }
+    const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true }, { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false }, { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
+    return new Response(JSON.stringify({ devices: all.filter(d => !signedOut.includes(d.id)) }), { status: 200, headers: json });
+  }
+  if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
+    problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],
+    slow: [{ t: (now - 900) * 1000, method: 'GET', path: '/api/v1/transactions', ms: 1840 }, { t: (now - 960) * 1000, method: 'GET', path: '/api/v1/insight/expense/category', ms: 720 }] }), { status: 200, headers: json });
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
   await new Promise(r => setTimeout(r, 60 + Math.random() * 120));   // feels like a real server

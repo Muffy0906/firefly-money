@@ -470,6 +470,11 @@ class H(BaseHTTPRequestHandler):
             if not self.headers.get('X-Money'): self.send_response(403); self.end_headers(); return
         if u.path == '/api/money-ingest':      # stands in for app/ingest.js: the key Settings → Apple Pay shows
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(b'{"key":"demo-key"}'); return
+        if u.path in ('/api/money-devices', '/api/money-problems'):      # stand in for gateway/devices.ts and gateway/log.ts
+            self.rfile.read(int(self.headers.get('Content-Length', 0)))
+            now = int(time.time())
+            out = {'saved': True} if method == 'DELETE' else {'devices': [{'id': 'a', 'name': 'Chrome on Mac', 'first': now - 900, 'seen': now, 'current': True}, {'id': 'b', 'name': 'Safari on iPhone', 'first': now - 9000, 'seen': now - 600, 'current': False}]} if u.path.endswith('devices') else {'since': now * 1000, 'problems': [], 'slow': []}
+            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(json.dumps(out).encode()); return
         if u.path == '/api/money-pages':       # stands in for app/pages.js: which pages are used most
             self.rfile.read(int(self.headers.get('Content-Length', 0)))
             if method == 'GET':
