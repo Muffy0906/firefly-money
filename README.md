@@ -117,7 +117,7 @@ Browser ──(session cookie)──▶ Money container ──(your Firefly toke
 ```
 
 - The gateway serves the app (`index.html` and its `assets/`) and proxies `/api/*` to Firefly III.
-- Your Firefly **access token lives only in the nginx container**. It's added on the server side and never sent to the browser.
+- Your Firefly **access token lives only in the Money container**. It's added on the server side and never sent to the browser.
 - Signing in with the **dashboard password** gives the browser a session cookie, signed by the gateway (`gateway/session.ts`). API calls without a valid session get `401`. The cookie is `HttpOnly`, so the page's own scripts can't read it, and the password itself is never stored in the browser.
 
 ## Requirements
