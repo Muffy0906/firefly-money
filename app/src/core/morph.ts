@@ -48,6 +48,7 @@ function keyOf(e: Element, root: Node) {
     if (d.w) { parts.push('w:' + d.w); break; }
     if (d.gid) { parts.push('g:' + d.gid); break; }
     if (d.day && n.tagName === 'TR') { parts.push('d:' + d.day); break; }     // a day's heading in a list
+    if (d.id) { parts.push('i:' + d.id); break; }                             // a payee on To do: the rows under an answered one move up
     if (n.id) { parts.push('#' + n.id); break; }
     // a card is known by its heading, so a card added above it (a longer report has one more chart) doesn't make it
     // look like a different card
