@@ -2,7 +2,7 @@ import { type Html, html, htmlList } from '../core/html';
 import { AuthError, api, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
-import { LS, fmtSize } from '../core/helpers';
+import { LS, fmtSize, lookedAt } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
 import { closeDrawer, confirmBox, drawerDirty, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
 import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative } from '../core/feed';
@@ -411,7 +411,7 @@ function restoreBody(base: string | undefined) {
   } catch (e) { return null; }
 }
 // The bar after a save: what happened, Undo, and View when `view` is given
-function doneBar(text: string, undo: () => void, view?: () => void) {
+export function doneBar(text: string, undo: () => void, view?: () => void) {
   const box = el('undo');
   if (S.undoCommit || !box) return false;      // a delete is waiting for its own Undo: keep the plain toast
   clearTimeout(S.undoT); el('toast').classList.remove('show');      // "Saving…" sits in the same place
@@ -503,7 +503,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     else {
       const res: ApiData = await api('/transactions', { method: 'POST', body });
       if (f.refundOf && f.type === 'deposit') await linkRefund(res, f.refundOf.jid);
-      gid = String(res?.data?.id || '');
+      gid = String(res?.data?.id || ''); if (gid) lookedAt([gid]);      // you know this one: To do doesn't show it as new
       // The transaction is in Firefly now, so a file that fails must not bring the form back
       const jid = String(res?.data?.attributes?.transactions?.[0]?.transaction_journal_id || '');
       for (const x of files) { try { if (!jid) throw new Error(); await sendFile(jid, x); } catch (e) { unsent = unsent || x.name; } }

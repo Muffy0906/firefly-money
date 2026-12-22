@@ -25,6 +25,8 @@ ENV STATIC_ROOT=/srv/money/app NODE_ENV=production
 COPY package.json ./
 COPY gateway/*.ts gateway/
 COPY gateway/static gateway/static
+# The filing rule, shared with the app (gateway/filer.ts runs it as it is)
+COPY app/src/core/filing.ts app/src/core/
 COPY app/index.html app/404.html app/privacy.html app/ingest.js app/default.conf.template app/
 # Stylesheet as it is, and the bundled scripts from the build stage, served from /assets/
 COPY app/assets app/assets

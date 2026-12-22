@@ -103,7 +103,8 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
 // fail like that (or lose the connection) are retried a few times before the error is shown. A 429 (too many
 // requests, from Firefly or this server's rate limit) means nothing was done, so writes are retried after one too.
 export const READ_MS = 25000;
-const NET_MAX = 6, NET_RETRY = [400, 1200, 3000], NET_BUSY = new Set([429, 502, 503, 504]);
+const NET_MAX = 6;
+export const NET_RETRY = [400, 1200, 3000], NET_BUSY = new Set([429, 502, 503, 504]);
 let netActive = 0;
 const netQueue: (() => void)[] = [];
 // How many requests are being sent or waiting, so loading ahead can wait until the network is quiet

@@ -22,7 +22,7 @@ describe('Sidebar hubs', () => {
     expect(hubOf('year')).toBe('reports');
     expect(hubOf('map')).toBe('unusual');
     expect(hubOf('rules')).toBe('categories');
-    expect(hubOf('inbox')).toBe('review');
+    expect(hubOf('review')).toBe('review');
     expect(hubOf('account')).toBe('accounts');
   });
   it('draws tabs on a hub page, none elsewhere', () => {

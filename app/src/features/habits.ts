@@ -118,7 +118,7 @@ export type Todo = { text: string, done: boolean, href?: string };
 export type TodoIn = { uncat: number, billsDue: number | null, atRisk: string[] | null, drafts: number };
 export function habitTodo(t: TodoIn): Todo[] {
   const s = (n: number) => n === 1 ? '' : 's';
-  const out: Todo[] = [t.uncat ? { text: 'Categorize ' + t.uncat + ' expense' + s(t.uncat), done: false, href: '#/inbox' } : { text: 'Everything is categorized', done: true }];
+  const out: Todo[] = [t.uncat ? { text: 'Categorize ' + t.uncat + ' expense' + s(t.uncat), done: false, href: '#/review' } : { text: 'Everything is categorized', done: true }];
   if (t.billsDue !== null) out.push(t.billsDue ? { text: t.billsDue + ' bill' + s(t.billsDue) + ' due this week', done: false, href: '#/bills' } : { text: 'No bills due this week', done: true });
   if (t.atRisk !== null) out.push(t.atRisk.length ? { text: t.atRisk.length === 1 ? 'Check the ' + t.atRisk[0] + ' budget' : 'Check ' + t.atRisk.length + ' budgets', done: false, href: '#/budgets' } : { text: 'Budgets are on track', done: true });
   if (t.drafts) out.push({ text: 'Finish ' + t.drafts + ' draft' + s(t.drafts), done: false, href: '#/transactions' });
