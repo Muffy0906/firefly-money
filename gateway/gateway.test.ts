@@ -67,6 +67,13 @@ describe('gateway', () => {
     const plain = await fetch(base + '/assets/big.js', { headers: { 'Accept-Encoding': 'identity' } }); expect(plain.headers.get('content-encoding')).toBeNull();
     const c = cookieOf(issue(S, false, false)); expect((await fetch(base + '/api/v1/about', { method: 'HEAD', headers: { cookie: c, 'X-Money': '1' } })).status).toBe(200);
   });
+  it('sends ETag/Last-Modified for assets and answers 304 to a repeat ask', async () => {
+    const r = await fetch(base + '/assets/big.js'), tag = r.headers.get('etag')!; await r.text();
+    expect(tag).toBeTruthy(); expect(r.headers.get('last-modified')).toBeTruthy();
+    expect((await fetch(base + '/assets/big.js', { headers: { 'If-None-Match': tag } })).status).toBe(304);
+    expect((await fetch(base + '/assets/big.js', { headers: { 'If-Modified-Since': r.headers.get('last-modified')! } })).status).toBe(304);
+    expect((await fetch(base + '/assets/big.js', { headers: { 'If-None-Match': 'W/"x"' } })).status).toBe(200);
+  });
   it('fills in the version, serves privacy, manifest, service worker and icon', async () => {
     expect(await (await fetch(base + '/privacy.html')).text()).toBe('<p>privacy v9</p>');
     expect((await fetch(base + '/manifest.webmanifest')).headers.get('content-type')).toBe('application/manifest+json');
@@ -134,6 +141,14 @@ describe('gateway', () => {
     expect(r.status).toBe(200); expect(await r.json()).toEqual({ data: [] });
     expect(r.headers.get('set-cookie')).toBeNull();
     expect(seen[0].url).toBe('/api/v1/accounts?page=2'); expect(seen[0].headers.authorization).toBe('Bearer tok'); expect(seen[0].headers.cookie).toBeUndefined(); expect(seen[0].headers['x-money']).toBeUndefined();
+  });
+  it('compresses API answers (gzip or brotli) when the client accepts it', async () => {
+    const c = cookieOf(issue(S, false, false)), h = (ae: string) => ({ cookie: c, 'X-Money': '1', 'Accept-Encoding': ae });
+    const g = await fetch(base + '/api/v1/about', { headers: h('gzip') });
+    expect(g.headers.get('content-encoding')).toBe('gzip'); expect(await g.json()).toEqual({ data: [] });
+    const b = await fetch(base + '/api/v1/about', { headers: h('br, gzip') });
+    expect(b.headers.get('content-encoding')).toBe('br'); expect(await b.json()).toEqual({ data: [] });
+    expect((await fetch(base + '/api/v1/about', { headers: h('identity') })).headers.get('content-encoding')).toBeNull();
   });
   it('answers money-alive and signs out', async () => {
     expect((await fetch(base + '/api/money-alive')).headers.get('x-money-server')).toBe('1');

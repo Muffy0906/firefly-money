@@ -1,4 +1,4 @@
-import { DATA, api, getAll } from '../core/api';
+import { DATA, api, getAll, hideClosed } from '../core/api';
 import { S, arr, type ApiData } from '../core/base';
 import { inPrimary } from '../core/fx';
 import { normGroup } from '../core/feed';
@@ -47,7 +47,25 @@ async function oneOffsIn(start: string, end: string): Promise<Refund[]> {
     .map(s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.destination_name, budgetId: s.budget_id, budget: s.budget_name, known: true, oneOff: true }));
 }
 // The refunds dated start..end (and the one-offs, when they're left out)
-export async function refundsIn(start: string, end: string): Promise<Refund[]> {
+// A range asked for while an earlier, wider ask for the same thing is still current is cut out of that one (a page asks
+// for the chart's months, then this month, then the last three, and so on: one set of tag requests instead of six).
+// Used only while nothing has changed: a write (S.dirtyAt), a refresh or return to the app (S.freshAfter), a change of
+// the settings that alter the answer, or REFUND_TTL passing sends the next ask to Firefly.
+type RefundAsk = { start: string, end: string, at: number, key: string, p: Promise<Refund[]> };
+let ASKS: RefundAsk[] = [];
+export const REFUND_TTL = 30000;
+const askKey = () => (skipOneOffs() ? 'o' : '-') + (hideClosed() ? 'h' : '-');
+export function refundsIn(start: string, end: string): Promise<Refund[]> {
+  const key = askKey();
+  ASKS = ASKS.filter(a => a.at >= S.freshAfter && a.at > S.dirtyAt && Date.now() - a.at < REFUND_TTL);
+  const hit = ASKS.find(a => a.key === key && a.start <= start && a.end >= end);
+  if (hit) return hit.p.then(rs => hit.start === start && hit.end === end ? rs : rs.filter(r => r.date >= start && r.date <= end));
+  const ask: RefundAsk = { start, end, key, at: Date.now(), p: refundsFetch(start, end) };
+  ask.p.catch(() => { ASKS = ASKS.filter(a => a !== ask); });
+  ASKS.push(ask);
+  return ask.p;
+}
+async function refundsFetch(start: string, end: string): Promise<Refund[]> {
   const [rs, one] = await Promise.all([refundsOnly(start, end), skipOneOffs() ? oneOffsIn(start, end) : []]);
   return [...rs, ...one];
 }

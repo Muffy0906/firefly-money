@@ -5,7 +5,7 @@
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { createBrotliCompress, createGzip, gzipSync, constants as zc } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import { RateLimit } from './ratelimit.ts';
 import { type Secrets, issue, readSession, renewal, same, setCookie } from './session.ts';
@@ -72,12 +72,20 @@ export function createGateway(o: Options): Server {
     if (!api.allow(ip(req))) return send(res, 429);
     if (!['GET', 'HEAD', 'POST', 'PUT', 'DELETE'].includes(req.method || '')) return send(res, 405);
     const headers: Record<string, string | string[] | undefined> = { ...req.headers, host: target.host, authorization: 'Bearer ' + o.token, accept: 'application/vnd.api+json' };
-    delete headers.cookie; delete headers['x-money'];
+    delete headers.cookie; delete headers['x-money']; delete headers['accept-encoding'];      // Firefly answers plain; this gateway compresses below
+    const ae = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
     const renew = renewal(secrets, req.headers.cookie, https(req));
     const rq = (target.protocol === 'https:' ? httpsRequest : httpRequest)({ protocol: target.protocol, hostname: target.hostname, port: target.port, method: req.method, path: target.pathname.replace(/\/$/, '') + req.url, headers, timeout: 60000 }, up => {
       const out = { ...up.headers }; delete out['set-cookie'];
       if (renew) out['set-cookie'] = [renew];
-      res.writeHead(up.statusCode || 502, out); up.pipe(res);
+      const type = String(out['content-type'] || ''), code = up.statusCode || 502;
+      if (enc && req.method !== 'HEAD' && code !== 204 && code !== 304 && !out['content-encoding'] && /json|text|xml|csv/.test(type)) {      // JSON answers are big and compress ~10x
+        delete out['content-length']; out['content-encoding'] = enc; out.vary = 'Accept-Encoding';
+        res.writeHead(code, out);
+        up.pipe(enc === 'br' ? createBrotliCompress({ params: { [zc.BROTLI_PARAM_QUALITY]: 4 } }) : createGzip()).on('error', () => res.destroy()).pipe(res);
+        return;
+      }
+      res.writeHead(code, out); up.pipe(res);
     });
     rq.on('timeout', () => rq.destroy(new Error('timeout')));
     rq.on('error', () => { if (!res.headersSent) send(res, 502); else res.destroy(); });
@@ -95,7 +103,10 @@ export function createGateway(o: Options): Server {
     const f = normalize(join(root, path));
     if (!f.startsWith(root + '/') || !existsSync(f) || statSync(f).isDirectory()) return f.startsWith(root + '/') ? reply(404, 'text/html', notFound, { 'X-Content-Type-Options': 'nosniff' }) : send(res, 403);
     const hs: Record<string, string> = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', 'Content-Type': TYPES[extname(f)] || 'application/octet-stream', Vary: 'Accept-Encoding' };
-    const st = statSync(f);
+    const st = statSync(f), tag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"';
+    hs.ETag = tag; hs['Last-Modified'] = new Date(st.mtimeMs).toUTCString();
+    const inm = req.headers['if-none-match'], ims = Date.parse(String(req.headers['if-modified-since'] || ''));
+    if (inm ? inm.split(',').some(t => t.trim() === tag || t.trim() === '*') : ims >= Math.floor(st.mtimeMs / 1000) * 1000) { delete hs['Content-Type']; res.writeHead(304, hs); return res.end(); }
     if (GZIP.has(extname(f)) && st.size >= 1024 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {      // text assets are sent compressed (kept in memory, per file version)
       let z = gz.get(f); if (!z || z.m !== st.mtimeMs) gz.set(f, z = { m: st.mtimeMs, b: gzipSync(readFileSync(f)) });
       res.writeHead(200, { ...hs, 'Content-Encoding': 'gzip', 'Content-Length': String(z.b.length) }); return res.end(head ? undefined : z.b);
