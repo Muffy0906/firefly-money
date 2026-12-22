@@ -2,6 +2,7 @@
   /* Type scale: the steps text is set in (half pixels are rounded down to the whole one below) */
   --ts: 1; --rs: 1; --fs-2xs: calc(11px * var(--ts)); --fs-xs: calc(12px * var(--ts)); --fs-sm: calc(13px * var(--ts)); --fs-md: calc(14px * var(--ts)); --fs-base: calc(15px * var(--ts)); --fs-lg: calc(17px * var(--ts));
     --bg: #f6f5f1; --panel: #ffffff; --line: #e9e7e0; --text: #22221f; --muted: #6a665c;
+    --s2: #4a7bd8; --s3: #9b6bdf; --s4: #e0607e; --s5: #3fa7c4;
     --faint: #efede7; --good: #4f7260; --spend: #a85a38; --income: #9fb8a8; --warn: #b8893a;
     --field-edge: color-mix(in srgb, var(--muted) 80%, var(--panel)); --radius: calc(20px * var(--rs)); --r-xs: calc(6px * var(--rs)); --r-sm: calc(8px * var(--rs)); --r-md: calc(12px * var(--rs)); --r-lg: calc(16px * var(--rs)); --r-xl: calc(24px * var(--rs)); --r-pill: 999px; --shadow: 0 18px 50px rgba(34, 34, 31, .12);
   }
@@ -3233,3 +3234,49 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 
 /* No soft shadow haze under the floating tab bar, the + button or the phone's bottom edge */
 html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
+
+/* ---------- Wide colour (Display P3) ----------
+   On screens that can show it, the accent, chart, glow and gradient colours get about 20% more chroma at the same lightness
+   (so contrast is unchanged); every other screen keeps the sRGB values above. Text and backgrounds are not touched.
+   Generated from the sRGB tokens above: when you change one of those, change its oklch twin here. */
+@media (color-gamut: p3) {
+@supports (color: oklch(50% .1 30)) {
+  :root { --s2: oklch(59.5% 0.185 261.9); --s3: oklch(62.9% 0.210 300.7); --s4: oklch(65.7% 0.197 8.1); --s5: oklch(68.1% 0.125 219.8); --good: oklch(52.0% 0.060 161.7); --spend: oklch(55.3% 0.138 43.4); --income: oklch(75.9% 0.043 157.4); --warn: oklch(66.1% 0.136 77.5); }
+  html[data-theme="light"] { --good: oklch(52.0% 0.060 161.7); --spend: oklch(55.3% 0.138 43.4); --income: oklch(75.9% 0.043 157.4); --warn: oklch(66.1% 0.136 77.5); }
+  html[data-theme="dark"] { --good: oklch(73.4% 0.060 159.3); --spend: oklch(72.5% 0.120 47.9); --income: oklch(50.1% 0.051 159.4); --warn: oklch(76.0% 0.135 79.9); }
+  html[data-theme="midnight"] { --good: oklch(77.3% 0.187 163.2); --spend: oklch(71.9% 0.206 13.4); --income: oklch(75.4% 0.164 232.7); --warn: oklch(83.7% 0.197 84.4); --accent: oklch(55.6% 0.274 284.5); --hero-grad: linear-gradient(90deg, oklch(70.9% 0.182 293.5), oklch(75.4% 0.164 232.7)); }
+  html[data-theme="neon"] { --good: oklch(85.6% 0.209 165.3); --spend: oklch(69.1% 0.272 357.2); --income: oklch(83.2% 0.155 212.3); --warn: oklch(88.0% 0.164 86.1); --accent: oklch(66.7% 0.304 356.7); --hero-grad: linear-gradient(90deg, oklch(66.7% 0.304 356.7), oklch(82.1% 0.181 72.1) 55%, oklch(83.2% 0.155 212.3)); }
+  html[data-theme="ocean"] { --good: oklch(78.5% 0.162 181.9); --spend: oklch(75.1% 0.196 46.8); --income: oklch(68.8% 0.183 251.4); --warn: oklch(86.1% 0.203 91.9); --accent: oklch(70.4% 0.150 182.5); --hero-grad: linear-gradient(90deg, oklch(85.5% 0.153 181.1), oklch(68.8% 0.183 251.4)); }
+  html[data-theme="sunrise"] { --good: oklch(61.6% 0.163 161.5); --spend: oklch(62.3% 0.248 31.6); --income: oklch(60.9% 0.228 258.0); --warn: oklch(70.0% 0.173 70.2); --accent: oklch(57.6% 0.236 31.8); --hero-grad: linear-gradient(90deg, oklch(62.3% 0.248 31.6), oklch(76.9% 0.191 70.1)); }
+  html[data-theme="forest"] { --good: oklch(78.1% 0.150 156.5); --spend: oklch(76.0% 0.173 59.5); --income: oklch(79.3% 0.143 222.6); --warn: oklch(85.0% 0.178 90.5); --accent: oklch(78.1% 0.150 156.5); --hero-grad: linear-gradient(90deg, oklch(78.1% 0.150 156.5), oklch(85.0% 0.178 90.5)); }
+  html[data-theme="nord"] { --good: oklch(76.8% 0.091 131.1); --spend: oklch(72.5% 0.115 40.9); --income: oklch(77.5% 0.076 217.5); --warn: oklch(85.5% 0.109 84.1); --accent: oklch(77.5% 0.076 217.5); --hero-grad: linear-gradient(90deg, oklch(77.5% 0.076 217.5), oklch(69.2% 0.076 332.7)); }
+  html[data-theme="rose"] { --good: oklch(62.6% 0.146 162.5); --spend: oklch(60.5% 0.223 7.4); --income: oklch(62.6% 0.180 272.7); --warn: oklch(68.0% 0.165 74.7); --accent: oklch(57.4% 0.215 8.3); --hero-grad: linear-gradient(90deg, oklch(60.5% 0.223 7.4), oklch(62.9% 0.210 300.7)); }
+  html[data-theme="neumorph"] { --good: oklch(79.4% 0.159 163.2); --spend: oklch(68.8% 0.217 34.1); --income: oklch(77.9% 0.146 39.9); --warn: oklch(83.7% 0.144 81.9); --accent: oklch(68.8% 0.217 34.1); --hero-grad: linear-gradient(90deg, oklch(68.8% 0.217 34.1), oklch(77.9% 0.146 39.9)); }
+  html[data-theme="carbon"] { --good: oklch(88.5% 0.225 156.0); --spend: oklch(70.4% 0.247 2.3); --income: oklch(84.1% 0.153 210.8); --warn: oklch(90.9% 0.193 97.5); --accent: oklch(88.5% 0.225 156.0); --hero-grad: linear-gradient(90deg, oklch(88.5% 0.225 156.0), oklch(84.1% 0.153 210.8)); }
+  html[data-theme="glass"] { --good: oklch(89.0% 0.204 161.9); --spend: oklch(71.6% 0.307 338.1); --income: oklch(88.6% 0.151 200.5); --warn: oklch(89.2% 0.189 93.0); --accent: oklch(88.6% 0.151 200.5); --hero-grad: linear-gradient(90deg, oklch(88.6% 0.151 200.5), oklch(67.8% 0.233 305.4) 50%, oklch(71.6% 0.307 338.1)); --glow1: oklch(71.6% 0.307 338.1); --glow2: oklch(88.6% 0.151 200.5); --glow3: oklch(61.3% 0.246 291.7); }
+  html[data-theme="frosted"] { --good: oklch(58.6% 0.143 159.6); --spend: oklch(60.9% 0.221 36.3); --income: oklch(58.6% 0.143 159.6); --warn: oklch(68.0% 0.164 75.5); --accent: oklch(56.8% 0.216 35.8); --glow1: oklch(51.3% 0.094 52.3); --glow2: oklch(92.5% 0.033 74.8); --glow3: oklch(50.8% 0.063 124.4); }
+  html[data-theme="frosted"][data-scene="dunes"] { --glow1: oklch(59.2% 0.135 39.3); --glow2: oklch(96.2% 0.047 83.8); --glow3: oklch(86.8% 0.065 43.2); }
+  html[data-theme="frosted"][data-scene="garden"] { --glow1: oklch(56.2% 0.098 136.3); --glow2: oklch(98.6% 0.032 98.1); --glow3: oklch(77.5% 0.087 127.6); --accent: oklch(56.7% 0.172 44.4); }
+  html[data-theme="frosted"][data-scene="coast"] { --glow1: oklch(58.9% 0.102 226.4); --glow3: oklch(81.3% 0.064 216.6); --accent: oklch(57.1% 0.184 41.2); }
+  html[data-theme="frosted"][data-scene="blossom"] { --glow1: oklch(69.9% 0.142 350.2); --glow3: oklch(71.4% 0.131 292.8); --accent: oklch(58.3% 0.218 2.5); }
+  html[data-theme="frosted"][data-scene="night"] { --glow1: oklch(72.6% 0.217 43.2); --glow2: oklch(34.2% 0.132 291.7); --glow3: oklch(70.7% 0.139 211.4); --accent: oklch(72.6% 0.217 43.2); --good: oklch(76.9% 0.190 157.4); --income: oklch(76.9% 0.190 157.4); --spend: oklch(72.6% 0.217 43.2); }
+  html[data-theme="spatial"] { --good: oklch(81.8% 0.148 161.1); --spend: oklch(83.3% 0.116 38.3); --income: oklch(81.8% 0.148 161.1); --warn: oklch(85.4% 0.151 86.0); --accent: oklch(81.6% 0.100 255.1); --glow1: oklch(46.3% 0.043 256.1); --glow2: oklch(51.4% 0.037 259.0); --glow3: oklch(28.3% 0.028 259.4); }
+  html[data-theme="matte"] { --good: oklch(81.0% 0.147 160.0); --spend: oklch(79.0% 0.152 37.3); --income: oklch(81.0% 0.147 160.0); --warn: oklch(85.1% 0.148 87.2); --accent: oklch(68.7% 0.236 41.4); }
+  html[data-theme="sakura"] { --good: oklch(65.6% 0.144 161.6); --spend: oklch(57.9% 0.176 17.4); --income: oklch(78.1% 0.108 1.2); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(52.8% 0.142 1.1); --ag: oklch(52.8% 0.142 1.1); }
+  html[data-theme="mint"] { --good: oklch(65.6% 0.144 161.6); --spend: oklch(57.9% 0.176 17.4); --income: oklch(81.2% 0.104 161.3); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(52.3% 0.114 160.2); --ag: oklch(52.3% 0.114 160.2); }
+  html[data-theme="lavender"] { --good: oklch(65.6% 0.144 161.6); --spend: oklch(57.9% 0.176 17.4); --income: oklch(76.3% 0.116 295.9); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(51.8% 0.178 290.4); --ag: oklch(51.8% 0.178 290.4); }
+  html[data-theme="peach"] { --good: oklch(65.6% 0.144 161.6); --spend: oklch(57.9% 0.176 17.4); --income: oklch(82.0% 0.107 47.3); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(52.5% 0.153 43.3); --ag: oklch(52.5% 0.153 43.3); }
+  html[data-theme="sky"] { --good: oklch(65.6% 0.144 161.6); --spend: oklch(57.9% 0.176 17.4); --income: oklch(81.0% 0.088 247.5); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(52.2% 0.135 249.1); --ag: oklch(52.2% 0.135 249.1); }
+  html[data-theme="butter"] { --good: oklch(65.6% 0.144 161.6); --spend: oklch(57.9% 0.176 17.4); --income: oklch(79.7% 0.077 138.5); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(50.7% 0.095 138.8); --ag: oklch(50.7% 0.095 138.8); }
+  html[data-theme="polar"] { --good: oklch(62.5% 0.150 160.4); --spend: oklch(54.3% 0.212 29.7); --income: oklch(85.0% 0.055 236.8); --warn: oklch(75.1% 0.158 79.8); --accent: oklch(57.9% 0.264 23.9); --ag: oklch(57.9% 0.264 23.9); --glow1: oklch(85.6% 0.049 240.1); --glow2: oklch(88.9% 0.039 239.4); --glow3: oklch(85.6% 0.049 240.1); }
+  html[data-theme="interstellar"] { --good: oklch(80.5% 0.107 157.2); --spend: oklch(77.7% 0.131 44.9); --income: oklch(77.1% 0.069 250.2); --warn: oklch(81.9% 0.138 82.5); --accent: oklch(76.3% 0.171 72.5); --ag: oklch(76.3% 0.171 72.5); --hero-grad: linear-gradient(90deg, oklch(85.1% 0.135 81.3), oklch(76.3% 0.171 72.5)); }
+  @media (prefers-color-scheme: dark) {
+    :root { --good: oklch(73.4% 0.060 159.3); --spend: oklch(72.5% 0.120 47.9); --income: oklch(50.1% 0.051 159.4); --warn: oklch(76.0% 0.135 79.9); }
+  }
+
+  html[data-theme="neumorph"] :is(.btn.primary, .tabbar .plus, .fab) { background: linear-gradient(135deg, oklch(68.8% 0.217 34.1), oklch(77.9% 0.146 39.9)); box-shadow: 5px 5px 14px rgba(8, 10, 14, .55), 0 0 18px oklch(68.8% 0.217 34.1 / .25); }
+  html[data-theme="neumorph"] :is(.seg button.on, .tabs a.on) { background: linear-gradient(135deg, oklch(68.8% 0.217 34.1), oklch(77.9% 0.146 39.9)); }
+  html[data-theme="neumorph"] .fill { background: linear-gradient(90deg, oklch(68.8% 0.217 34.1), oklch(77.9% 0.146 39.9)); }
+  html[data-theme="neumorph"] .fill.good { background: linear-gradient(90deg, oklch(72.1% 0.167 161.8), oklch(79.4% 0.159 163.2)); }
+}
+}
