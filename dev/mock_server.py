@@ -21,6 +21,11 @@ PORT = int(os.environ.get('PORT', 8765))
 LATENCY = float(os.environ.get('LATENCY', 0))
 FAIL_RATE = float(os.environ.get('FAIL_RATE', 0))   # answer this share of reads with 502, like a busy server (e.g. 0.1)
 _flaky = random.Random(int(os.environ.get('FLAKY_SEED', 7)))   # seeded, so a flaky run can be repeated
+_refused = {}      # reads refused in a row, by address: the app tries four times, so the fourth always gets through
+def refuse(path):
+    n = _refused.get(path, 0)
+    _refused[path] = n + 1 if n < 3 and _flaky.random() < FAIL_RATE else 0
+    return _refused[path] > 0
 import time
 
 ACC = []
@@ -451,7 +456,7 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/api/money-alive':       # Money's own "I'm here" (default.conf.template): no Firefly, no sign-in
             self.send_response(204); self.send_header('X-Money-Server', '1'); self.send_header('Cache-Control', 'no-store'); self.end_headers(); return
         if LATENCY: time.sleep(LATENCY)        # simulate a real Firefly server (set LATENCY=0.15)
-        if FAIL_RATE and method == 'GET' and _flaky.random() < FAIL_RATE:
+        if FAIL_RATE and method == 'GET' and refuse(self.path):
             self.send_response(502); self.send_header('Content-Type', 'text/html'); self.end_headers(); self.wfile.write(b'<html><body>502 Bad Gateway</body></html>'); return
         if u.path == '/api/money-session':     # stands in for app/session.js: the password is "demo"
             raw = self.rfile.read(int(self.headers.get('Content-Length', 0)))
