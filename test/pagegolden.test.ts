@@ -32,7 +32,8 @@ describe('page markup', () => {
     document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
     for (const load of Object.values(import.meta.glob('../app/src/pages/*.{ts,tsx}'))) await load();
   });
-  afterAll(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  afterAll(async () => { await new Promise(r => setTimeout(r, 500)); vi.useRealTimers();      // the router's own loads (started by the hash change) finish before the page is torn down
+    vi.unstubAllGlobals(); });
   for (const route of [...ROUTES, ...Object.keys(DATA)]) it(`/${route}`, async () => {
     override = DATA[route] || {};
     (await import('../app/src/core/api')).CACHE.clear();
