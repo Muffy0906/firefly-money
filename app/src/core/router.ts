@@ -2,7 +2,7 @@ import { type Html, html, htmlList } from './html';
 import { type ApiError, AuthError, CACHE, CAP, capNote, INFLIGHT, PAGES, dropSavedCopies, netBusy, sleep } from './api';
 import { showLogin } from './auth';
 import { App, S, type State, el, monthOf, nowMonth, setToday, today } from './base';
-import { NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, vt, vtName } from './dom';
+import { FOLDED, NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, vt, vtName } from './dom';
 import { lists } from './lists';
 import { loadBegin } from './progress';
 import { pagedHtml } from './pagescroll';
@@ -12,9 +12,9 @@ import { patchInto, patchView, pinAdded } from './patch';
 /* ================= Router ================= */
 // The placeholder shows the shape of the page that's coming (KPI row, chart, list rows, table), so nothing jumps when it arrives
 const SKELETONS: Record<string, string> = {
-  '': 'dash', reports: 'dash', recap: 'dash', year: 'dash', scorecard: 'dash', timeline: 'dash', forecast: 'dash',
-  transactions: 'feed', account: 'feed', review: 'feed', unusual: 'cards', map: 'chart',
-  budgets: 'table', categories: 'table', bills: 'table', accounts: 'table', rules: 'table', recurring: 'table', loans: 'table', piggy: 'cards',
+  '': 'dash', reports: 'dash', year: 'dash', scorecard: 'dash', timeline: 'dash', forecast: 'dash',
+  transactions: 'feed', account: 'feed', review: 'feed',
+  budgets: 'table', categories: 'table', bills: 'table', accounts: 'table', rules: 'table', loans: 'table', piggy: 'cards',
 };
 function skeleton() {
   const bar = (w: string, h: number, extra = '') => html`<div class="sk" style="width:${w};height:${h}px${extra}"></div>`;
@@ -50,7 +50,7 @@ export type Paint = ((markup: Html | string) => void) & { live?: boolean, month?
 export type View = (r: RouteInfo, paint: Paint) => Promise<unknown> | void;
 export const VIEWS: Record<string, View> = {};
 // Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
-const LAZY_PAGES = new Set(['settings', 'year', 'recap', 'ask', 'rules', 'map', 'cleanup', 'timeline', 'review', 'reconcile']);
+const LAZY_PAGES = new Set(['settings', 'year', 'rules', 'cleanup', 'timeline', 'review', 'reconcile']);
 let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
 // If the file is gone (an update replaced it while this tab was open), reload once to pick up the new build instead of showing an error
 export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => {
@@ -68,7 +68,7 @@ export function preloadLazyPages() {
 }
 
 /* ---------- Page cache: tabs you've opened come back exactly as you left them ---------- */
-const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'recurring', 'loans', 'recap', 'timeline']);
+const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline']);
 function stashPage(feed: State['feed']) {
   const v = el('view');
   unstepLabel(v);
@@ -121,11 +121,11 @@ function unstepLabel(v: HTMLElement) {
   s.replaceWith(old); if (next) next.disabled = off;
   liveLab = s.classList.contains('msliding') ? s : null;
 }
-// A hub's tab strip (Bills | Recurring, Reports | Recap…) is the same strip on every page of the hub: when the next page
+// A hub's tab strip (Budgets | Piggy banks, Reports | Year in Money…) is the same strip on every page of the hub: when the next page
 // has the same one, the strip on screen stays (only its lit tab changes) instead of being replaced; the page put away
 // keeps a copy as it was
 function carryTabs(v: HTMLElement, next: ParentNode) {
-  const was = v.querySelector<HTMLElement>(':scope > .pg > .tabs, :scope > .pg > .tabrow > .tabs'), now = next.querySelector<HTMLElement>('.pg > .tabs, .pg > .tabrow > .tabs');
+  const was = v.querySelector<HTMLElement>(':scope > .pg > .tabs'), now = next.querySelector<HTMLElement>('.pg > .tabs');
   if (!was || !now || was.getAttribute('aria-label') !== now.getAttribute('aria-label')) return;
   const links = [...was.children].filter(a => !a.matches('.opill')), fresh = [...now.children].filter(a => !a.matches('.opill'));
   if (links.length !== fresh.length || links.some((a, i) => a.getAttribute('href') !== fresh[i].getAttribute('href'))) return;
@@ -151,12 +151,22 @@ function keepLabel(v: HTMLElement) {
   const n = s && v.querySelector<HTMLElement>('.month > span');
   if (s && n && s.classList.contains('msliding') && labelHtml(n) === labelHtml(s)) { s.title = n.title; n.replaceWith(s); }
 }
-// Pages that are now part of another one, so old links and bookmarks still lead somewhere
-const MOVED: Record<string, string> = { inbox: 'review', places: 'review' };
-const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'bills', 'recap']);
+// The address of a page that is now part of another one (FOLDED): the page it went to, at the part that took its place
+function newAddress({ name, q }: RouteInfo): string {
+  if (name === 'recurring') App.jumpTo('#recurring', 4000);
+  if (name === 'ask') App.openPalette(q.q || '');      // questions are answered in the search
+  return '#/' + FOLDED[name] + (name === 'map' ? '?view=map' : '');
+}
+// A page may settle its address before it is drawn: a new address, or nothing to keep it
+export const SETTLE: Record<string, (r: RouteInfo) => string | void> = {};
+function settle() {
+  const at = parseHash(), to = Object.hasOwn(FOLDED, at.name) ? newAddress(at) : Object.hasOwn(SETTLE, at.name) ? SETTLE[at.name](at) : undefined;
+  if (to !== undefined) history.replaceState(history.state, '', to);
+}
+const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'bills']);
 export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: boolean, relayout?: boolean } = {}) {
   syncToday();
-  const moved = MOVED[parseHash().name]; if (moved) history.replaceState(history.state, '', '#/' + moved);
+  settle();
   const r = parseHash(), tok = ++S.tok, v = el('view'), stepped = S.vtDir, startedAt = Date.now();
   // The same page with other options (a report's dates, an account's range, the forecast's horizon): its charts change
   // in place like a month change, when the layout stays the same (see paint below)
@@ -164,7 +174,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   const sameRoute = IN_PLACE.has(r.name) && samePath;
   S.swr = !!opts.nav;
   const key = r.name + '/' + r.id + '?' + new URLSearchParams(r.q) + '@' + (S.all ? 'all' : S.y + '-' + S.m);
-  const cacheable = CACHEABLE.has(r.name) && !S.dashEdit;
+  const cacheable = CACHEABLE.has(r.name) && !S.dashEdit && r.q.view !== 'map';      // (a map isn't put away and brought back)
   const prevFeed = S.feed;
   // Which way are we going? Deeper pages slide in (push), shallower slide back (pop).
   // Back/forward swipes inside the iPhone app were already animated by iOS, so those show instantly.
@@ -308,7 +318,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     const t = vt('page', swap, () => { document.documentElement.dataset.vtdir = dir || ''; vtName(from, 'ptitle'); });
     if (t) t.kind = 'page';
   };
-  paint.live = true; paint.month = month; paint.relayout = !!opts.relayout; paint.relayout = !!opts.relayout;
+  paint.live = true; paint.month = month; paint.relayout = !!opts.relayout;
   try {
     await (await viewFor(r.name))(r, paint);
     netFails = 0;

@@ -3,7 +3,7 @@ import { normGroup } from '../app/src/core/feed';
 import { learn } from '../app/src/features/stores';
 import { readFileSync } from 'node:fs';
 import { App } from '../app/src/core/base';
-import { clusterOf, spotsOf, suggestStores } from '../app/src/pages/map';
+import { clusterOf, spotsOf, suggestStores } from '../app/src/features/map';
 
 vi.mock('../app/src/core/router', async orig => ({ ...(await orig<typeof import('../app/src/core/router')>()), route: vi.fn(async () => {}) }));
 
@@ -33,7 +33,7 @@ describe('map pins group by place', () => {
     expect(clusterOf([{ x: 0, y: 0 }, { x: 10, y: 5 }, { x: 300, y: 300 }])).toEqual([[0, 1], [2]]);
   });
   it('stacks the map, hint and re-analyze cards with the standard gap', () => {
-    const src = readFileSync('app/src/pages/map.ts', 'utf8');
+    const src = readFileSync('app/src/features/map.ts', 'utf8');
     expect(src).toMatch(/<div class="map-stack"><section class="panel"[^]*id="storeList"><\/section><\/div>/);
   });
 });

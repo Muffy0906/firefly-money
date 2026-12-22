@@ -1,11 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { HUBS, NAV, NAV_GROUPS, hubOf, hubTabs, navItem } from '../app/src/core/dom';
+// @vitest-environment jsdom
+import { afterEach, describe, it, expect } from 'vitest';
+import { FOLDED, HUBS, NAV, NAV_GROUPS, hubOf, hubTabs, navItem, tabPages } from '../app/src/core/dom';
 
 const top = NAV_GROUPS.flatMap(g => g[1]);
 
 describe('Sidebar hubs', () => {
-  it('has ten menu items plus Settings', () => {
-    expect(top.length).toBe(10);
+  it('has nine menu items plus Settings', () => {
+    expect(top.length).toBe(9);
   });
   it('keeps every page reachable: a menu item, or a tab of one', () => {
     const tabs = Object.values(HUBS).flat().map(([r]) => r);
@@ -17,10 +18,8 @@ describe('Sidebar hubs', () => {
   });
   it('lights the hub menu item for each of its pages', () => {
     expect(hubOf('piggy')).toBe('budgets');
-    expect(hubOf('recurring')).toBe('bills');
     expect(hubOf('loans')).toBe('forecast');
     expect(hubOf('year')).toBe('reports');
-    expect(hubOf('map')).toBe('unusual');
     expect(hubOf('rules')).toBe('categories');
     expect(hubOf('review')).toBe('review');
     expect(hubOf('account')).toBe('accounts');
@@ -30,9 +29,25 @@ describe('Sidebar hubs', () => {
     expect(String(hubTabs('piggy'))).toMatch(/href="#\/budgets" role="tab" class=""/);
     expect(String(hubTabs('transactions'))).toBe('');
   });
-  it('names Insights and the merged items in the menu', () => {
-    expect(navItem('unusual')[1]).toBe('Insights');
+  it('names the merged items in the menu', () => {
     expect(navItem('bills')[1]).toBe('Bills & recurring');
     expect(navItem('categories')[1]).toBe('Categories & rules');
+  });
+});
+
+describe('Pages that became part of another one', () => {
+  afterEach(() => localStorage.clear());
+  it('are no pages of their own any more, and each leads to one', () => {
+    const pages = NAV.map(n => n[0]);
+    for (const [was, now] of Object.entries(FOLDED)) { expect(pages, was).not.toContain(was); expect(pages, was).toContain(now); }
+  });
+  it('leave a tab picked for one on the phone with the page it went to', () => {
+    const tabs = (...v: string[]) => { localStorage.setItem('money.tabs', JSON.stringify(v)); return tabPages(); };
+    expect(tabs('', 'recap', 'map')).toEqual(['', 'reports', 'transactions']);
+    expect(tabs('unusual', 'review', 'bills')).toEqual(['review', 'bills', '']);      // both are To do now, so the first usual tab fills up
+    expect(tabs('ask', 'recurring', 'accounts')).toEqual(['', 'bills', 'accounts']);
+    expect(tabs('nope', 'budgets', 'reports')).toEqual(['budgets', 'reports', '']);
+    localStorage.setItem('money.tabs', '"broken"');
+    expect(tabPages()).toEqual(['', 'transactions', 'budgets']);
   });
 });

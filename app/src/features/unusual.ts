@@ -1,21 +1,20 @@
 import { anomaly, quantile } from './predict';
-import { DATA, getAll } from '../core/api';
+import { DATA, PAGES, getAll } from '../core/api';
 import { type ApiData, money0, monthOf, monthRange, nowMonth, parseIso, S, todayIso } from '../core/base';
 import { type Group, normGroup, payeeOf } from '../core/feed';
-import { addDays, daysBetween } from '../core/helpers';
+import { LS, addDays, daysBetween } from '../core/helpers';
 
 /* ================= Unusual charges and merchant trends =================
-   Both read the same six months of spending (one request, fetched when asked, kept in memory for the session only
-   while Firefly answers: a failed request gives nothing, never an older copy). Nothing here is stored.
    Unusual charges, over the last 30 days: a charge repeated within a day (unless that merchant does that routinely),
    a charge far above that merchant's usual (median/MAD, see predict.ts; its category when the merchant is too new to
-   have a usual), and a large charge from a merchant never seen before.
-   Trends, this month so far against the same days of the three months before: who rose and fell most, and who is new. */
+   have a usual), and a large charge from a merchant never seen before. To do lists them and the Overview counts them.
+   They read six months of spending (one request, fetched when asked, kept in memory for the session only while Firefly
+   answers: a failed request gives nothing, never an older copy).
+   Trends, for Reports: which merchants rose and fell most in a month, against the same days of the three months before. */
 export interface Charge { id: string, date: string, key: string, payee: string, payeeId: string, cat: string, amount: number }
 export type FlagKind = 'duplicate' | 'spike' | 'new-large';
 export interface Flag { kind: FlagKind, charge: Charge, typical: number, why: string }
 export interface Mover { key: string, payee: string, payeeId: string, now: number, base: number, delta: number }
-export interface Unusual { flags: Flag[], risers: Mover[], fallers: Mover[], fresh: Mover[], since: string }
 
 export const WINDOW_DAYS = 30;
 const SPIKE_MIN_GAP = 25, SPIKE_RATIO = 2, CAT_RATIO = 3, CAT_MIN_GAP = 50, NEW_LARGE = 100, TREND_GAP = 30, MIN_HISTORY_DAYS = 60;
@@ -32,7 +31,7 @@ const cents = (x: number) => Math.round(x * 100);
 const by = <T>(xs: T[], f: (x: T) => string) => { const m = new Map<string, T[]>(); xs.forEach(x => { const k = f(x), a = m.get(k); if (a) a.push(x); else m.set(k, [x]); }); return m; };
 const usd = (x: number) => money0(x);
 
-export function findUnusual(charges: Charge[], today: string): Unusual {
+export function findUnusual(charges: Charge[], today: string): Flag[] {
   const since = addDays(today, -WINDOW_DAYS + 1), flags: Flag[] = [], seen = new Set<string>();
   const old = charges.filter(c => c.date < since), recent = charges.filter(c => c.date >= since && c.date <= today);
   const oldByKey = by(old, c => c.key), oldByCat = by(old.filter(c => c.cat), c => c.cat);
@@ -62,35 +61,39 @@ export function findUnusual(charges: Charge[], today: string): Unusual {
       if (a.flag === 'high' && c.amount >= a.median * CAT_RATIO && c.amount - a.median >= CAT_MIN_GAP) add('spike', c, a.median, usd(c.amount) + ' in ' + c.cat + ', usually about ' + usd(a.median) + ' each');
     }
   });
-  flags.sort((a, b) => (b.charge.amount - b.typical) - (a.charge.amount - a.typical));
-  return { flags, ...trends(charges, today), since };
+  return flags.sort((a, b) => (b.charge.amount - b.typical) - (a.charge.amount - a.typical));
 }
 
-// This month so far against the same days of the three months before (a month with no charges at all counts as zero)
+// The month `today` is in, up to that day, against the same days of the three months before, or against all of them once it is
+// over (a month with no charges at all counts as zero)
 export function trends(charges: Charge[], today: string) {
-  const [y, m] = monthOf(parseIso(today)), cur = monthRange(y, m), n = daysBetween(cur.start, today) + 1;
-  const past = [1, 2, 3].map(i => { const r = monthRange(y, m - i); const e = addDays(r.start, n - 1); return { start: r.start, end: e < r.end ? e : r.end }; });
-  const names = new Map<string, Charge>(), now = new Map<string, number>(), base = new Map<string, number>(), ever = new Set<string>();
+  const [y, m] = monthOf(parseIso(today)), cur = monthRange(y, m), n = daysBetween(cur.start, today);
+  const past = [1, 2, 3].map(i => { const r = monthRange(y, m - i), e = addDays(r.start, n); return { start: r.start, end: today < cur.end && e < r.end ? e : r.end }; });
+  const names = new Map<string, Charge>(), now = new Map<string, number>(), base = new Map<string, number>(), before = new Set<string>();
   charges.forEach(c => {
     names.set(c.key, c);
     if (c.date >= cur.start && c.date <= today) now.set(c.key, (now.get(c.key) || 0) + c.amount);
-    else if (c.date < cur.start) ever.add(c.key);
+    else if (c.date < cur.start) before.add(c.key);
     past.forEach(w => { if (c.date >= w.start && c.date <= w.end) base.set(c.key, (base.get(c.key) || 0) + c.amount / 3); });
   });
-  const earliest = charges.reduce((e, c) => !e || c.date < e ? c.date : e, '');
-  const known = !!earliest && daysBetween(earliest, cur.start) >= MIN_HISTORY_DAYS;     // enough history for "new" to mean something
   const mover = (k: string): Mover => { const c = names.get(k)!, a = now.get(k) || 0, b = base.get(k) || 0; return { key: k, payee: c.payee, payeeId: c.payeeId, now: a, base: b, delta: a - b }; };
-  const keys = [...new Set([...now.keys(), ...base.keys()])].map(mover);
-  const fresh = known ? keys.filter(x => x.now > 0 && !ever.has(x.key)).sort((a, b) => b.now - a.now) : [];
-  const old = keys.filter(x => ever.has(x.key));
+  const old = [...before].map(mover);
   const risers = old.filter(x => x.delta >= TREND_GAP && x.now >= x.base * 1.5).sort((a, b) => b.delta - a.delta);
   const fallers = old.filter(x => -x.delta >= TREND_GAP && x.now <= x.base * .5).sort((a, b) => a.delta - b.delta);
-  return { risers: risers.slice(0, 5), fallers: fallers.slice(0, 5), fresh: fresh.slice(0, 5) };
+  return { risers: risers.slice(0, 5), fallers: fallers.slice(0, 5) };
 }
 
-// Six months of spending, up to today. One request shared by the Overview row and the page; dropped on any failure.
-let memo: { key: string, p: Promise<Unusual> } | null = null;
-export function loadUnusual(): Promise<Unusual> {
+// The ones you haven't said are fine. Those are kept by transaction, with your other settings, so they stay off on every device
+const fine = () => (LS.get('oddOk', []) as unknown[]).map(String);
+export const stillOdd = (flags: Flag[]) => { const ok = new Set(fine()); return flags.filter(f => !ok.has(f.charge.id)); };
+export function setFine(ids: string[], on: boolean) {
+  LS.set('oddOk', on ? [...new Set([...fine(), ...ids])].slice(-200) : fine().filter(id => !ids.includes(id)));
+  PAGES.forEach(p => { p.stale = true; });      // the Overview counts them too
+}
+
+// Six months of spending, up to today. One request shared by the Overview and To do; dropped on any failure.
+let memo: { key: string, p: Promise<Flag[]> } | null = null;
+export function loadUnusual(): Promise<Flag[]> {
   const today = todayIso(), key = today + ':' + S.dirtyAt + ':' + DATA.rev;
   if (memo && memo.key === key) return memo.p;
   const [y, m] = nowMonth(), start = monthRange(y, m - 5).start;

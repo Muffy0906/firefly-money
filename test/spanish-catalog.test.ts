@@ -23,9 +23,11 @@ describe('Spanish catalog', () => {
       'Day 3\nNov $117\nUsual $31', 'Sun, Nov 1\n$2,214.47 spent · 4 purchases', 'Fri, Nov 6: nothing spent',
       'Dec 11\nBalance  -$230.72\nChance below zero  72%', 'Dec 1, In  +$2,850.00, Out  -$2,118.00, Balance  $1,174.58, Chance below zero  under 1%',
       'Loading, 71 percent. Fetching transactions (page 2 of 3)', 'Loading, 92 percent. Sending request to Firefly',
-      '1 unused · Who paid you, with no transactions', 'Add money to Summer trip', 'Health was', '$673 above', '$11 · 9 days left',
+      '1 unused · Who paid you, with no transactions', 'Add money to Summer trip', '$11 · 9 days left',
       'Bills due in the next 45 days', 'Spending is 12% higher than last month', 'Firefly III didn’t respond (502). It may be busy or restarting. Try again in a moment.',
       'Couldn’t refresh: timeout', 'Remove all 3 amounts?', 'Ends Mar 1', 'Tap again to open', 'Breakdowns', 'Merchants', 'Choose…',
+      '5 unusual · 4 questions · 1 transfer', '1 unusual', 'Pharmacy Plus looks right', '4 charges look right', 'usually $6,732 a month ·', 'usually $6,732 a month, all deposits ·', '$60 under',
+      'Each category against last month up to the same day', 'across your accounts · net worth +$1,200', '17 of 54 purchases have a place · $423 ·', 'No purchases with a place', 'Your November report is ready',
     ];
     const missing = lines.filter(l => !m.hasSpanish(l));
     expect(missing).toEqual([]);
@@ -41,6 +43,15 @@ describe('Spanish catalog', () => {
     expect(m.t('Budget for Food')).toBe('Presupuesto de Food');
     expect(m.t('Loading, 71 percent. Sending request to Firefly')).toBe('Cargando, 71 por ciento. Enviando solicitud a Firefly');
     expect(m.t('$102.56 left · 86% used')).toBe('Quedan $102.56 · 86% usado');
+  });
+  it('takes an amount with letters in its currency sign for an amount ("US$5" in Chinese, "5 CA$" in German)', async () => {
+    const m = await load();
+    expect(m.t('US$420 at a merchant you haven’t used before')).toBe('US$420 en un comercio que no habías usado antes');
+    expect(m.t('−US$12 · net worth 5 CA$')).toBe('−US$12 · patrimonio neto 5 CA$');
+  });
+  it('says one sentence of the month’s report whole, so the number sits where Spanish puts it', async () => {
+    const m = await load();
+    expect(m.t('{name} was {n} above usual.', { name: 'Health' })).toBe('Health estuvo {n} por encima de lo habitual.');
   });
   it('formats dates in Spanish once Spanish is picked, and not in English', async () => {
     const base = await import('../app/src/core/base');

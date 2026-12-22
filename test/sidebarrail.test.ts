@@ -25,16 +25,14 @@ describe('Collapsed sidebar rail', () => {
     expect(blk).toContain('.side .nav a:not(.on)[data-ic=overview]:hover .p1 { animation: ic-roof');
     expect(blk).toContain('.side .nav a:not(.on)[data-ic=settings]:hover .p1 { animation: ic-spin');
     expect(blk).toContain('[data-ic=eye]:hover .p1 { animation: ic-look');
-    for (const k of ['roof', 'pass', 'pass-r', 'draw', 'head', 'tick', 'bar', 'glow', 'swipe', 'tile', 'spin', 'pulse', 'look', 'lens', 'handle', 'div', 'launch', 'exit']) expect(blk).toContain('@keyframes ic-' + k + ' ');
+    for (const k of ['roof', 'pass', 'pass-r', 'draw', 'head', 'tick', 'bar', 'swipe', 'tile', 'spin', 'pulse', 'look', 'lens', 'handle', 'div', 'launch', 'exit']) expect(blk).toContain('@keyframes ic-' + k + ' ');
     expect(css).not.toContain('--dock');
     expect(dock).not.toContain('--dock');
     expect(readFileSync('app/src/core/dom.ts', 'utf8')).toContain('data-ic="${ic}"');
   });
-  it('gives Insights its own bulb icon instead of the eye of Hide amounts, and each animated icon has its parts', () => {
+  it('gives each animated icon its parts', () => {
     const dom = readFileSync('app/src/core/dom.ts', 'utf8');
-    expect(dom).toContain("['unusual', 'Unusual charges', 'bulb']");
-    expect(dom).toMatch(/\n  bulb: html`/);
-    for (const k of ['overview', 'transactions', 'review', 'budgets', 'bills', 'forecast', 'reports', 'accounts', 'categories', 'settings', 'eye', 'eyeoff', 'bulb'])
+    for (const k of ['overview', 'transactions', 'review', 'budgets', 'bills', 'forecast', 'reports', 'accounts', 'categories', 'settings', 'eye', 'eyeoff'])
       expect(dom, k).toMatch(new RegExp('\\n  ' + k + ': html`[^\\n]*class="p1"'));
     const index = readFileSync('app/index.html', 'utf8');
     expect(index).toContain('<circle class="p1" cx="11" cy="11" r="7"/><path class="p2"');

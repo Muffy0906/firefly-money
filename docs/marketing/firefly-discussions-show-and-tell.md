@@ -7,7 +7,7 @@ I built a small web front end that sits next to your Firefly III and talks to it
 What it does:
 - Quick add in plain words: `coffee 5.40 amex yesterday`
 - Apple Pay auto-logging from an iPhone Shortcut
-- Safe-to-spend until payday, forecast with what-ifs, bills calendar, monthly recap
+- Safe-to-spend until payday, forecast with what-ifs, bills calendar, monthly reports
 - Installable on phones, 12 themes
 - One nginx container; your token stays on the server
 

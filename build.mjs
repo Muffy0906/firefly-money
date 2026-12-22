@@ -1,5 +1,5 @@
 // Bundles app/src into app/assets/js: boot.js (runs in <head> before first paint), app.js (the app; an ES module whose rarely used pages are split into a chunk, see pages/lazy.ts) and
-// leaflet.js + leaflet.css (the map library, loaded by the Map page when it opens).
+// leaflet.js + leaflet.css (the map library, loaded when the map on Transactions opens).
 // npm run build, or npm run watch to rebuild on every save while dev/mock_server.py is running.
 // npm run build:demo builds the online demo into site/ instead: the same app plus demo.js, which answers
 // the API calls in the browser with made-up data, as plain files for GitHub Pages (or any static host).

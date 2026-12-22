@@ -1,31 +1,35 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { head, viewBtn, viewSwitch } from '../app/src/core/dom';
+import { html } from '../app/src/core/html';
 
 const css = readFileSync('app/assets/money.css', 'utf8');
-const dom = readFileSync('app/src/core/dom.ts', 'utf8');
 const router = readFileSync('app/src/core/router.ts', 'utf8');
-const pages = readdirSync('app/src/pages').map(f => [f, readFileSync('app/src/pages/' + f, 'utf8')]);
+const bills = readFileSync('app/src/pages/bills.ts', 'utf8');
 
-describe('tab strip and view switch share one row', () => {
-  it('head() puts a page view switch in the tab strip row, not under it', () => {
-    expect(dom).toMatch(/const tabRow = .*class="tabrow"/);
-    expect(dom).toMatch(/export function head\([^)]*side\?/);
-    expect(dom).toMatch(/role="group" aria-label="\$\{label\}"/);
-    expect(dom).toMatch(/aria-pressed="\$\{on \? 'true' : 'false'\}" aria-label="\$\{label\}" title="\$\{label\}"/);
+describe('the tab strip and a page’s view switch', () => {
+  afterEach(() => { location.hash = ''; });
+  const page = (hash: string, actions = html``) => { location.hash = hash; const d = document.createElement('div'); d.innerHTML = String(head('Title', '', actions)); return d; };
+  it('a hub page has its tabs under the title row, a page that stands alone has none', () => {
+    expect([...page('#/piggy').querySelectorAll('.head + .tabs a')].map(a => a.textContent)).toEqual(['Budgets', 'Piggy banks']);
+    expect(page('#/bills').querySelector('.tabs')).toBeNull();
   });
-  it('no page stacks a seg row right under the hub tabs', () => {
-    const stacked = pages.filter(([, s]) => /class="seg" style="margin:-8px 0 20px"/.test(s) && /\bhead\(/.test(s) && /Tabs|bills/.test(s)).map(([f]) => f);
-    expect(stacked).not.toContain('bills.ts');
-    expect(pages.find(([f]) => f === 'bills.ts')![1]).toMatch(/head\('Bills'[\s\S]*, sw\)/);
+  it('the switch says what it is and which view is on', () => {
+    const d = page('#/bills', viewSwitch('View', html`${viewBtn(true, 'viewlist', 'List', html``)}${viewBtn(false, 'viewcal', 'Calendar', html``)}`));
+    const sw = d.querySelector('.head .actions > .vsw')!;
+    expect([sw.getAttribute('role'), sw.getAttribute('aria-label')]).toEqual(['group', 'View']);
+    expect([...sw.querySelectorAll('button')].map(b => [b.getAttribute('aria-label'), b.title, b.getAttribute('aria-pressed')])).toEqual([['List', 'List', 'true'], ['Calendar', 'Calendar', 'false']]);
   });
-  it('the row is one flex line: tabs left, switch right, equal height, 44px targets on phones', () => {
-    expect(css).toMatch(/\.tabrow \{ display: flex; align-items: stretch;/);
-    expect(css).toMatch(/\.tabrow > \.vsw \{ margin: 0 0 0 auto; flex: none; flex-wrap: nowrap;/);
-    expect(css).toMatch(/max-width: 600px\) \{ \.vsw button \{ min-width: 44px; min-height: 44px;/);
+  it('Bills keeps List and Calendar among its title row’s buttons, as tall as they are and with 44px to tap on phones', () => {
+    expect(bills).toMatch(/head\('Bills'.*\$\{monthNav\(\)\}\$\{sw\}<button class="btn primary"/);
+    expect(css).toMatch(/\.head \.actions > \.vsw \{[^}]*height: var\(--ctl\); \}/);
+    expect(css).toMatch(/\.vsw button::after \{ content: ""; position: absolute; inset: -4px 0; \}/);
+    expect(css).toMatch(/max-width: 600px\) \{ \.vsw button \{ min-width: 44px; \}/);
   });
-  it('the row does not re-animate, and the tab strip is still carried between pages', () => {
-    expect(css).toContain('> .pg > :not(.tabs, .tabrow)');
-    expect(router).toContain(":scope > .pg > .tabrow > .tabs");
+  it('the tab strip does not animate in again, and is carried between the pages of a hub', () => {
+    expect(css).toContain('> .pg > :not(.tabs)');
+    expect(router).toContain("':scope > .pg > .tabs'");
     expect(router).toContain("filter(a => !a.matches('.opill'))");
   });
 });

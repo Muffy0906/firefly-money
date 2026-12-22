@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { monthOf, monthRange } from '../app/src/core/base';
 import { type Group } from '../app/src/core/feed';
 import { blankSplit, copyForm, type TxForm } from '../app/src/features/txform';
-import { parseQuestion, questionRange } from '../app/src/pages/ask';
+import { parseQuestion, questionRange } from '../app/src/features/ask';
 import { budgetPace } from '../app/src/pages/budgets';
 import { logForecast, recurDates, scenarioAmount } from '../app/src/pages/forecast';
 import { compareRange, toCsv } from '../app/src/pages/reports';

@@ -8,9 +8,11 @@ import { join } from 'node:path';
 // eslint-disable-next-line
 declare const parseHandler: (h: string) => { fn?: string }[], App: Record<string, unknown>;
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
-const PAGES = ['', 'forecast', 'transactions', 'review', 'inbox', 'accounts', 'account/1', 'account/3?range=all', 'account/102', 'loans', 'budgets', 'categories',
-  'bills', 'recurring', 'piggy', 'rules', 'reports', 'reports?preset=last-3&cmp=year', 'recap', 'year', 'year?y=2025', 'scorecard', 'timeline', 'map', 'settings', 'cleanup',
-  'forecast?days=365', 'ask', 'ask?q=why%20did%20I%20spend%20more%20this%20month', 'ask?q=which%20bills%20are%20due%20before%20payday', 'ask?q=biggest%20expense%20last%20month'];
+const PAGES = ['', 'forecast', 'transactions', 'review', 'accounts', 'account/1', 'account/3?range=all', 'account/102', 'loans', 'budgets', 'categories',
+  'bills', 'piggy', 'rules', 'reports', 'reports?preset=last-3&cmp=year', 'year', 'year?y=2025', 'scorecard', 'timeline', 'transactions?view=map', 'settings', 'cleanup', 'forecast?days=365'];
+// Pages that became part of another one: their old address, and where it lands
+const MOVED: [string, string, string][] = [['inbox', '#/review', '.todo'], ['places', '#/review', '.todo'], ['unusual', '#/review', '.todo'], ['recurring', '#/bills', '#recurring'], ['recap', '#/reports', '.report-when'], ['map', '#/transactions?view=map', '.head a[href="#/transactions"]']];
+const QUESTIONS = ['why did I spend more this month', 'which bills are due before payday', 'biggest expense last month'];
 const root = join(import.meta.dirname, '..', 'app');
 const walk = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(p) ? [p] : []; });
 const src = readFileSync(join(root, 'index.html'), 'utf8') + walk(join(root, 'src')).map(f => readFileSync(f, 'utf8')).join('');
@@ -68,6 +70,17 @@ async function check(mobile: boolean): Promise<string[]> {
       await page.keyboard.press('Escape');
       try { await page.waitForFunction(fn(DRAWER_SHUT), null, { timeout: 5000 }); } catch { errors.push(`#${p}: button ${i}: the form did not close on Escape`); await page.evaluate('App.closeDrawer()'); }
     }
+  }
+  for (const [old, now, shows] of MOVED) {
+    await goto(page, old);
+    const at = await page.evaluate('location.hash');
+    if (at !== now) errors.push(`#${old}: the old address went to ${at} instead of ${now}`);
+    try { await page.waitForSelector('#view ' + shows, { state: 'attached', timeout: 8000 }); } catch { errors.push(`#${old}: ${now} does not show ${shows}`); }
+  }
+  for (const q of QUESTIONS) {      // answered in the search, also from the old address of the Ask page
+    await goto(page, 'ask?q=' + encodeURIComponent(q));
+    try { await page.waitForSelector('#palAnswer .ask-title', { timeout: 15000 }); } catch { errors.push(`the search did not answer "${q}"`); }
+    await page.keyboard.press('Escape'); await page.waitForSelector('#palette', { state: 'hidden' });
   }
   for (const route of ['', 'categories', 'reports']) {
     await goto(page, route); await page.waitForTimeout(1200);
