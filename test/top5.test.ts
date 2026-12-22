@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { blankSplit, prefillLast, type TxForm } from '../app/src/features/txform';
-import { swipeAction } from '../app/src/pages/inbox';
+import { swipeAction } from '../app/src/pages/review';
 
 const form = (type = 'withdrawal'): TxForm => ({ id: '', type, date: '2026-11-09', title: '', main: '1', src: '1', dst: '', rules: true, splits: [blankSplit()] });
 
@@ -22,7 +22,7 @@ describe('add form starts from the last one', () => {
   });
 });
 
-describe('inbox swipe', () => {
+describe('To do swipe', () => {
   it('right accepts, left skips, short or mostly vertical drags do nothing', () => {
     expect(swipeAction(120, 10)).toBe('accept');
     expect(swipeAction(-120, 10)).toBe('skip');
@@ -44,10 +44,11 @@ describe('hide amounts when the app is backgrounded', () => {
   });
 });
 
-describe('inbox buttons stay inside the card', () => {
-  it('the action row wraps and a long Accept label is clipped, not pushed out (measured at 320 to 1280)', () => {
-    const src = readFileSync('app/src/pages/inbox.ts', 'utf8'), css = readFileSync('app/assets/money.css', 'utf8');
-    expect(src).toContain('margin-top:8px;flex-wrap:wrap');
-    expect(css).toMatch(/\.ib-accept \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis/);
+describe('To do answers stay inside the card', () => {
+  it('the answers wrap and a long category name is clipped, not pushed out', () => {
+    const css = readFileSync('app/assets/money.css', 'utf8');
+    expect(css).toMatch(/\.td-act \{ display: flex; flex-wrap: wrap;/);
+    expect(css).toContain('.td-act .btn { max-width: 100%; min-width: 0; }');
+    expect(css).toMatch(/\.td-act \.cat \{[^}]*text-overflow: ellipsis/);
   });
 });

@@ -7,12 +7,14 @@
 2. **Tests.** `dev/smoke.ts` (`npm run smoke`) replaces the Python smoke test in CI. `dev/smoke_test.py` remains only for README screenshots (`--shots`, used by `pages.yml`). `test/pagegolden.test.ts` compares every page's markup with saved copies.
 3. **Gateway.** `gateway/` (Node, no dependencies) replaces nginx + njs in the `Dockerfile`; the old image is `Dockerfile.nginx`.
 4. **Rendering.** Preact is in the bundle for `render(<Component/>)` (`core/view.ts`). Ported: Unusual, Recurring, Scorecard, the Customize bar. Everything else is unchanged `html```.
+5. **To do.** Review, Categorize and Places are one page that asks once per payee (old links still open it). `core/filing.ts` holds the filing rule; the gateway runs it as transactions arrive (`gateway/filer.ts`, `/api/money-filing`).
 
 ## Migration notes for people running the image
 - Same environment variables (`FIREFLY_URL`, `FIREFLY_TOKEN`, `DASH_PASSWORD`), same port 80 inside, same `/data` volume (page counts) and healthcheck.
 - Existing sign-in cookies keep working, so nobody is signed out. New ones carry a device id the nginx image doesn't know: after a rollback, devices have to sign in again.
 - `/data` now also keeps `devices.json` (signed-in and signed-out devices). It should be on a volume.
 - New optional variables: `TRUSTED_PROXIES`, `LOG_REQUESTS`.
+- Filing by habit is off until it is switched on in To do. Its switch and its list are a Firefly preference (`money_filing`), so nothing new goes in `/data`. On the nginx image the page still files, but only while it is open.
 - New: logo and map answers are cached on disk under `/data/cache` (300 MB cap, oldest removed first). Before they lived in nginx's cache (`/var/cache/nginx`, not a volume), so nothing to migrate.
 - `LISTEN_PORT` is read by the gateway (default 80 in the image, 8080 when run directly). A non-root user needs a port above 1023 on some hosts, as before.
 - TrueNAS and Unraid templates need no change (same variables and port).

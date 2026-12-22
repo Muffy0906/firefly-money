@@ -44,7 +44,7 @@ export interface State {
   // Data kept by pages
   billCache?: Record<string, ApiData>, billRises?: Record<string, ApiData>, subs?: ApiData[], budgetCache?: Record<string, ApiData>, budgetLimits?: Record<string, ApiData>,
   piggyCache?: Record<string, ApiData>, recCache?: Record<string, ApiData>, rules?: Record<string, ApiData>, ruleGroups?: ApiData[], rates?: ApiData[],
-  formBase?: string, rec?: ApiData, inbox?: ApiData, inboxHist?: { t: number, v: ApiData } | null, loanModel?: ApiData,
+  formBase?: string, rec?: ApiData, loanModel?: ApiData,
   dashEdit?: boolean, dashOptsOpen?: string | null, dashMore?: boolean, syncError?: string,
 }
 export const S: State = { y: 0, m: 0, signedIn: false, lists: null, tok: 0, form: null, currency: 'USD',
@@ -165,6 +165,8 @@ export function agoText(ms: number, now = Date.now()): string {
   return s < 3600 ? rtf.format(-Math.floor(s / 60), 'minute') : s < 86400 ? rtf.format(-Math.floor(s / 3600), 'hour') : rtf.format(-Math.floor(s / 86400), 'day');
 }
 export const fmtDay = (s: string | null | undefined) => s ? fmtD(String(s), { month: 'short', day: 'numeric' }) : '';
+// From one day to another, as short as the language has it: "Dec 3 – 20"
+export const fmtDays = (a: string, z: string) => a === z ? fmtDay(a) : fmtFor('dr', loc => new Intl.DateTimeFormat(loc, { month: 'short', day: 'numeric' })).formatRange(parseIso(a), parseIso(z));
 export const fmtDate = (s: string | null | undefined) => s ? fmtD(String(s), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 // The locale's decimal mark: '.' in en-US, ',' in de-DE
 export const decimalMark = () => fmtFor('n1', loc => new Intl.NumberFormat(loc, { minimumFractionDigits: 0, maximumFractionDigits: 1 })).formatToParts(1.5).find(p => p.type === 'decimal')?.value || '.';

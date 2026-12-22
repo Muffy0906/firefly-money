@@ -8,7 +8,7 @@ import { join } from 'node:path';
 // eslint-disable-next-line
 declare const parseHandler: (h: string) => { fn?: string }[], App: Record<string, unknown>;
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
-const PAGES = ['', 'forecast', 'transactions', 'inbox', 'review', 'places', 'accounts', 'account/1', 'account/3?range=all', 'account/102', 'loans', 'budgets', 'categories',
+const PAGES = ['', 'forecast', 'transactions', 'review', 'inbox', 'accounts', 'account/1', 'account/3?range=all', 'account/102', 'loans', 'budgets', 'categories',
   'bills', 'recurring', 'piggy', 'rules', 'reports', 'reports?preset=last-3&cmp=year', 'recap', 'year', 'year?y=2025', 'scorecard', 'timeline', 'map', 'settings', 'cleanup',
   'forecast?days=365', 'ask', 'ask?q=why%20did%20I%20spend%20more%20this%20month', 'ask?q=which%20bills%20are%20due%20before%20payday', 'ask?q=biggest%20expense%20last%20month'];
 const root = join(import.meta.dirname, '..', 'app');
@@ -132,17 +132,15 @@ async function check(mobile: boolean): Promise<string[]> {
     await ev('App.dashReset()'); await ev('App.dashEdit(false)');
   }
   if (!mobile) {
-    // a background refresh must not drop a selection, stack pages, or disconnect Categorize
+    // a background refresh must not drop a selection or stack pages
     await ev('App.selAll(false)');
     const boxes = page.locator('input[data-sel]');
     await boxes.nth(0).check(); await boxes.nth(1).check();
     await ev('refreshAll()');
     if (await ev('S.sel.size') !== 2) errors.push('a background refresh cleared the bulk-edit selection');
     await ev('App.selAll(false)');
-    for (const p of ['inbox', 'transactions', 'inbox', 'transactions']) { await page.evaluate(p => { location.hash = '#/' + p; }, p); await painted(); await page.waitForTimeout(300); }
+    for (const p of ['review', 'transactions', 'review', 'transactions']) { await page.evaluate(p => { location.hash = '#/' + p; }, p); await painted(); await page.waitForTimeout(300); }
     if (await page.locator('#view .head h1').count() !== 1) errors.push('pages stacked up: ' + (await page.locator('#view .head h1').allInnerTexts()).join(', '));
-    await goto(page, 'inbox'); await ev('refreshAll()');
-    if (!await ev('!!(S.inbox && S.inbox.paint.live)')) errors.push('a background refresh disconnected the Categorize page from the screen');
     // "All time" applies to every page that has a month selector
     await goto(page, 'transactions');
     await page.locator('#view .month button', { hasText: 'All time' }).click();
@@ -197,10 +195,24 @@ async function check(mobile: boolean): Promise<string[]> {
     // Bills calendar
     await goto(page, 'bills?view=calendar'); await page.waitForSelector('#view .bcal-grid');
     if (await page.locator('#view .bcal .bpill').count() < 3) errors.push('the bills calendar shows fewer than 3 bills');
-    // To do tabs
+    // To do: asks once per payee, files what is clear, takes both back, and a background refresh leaves it working
     await page.locator('.nav a[href="#/review"]').click(); await painted();
-    await page.locator('#view .tabs a[href="#/inbox"]').click(); await painted();
-    if (!await page.locator('.nav a.on[href="#/review"]').count()) errors.push('To do is not highlighted in the sidebar on the Categorize tab');
+    if (!await page.locator('.nav a.on[href="#/review"]').count()) errors.push('To do is not highlighted in the sidebar');
+    await ev(`(async () => { for (const [payee, amount] of [['Green Grocer', '20.00'], ['Smoke Books', '12.00'], ['Smoke Books', '8.00']]) await fetch('/api/v1/transactions', { method: 'POST', headers: { 'X-Money': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transactions: [{ type: 'withdrawal', date: new Date().toLocaleDateString('sv'), amount, description: payee, source_id: '3', destination_name: payee }] }) }); })()`);
+    await ev('refreshAll()');
+    const ask = page.locator('#tdAsks .td-row', { hasText: 'Smoke Books' });
+    const sees = async (what: string, ok: () => Promise<boolean>) => { for (let i = 0; i < 50; i++) { if (await ok()) return; await page.waitForTimeout(200); } errors.push('To do: ' + what); };
+    await sees('two purchases from one payee are not one question', async () => await ask.count() === 1 && (await ask.innerText()).includes('2 purchases'));
+    await page.locator('#tdReady .btn.primary').click();
+    await sees('filing did not list what it filed', async () => (await page.locator('#tdFiled .name').allTextContents()).join().includes('Green Grocer'));
+    await ask.scrollIntoViewIfNeeded(); await page.waitForTimeout(400);      // the picker closes when the page scrolls
+    await ask.getByRole('button', { name: 'Other…' }).click(); await page.fill('#pkq', 'Books'); await page.keyboard.press('Enter');
+    await sees('an answered question stayed', async () => await ask.count() === 0);
+    await page.locator('#undo button', { hasText: 'Undo' }).click();
+    await sees('Undo did not bring the question back', async () => await ask.count() === 1);
+    await page.locator('#tdNew > summary').click(); await page.locator('#tdNew .btn', { hasText: 'Looks right' }).click();
+    await sees('the new ones stayed after Looks right', async () => await page.locator('#tdNew').count() === 0);
     // Clean up
     await goto(page, 'cleanup'); await page.waitForSelector('#view .cleanup');
     const names = await page.locator('#view .cleanup .name').allInnerTexts();
@@ -210,12 +222,6 @@ async function check(mobile: boolean): Promise<string[]> {
     await page.locator('#view .cleanup form[data-kind="payees"] > .btn').click(); await page.locator('#confirm .btn.primary').click();
     await painted(); await page.waitForTimeout(600);
     if (await page.locator('#view .cleanup .name', { hasText: 'Old Gym Membership' }).count()) errors.push('a payee deleted in Clean up is still listed');
-    // Review: ticking one off takes it out of the queue
-    await goto(page, 'review'); await page.waitForSelector('#view .review-row');
-    const n = await page.locator('#view .review-row').count();
-    await page.locator('#view .review-row .btn').first().click();
-    await page.waitForFunction(fn(`() => document.querySelectorAll('#view .review-row').length === ${n - 1}`), null, { timeout: 8000 }).catch(() => {});
-    if (await page.locator('#view .review-row').count() !== n - 1) errors.push('ticking off a transaction did not take it out of the review queue');
     // Forecast what-if
     await goto(page, 'forecast');
     const stored = fn(`() => (JSON.parse(localStorage.getItem('money.fcWhatIf') || '[]')).some(w => w.label === 'Smoke test laptop')`);

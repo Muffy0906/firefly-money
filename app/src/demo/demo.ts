@@ -29,6 +29,10 @@ try {
 } catch (e) { /* storage blocked */ }
 
 const handle = createMockApi();
+// What the bank brought in over the past few days, still without a category, so there is something to do in To do: at payees it knows and at new ones
+const today = new Date(), day = (back: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - back).toLocaleDateString('sv');
+([['Green Grocer', 71.18, 0], ['Fuel Stop', 44.02, 1], ['Taco Stand', 23.5, 1], ['Corner Market', 37.25, 2], ['Lakeside Bakery', 8.75, 0], ['Harbor Books', 27.9, 1], ['Harbor Books', 14.5, 4], ['Oak Street Vet', 92, 3]] as [string, number, number][])
+  .forEach(([name, amount, back]) => handle('/transactions', {}, 'POST', { transactions: [{ type: 'withdrawal', date: day(back) + 'T12:00:00', amount: amount.toFixed(2), description: name, source_id: '3', destination_name: name }] }));
 const realFetch = window.fetch.bind(window);
 const json = { 'Content-Type': 'application/json' }, signedOut: string[] = [];
 
@@ -36,6 +40,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const u = new URL(input instanceof Request ? input.url : String(input), location.href);
   if (u.pathname.endsWith('/api/money-session')) return new Response(null, { status: 204 });   // sign in or out
   if (u.pathname.endsWith('/api/money-alive')) return new Response(null, { status: 204, headers: { 'X-Money-Server': '1' } });   // the connection ping's "is Money there?"
+  if (u.pathname.endsWith('/api/money-filing')) return new Response(null, { status: 404 });      // no server to do the filing: the To do page does it itself (features/filing.ts)
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
   const now = Math.floor(Date.now() / 1000);
   if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Devices

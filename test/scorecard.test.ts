@@ -91,7 +91,7 @@ describe('the scorecard', () => {
   it('links every rating to the place it can be improved', () => {
     const s = scorecard(base({}, { bills: { cur: { paid: 5, late: 5 }, prev: { paid: 5, late: 5 } }, cash: { now: [{ name: 'A', role: 'defaultAsset', balance: 900 }], ago: null }, debt: { now: 5, ago: 10 } }));
     expect(s.grades.map(g => g.key)).toEqual(['savings', 'consistency', 'bills', 'cushion', 'tidiness', 'debt']);
-    expect(s.grades.map(g => g.href)).toEqual(['#/budgets', '#/recap', '#/bills', '#/piggy', '#/inbox', '#/loans']);
+    expect(s.grades.map(g => g.href)).toEqual(['#/budgets', '#/recap', '#/bills', '#/piggy', '#/review', '#/loans']);
   });
   it('leaves out ratings it cannot back up', () => {
     const s = scorecard(base({ from: 8 }));                                          // four months of history

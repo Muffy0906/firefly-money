@@ -12,6 +12,8 @@ export const LS = {
   get(k: string, d?: unknown): ApiData { try { const v = localStorage.getItem('money.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem('money.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } if (App.prefChanged) App.prefChanged(k); },
 };
+// Transactions that needn't show as new on To do (pages/review.ts): ones you added yourself or have already dealt with
+export const lookedAt = (ids: string[]) => LS.set('reviewed', [...new Set([...LS.get('reviewed', []), ...ids])].slice(-500));
 // n days for a chart over time: today and the last day of each period of `step` months before it, oldest first
 export function monthEnds(today: string, n: number, step = 1) {
   const y = +today.slice(0, 4), m = +today.slice(5, 7) - 1, out = [today];

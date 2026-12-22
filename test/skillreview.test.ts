@@ -16,9 +16,8 @@ describe('Skill review: touch, keyboard and announcements', () => {
   });
   it('hides keyboard hints on touch screens but keeps the swipe hint', () => {
     expect(css).toContain('@media (hover: none) { .chip.ghost { display: none; } .kbd-hint { display: none; } }');
-    const inbox = src('pages/inbox.ts');
-    expect(inbox).toContain('<span class="neutral kbd-hint">S</span>');
-    expect(inbox).toContain('skip. </span>On a phone you can also swipe');
+    expect(css).toContain('.swipe-hint { display: none; }');
+    expect(src('pages/review.ts')).toMatch(/<span class="kbd-hint">Keys: [^<]*<\/span><span class="swipe-hint">Swipe a row/);
   });
   it('announces a failure at once and lets a caller say it is one', () => {
     const dom = src('core/dom.ts');
