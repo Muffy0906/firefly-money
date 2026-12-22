@@ -193,8 +193,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
       } else {
         carryTabs(v, saved.frag); carryHead(v, saved.frag);
         stashPage(S.feed);
-        v.replaceChildren(saved.frag); keepLabel(v); if (!instant) slideLabel(v, lab, dir); v.classList.remove('enter', ...(inPlace ? ['anim'] : []));
-        if (!instant && !inPlace && (!dir || !VT_OK)) { void v.offsetWidth; v.classList.add('enter'); }     // the same entrance as a first visit
+        v.replaceChildren(saved.frag); keepLabel(v); if (!instant) slideLabel(v, lab, dir); if (inPlace) v.classList.remove('anim');
+        v.classList.toggle('enter', !instant && !inPlace && (!dir || !VT_OK));     // the same entrance as a first visit (the elements are new here, so it plays by itself)
       }
       S.pageKey = key; S.pageHtml = saved.html; S.pageCacheable = true; S.pageLive = true;
       S.feed = saved.feed; S.kIdx = -1; if (saved.chart) S.chartData = saved.chart;
@@ -244,7 +244,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   }, pushing ? 350 : month ? 900 : 140);
   const paint: Paint = markup => {
     if (tok !== S.tok) return;
-    if (CAP.at >= startedAt && markup && !String(markup).includes('cap-note')) markup = html`${markup}<p class="sub-s cap-note" role="note">${capNote()}</p>`;
+    if (CAP.at >= startedAt && r.name !== 'cleanup' && markup && !String(markup).includes('cap-note')) markup = html`${markup}<p class="sub-s cap-note" role="note">${capNote()}</p>`;
     clearTimeout(S.skelT);
     // rows ticked for bulk edit while a quiet redraw of this page was loading: keep them, the next refresh catches up
     if (opts.quiet && key === S.pageKey && S.sel && S.sel.size) return;
@@ -286,7 +286,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
       S.pageKey = key; S.pageHtml = markup; S.pageCacheable = cacheable && !v.querySelector(':scope > .pg > .error'); S.pageLive = true;
       if (from) vtName(v.querySelector('.head h1'), 'ptitle');
       if (inPlace || sameQuery) v.classList.remove('enter', 'anim');
-      else if (!fresh || !VT_OK || opts.quiet || instant || !dir) { v.classList.remove('enter'); if (fresh && !opts.quiet && !instant) { void v.offsetWidth; v.classList.add('enter'); } }
+      else if (!fresh || !VT_OK || opts.quiet || instant || !dir) v.classList.toggle('enter', fresh && !opts.quiet && !instant);
       scrollTo(0, keep);          // new pages start at the top; a refresh (or a month redrawn in place) keeps your place
       if (snap && (inPlace || !fresh)) morph(v, snap, inPlace ? dir : '');
       if (window.App && App.afterPaint) App.afterPaint(r, { quiet: opts.quiet || !fresh || inPlace || sameQuery });

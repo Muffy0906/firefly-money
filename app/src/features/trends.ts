@@ -176,7 +176,7 @@ export function yoyCard(y: Yoy): Html {
 const pctFmt = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
 export function rhythmCards(r: Rhythm): Html {
   if (!r.enough) return html`<section class="panel tr-card">${panelHead('When you spend', 'Weekdays and parts of the month')}${verdict('Needs more history', 'none', 'This needs a few months of everyday purchases.')}</section>`;
-  const bars = (vals: number[], names: string[], label: string) => barChart(vals.map((v, i) => ({ label: names[i], v: Math.round(v * 100) })), pctFmt, label, { w: 320, h: 180 });
+  const bars = (vals: number[], names: string[], label: string) => barChart(vals.map((v, i) => ({ label: names[i], v: Math.round(v * 100) })), pctFmt, label, { w: 320, h: 180 }, true);
   return html`<section class="panel chart tr-card">${panelHead('Spending by weekday', html`Against a typical day (about ${money0(r.typical)}), everyday spending only`)}${verdict(r.weekHead, r.weekdays.every(v => v < .15) ? 'good' : 'warn', r.weekText)}${bars(r.weekdays, WEEKDAYS, 'Everyday spending on each weekday against a typical day')}</section><section class="panel chart tr-card">${panelHead('Spending through the month', 'Against a typical day, everyday spending only')}${verdict(r.partHead, r.parts.every(v => v < .1) ? 'good' : 'warn', r.partText)}${bars(r.parts, PARTS, 'Everyday spending in each part of the month against a typical day')}</section>`;
 }
 

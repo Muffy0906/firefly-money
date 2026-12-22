@@ -30,6 +30,7 @@ describe('page markup', () => {
       catch { return new Response('{"message":"x"}', { status: 404, headers: { 'Content-Type': 'application/json' } }); }
     });
     document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+    (await import('../app/src/core/base')).S.warmed = true;     // no loading the other tabs ahead: it starts 1.2 s after the first page, which can be after the teardown
     for (const load of Object.values(import.meta.glob('../app/src/pages/*.{ts,tsx}'))) await load();
   });
   afterAll(async () => { await new Promise(r => setTimeout(r, 500)); vi.useRealTimers();      // the router's own loads (started by the hash change) finish before the page is torn down
