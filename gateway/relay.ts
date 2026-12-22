@@ -30,7 +30,7 @@ type Hit = { t: number, ttl: number, status: number, type: string, body: Buffer 
 export class Relay {
   private cache = new Map<string, Hit>(); private bytes = 0; private inflight = new Map<string, Promise<Hit>>();
   private fetchImpl: typeof fetch; private now: () => number; private maxBytes: number;
-  private dir: string; private diskMax: number;
+  private dir: string; private diskMax: number; private disk = 0;      // bytes written since the last prune, plus what that found
   // dir: where good answers are also kept on disk (survives restarts, like nginx's cache); diskMax: bytes, oldest files go first
   constructor(fetchImpl: typeof fetch = fetch, now: () => number = Date.now, maxBytes = 64 * 2 ** 20, dir = '', diskMax = 300 * 2 ** 20) {
     this.fetchImpl = fetchImpl; this.now = now; this.maxBytes = maxBytes; this.dir = dir; this.diskMax = diskMax;
@@ -39,8 +39,11 @@ export class Relay {
   }
   private file(url: string) { return this.dir + '/' + createHash('sha256').update(url).digest('hex'); }
   private prune() {
-    const fs = readdirSync(this.dir).filter(f => /^[0-9a-f]{64}(\.json)?$/.test(f)).map(f => ({ f, st: statSync(this.dir + '/' + f) })).sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
-    let total = 0; for (const x of fs) { total += x.st.size; if (total > this.diskMax) try { unlinkSync(this.dir + '/' + x.f); } catch { /* gone */ } }
+    const fs = readdirSync(this.dir).filter(f => /^[0-9a-f]{64}(\.json)?$/.test(f)).flatMap(f => { try { return [{ f, st: statSync(this.dir + '/' + f) }]; } catch { return []; } }).sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
+    // Down to 90% of the limit, so a full cache isn't scanned again on every new picture. Answers past the longest keeping time go too.
+    let total = 0; const old = Date.now() - 31 * 864e5;
+    for (const x of fs) { if (total + x.st.size <= this.diskMax * .9 && x.st.mtimeMs >= old) total += x.st.size; else try { unlinkSync(this.dir + '/' + x.f); } catch { /* gone */ } }
+    this.disk = total;
   }
   private readDisk(url: string): Hit | null {
     if (!this.dir) return null;
@@ -52,7 +55,11 @@ export class Relay {
   }
   private writeDisk(url: string, h: Hit) {
     if (!this.dir || h.status !== 200) return;
-    try { writeFileSync(this.file(url), h.body); writeFileSync(this.file(url) + '.json', JSON.stringify({ t: h.t, ttl: h.ttl, type: h.type })); } catch { /* read-only folder: memory only */ }
+    try {
+      const meta = JSON.stringify({ t: h.t, ttl: h.ttl, type: h.type });
+      writeFileSync(this.file(url), h.body); writeFileSync(this.file(url) + '.json', meta);
+      this.disk += h.body.length + meta.length; if (this.disk > this.diskMax) this.prune();
+    } catch { /* read-only folder: memory only */ }
   }
   /* Returns a response for a relay path, or null when the path isn't a relay (or answers 400 for an invalid query). */
   async handle(path: string, query: URLSearchParams): Promise<{ status: number, headers: Record<string, string>, body: Buffer } | null> {
@@ -89,6 +96,7 @@ export class Relay {
     return hit;
   }
   private remember(url: string, hit: Hit) {
+    const old = this.cache.get(url); if (old) { this.bytes -= old.body.length; this.cache.delete(url); }      // refreshed: count it once, as the newest
     this.cache.set(url, hit); this.bytes += hit.body.length;
     for (const [k, v] of this.cache) { if (this.bytes <= this.maxBytes) break; this.cache.delete(k); this.bytes -= v.body.length; }
   }

@@ -10,15 +10,17 @@
 
 ## Migration notes for people running the image
 - Same environment variables (`FIREFLY_URL`, `FIREFLY_TOKEN`, `DASH_PASSWORD`), same port 80 inside, same `/data` volume (page counts) and healthcheck.
-- Existing sign-in cookies keep working (same format and key), so nobody is signed out.
+- Existing sign-in cookies keep working, so nobody is signed out. New ones carry a device id the nginx image doesn't know: after a rollback, devices have to sign in again.
+- `/data` now also keeps `devices.json` (signed-in and signed-out devices). It should be on a volume.
+- New optional variables: `TRUSTED_PROXIES`, `LOG_REQUESTS`.
 - New: logo and map answers are cached on disk under `/data/cache` (300 MB cap, oldest removed first). Before they lived in nginx's cache (`/var/cache/nginx`, not a volume), so nothing to migrate.
 - `LISTEN_PORT` is read by the gateway (default 80 in the image, 8080 when run directly). A non-root user needs a port above 1023 on some hosts, as before.
 - TrueNAS and Unraid templates need no change (same variables and port).
 
 ## Risks, in order
 1. **Production behaviour of the gateway is only tested with fakes and the demo server.** Run it against a real Firefly III for a few days (compose file: use `Dockerfile` on a second port) before switching.
-2. **Not at parity with nginx:** no access log; no connection limits or slow-client protection (put it behind a reverse proxy as before); relay answers for an unreachable upstream are not retried; large uploads are streamed straight through (no 50 MB cap as nginx had on `/api/`).
-3. **Rate limits** are per client address in memory and reset on restart; behind a reverse proxy every client shares the proxy's address, as with nginx.
+2. **Not at parity with nginx:** relay answers for an unreachable upstream are not retried. (Logs, connection limits and the 50 MB upload cap are in.)
+3. **Rate limits** are per client address in memory and reset on restart; behind a reverse proxy every client shares the proxy's address, as with nginx, unless `TRUSTED_PROXIES` is set.
 4. **Node version:** the gateway runs `.ts` directly and needs Node 22.18 or newer (the image uses Node 26). It avoids TypeScript syntax Node can't strip (no parameter properties, no enums).
 5. **Cache invalidation is broader than strictly needed** (a transaction write invalidates all aggregates). It errs toward fresh, which is what "true to Firefly" needs.
 6. **Rendering port is partial.** Pages still on `html``` are covered by the golden test; the transaction form and Settings were not touched.
