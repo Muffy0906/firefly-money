@@ -40,17 +40,14 @@ describe('one page head', () => {
     expect(css).toContain('.drawer .menu-h { margin: 16px 0 8px; }');
     expect(css).toMatch(/\.drawer \.toggles\.sheet \{ margin: 24px 0 0; \}/);
   });
-  it('on a phone the title shrinks to a slim bar while scrolling down and returns on the way up', () => {
+  it('on a phone the title shrinks in step with the scroll, without layout work or a trigger point', () => {
     const phone = readFileSync('app/src/features/phone.ts', 'utf8');
-    expect(phone).toContain("'(max-width: 600px)'");
-    expect(phone).toContain("root.classList.toggle('head-slim', on)");
-    expect(phone).toMatch(/passive: true/);
-    expect(phone).toContain('pg.animate([{ transform: `translateY(${by}px)` }');      // the page slides by transform: no height animation, no reflow per frame
-    expect(css).not.toMatch(/#view > \.head \{ transition: height/);
-    expect(phone).toContain('room > y + 160');      // never folds a page that would then be too short to scroll (flicker)
-    expect(css).toMatch(/html\.head-slim #view > \.head \{ height: 40px;/);
-    expect(css).toMatch(/html\.head-slim #view > \.head \.head-text h1 \{ transform: scale\(\.72\); \}/);
-    expect(css).toMatch(/html\.head-slim #view > \.head :is\(\.sub-slot, \.actions\) \{ opacity: 0; visibility: hidden;/);
-    expect(css).toMatch(/@media \(max-width: 600px\) and \(prefers-reduced-motion: reduce\) \{ #view > \.head, #view > \.head \* \{ transition: none !important; \} \}/);
+    expect(phone).toContain("matchMedia('(max-width: 600px)')");
+    expect(css).toMatch(/#view > \.pg \{ scroll-timeline: --pg y;/);
+    expect(css).toMatch(/animation-timeline: --pg;/);
+    expect(css).toMatch(/#view > \.pg::before \{ content: ""; display: block; height: var\(--hd\); \}/);     // the page starts with the room the title row gives up…
+    expect(css).toMatch(/#view > \.head \{[^}]*margin-bottom: calc\(-1 \* var\(--hd\)\) !important;/);          // …so at rest nothing moves
+    for (const k of css.matchAll(/@keyframes roll-[a-z]+ \{([^@]*?)\}\s*\}/g)) expect(k[1]).not.toMatch(/height|margin|padding|top:/);
+    expect(phone + css).not.toContain('head-slim');
   });
 });
