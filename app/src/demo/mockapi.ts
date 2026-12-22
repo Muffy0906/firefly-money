@@ -426,6 +426,17 @@ export function createMockApi(now = new Date()) {
       return [...sums].map(([i, v]) => ({ id: i, name: ACC_BY[i].attributes.name, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
     }
     if (path.startsWith('/insight/')) return [];
+    if (path === '/attachments' && method === 'POST') return { data: { id: '1', type: 'attachments', attributes: body } };
+    if (/^\/attachments\/\d+\/upload$/.test(path)) return null;
+    if (path === '/transactions' && method === 'POST') {      // kept until the page is reloaded; balances don't change
+      const id = String(Math.max(0, ...TX.map(g => +g.id)) + 1), side = (s: any, k: string) => { const a = ACC_BY[s[k + '_id']]?.attributes; return { [k + '_id']: s[k + '_id'] ?? null, [k + '_name']: a?.name ?? s[k + '_name'] ?? 'Cash', [k + '_type']: a?.type ?? 'expense' }; };
+      const g: any = { id, type: 'transactions', attributes: { group_title: body.group_title ?? null, created_at: new Date().toISOString(), transactions: (body.transactions || []).map((s: any, i: number) => ({
+        foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: null, longitude: null, tags: [], notes: '', bill_id: null, bill_name: null, ...s, ...side(s, 'source'), ...side(s, 'destination'),
+        transaction_journal_id: id + (i ? '-' + i : ''), category_name: s.category_name || null, category_id: CAT_ID[s.category_name ?? ''] ?? null,
+        budget_id: s.budget_id && s.budget_id !== '0' ? s.budget_id : null, budget_name: Object.keys(BUDGETS).find(n => BUDGETS[n] === s.budget_id) ?? null })) } };
+      const at = TX.findIndex(x => jd(x).date.slice(0, 10) <= String(jd(g).date).slice(0, 10)); TX.splice(at < 0 ? TX.length : at, 0, g);
+      return { data: g };
+    }
     if (path === '/transactions') {
       const type = q.type || 'all';
       return page(TX.filter(g => inRange(g, q) && (type === 'all' || type === 'default' || jd(g).type === type)), q);
@@ -437,7 +448,9 @@ export function createMockApi(now = new Date()) {
     if (path === '/search/transactions') {
       const s = (q.query || '').toLowerCase();
       if (s.includes('has_no_category')) return page(TX.filter(g => jd(g).type === 'withdrawal' && !jd(g).category_name), q);
-      return page(TX.filter(g => jd(g).description.toLowerCase().includes(s.split(' ')[0])), q);
+      const amt = (k: string) => { const m = s.match(new RegExp('(?:^| )' + k + ':([\\d.]+)')); return m ? +m[1] : null; }, more = amt('more'), less = amt('less'), is = amt('amount'), type = s.match(/transaction_type:(\w+)/)?.[1];
+      const text = s.split(' ').find(w => w && !/^(more|less|amount|transaction_type):/.test(w)) || '';
+      return page(TX.filter(g => { const t = jd(g), v = +t.amount; return t.description.toLowerCase().includes(text) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type); }), q);
     }
     if ((m = path.match(/^\/(budgets|categories)\/(\d+)\/transactions$/))) {
       const key = m[1] === 'budgets' ? 'budget_id' : 'category_id';
