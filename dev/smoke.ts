@@ -121,6 +121,7 @@ async function check(mobile: boolean): Promise<string[]> {
     await ev('App.dashEdit(true)'); await page.waitForSelector('#dash.bento.editing');
     await page.locator('#dash [data-w="spent"] [data-onclick^="App.dashSize"]').click(); await page.waitForTimeout(400);
     if (await ev("JSON.parse(localStorage.getItem('money.dash')).size.spent") !== 'm') errors.push('Full on a phone tile was not kept');
+    await painted();     // entering Customize redraws the page when its data is in: a press during that redraw is lost
     await ev("el('dash').querySelector('[data-w=spent]').scrollIntoView({block: 'start'})"); await page.waitForTimeout(200);
     const a = (await page.locator('#dash [data-w="safe"] .grip').boundingBox())!, b = (await page.locator('#dash [data-w="spent"]').boundingBox())!;
     await page.mouse.move(a.x + 4, a.y + 4); await page.mouse.down();

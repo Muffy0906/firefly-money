@@ -235,8 +235,8 @@ async function getAllDirect(path: string, params: ApiOpts['params'], fresh: bool
    13 months). The windows are all inside one standard window, so that is fetched once (through api(), so it is cached,
    shared while in flight, marked out of date by writes, and refreshed on pull-to-refresh and return-to-app like any other
    read) and each page gets its own days cut from it. */
-export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false): Promise<ApiData[]> {
-  const cover = baseCover(path, params, p => cachedPage(path, p));
+export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false, noCover = false): Promise<ApiData[]> {
+  const cover = noCover ? null : baseCover(path, params, p => cachedPage(path, p));
   if (!cover) return getAllDirect(path, params, fresh, CAP);
   const cap = { at: 0 }, rows = await getAllDirect(path, cover.params, fresh, cap);
   if (cap.at) { baseTooBig(); return getAllDirect(path, params, fresh, CAP); }      // the standard window is longer than we load: ask for exactly this one

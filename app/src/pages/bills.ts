@@ -138,7 +138,7 @@ VIEWS.bills = async (r, paint) => {
   };
   const amtOf = (at: ApiData) => {
     const fc = isForeign(at.currency_code) ? String(at.currency_code) : '';
-    return fc ? moneyIn(num(at.amount_min), fc) + (num(at.amount_min) === num(at.amount_max) ? '' : '–' + moneyIn(num(at.amount_max), fc)) + ' · ' + approx(billAmount(at)) : num(at.amount_min) === num(at.amount_max) ? money(num(at.amount_min)) : money0(num(at.amount_min)) + '–' + money0(num(at.amount_max));
+    return fc ? moneyIn(num(at.amount_min), fc) + (num(at.amount_min) === num(at.amount_max) ? '' : '–' + moneyIn(num(at.amount_max), fc)) + ' · ' + (convertToPrimary(1, fc) == null ? 'not converted' : approx(billAmount(at)).replace(' ', '\u00a0')) : num(at.amount_min) === num(at.amount_max) ? money(num(at.amount_min)) : money0(num(at.amount_min)) + '–' + money0(num(at.amount_max));
   };
   const everyOf = (at: ApiData) => { const f = FREQ[at.repeat_freq] || [at.repeat_freq, 1]; return at.skip ? 'Every ' + (at.skip + 1) + ' ' + f[0] + 's' : 'Every ' + f[0]; };
   const rowOf = (x: Info, part = false, key = '') => {

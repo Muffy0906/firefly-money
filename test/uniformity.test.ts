@@ -50,6 +50,6 @@ describe('small controls', () => {
 
 describe('full-screen story', () => {
   it('hides the search button so it cannot sit over the progress bar', () => {
-    expect(css).toContain('html:has(#story) .search-btn { display: none; }');
+    expect(css).toContain('html.has-story .search-btn { display: none; }');
   });
 });
