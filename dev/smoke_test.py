@@ -178,6 +178,7 @@ async def check(pw, width, height, mobile):
         await page.evaluate('App.dashEdit(true)'); await page.wait_for_selector('#dash.bento.editing')
         await page.locator('#dash [data-w="spent"] [data-onclick^="App.dashSize"]').click(); await page.wait_for_timeout(400)
         if await page.evaluate("JSON.parse(localStorage.getItem('money.dash')).size.spent") != 'm': errors.append('Full on a phone tile was not kept')
+        await page.wait_for_function(PAINTED, timeout=15000)     # entering Customize redraws the page when its data is in: a press during that redraw is lost
         await page.evaluate("el('dash').querySelector('[data-w=spent]').scrollIntoView({block: 'start'})"); await page.wait_for_timeout(200)
         a = await page.locator('#dash [data-w="safe"] .grip').bounding_box(); b = await page.locator('#dash [data-w="spent"]').bounding_box()
         await page.mouse.move(a['x'] + 4, a['y'] + 4); await page.mouse.down()     # drag Safe to spend by its handle onto the top of Spent
