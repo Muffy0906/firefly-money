@@ -135,7 +135,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
     ${row('Firefly III', '', ab.version || '—')}
     ${row('API', '', ab.api_version || '—')}
-    ${report ? more('problems', 'Recent problems', report.problems.length || 'None', problemRows(report)) : ''}
+    ${report ? more('problems', 'Recent problems', report.problems.length || 'None', html`${problemRows(report)}${report.problems.length ? html`<button class="btn small" type="button" style="margin-top:12px" data-onclick="App.copyReport()">Copy details</button>` : ''}`) : ''}
     ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
     'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
 

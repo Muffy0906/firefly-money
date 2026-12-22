@@ -2,7 +2,7 @@ import { type Html, html, htmlList } from '../core/html';
 import { AuthError, api, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
-import { LS } from '../core/helpers';
+import { LS, fmtSize } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
 import { closeDrawer, confirmBox, drawerDirty, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
 import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative } from '../core/feed';
@@ -13,6 +13,7 @@ import { route } from '../core/router';
 import { countAdded } from './quirks';
 import { decimalsOf } from '../core/fx';
 import { fromUnits, leftOver, shareTax, toUnits } from './splitmath';
+import { MAX_FILE, sendFile } from './attachments';
 
 /* ================= Transaction form ================= */
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
@@ -25,6 +26,7 @@ export type TxForm = { id: string, type: string, date: string, fullDate?: string
   draft?: string,
   defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
   catPre?: string,                                        // a category filled in from the last transaction: a payee's own category replaces it
+  files?: number,                                         // how many files wait to be attached (the files themselves are in FILES), so closing asks first
   maybeSaved?: boolean };                              // a save got no answer: check for a copy in Firefly before saving again                                    // the draft this form was opened from (see drafts below)
 export function blankSplit(): SplitForm { return { jid: '', description: '', amount: '', counter: '', category: '', budget: '', bill: '', tags: '', notes: '', location: '', fa: '', fc: '', orig: {} }; }
 /* ---------- Last used: a new transaction starts from the account and category you used last (this device) ---------- */
@@ -159,10 +161,11 @@ export function accountOptions(sel: string, allowEmpty?: boolean) {
   const group = (label: string, list: Account[]) => list.length ? html`<optgroup label="${label}">${htmlList(list.map(a => opt(a.id, a.name, sel)))}</optgroup>` : '';
   return html`${allowEmpty ? opt('', 'Choose…', sel) : ''}${group('Bank accounts', L.own.filter(a => isAsset(a) && !isCard(a)))}${group('Credit cards', L.own.filter(isCard))}${group('Loans & debts', L.own.filter(isLiab))}`;
 }
+let another = false;         // Add another after this: ticked until the form is closed
 let txMoreOpen = false;      // the More details fold, kept while the form redraws (not part of the form, so it isn't an unsaved change)
 export function renderTxForm() {
   const f: TxForm = S.form, L = S.lists!, multi = f.splits.length > 1;
-  if (!(el('drawer').classList.contains('open') && el('txForm'))) txMoreOpen = taxOpen = false;
+  if (!(el('drawer').classList.contains('open') && el('txForm'))) txMoreOpen = taxOpen = another = false;
   const typeBtn = (t: string, label: string) => html`<button type="button" class="${f.type === t ? 'on' : ''}" data-onclick="App.txType('${t}')">${label}</button>`;
   const counterList = f.type === 'withdrawal' ? [...L.expense, ...L.own.filter(isLiab)] : [...L.revenue, ...L.own.filter(isLiab)];
   let accountsHtml;
@@ -175,7 +178,7 @@ export function renderTxForm() {
   const splitHtml = htmlList(f.splits.map((s, i) =>
     html`<div class="split" data-i="${i}">${multi ? html`<div class="split-head"><span>Split ${i + 1}</span><button type="button" class="link" data-onclick="App.removeSplit(${i})">Remove</button></div>` : ''}<label>Description<input type="text" data-k="description" value="${s.description}" required></label><div class="grid2"><label>Amount<input type="number" data-k="amount" value="${s.amount}" step="0.01" min="0.01" inputmode="decimal" required data-oninput="App.splitCalc(${i})"></label>${f.type !== 'transfer' ? html`<label>${f.type === 'withdrawal' ? 'Paid to' : 'Received from'}<input type="text" data-k="counter" list="dl-counter" value="${s.counter}" placeholder="Name" data-onchange="App.payeeFill(${i}, this.value)"></label>` : html`<span></span>`}</div>${i === 0 && !multi ? dateAcct : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${s.category}" placeholder="None"></label>${f.type === 'withdrawal' ? html`<label>Budget<select data-k="budget">${opt('', 'None', s.budget)}${htmlList(L.budgets.filter(b => b.active || b.id === s.budget).map(b => opt(b.id, b.name, s.budget)))}</select></label>` : html`<span></span>`}</div><details class="tx-more"${txMoreOpen || s.bill || s.tags || s.notes || s.location || s.fa ? ' open' : ''}><summary data-onclick="App.txMore(this)">More details</summary><div class="grid2">${f.type === 'withdrawal' ? html`<label>Bill<select data-k="bill">${opt('', 'None', s.bill)}${htmlList(L.bills.map(b => opt(b.id, b.name, s.bill)))}</select></label>` : html`<span></span>`}<label>Tags<input type="text" data-k="tags" list="dl-tags" value="${s.tags}" placeholder="Comma separated"></label></div><label>Location<input type="text" data-k="location" value="${s.location}" placeholder="Coordinates or Apple Maps link"></label>${L.foreign.length ? html`<div class="grid2"><label>Foreign amount (optional)<input type="number" data-k="fa" step="0.01" min="0" value="${s.fa}"></label><label>Foreign currency<select data-k="fc">${opt('', 'None', s.fc)}${htmlList(L.foreign.map(c => opt(c.code, c.code + ' · ' + c.name, s.fc)))}</select></label></div>` : ''}<label>Notes<textarea data-k="notes" rows="2">${s.notes}</textarea></label></details></div>`));
   const body =
-    html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${f.refundOf ? html`<p class="sub-s refund-of">Refund of ${f.refundOf.label}. It goes back into the account you paid from, and Reports and Budgets take it off that spending.</p>` : ''}${f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="${nlHint()}" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${f.nlChips || ''}</div></div>${recentChips(f)}`}<div class="seg even">${typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${multi ? totalHtml(f) : ''}${splitHtml}${multi ? taxHtml(f) : ''}<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button><label class="check"><input type="checkbox" id="f-rules"${f.rules ? ' checked' : ''}> Run my Firefly rules on this transaction</label><datalist id="dl-counter">${htmlList(counterList.map(a => html`<option value="${a.name}">`))}</datalist><datalist id="dl-cat">${htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><datalist id="dl-tags">${htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button type="submit" hidden></button></form>${f.id ? html`<div id="txExtras"><p class="sub-s">Loading attachments and links…</p></div>` : ''}`;
+    html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${f.refundOf ? html`<p class="sub-s refund-of">Refund of ${f.refundOf.label}. It goes back into the account you paid from, and Reports and Budgets take it off that spending.</p>` : ''}${f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="${nlHint()}" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${f.nlChips || ''}</div></div>${recentChips(f)}`}<div class="seg even">${typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${multi ? totalHtml(f) : ''}${splitHtml}${multi ? taxHtml(f) : ''}${f.id ? html`<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button>` : html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button><label class="btn small">+ Attach a file<input type="file" class="sr-only" multiple data-onchange="App.txFiles(this)"></label></div><div id="txFiles">${filesHtml(f)}</div>`}<label class="check"><input type="checkbox" id="f-rules"${f.rules ? ' checked' : ''}> Run my Firefly rules on this transaction</label>${f.id || f.refundOf ? '' : html`<label class="check"><input type="checkbox" id="f-another"${another ? ' checked' : ''} data-onchange="App.txAnother(this.checked)"> Add another after this one</label>`}<datalist id="dl-counter">${htmlList(counterList.map(a => html`<option value="${a.name}">`))}</datalist><datalist id="dl-cat">${htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><datalist id="dl-tags">${htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button type="submit" hidden></button></form>${f.id ? html`<div id="txExtras"><p class="sub-s">Loading attachments and links…</p></div>` : ''}`;
   // The extra actions: inline on a roomy screen, behind a "more actions" button on a phone, so the footer keeps just Cancel and Save
   const extra = f.id ? html`<button class="btn danger" type="button" data-onclick="App.deleteTx()">Delete</button><button class="btn" type="button" data-onclick="App.duplicateTx()" title="A new transaction with the same details, dated today">Duplicate</button>${f.type === 'withdrawal' ? html`<button class="btn" type="button" data-onclick="App.refundTx()" title="Money back for this purchase, into the account it was paid from">Refund</button>` : ''}` : html`<button class="btn" type="button" data-onclick="App.saveDraft()" title="Keep it on this list to finish later; nothing goes to Firefly yet">${f.draft ? 'Update draft' : 'Save as draft'}</button>`;
   const phone = matchMedia('(max-width: 600px)').matches;
@@ -223,6 +226,17 @@ export function collectTx() {
   if (el('f-total')) f.total = v('f-total')!;
   document.querySelectorAll<HTMLInputElement>('#txForm [data-tax]').forEach(inp => { const s = f.splits[Number(inp.dataset.tax)]; if (s) s.taxed = inp.value === '' ? undefined : inp.value; });
 }
+/* ---------- Files picked before the transaction exists: kept with the open form, sent once it's saved ---------- */
+const FILES = new WeakMap<TxForm, File[]>();
+const filesHtml = (f: TxForm) => { const l = FILES.get(f) || []; return l.length ? html`<div class="list tx-files">${htmlList(l.map((x, i) => html`<div class="row"><span class="name">${x.name} <span class="sub-s">${fmtSize(x.size)}</span></span><button type="button" class="link" aria-label="Remove ${x.name}" data-onclick="App.txFileOut(${i})">Remove</button></div>`))}</div>` : ''; };
+function setFiles(l: File[]) { const f: TxForm = S.form; FILES.set(f, l); f.files = l.length || undefined; el('txFiles').innerHTML = String(filesHtml(f)); }
+function txFiles(input: HTMLInputElement) {
+  if (!S.form) return;
+  const picked = [...input.files!], big = picked.filter(x => x.size > MAX_FILE); input.value = '';      // so the same file can be picked again after removing it
+  setFiles([...FILES.get(S.form) || [], ...picked.filter(x => x.size <= MAX_FILE)]);
+  if (big.length) toast(big[0].name + ' can’t be attached: it’s over 50 MB');
+}
+function txFileOut(i: number) { setFiles((FILES.get(S.form) || []).filter((_, k) => k !== i)); }
 /* ---------- Splitting a receipt: what's left of the charge, and its sales tax ----------
    The first split keeps the charge as the total. A new part gets whatever is left until you type an amount in it yourself.
    Sales tax: enter each part before tax, and what's left over is the tax; it's shared over the taxed amounts. */
@@ -396,19 +410,42 @@ function restoreBody(base: string | undefined) {
     try { return buildTxPayload(); } finally { S.form = now; }
   } catch (e) { return null; }
 }
-function undoEditBar(id: string, body: Record<string, unknown>) {
+// The bar after a save: what happened, Undo, and View when `view` is given
+function doneBar(text: string, undo: () => void, view?: () => void) {
   const box = el('undo');
   if (S.undoCommit || !box) return false;      // a delete is waiting for its own Undo: keep the plain toast
-  clearTimeout(S.undoT);
-  box.innerHTML = String(html`<span>Transaction updated</span><button type="button">Undo</button><span class="bar"></span>`);
+  clearTimeout(S.undoT); el('toast').classList.remove('show');      // "Saving…" sits in the same place
+  box.innerHTML = String(html`<span>${text}</span>${view ? html`<button type="button" class="quiet" data-act="view">View</button>` : ''}<button type="button" data-act="undo">Undo</button><span class="bar" style="animation-duration:8s"></span>`);
+  box.classList.toggle('over', el('drawer').classList.contains('open'));      // clear of an open form's buttons
   box.hidden = false;
-  box.querySelector('button')!.onclick = async () => {
-    clearTimeout(S.undoT); box.hidden = true;
-    try { await api('/transactions/' + id, { method: 'PUT', body }); invalidate(); toast('Change undone'); route(); }
-    catch (e) { toast('Couldn’t undo that change'); }
-  };
+  box.querySelectorAll('button').forEach(b => { b.onclick = () => { clearTimeout(S.undoT); box.hidden = true; if (b.dataset.act === 'view') view!(); else undo(); }; });
   S.undoT = setTimeout(() => { box.hidden = true; }, 8000);
   return true;
+}
+const undoEditBar = (id: string, body: Record<string, unknown>) => doneBar('Transaction updated', async () => {
+  try { await api('/transactions/' + id, { method: 'PUT', body }); invalidate(); toast('Change undone'); route(); }
+  catch (e) { toast('Couldn’t undo that change'); }
+});
+// After adding: Undo takes it out of Firefly again (and puts its draft back), View opens it
+function undoAddBar(id: string, text: string, draft: Draft | undefined, canView: boolean) {
+  return doneBar(text, async () => {
+    try {
+      await api('/transactions/' + id, { method: 'DELETE' });
+      if (draft) LS.set('drafts', [...drafts().filter(d => d.id !== draft.id), draft]);
+      invalidate(); toast('Transaction removed'); route();
+    } catch (e) { if (e instanceof AuthError) return showLogin(e.message); toast('Couldn’t undo that. The transaction is still there.'); }
+  }, canView ? async () => {
+    if (S.form && el('txForm')) { await closeDrawerAsk(); if (S.form) return; }      // something else is being typed: ask first
+    void editTx(id);
+  } : undefined);
+}
+// Add another: a fresh form in the same drawer, with the same kind, date and accounts
+function nextTx(f: TxForm) {
+  newTx({ type: f.type, date: f.date, account: f.type === 'transfer' ? f.src : f.main, dest: f.dst });
+  S.form.rules = f.rules; el<HTMLInputElement>('f-rules').checked = f.rules;
+  collectTx(); S.formBase = JSON.stringify(S.form);
+  el('drawerBody').scrollTop = 0;
+  if (innerWidth > 900) el('nlq').focus();
 }
 async function saveTx(formEl: HTMLFormElement) {
   if (saving) return;      // a second click/tap while the first save is still in flight
@@ -451,7 +488,9 @@ async function saveTxInner(formEl: HTMLFormElement) {
   }
   const row = f.id && document.querySelector<HTMLElement>('#view tr[data-gid="' + f.id + '"]');
   const undoBody = f.id ? restoreBody(S.formBase) : null;
-  closeDrawer();
+  // Adding another: the form waits for the answer, so a refused save never lands on top of the next one you're typing
+  const again = !f.id && !f.refundOf && another, files = (!f.id && FILES.get(f)) || [], draft = f.draft ? drafts().find(d => d.id === f.draft) : undefined;
+  if (again) { el('txForm')!.inert = true; el<HTMLButtonElement>('txSave').disabled = true; } else closeDrawer();
   if (row) {
     row.classList.add('saving');
     const d = row.querySelector('.desc'); if (d && f.splits.length === 1) d.textContent = f.splits[0].description;
@@ -459,18 +498,28 @@ async function saveTxInner(formEl: HTMLFormElement) {
     const c = row.querySelector('.catcol span'); if (c && f.splits.length === 1) { c.textContent = f.splits[0].category || '—'; }
   } else toast('Saving…');
   try {
+    let gid = '', unsent = '';
     if (f.id) await api('/transactions/' + f.id, { method: 'PUT', body });
     else {
-      const res = await api('/transactions', { method: 'POST', body });
+      const res: ApiData = await api('/transactions', { method: 'POST', body });
       if (f.refundOf && f.type === 'deposit') await linkRefund(res, f.refundOf.jid);
+      gid = String(res?.data?.id || '');
+      // The transaction is in Firefly now, so a file that fails must not bring the form back
+      const jid = String(res?.data?.attributes?.transactions?.[0]?.transaction_journal_id || '');
+      for (const x of files) { try { if (!jid) throw new Error(); await sendFile(jid, x); } catch (e) { unsent = unsent || x.name; } }
     }
     if (f.draft) dropDraft(f.draft);
     if (!f.id && !f.refundOf) rememberTx(f);
     buzz(BUZZ_SAVE); invalidate(); const paid = !f.id && f.type === 'withdrawal' && f.splits[0] && f.splits[0].bill ? S.lists!.bills.find(b => b.id === f.splits[0].bill) : null;
     if (f.id && undoBody && undoEditBar(f.id, undoBody)) { route(); return; }
-    toast(f.id ? 'Transaction updated' : paid ? 'Paid · ' + paid.name + ' is ticked off' : (f.refundOf ? '' : countAdded()) || 'Transaction added'); route();
+    const said = f.id ? 'Transaction updated' : paid ? 'Paid · ' + paid.name + ' is ticked off' : (f.refundOf ? '' : countAdded()) || 'Transaction added';
+    const open = () => again && S.form === f && !!el('txForm');      // not closed while it was saving
+    if (open()) { await lists(); if (open()) nextTx(f); }
+    if (unsent) toast('Transaction added, but ' + unsent + ' couldn’t be attached. Open it to try again.');
+    else if (!gid || !undoAddBar(gid, said, draft, !again)) toast(said);
+    route();
   } catch (e) {
-    if (e instanceof AuthError) return showLogin(e.message);
+    if (e instanceof AuthError) { if (again) closeDrawer(); return showLogin(e.message); }
     if (row) row.classList.remove('saving');
     // no answer came back (dropped connection, timeout, server error): Firefly may have saved it all the same
     if (!f.id && (!(e as ApiError).status || (e as ApiError).status! >= 500)) f.maybeSaved = true;
@@ -486,7 +535,7 @@ async function deleteTx() {
 /* ---------- Duplicate ---------- */
 // The open transaction, splits and all, as a new one dated today
 export function copyForm(f: TxForm, date: string): TxForm {
-  return { ...f, id: '', date, rules: true, draft: undefined, refundOf: undefined, nl: '', nlChips: '', splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
+  return { ...f, id: '', date, rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlChips: '', splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
 }
 function duplicateTx() {
   collectTx(); if (!S.form) return;
@@ -523,9 +572,9 @@ const draftTotal = (f: TxForm) => f.splits.reduce((s, x) => s + Math.abs(num(x.a
 export const draftLabel = (d: Draft) => d.form.title || d.form.splits.map(s => s.description).filter(Boolean).join(', ') || 'Untitled';
 function saveDraft() {
   collectTx(); const f: TxForm | null = S.form; if (!f) return;
-  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, nlBase: undefined, nlChips: '' };
+  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlChips: '' };
   LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
-  closeDrawer(); toast(f.draft ? 'Draft updated' : 'Saved as a draft · find it at the top of Transactions'); route();
+  closeDrawer(); toast(f.files ? 'Saved as a draft without its files · attach them when you add it' : f.draft ? 'Draft updated' : 'Saved as a draft · find it at the top of Transactions'); route();
 }
 function dropDraft(id: string) { LS.set('drafts', drafts().filter(d => d.id !== id)); }
 function openDraft(id: string) {
@@ -536,6 +585,7 @@ function deleteDraft(id: string) { dropDraft(id); toast('Draft deleted'); route(
 // Esc or a tap on the backdrop: ask first if a transaction form has anything typed that isn't saved (Save as draft, or
 // Cancel in the footer, closes without asking — this is only for the two ways to dismiss the drawer by accident).
 async function closeDrawerAsk() {
+  if (saving) return closeDrawer();      // already on its way to Firefly: nothing to discard
   if (S.form && el('txForm')) {
     collectTx();
     if (JSON.stringify(S.form) !== S.formBase && !await confirmBox('Discard this transaction?', 'What you’ve typed hasn’t been saved.', 'Discard')) return;
@@ -562,6 +612,9 @@ const methods = {
   deleteTx,
   closeDrawerAsk,
   useRecent,
+  txFiles,
+  txFileOut,
+  txAnother: (on: boolean) => { another = on; },
   addSplit,
   removeSplit,
   splitCalc,

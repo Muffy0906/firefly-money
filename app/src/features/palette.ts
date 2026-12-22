@@ -1,3 +1,5 @@
+import { amountQuery } from './amountquery';
+import { savedSearches } from './savedsearch';
 import { type Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { App, S, arr, el, fmtDay, money, money0, moneyIn } from '../core/base';
@@ -75,6 +77,7 @@ function baseItems(): PalItem[] {
     { label: 'Compact view', kind: 'Setting', keys: 'settings density compact spacing', run: () => App.toggleDensity() },
     { label: 'Sign out', kind: 'Setting', keys: 'log out', run: () => App.signOut() });
   THEMES.forEach(([k, label]) => items.push({ label: 'Theme: ' + label, kind: 'Setting', keys: 'settings appearance dark light color', run: () => setTheme(k) }));
+  savedSearches().forEach(s => items.push({ label: s.name, kind: 'Saved search', go: '#/transactions?' + s.q }));
   drafts().forEach(d => items.push({ label: draftLabel(d), kind: 'Draft', keys: 'draft unfinished', run: () => App.openDraft(d.id) }));
   if (S.rules) Object.entries<any>(S.rules).forEach(([id, r]) => items.push({ label: r.title, kind: 'Rule', run: () => { location.hash = '#/rules'; setTimeout(() => App.ruleForm(id), 500); }, low: true }));
   return items;
@@ -130,7 +133,7 @@ function txSearch(typed: string) {
   txTimer = setTimeout(async () => {
     let hits: PalItem[] = [];
     try {
-      const res = await api('/search/transactions', { params: { query: typed, page: 1, limit: 8 } });
+      const res = await api('/search/transactions', { params: { query: amountQuery(typed), page: 1, limit: 8 } });
       hits = arr(res).map(normGroup).map((g): PalItem => {
         const s = g.splits[0] || {} as Partial<typeof g.splits[0]>, name = String(payeeOf(g).name || g.title || '');
         return { label: name, kind: 'Transaction', tx: true, amt: g.type === 'transfer' ? g.total : signed(g),

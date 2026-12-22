@@ -389,6 +389,19 @@ def handle(path, q, method, body=None):
             if t['type'] == 'withdrawal' and in_range(g, q): sums[t['destination_id']] = sums.get(t['destination_id'], 0) + float(t['amount'])
         return [{'id': i, 'name': ACC_BY[i]['attributes']['name'], 'difference': '-%.2f' % v, 'difference_float': -v, 'currency_code': 'USD'} for i, v in sums.items()]
     if path.startswith('/insight/'): return []
+    if path == '/attachments' and method == 'POST': return {'data': {'id': '1', 'type': 'attachments', 'attributes': body}}
+    if re.match(r'/attachments/\d+/upload$', path): return None
+    if path == '/transactions' and method == 'POST':
+        def side(s, k):
+            a = ACC_BY.get(s.get(k + '_id'), {}).get('attributes', {})
+            return {k + '_id': s.get(k + '_id'), k + '_name': a.get('name') or s.get(k + '_name') or 'Cash', k + '_type': a.get('type') or 'expense'}
+        gid = str(max(int(g['id']) for g in TX) + 1)
+        g = {'id': gid, 'type': 'transactions', 'attributes': {'group_title': body.get('group_title'), 'created_at': date.today().isoformat() + 'T12:00:00Z', 'transactions': [{
+            'foreign_amount': None, 'foreign_currency_code': None, 'reconciled': False, 'latitude': None, 'longitude': None, 'tags': [], 'notes': '', 'bill_id': None, 'bill_name': None, **s, **side(s, 'source'), **side(s, 'destination'),
+            'transaction_journal_id': gid, 'category_name': s.get('category_name') or None, 'category_id': CAT_ID.get(s.get('category_name')), 'budget_id': s.get('budget_id') if s.get('budget_id') != '0' else None,
+            'budget_name': next((n for n, b in BUDGETS.items() if b == s.get('budget_id')), None)} for s in body.get('transactions', [])]}}
+        TX.insert(next((i for i, x in enumerate(TX) if jd(x)['date'][:10] <= jd(g)['date'][:10]), len(TX)), g)
+        return {'data': g}
     if path == '/transactions':
         typ = q.get('type', 'all')
         return page([g for g in TX if in_range(g, q) and (typ in ('all', 'default') or jd(g)['type'] == typ)], q)
@@ -400,7 +413,12 @@ def handle(path, q, method, body=None):
     if path == '/search/transactions':
         s = q.get('query', '').lower()
         if 'has_no_category' in s: return page([g for g in TX if jd(g)['type'] == 'withdrawal' and not jd(g)['category_name']], q)
-        return page([g for g in TX if s.split(' ')[0] in jd(g)['description'].lower()], q)
+        words = s.split(); amt = {k: float(v) for k, v in re.findall(r'(?:^| )(more|less|amount):([\d.]+)', s)}; typ = re.search(r'transaction_type:(\w+)', s)
+        text = next((w for w in words if not re.match(r'(more|less|amount|transaction_type):', w)), '')
+        def hit(g):
+            t = jd(g); v = float(t['amount'])
+            return text in t['description'].lower() and v > amt.get('more', -1) and v < amt.get('less', 1e12) and v == amt.get('amount', v) and (not typ or t['type'] == typ.group(1))
+        return page([g for g in TX if hit(g)], q)
     m = re.match(r'/(budgets|categories)/(\d+)/transactions$', path)
     if m:
         key = 'budget_id' if m.group(1) == 'budgets' else 'category_id'
