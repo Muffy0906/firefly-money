@@ -17,7 +17,7 @@ const cookieOf = (setCookie: string | null) => (setCookie || '').split(';')[0];
 describe('sessions', () => {
   it('round-trips, rejects expiry and tampering', () => {
     const now = 1000, t = makeToken(S, now + 100, true);
-    expect(readSession(S, 'money_session=' + t, now)).toEqual({ exp: now + 100, keep: true });
+    expect(readSession(S, 'money_session=' + t, now)).toMatchObject({ exp: now + 100, keep: true });
     expect(readSession(S, 'money_session=' + t, now + 100)).toBeNull();
     expect(readSession(S, 'a=b; money_session=' + t.slice(0, -1) + 'x', now)).toBeNull();
     expect(readSession({ ...S, password: 'other' }, 'money_session=' + t, now)).toBeNull();
@@ -28,9 +28,15 @@ describe('sessions', () => {
     expect(renewal(S, 'money_session=' + fresh, false, now)).toBeNull();
     expect(renewal(S, 'money_session=' + old, false, now)).toContain('money_session=');
   });
+  it('keeps the device id through a renewal, also for a cookie from the nginx image', () => {
+    const now = 5e6, id = (c: string) => readSession(S, c, now)!.id;
+    for (const c of ['money_session=' + makeToken(S, now + 60, false, 'abcdefghijklmnop'), 'money_session=' + makeToken(S, now + 60, false)])
+      expect(id(cookieOf(renewal(S, c, false, now)))).toBe(id(c));
+    expect(readSession(S, 'money_session=' + makeToken(S, now + 60, false, 'abcdefghijklmnop').replace('abcd', 'abce'), now)).toBeNull();
+  });
   it('is compatible with the nginx njs implementation', () => {
     process.env.DASH_PASSWORD = S.password; process.env.FIREFLY_TOKEN = S.token;
-    const mine = cookieOf(issue(S, true, false)).replace('money_session=', '');
+    const mine = makeToken(S, Math.floor(Date.now() / 1000) + 1000, true);      // the form without a device id
     expect(njs.check({ variables: { cookie_money_session: mine } })).toBe('1');
     const out: Record<string, string> = {};
     njs.endpoint({ method: 'POST', requestText: '{"password":"pw","remember":true}', variables: { scheme: 'http' }, headersIn: {}, headersOut: out, return() {} });

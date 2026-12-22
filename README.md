@@ -81,7 +81,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Time scrubber:** drag along the Net worth card's line and the card goes back to that month: the total, assets, debts and the accounts that moved most since then. Let go and it offers that month's Overview.
 - **Hours of work:** Settings → Appearance → Hours of work shows under each purchase how long you worked for it ("1.5 h", "3 d"), from your take-home over the last six months and the hours you work a week, or an hourly rate you set.
 - **Review queue:** new transactions (from imports, rules or other apps) wait on the Review page until you tick them off or mark them all reviewed. It also finds transfers between your accounts that were imported as an expense and an income, and makes each pair one transfer in a tap.
-- **Transactions:** the month at a glance (spent, earned, net, and a bar for each day's spending: tap one to jump to that day), search and filters in one row, and a feed with each day as its own card, merchant avatars ringed in their category's colour (the same as in the spending donut) and infinite scroll. You can change a category or budget inline, edit several at once, split, search, attach files and link transactions. Duplicate copies a transaction, splits and all, dated today, and Save as draft keeps a new one on a Drafts list until you add it.
+- **Transactions:** the month at a glance (spent, earned, net, and a bar for each day's spending: tap one to jump to that day), search and filters in one row, and a feed with each day as its own card, merchant avatars ringed in their category's colour (the same as in the spending donut) and infinite scroll. You can change a category or budget inline, edit several at once, split a receipt (it shows what's left to assign and shares the sales tax over the parts), search, attach files and link transactions. Duplicate copies a transaction, splits and all, dated today, and Save as draft keeps a new one on a Drafts list until you add it.
 - **Refunds:** open an expense and tap Refund. Money fills in an income into the account you paid from, with the same payee and category, tagged `Refund` and linked to the purchase (change the amount if only part came back). Reports, Budgets, the overview and the recap take refunds off spending instead of counting them as income, and the budget comes from the linked purchase. Quick add works too: `amazon refund 42.10 amex`.
 - **Quick add in plain words:** type `coffee 5.40 amex yesterday`, `paycheck 2850 chase` or `transfer 400 from checking to savings last friday` and the form fills itself in. Payee memory then fills in the category and budget from the last time.
 - **Apple Pay auto-logging:** an iPhone Shortcut sends each Apple Pay tap to Money, which adds it to the card's account with the merchant's recent category, budget and tags. The "Apple Pay" tag is optional in Settings → Apple Pay; location is saved in Firefly's location fields. See [docs/apple-pay.md](docs/apple-pay.md).
@@ -150,6 +150,9 @@ Open `http://<your-server>:8090` and sign in with your `DASH_PASSWORD`.
 | `MONEY_PORT`    | Port on the host (default `8090`). |
 | `LISTEN_PORT`   | Port inside the container (default `80`). Only needed when you run the container as a non-root user (e.g. `user: "568:568"`) on a host that doesn't let such users use ports below 1024; then set something like `8080` and map the host port to it. |
 
+| `TRUSTED_PROXIES` | Optional. Your reverse proxy's address or range, e.g. `172.18.0.0/16` (several: separate with commas). Money then reads each visitor's own address from `X-Forwarded-For`, so the sign-in limit counts per visitor. See [Running behind a reverse proxy](#running-behind-a-reverse-proxy). |
+| `LOG_REQUESTS`  | Optional. `1` logs every request. By default the container's log shows only problems: errors, wrong passwords and answers slower than 3 seconds. Searches, tag names, shops, places and amounts are never logged. |
+
 **Updating:** `docker compose pull && docker compose up -d`. To stay on a fixed version instead of `latest`, use a release tag such as `:1.2.0`. Those images are built when you push a tag like `v1.2.0`.
 
 **Prefer plain files?** Build the scripts with `npm install && npm run build`, then run `FIREFLY_URL=… FIREFLY_TOKEN=… DASH_PASSWORD=… STATIC_ROOT=app node gateway/gateway.ts` (port 8080, or set `LISTEN_PORT`). The comments at the bottom of `docker-compose.yml` show the same with Docker. The previous nginx image is still built from `Dockerfile.nginx`.
@@ -214,17 +217,19 @@ Then go to **Docker → Add Container**, pick **firefly-money** under **Template
 
 ### Running behind a reverse proxy
 
-Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at the container's port. Two things to know:
+Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at the container's port. Three things to know:
 - **Use HTTPS** for anything beyond your home network. The session cookie is sent with every request (and marked `Secure` when the proxy says the request came over HTTPS with `X-Forwarded-Proto`).
+- Set `TRUSTED_PROXIES` to the proxy's address as Money sees it, so one person guessing passwords can't use up everyone's sign-in attempts. List only the proxy: anyone in that range can claim to be any address.
 - Installing as an app only works over HTTPS (or on `localhost`).
 
 ## Security notes
 
 - Money has **one shared password** and no user accounts. Treat it like the key to your finances. The safest setup is on your LAN or behind a VPN (Tailscale, WireGuard), or behind a reverse proxy that adds its own sign-in (Authelia, Cloudflare Access…).
-- Sign-in attempts are limited to 10 a minute (after a first 5) per address, and API calls to 50 a second with large bursts allowed, which only stops floods. Behind a reverse proxy all visitors share the proxy's address, so someone guessing passwords can briefly lock you out of signing in too (an already signed-in device keeps working).
+- Sign-in attempts are limited to 10 a minute (after a first 5) per address, and API calls to 50 a second with large bursts allowed, which only stops floods. Behind a reverse proxy all visitors share the proxy's address, so someone guessing passwords can briefly lock you out of signing in too (an already signed-in device keeps working). Set `TRUSTED_PROXIES` to avoid that.
+- Uploads over 50 MB are refused, and so are more than 256 connections from one address.
 - The Firefly token isn't exposed to the browser, but anyone with the dashboard password can do anything the token can (read, edit, delete).
 - If you tick *Keep me signed in*, the session lasts 30 days and is renewed while you use the app. Without it, the session ends when the browser closes (or after 12 hours unused). Either way, no Firefly data is kept on the device: it lives only in the open tab. **Sign out** (or any trip back to the sign-in screen) ends the session. Don't tick it on shared computers.
-- Sessions are signed with a key made from `DASH_PASSWORD` and `FIREFLY_TOKEN`, so changing either one signs out every device. There's no list of sessions on the server, so that's also how to sign out a lost device.
+- Sessions are signed with a key made from `DASH_PASSWORD` and `FIREFLY_TOKEN`, so changing either one signs out every device. To sign out just one, such as a lost phone, use **Settings → Devices**. The list (a browser and device name, when it signed in and was last used; no addresses) is kept in `/data/devices.json`. Keep `/data` on a volume: without that file, a device you signed out could get back in until its session expires.
 - The Apple Pay key (Settings → Apple Pay) can only add expenses, not read anything. It's made from `DASH_PASSWORD` and `FIREFLY_TOKEN` too, so changing either one replaces it. Its endpoint allows 20 payments a minute per address.
 - Found a security problem? Please report it privately through this repo's **Security → Report a vulnerability** page rather than a public issue.
 

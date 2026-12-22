@@ -1,4 +1,5 @@
-import { App, el, fmtD } from '../core/base';
+import { App, S, el, fmtD } from '../core/base';
+import { showLogin } from '../core/auth';
 import { FF, type FfState, api, ffSeen, ffSeenResponse, sleep } from '../core/api';
 import { refreshAll } from '../core/router';
 import { html, htmlList, raw } from '../core/html';
@@ -183,7 +184,7 @@ const PING_RETRY = [400, 1200, 3000];      // the same waits as a read that fail
 async function ping() {
   for (let k = 0; ; k++) {
     let r = await pingOnce();
-    if (r === 'out') return;
+    if (r === 'out') { if (S.signedIn) showLogin('Please sign in again.'); return; }      // the session ended, or another device signed this one out: don't leave its data on screen
     const bad = r === 'hang' || r === 'gone' || r.status >= 502 && r.status <= 504 || (r.status === 503 && !r.headers.get('Date'));
     if (bad && r !== 'hang' && k < PING_RETRY.length && navigator.onLine) { await sleep(PING_RETRY[k]); continue; }
     if (bad && r !== 'gone' && navigator.onLine && !await moneyAlive()) r = 'gone';      // it was Money, not Firefly
