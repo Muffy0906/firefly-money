@@ -90,14 +90,14 @@ async function clearPlace(groups: Group[]) {
 }
 const keyOf = (gs: Group[]) => { for (const g of gs) { const p = parseDescriptor(g.splits[0]?.description) || parseDescriptor(String(payeeOf(g).name)); if (p) return p; } return null; };
 
-// Bulk pin (To do > Places): tick stores, each pins its chosen candidate (the top one unless you tap another)
+// Bulk pin (To do and the map): tick stores, each pins its chosen candidate (the top one unless you tap another)
 const ticked = new Set<string>(), chosen = new Map<string, number>();
 type BulkState = { run: { done: number, total: number } | null, failed: { label: string, err: string }[], undo: { w: Want, prev: Learned | undefined }[] };
 let bulk: BulkState = { run: null, failed: [], undo: [] };
 const BULK_PARALLEL = 3;
 const pickOf = (i: number) => Math.min(chosen.get(wants[i].key) ?? 0, found[i].length - 1);
 
-// Also used by the To do > Places page (pages/places.ts): same suggestions, same one-tap pin, its own empty state
+// Also used by To do (pages/review.ts): same suggestions, same one-tap pin, its own empty state
 export let storeSolo = false;
 // Map page "Re-analyze all": every withdrawal ever (not just the month on screen), every store without a place, no cap
 export let storeFull = false;

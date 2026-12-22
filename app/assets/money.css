@@ -1125,13 +1125,10 @@
   .panel-head { flex-wrap: wrap; row-gap: 8px; }
   .panel-head > .check { white-space: nowrap; }
   .show-s { display: none; }
-  .review-row > .btn { flex: none; }
   .drawer footer { flex-wrap: wrap; align-items: center; }
   @media (min-width: 901px) { main { padding-bottom: 112px; } }     /* the last card scrolls clear of the + button */
   @media (max-width: 600px) {
     .tbl .show-s { display: block; margin-top: 4px; }
-    .review-row > .btn .lbl { display: none; }
-    .review-row > .btn { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
     .drawer footer { gap: 8px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
     .drawer footer .btn { padding: 8px 12px; }
     .drawer footer .grow { flex: 1 1 0; min-width: 0; }
@@ -1678,15 +1675,13 @@
   .whatif { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1.2fr auto; gap: 8px; align-items: center; }
   @media (max-width: 800px) { .whatif { grid-template-columns: 1fr 1fr; } .whatif input[name=label] { grid-column: 1 / -1; } }
 
-  /* ---------- Review queue ---------- */
-  .review-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); transition: opacity .2s, transform .2s; }
+  /* ---------- To do: new ones that already have a category ---------- */
+  .review-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .review-row:first-child { border-top: none; padding-top: 0; }
-  .review-row.gone { opacity: 0; transform: translateX(24px); }
   .review-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; padding: 0; }
   .review-main .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .review-main .desc, .review-main .sub-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .review-main:hover .desc { text-decoration: underline; text-underline-offset: 3px; }
-  @media (max-width: 600px) { .review-row { flex-wrap: wrap; } .review-row > .btn { margin-left: auto; } }
 
   /* Map page (pages/map.ts): a Leaflet map of OpenStreetMap pictures with pins on top */
   /* isolate keeps Leaflet's z-index 400–1000 panes and controls under the tab bar and other fixed chrome */
@@ -2931,12 +2926,55 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
 .tr-stats dd.up { color: var(--spend-t); } .tr-stats dd.down { color: var(--good-t); }
 .tr-card > svg { flex: 1 1 auto; min-height: 0; }
 
-/* Categorize inbox: the card follows a sideways drag; green to accept, grey to skip */
-.ib-card { transition: transform .2s, box-shadow var(--t-hover); touch-action: pan-y; }
-.ib-card[data-sw=accept] { box-shadow: 0 0 0 2px var(--good); }
-.ib-card[data-sw=skip] { box-shadow: 0 0 0 2px var(--muted); }
-@media (prefers-reduced-motion: reduce) { .ib-card { transition: none; } }
-.ib-accept { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---------- To do (pages/review.ts): one row per payee, who and how much on the left, the answer on the right ---------- */
+.todo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap); }
+.todo > .td-older { margin: -4px 4px 0; }
+.td-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; padding: 8px 0; border-top: 1px solid var(--line); border-radius: 0; transition: opacity .2s, transform .2s, background var(--t-hover); touch-action: pan-y; }
+.td-row:first-child { border-top: 0; }
+.td-row.gone { opacity: 0; transform: translateX(24px); }
+.td-row[data-sw] { border-radius: var(--r-md); border-color: transparent; }
+.td-row[data-sw=accept] { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.td-row[data-sw=skip] { background: var(--faint); }
+.td-row summary, .td-fold > summary { cursor: pointer; list-style: none; }
+.td-row summary::-webkit-details-marker, .td-fold > summary::-webkit-details-marker { display: none; }
+.td-row summary, .td-who { display: flex; align-items: center; gap: 12px; min-height: 44px; border-radius: var(--r-md); }
+.td-row .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.td-row .txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-row .txt > .desc:first-child { font-weight: 500; }
+.td-row summary::after, .td-fold > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 0 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform var(--t-hover); }
+.td-row details[open] summary::after, .td-fold[open] > summary::after { transform: rotate(-135deg) translate(-3px, -3px); }
+.td-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; align-content: center; align-self: start; min-height: 44px; }
+.td-act .btn { max-width: 100%; min-width: 0; }
+.td-act .cat { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-act > .cat { margin-right: 4px; }
+.td-act .btn:not(.seen, .ghost) { font-weight: 400; }
+.td-act .seen { background: var(--faint); font-weight: 600; }
+.td-act .ghost { background: none; color: var(--muted); }
+.td-act .ghost:hover { color: var(--text); }
+.td-in { padding: 4px 0 8px 48px; }
+.td-tx { display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: var(--fs-sm); }
+.td-tx input { flex: none; width: auto; margin: 0; }
+.td-tx .sub-s { flex: none; min-width: 46px; }
+.td-tx .link { flex: 1; min-width: 0; padding: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.td-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-top: 8px; }
+.td-more > .sub-s { flex-basis: 100%; margin: 0; }
+.td-more label { margin: 0; }
+.td-more label:not(.check) { display: inline-flex; align-items: center; gap: 8px; }
+.td-more select { width: auto; margin: 0; padding: 8px 12px; font-size: var(--fs-sm); }
+.td-auto { cursor: pointer; margin: 4px 0 0; padding-bottom: 0; border-top: 1px solid var(--line); }
+#tdAuto .td-auto { margin: 0; padding: 0; border-top: 0; }
+.td-auto .set-label { color: var(--text); font-size: var(--fs-md); }
+.td-show { margin-top: 12px; }
+.td-keys { margin: 16px 0 0; }
+.swipe-hint { display: none; }
+.td-fold > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.td-fold > summary h2 { margin: 0; }
+.td-fold[open] > summary { margin-bottom: 12px; }
+#tdFiled .sub-s { margin: 0; }
+@media (hover: none) { .swipe-hint { display: inline; } }
+@media (max-width: 900px) { .td-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .td-act { padding-left: 48px; min-height: 0; padding-bottom: 4px; } .td-in { padding-left: 0; } .td-tx { min-height: 44px; } .xfer-pair .td-act { padding-left: 0; } }
+@media (max-width: 480px) { .td-act [data-cat]:nth-child(3) { display: none; } }      /* so a question's answers fit on one line; Other has them all */
+@media (prefers-reduced-motion: reduce) { .td-row, .td-row summary::after, .td-fold > summary::after { transition: none; } }
 
 /* ================= Refinements: type, elevation, spring sheets, scrubbing, tap-for-details ================= */
 /* One variable font, bundled with the app (Inter, SIL OFL, latin subset): no request ever leaves for a font host.

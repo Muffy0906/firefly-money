@@ -83,8 +83,9 @@ describe('what it offers when it asks', () => {
     for (const d of [9, 8, 7, 6]) f.add('Green Grocer', 'Groceries', d);
     f.add('Taco Stand', 'Dining', 5); f.add('Taco Truck', 'Travel', 4); f.add('Taco Truck', 'Travel', 3);
     const p = new Past(f.tx), t = f.add('Taco Stand', null, 0).attributes.transactions[0];
-    expect(p.suggest(t)).toEqual(['Dining', 'Travel', 'Groceries']);
-    expect(p.suggest(f.add('Somewhere New', null, 0).attributes.transactions[0], 2)).toEqual(['Groceries', 'Travel']);
+    const offers = (x: typeof t, n = 3) => p.suggest(x, n).map(o => o.cat + (o.seen ? '' : '?'));      // ?: only one you use a lot
+    expect(offers(t)).toEqual(['Dining', 'Travel', 'Groceries?']);
+    expect(offers(f.add('Somewhere New', null, 0).attributes.transactions[0], 2)).toEqual(['Groceries?', 'Travel?']);
   });
   it('knows the budget that usually goes with a category', () => {
     f.add('Taco Stand', 'Dining', 5, { budget_id: '1' }); f.add('Bean There', 'Dining', 4, { budget_id: '2' }); f.add('Bean There', 'Dining', 3, { budget_id: '2' });

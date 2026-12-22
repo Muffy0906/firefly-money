@@ -13,7 +13,7 @@ import { patchInto, patchView, pinAdded } from './patch';
 // The placeholder shows the shape of the page that's coming (KPI row, chart, list rows, table), so nothing jumps when it arrives
 const SKELETONS: Record<string, string> = {
   '': 'dash', reports: 'dash', recap: 'dash', year: 'dash', scorecard: 'dash', timeline: 'dash', forecast: 'dash',
-  transactions: 'feed', account: 'feed', review: 'feed', unusual: 'cards', inbox: 'feed', places: 'feed', map: 'chart',
+  transactions: 'feed', account: 'feed', review: 'feed', unusual: 'cards', map: 'chart',
   budgets: 'table', categories: 'table', bills: 'table', accounts: 'table', rules: 'table', recurring: 'table', loans: 'table', piggy: 'cards',
 };
 function skeleton() {
@@ -50,7 +50,7 @@ export type Paint = ((markup: Html | string) => void) & { live?: boolean, month?
 export type View = (r: RouteInfo, paint: Paint) => Promise<unknown> | void;
 export const VIEWS: Record<string, View> = {};
 // Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
-const LAZY_PAGES = new Set(['settings', 'year', 'recap', 'ask', 'rules', 'map', 'places', 'cleanup', 'timeline', 'inbox', 'review', 'reconcile']);
+const LAZY_PAGES = new Set(['settings', 'year', 'recap', 'ask', 'rules', 'map', 'cleanup', 'timeline', 'review', 'reconcile']);
 let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
 // If the file is gone (an update replaced it while this tab was open), reload once to pick up the new build instead of showing an error
 export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => {
@@ -151,9 +151,12 @@ function keepLabel(v: HTMLElement) {
   const n = s && v.querySelector<HTMLElement>('.month > span');
   if (s && n && s.classList.contains('msliding') && labelHtml(n) === labelHtml(s)) { s.title = n.title; n.replaceWith(s); }
 }
+// Pages that are now part of another one, so old links and bookmarks still lead somewhere
+const MOVED: Record<string, string> = { inbox: 'review', places: 'review' };
 const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'bills', 'recap']);
 export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: boolean, relayout?: boolean } = {}) {
   syncToday();
+  const moved = MOVED[parseHash().name]; if (moved) history.replaceState(history.state, '', '#/' + moved);
   const r = parseHash(), tok = ++S.tok, v = el('view'), stepped = S.vtDir, startedAt = Date.now();
   // The same page with other options (a report's dates, an account's range, the forecast's horizon): its charts change
   // in place like a month change, when the layout stays the same (see paint below)
@@ -375,7 +378,7 @@ export async function refreshAll(opts: { visible?: boolean } = {}) {
   return S.refreshing;
 }
 // Recalculate: throw away every number this app has kept (responses in memory, saved pages, the account/category
-// lists, the Categorize history) and redraw from Firefly III.
+// lists) and redraw from Firefly III.
 async function recalcAll(btn?: HTMLButtonElement) {
   if (S.recalcing) return;
   S.recalcing = true;
@@ -383,7 +386,7 @@ async function recalcAll(btn?: HTMLButtonElement) {
   const label = btn ? btn.textContent : null; if (btn) { btn.disabled = true; btn.textContent = 'Recalculating…'; }
   try {
     CACHE.clear(); INFLIGHT.clear(); PAGES.clear();
-    S.lists = null; S.listsAt = 0; S.inboxHist = null; S.linkTypes = null; S.dirtyAt = 0; S.freshAfter = Date.now(); S.lastRefresh = Date.now();
+    S.lists = null; S.listsAt = 0; S.linkTypes = null; S.dirtyAt = 0; S.freshAfter = Date.now(); S.lastRefresh = Date.now();
     await dropSavedCopies();
     await lists(true);
     await route({ quiet: true });
