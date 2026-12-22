@@ -1,11 +1,12 @@
 import { html, htmlList } from '../core/html';
-import { api, getAll } from '../core/api';
+import { getAll } from '../core/api';
 import { App, el, fmtDay, money, money0, period, todayIso, ALL_START } from '../core/base';
 import { head, monthNav, toast } from '../core/dom';
-import { type Group, avatarHtml, groupUpdate, normGroup, payeeOf, placeFields, unplaceFields } from '../core/feed';
+import { type Group, avatarHtml, normGroup, payeeOf, placeFields, unplaceFields } from '../core/feed';
 import { LS } from '../core/helpers';
 import { lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
+import { saveParts } from '../core/save';
 import { type Place, type Want, away, candidates, learn, learned, osmOn, parseDescriptor, wantedStores } from '../features/stores';
 import type * as Leaflet from 'leaflet';
 import { doneState } from '../core/ui';
@@ -82,10 +83,10 @@ const srcText = (p: Place) => p.src === 'learned' ? 'Confirmed before' : p.src =
 
 // Writes the place to every part of these purchases. Firefly keeps latitude/longitude per part.
 async function writePlace(groups: Group[], lat: number, lng: number) {
-  await Promise.all(groups.map(g => api('/transactions/' + g.id, { method: 'PUT', body: groupUpdate(g, () => placeFields(lat, lng)) })));
+  await Promise.all(groups.map(g => saveParts(g.id, () => placeFields(lat, lng))));
 }
 async function clearPlace(groups: Group[]) {
-  await Promise.all(groups.map(g => api('/transactions/' + g.id, { method: 'PUT', body: groupUpdate(g, () => unplaceFields()) })));
+  await Promise.all(groups.map(g => saveParts(g.id, () => unplaceFields())));
 }
 const keyOf = (gs: Group[]) => { for (const g of gs) { const p = parseDescriptor(g.splits[0]?.description) || parseDescriptor(String(payeeOf(g).name)); if (p) return p; } return null; };
 
