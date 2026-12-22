@@ -1,6 +1,6 @@
 import { html, htmlList } from '../core/html';
 import { showLogin } from '../core/auth';
-import { App, S, fmtD } from '../core/base';
+import { agoText, App, S, fmtD, fmtDay, isoDate } from '../core/base';
 import { confirmBox, toast } from '../core/dom';
 import { PAGES } from '../core/api';
 import { route } from '../core/router';
@@ -16,10 +16,11 @@ async function ask<T>(path: string, ok: (j: unknown) => T | null): Promise<T | n
   try { const r = await fetch(path, { cache: 'no-store', headers: head }); return r.ok ? ok(await r.json()) : null; } catch (e) { return null; }
 }
 export const loadDevices = () => ask(DEVICES, j => { const d = (j as { devices?: Device[] }).devices; return Array.isArray(d) ? d : null; });
-export const loadReport = () => ask('/api/money-problems', j => Array.isArray((j as Report).problems) && Array.isArray((j as Report).slow) ? j as Report : null);
+let shownReport: Report | null = null;
+export const loadReport = async () => shownReport = await ask('/api/money-problems', j => Array.isArray((j as Report).problems) && Array.isArray((j as Report).slow) ? j as Report : null);
 
 const when = (ms: number) => fmtD(new Date(ms), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-export const deviceRows = (list: Device[]) => html`${htmlList(list.map(d => html`<div class="set-row"><div class="set-label"><div>${d.name}${d.current ? html` <span class="chip good">This device</span>` : ''}</div><div class="sub-s">Signed in ${when(d.first * 1000)}${d.current ? '' : ' · Last used ' + when(d.seen * 1000)}</div></div>${d.current ? '' : html`<div class="set-ctl"><button class="btn small" type="button" data-id="${d.id}" data-name="${d.name}" aria-label="Sign out ${d.name}" data-onclick="App.deviceOut(this.dataset.id, this.dataset.name)">Sign out</button></div>`}</div>`))}${list.length > 2 ? html`<div class="set-row"><div class="set-label"><div>All other devices</div><div class="sub-s">Everything but this one</div></div><div class="set-ctl"><button class="btn small danger" type="button" data-onclick="App.devicesOut()">Sign out all</button></div></div>` : ''}`;
+export const deviceRows = (list: Device[]) => html`${htmlList(list.map(d => html`<div class="set-row"><div class="set-label"><div>${d.name}${d.current ? html` <span class="chip good">This device</span>` : ''}</div><div class="sub-s">${d.current ? '' : 'Last used ' + agoText(d.seen * 1000) + ' · '}Signed in ${fmtDay(isoDate(new Date(d.first * 1000)))}</div></div>${d.current ? '' : html`<div class="set-ctl"><button class="btn small" type="button" data-id="${d.id}" data-name="${d.name}" aria-label="Sign out ${d.name}" data-onclick="App.deviceOut(this.dataset.id, this.dataset.name)">Sign out</button></div>`}</div>`))}${list.length > 2 ? html`<div class="set-row"><div class="set-label"><div>All other devices</div><div class="sub-s">Everything but this one</div></div><div class="set-ctl"><button class="btn small danger" type="button" data-onclick="App.devicesOut()">Sign out all</button></div></div>` : ''}`;
 
 export function problemText(p: Problem): string {
   if (p.why.startsWith('wrong password')) return 'Wrong password' + p.why.slice('wrong password'.length);
@@ -44,7 +45,14 @@ async function signOutDevices(body: { id: string } | { others: true }, done: str
     PAGES.clear(); if (S.signedIn) route({ quiet: true });
   } catch (e) { toast('Couldn’t sign it out. Try again.', true); }
 }
+// The report as text, to paste into a message or a bug report
+export function reportText(r: Report, build: string): string {
+  const line = (x: { t: number, method: string, path: string, ms: number }, rest: string) => new Date(x.t).toISOString().slice(0, 19) + 'Z ' + x.method + ' ' + x.path + ' ' + rest;
+  return ['Money ' + (build || 'unknown build'), '', 'Recent problems:', ...(r.problems.length ? r.problems.map(p => line(p, p.status + ' ' + p.ms + 'ms' + (p.n > 1 ? ' x' + p.n : '') + (p.why ? ' ' + p.why : ''))) : ['none']),
+    '', 'Slowest Firefly III calls:', ...(r.slow.length ? r.slow.map(s => line(s, Math.round(s.ms) + 'ms')) : ['none'])].join('\n');
+}
 const methods = {
+  copyReport: () => { if (shownReport) void App.copyText(reportText(shownReport, document.querySelector<HTMLMetaElement>('meta[name="money-version"]')?.content || ''), 'Details copied'); },
   deviceOut: async (id: string, name: string) => { if (await confirmBox('Sign out this device?', name + ' will need the password to get back in.', 'Sign out')) await signOutDevices({ id }, 'Device signed out'); },
   devicesOut: async () => { if (await confirmBox('Sign out all other devices?', 'They will need the password to get back in. This device stays signed in.', 'Sign out all')) await signOutDevices({ others: true }, 'Other devices signed out'); },
 };

@@ -56,7 +56,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Add a transaction in one line:** type `coffee 5.40 amex yesterday` and it fills in the rest, including the category from last time.
 - **Answers at a glance:** how much is safe to spend until payday, which categories are running hot this month, and which bills are coming up.
 - **Nothing to migrate:** it uses your existing Firefly data and works alongside Firefly's own interface. Stop using it any time.
-- **One small container:** no database and no server code. Your Firefly token stays on the server.
+- **One small container:** no database, and a small server with no dependencies. Your Firefly token stays on the server.
 
 ## Features
 
@@ -81,7 +81,8 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Time scrubber:** drag along the Net worth card's line and the card goes back to that month: the total, assets, debts and the accounts that moved most since then. Let go and it offers that month's Overview.
 - **Hours of work:** Settings → Appearance → Hours of work shows under each purchase how long you worked for it ("1.5 h", "3 d"), from your take-home over the last six months and the hours you work a week, or an hourly rate you set.
 - **Review queue:** new transactions (from imports, rules or other apps) wait on the Review page until you tick them off or mark them all reviewed. It also finds transfers between your accounts that were imported as an expense and an income, and makes each pair one transfer in a tap.
-- **Transactions:** the month at a glance (spent, earned, net, and a bar for each day's spending: tap one to jump to that day), search and filters in one row, and a feed with each day as its own card, merchant avatars ringed in their category's colour (the same as in the spending donut) and infinite scroll. You can change a category or budget inline, edit several at once, split a receipt (it shows what's left to assign and shares the sales tax over the parts), search, attach files and link transactions. Duplicate copies a transaction, splits and all, dated today, and Save as draft keeps a new one on a Drafts list until you add it.
+- **Transactions:** the month at a glance (spent, earned, net, and a bar for each day's spending: tap one to jump to that day), search and filters in one row, and a feed with each day as its own card, merchant avatars ringed in their category's colour (the same as in the spending donut) and infinite scroll. You can change a category or budget inline, edit several at once, split a receipt (it shows what's left to assign and shares the sales tax over the parts), search, attach files and link transactions. Duplicate copies a transaction, splits and all, dated today, Add another keeps the form open for the next receipt, and after adding you can view it or undo it. Save as draft keeps a new one on a Drafts list until you add it.
+- **Search by amount:** `over:100`, `under:20`, or just `47.08`, with words if you like (`walmart over:50`). Firefly's own search words (`category:Gas`) work too. Save this search keeps one as a chip on the Transactions page, on every device.
 - **Refunds:** open an expense and tap Refund. Money fills in an income into the account you paid from, with the same payee and category, tagged `Refund` and linked to the purchase (change the amount if only part came back). Reports, Budgets, the overview and the recap take refunds off spending instead of counting them as income, and the budget comes from the linked purchase. Quick add works too: `amazon refund 42.10 amex`.
 - **Quick add in plain words:** type `coffee 5.40 amex yesterday`, `paycheck 2850 chase` or `transfer 400 from checking to savings last friday` and the form fills itself in. Payee memory then fills in the category and budget from the last time.
 - **Apple Pay auto-logging:** an iPhone Shortcut sends each Apple Pay tap to Money, which adds it to the card's account with the merchant's recent category, budget and tags. The "Apple Pay" tag is optional in Settings → Apple Pay; location is saved in Firefly's location fields. See [docs/apple-pay.md](docs/apple-pay.md).
@@ -105,7 +106,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
   - `C` and `B` change the category or budget, and `X` selects.
   - `N` adds a transaction, `/` searches, `⌘/Ctrl-K` opens the command palette, and `P` hides amounts.
   - `?` lists all the shortcuts.
-- Themes: Auto, Light and Dark with pastel and bold accents (Butter, Lavender, Mint, Peach, Sakura, Sky, Carbon, Midnight, Neon, Ocean, Sunrise, Forest, Nord, Rosé), glass looks (Frosted, Liquid, Matte, Polar, Spatial) and Interstellar, a **hide amounts** privacy mode and a **hide amounts** privacy mode and a **compact** density option.
+- Themes: Auto, Light and Dark with pastel and bold accents (Butter, Lavender, Mint, Peach, Sakura, Sky, Carbon, Midnight, Neon, Ocean, Sunrise, Forest, Nord, Rosé), glass looks (Frosted, Liquid, Matte, Polar, Spatial) and Interstellar, a **hide amounts** privacy mode and a **compact** density option.
 - Installable as an app (PWA). It keeps no copy of your Firefly data on the device: when Firefly III (or the network) can't be reached, it says so instead of showing old numbers, and comes back by itself. A pill in the sidebar (and the phone's More menu) shows whether Firefly is connected.
 
 ## How it works
