@@ -1,11 +1,12 @@
 import { html, htmlList } from '../core/html';
-import { AuthError, api } from '../core/api';
+import { AuthError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, el } from '../core/base';
 import { toast } from '../core/dom';
-import { type Group, type TxMeta, type TxRowsOpts, groupUpdate, txRows } from '../core/feed';
+import { type Group, type TxMeta, type TxRowsOpts, txRows } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { invalidate } from '../core/lists';
+import { saveParts } from '../core/save';
 import { bindSwipe } from './phone';
 
 /* ---------- Inline category / budget picker ---------- */
@@ -78,7 +79,7 @@ async function pickChoose(i: number) {
   try {
     const t: any = {};
     if (k === 'category') t.category_name = item.v; else t.budget_id = item.v || '0';
-    await api('/transactions/' + g.id, { method: 'PUT', body: groupUpdate(g, x => x === sp ? t : null, { fire_webhooks: true }) });
+    await saveParts(g.id, x => x.jid === sp.jid ? t : null, { fire_webhooks: true });
     invalidate(); if (item.create) S.listsAt = 0;
     if (row && row.isConnected) { row.classList.remove('saving'); row.classList.add('saved'); setTimeout(() => row!.classList.remove('saved'), 900); }
     toast((k === 'category' ? 'Category' : 'Budget') + (item.v ? ' set to ' + (item.create ? item.v : item.l) : ' removed'));
