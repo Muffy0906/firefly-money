@@ -34,7 +34,8 @@ export class Relay {
   // dir: where good answers are also kept on disk (survives restarts, like nginx's cache); diskMax: bytes, oldest files go first
   constructor(fetchImpl: typeof fetch = fetch, now: () => number = Date.now, maxBytes = 64 * 2 ** 20, dir = '', diskMax = 300 * 2 ** 20) {
     this.fetchImpl = fetchImpl; this.now = now; this.maxBytes = maxBytes; this.dir = dir; this.diskMax = diskMax;
-    if (dir) { try { mkdirSync(dir, { recursive: true }); this.prune(); } catch { this.dir = ''; } }
+    if (dir) { try { mkdirSync(dir, { recursive: true }); } catch { this.dir = ''; } }
+    if (this.dir) setTimeout(() => { try { this.prune(); } catch { /* folder gone */ } }, 10000).unref();      // after the server is up: stat-ing a big cache folder on a slow disk used to delay listening
   }
   private file(url: string) { return this.dir + '/' + createHash('sha256').update(url).digest('hex'); }
   private prune() {
