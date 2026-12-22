@@ -3193,3 +3193,5 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     html:is(.side-top, .side-bottom) .side #nav a:not(.on) { padding: 8px; }
   }
   .leaflet-control-attribution a { color: #00526e !important; }
+/* No soft shadow haze under the floating tab bar, the + button or the phone's bottom edge */
+html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
