@@ -46,47 +46,48 @@ addEventListener('resize', movePill);
 /* Scrolling down the page folds the tab bar away into the + button at the bottom right (#fab) and slides the title bar
    and search button up out of sight (html.scroll-down, phones only in CSS); scrolling back up, or reaching the top, brings them back */
 (function foldOnScroll() {
-  let last = scrollY, folded = false, lockUntil = 0;
-  const mq = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches;
-  const phone = { get matches() { return mq('(max-width: 600px)'); } };
-  /* The page title shrinks to a slim bar on a phone (html.head-slim, money.css). The layout changes once, at the start; the page below then
-     slides from where it was to its new place by transform alone, so no frame of the animation needs a reflow. */
-  let slide: Animation | null = null;
-  const slim = (on: boolean) => {
-    const root = document.documentElement, pg = document.querySelector<HTMLElement>('#view > .pg');
-    if (!pg || !document.querySelector('#view > .head') || !phone.matches) { root.classList.remove('head-slim'); return; }
-    const from = pg.getBoundingClientRect().top;     // where it is on screen now, also halfway through a slide
-    if (slide) { slide.cancel(); slide = null; pg.style.marginBottom = ''; }
-    root.classList.toggle('head-slim', on);
-    const by = from - pg.getBoundingClientRect().top;
-    if (!by || !pg.animate || mq('(prefers-reduced-motion: reduce)')) return;
-    if (by < 0) pg.style.marginBottom = by + 'px';     // sliding down: reach past the bottom edge meanwhile, or a gap would show there
-    const a = slide = pg.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.32, .72, 0, 1)' });     // --dur-slow and --ease-glide, in step with the title (money.css)
-    const done = () => { if (slide === a) { slide = null; pg.style.marginBottom = ''; } };
-    a.onfinish = done;
-  };
+  let last = scrollY, folded = false;
   const fold = (on: boolean) => {
     if (on === folded) return;
     folded = on; document.documentElement.classList.toggle('scroll-down', on);
     const tb = el('tabbar'), mini = on && !tb.hidden && !!tb.offsetWidth;     // not on desktop, or with the native app's own tabs
     tb.classList.toggle('mini', mini); el('fab').classList.toggle('on', mini);
-    slim(on);
-    lockUntil = performance.now() + 400;     // the page's height changes under the finger: its scroll events for the next moment are not the user's
   };
   addEventListener('scroll', () => {
     const y = scrollY, dy = y - last;
-    if (performance.now() < lockUntil) { last = y; return; }
     if (y < 60) fold(false);
-    else if (dy > 6) {
-      // only fold when the page stays scrollable afterwards, or it would unfold at once and flicker
-      const pg = document.querySelector<HTMLElement>('#view > .pg'), room = pg ? pg.scrollHeight - pg.clientHeight : 1e9;
-      if (!phone.matches || room > y + 160) fold(true); else return;
-    }
+    else if (dy > 6) fold(true);
     else if (dy < -6) fold(false);
     else return;     // small jitters (rubber banding, momentum ends) keep the last position as the reference
     last = y;
   }, { passive: true });
   addEventListener('hashchange', () => { last = 0; fold(false); });
+})();
+/* On a phone the page title shrinks to a slim bar in step with the scroll, like an iPhone large title (html.head-roll, money.css): the page
+   scrolls under the title row, which only needs to know how far it can shrink (--hd). Nothing is laid out while scrolling: the CSS runs the
+   title on the page's scroll timeline, and a browser without those gets the same progress from here (--hs). */
+(function rollHead() {
+  if (typeof ResizeObserver !== 'function' || typeof matchMedia !== 'function') return;
+  const SLIM = 40, phone = matchMedia('(max-width: 600px)'), root = document.documentElement, view = el('view');
+  const linked = typeof CSS !== 'undefined' && CSS.supports('(animation-timeline: --pg) and (timeline-scope: --pg)');
+  let head: HTMLElement | null = null, room = 0;
+  const follow = () => { if (!linked && head && room) head.style.setProperty('--hs', String(Math.max(0, Math.min(scrollY, room)))); };
+  const measure = () => {
+    room = head && phone.matches ? Math.max(0, head.offsetHeight - SLIM) : 0;
+    root.classList.toggle('head-roll', room > 0);
+    if (room) { view.style.setProperty('--hd', room + 'px'); view.style.setProperty('--hn', String(room)); }
+    follow();
+  };
+  const ro = new ResizeObserver(measure);
+  const watch = () => {
+    const h = view.querySelector<HTMLElement>(':scope > .head');
+    if (h !== head) { ro.disconnect(); head = h; if (h) ro.observe(h); }
+    measure();
+  };
+  new MutationObserver(watch).observe(view, { childList: true });
+  phone.addEventListener('change', measure);
+  if (!linked) addEventListener('scroll', follow, { passive: true });
+  watch();
 })();
 export function moreSheet() {
   const link = (r: string) => { const [, label, ic] = navItem(r); return html`<a class="row" href="#/${r}" data-onclick="App.closeDrawer()"><span class="name"><span class="ic">${icon(ic)}</span>${label}</span><span class="neutral">›</span></a>`; };
