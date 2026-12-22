@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { amountQuery, plainAmount } from '../app/src/features/amountquery';
 import { savedRow, searchKey } from '../app/src/features/savedsearch';
 import { deviceRows, reportText } from '../app/src/pages/setserver';
 import { agoText } from '../app/src/core/base';
 import { SYNCED } from '../app/src/features/sync';
+
+// The real page around the app, since saving redraws the page behind the form
+Element.prototype.scrollTo = () => {};
+const SHELL = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
 
 describe('search by amount', () => {
   it('reads the short ways to write one', () => {
@@ -24,8 +29,8 @@ describe('saved searches', () => {
   it('offers to save only a search that is new, and shows nothing when there is nothing', async () => {
     expect(String(savedRow({}, ''))).toBe(''); expect(String(savedRow({ type: 'deposit' }, ''))).toBe('');
     const { App } = await import('../app/src/core/base') as any;
-    document.body.innerHTML = '<div id="toast"></div><div id="view"></div>'; const real = App.saveSearch;
-    try { real('search=over%3A100&type=withdrawal', '<b>over:100</b> · Expenses'); } catch { /* the page isn't here to redraw */ }
+    document.body.innerHTML = SHELL;
+    App.saveSearch('search=over%3A100&type=withdrawal', '<b>over:100</b> · Expenses');
     const h = String(savedRow({ search: 'over:100', type: 'withdrawal' }, ''));
     expect(h).toContain('chip on'); expect(h).not.toContain('Save this search'); expect(h).not.toContain('<b>');
     expect(String(savedRow({ search: 'x' }, ''))).toContain('Save this search'); expect(SYNCED).toContain('savedSearches');
@@ -51,7 +56,7 @@ describe('adding a transaction', () => {
   const save = () => App.saveTx($('#txForm'));
   beforeEach(async () => {
     fail = ''; calls = []; localStorage.clear();
-    document.body.innerHTML = '<div id="scrim"></div><aside id="drawer"></aside><dialog id="confirm"></dialog><div id="toast"></div><div id="undo" hidden></div><div id="view"></div><div id="app"></div>';
+    document.body.innerHTML = SHELL;
     window.matchMedia ||= (() => ({ matches: false, addEventListener() {} })) as any; Element.prototype.scrollIntoView ||= () => {};
     ({ App, S } = await import('../app/src/core/base') as any);
     vi.stubGlobal('fetch', async (u: string, i: RequestInit = {}) => {
