@@ -4,6 +4,7 @@
 import './core/spanish';
 import './core/pagescroll';
 import './core/events';
+import './core/errors';
 import { S, el } from './core/base';
 import './core/helpers';
 import './core/haptics';

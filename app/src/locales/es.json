@@ -1,4 +1,6 @@
 {
+  "Unexpected errors": "Errores inesperados",
+  "Errors in the app itself since it opened. Copy the details to report them.": "Errores de la propia app desde que se abrió. Copia los detalles para informarlos.",
   "Overview": "Resumen",
   "Forecast": "Previsión",
   "Transactions": "Movimientos",
