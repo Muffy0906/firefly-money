@@ -1,0 +1,33 @@
+name: Strip PR footer
+
+# Removes the generated-by footer and session link from PR descriptions.
+# pull_request_target gives a token that can edit the PR. Never check out or
+# run anything from the PR in this workflow.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  strip:
+    # Only the owner's PRs; other contributors' text is left alone.
+    if: github.event.pull_request.user.id == github.event.repository.owner.id
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const target = { ...context.repo, pull_number: context.payload.pull_request.number };
+            const { data: pr } = await github.rest.pulls.get(target);
+            const footer = [
+              /^\s*(?:🤖\s*)?_?Generated (?:with|by) \[Claude Code\]\(https:\/\/claude\.(?:ai|com)\/[^)\s]*\)_?\s*$/,
+              /^\s*https:\/\/claude\.ai\/code\/session_\w+\s*$/,
+            ];
+            const lines = (pr.body || '').split(/\r?\n/);
+            const kept = lines.filter((line) => !footer.some((re) => re.test(line)));
+            if (kept.length === lines.length) return;
+            // Also drop the divider and blank lines the footer leaves at the end.
+            while (kept.length && /^\s*(?:---)?\s*$/.test(kept[kept.length - 1])) kept.pop();
+            await github.rest.pulls.update({ ...target, body: kept.join('\n') });
