@@ -2,7 +2,12 @@
 
     pip install playwright && playwright install chromium
     python3 dev/mock_server.py &        # in another terminal
-    python3 dev/smoke_test.py           # optional: --shots docs/screenshots
+    python3 dev/smoke_test.py
+
+The README pictures are taken from the online demo, so they show the theme and layout it opens in:
+
+    npm run build:demo && python3 -m http.server 8777 -d site &
+    BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py --shots docs/screenshots
 """
 import asyncio, os, re, sys
 from playwright.async_api import async_playwright
@@ -364,31 +369,23 @@ async def check(pw, width, height, mobile):
     return errors
 
 
-# The Overview as the README and the online demo show it (app/src/demo/demo.ts sets up the same layout; a phone
-# puts Where it went before Cash so Cash and Credit cards pair up)
-def shot_dash(phone):
-    mid = '"spending","cash"' if phone else '"cash","spending"'
-    return ('{"v":3,"units":4,"order":["insights","networth","earned","spent","attention",' + mid + ',"cards","flow","heatmap","loans"],'
-            '"shown":["cash","cards","flow","heatmap","loans"],"hidden":["safe","budgets","bills","cashflow"],'
-            '"size":{"networth":"s","attention":"s","cash":"s","cards":"s","heatmap":"s","loans":"s","spending":"m","flow":"m"}}')
-
-
 # The README's theme gallery and the TrueNAS catalog: (route, page, theme, action)
 GALLERY = [('transactions', 'transactions', 'glass', None), ('reports', 'reports', 'light', None), ('forecast', 'forecast', 'dark', None),
            ('budgets', 'budgets', 'carbon', None), ('bills', 'bills', 'midnight', None), ('transactions', 'ask', 'neon', None),
            ('piggy', 'piggy', 'ocean', None), ('scorecard', 'scorecard', 'sunrise', None), ('year', 'year', 'forest', None), ('review', 'todo', 'nord', None),
-           ('categories', 'categories', 'rose', None)]
+           ('categories', 'categories', 'rose', None), ('accounts', 'accounts', 'frosted', None)]
 
 
 async def screenshots(pw, out):
     br = await pw.chromium.launch()
-    async def shot(route, name, w=1440, h=900, mobile=False, theme='frosted', action=None, full=False, scale=None):
+    async def shot(route, name, w=1440, h=900, mobile=False, theme=None, action=None, full=False, scale=None):
         ctx = await br.new_context(viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, device_scale_factor=scale or (2 if mobile else 1))
-        await ctx.add_cookies([{'name': 'money_session', 'value': 'demo', 'url': BASE.split('#')[0].rstrip('/') + '/api/'}])
-        await ctx.add_init_script(f"localStorage.setItem('money.dash', '{shot_dash(mobile)}'); localStorage.setItem('money.nwMonths', '36'); localStorage.setItem('money.syncOff', 'true'); window.MONEY_NO_WHATSNEW = true")
-        if theme: await ctx.add_init_script(f"localStorage.setItem('moneyTheme','{theme}')")
+        await ctx.add_init_script('window.MONEY_NO_WHATSNEW = true')
         pg = await ctx.new_page(); await pg.goto(BASE + '#/' + route)
         await pg.wait_for_function(PAINTED); await pg.wait_for_function("() => !document.querySelector('#view .sk, #view [aria-busy]')"); await pg.wait_for_timeout(2800)
+        # The demo picks its own theme on every load, so another one is chosen after it has opened
+        if theme: await pg.evaluate(f"App.tryTheme('{theme}'); App.saveTheme()"); await pg.wait_for_timeout(900)
+        await pg.evaluate("document.querySelectorAll('a').forEach(a => { if (a.textContent.trim().startsWith('Demo')) a.style.display = 'none' }); document.getElementById('toast').style.display = 'none'")
         if action: await action(pg)
         await pg.screenshot(path=f'{out}/{name}.png', full_page=full); await ctx.close()
     async def open_tx(pg):
@@ -400,7 +397,7 @@ async def screenshots(pw, out):
         await pg.evaluate("document.querySelector('[data-w=flow]').scrollIntoView({block:'end'})"); await pg.evaluate('scrollBy(0,30)'); await pg.wait_for_timeout(900)
     async def phone_scroll(pg):
         await pg.evaluate("document.querySelector('[data-w=spending]').scrollIntoView({block:'start'})"); await pg.evaluate('scrollBy(0,-90)'); await pg.wait_for_timeout(900)
-    # Frosted glass first: it's the theme the README leads with
+    # The demo's own look first (Polar glass): the README leads with it
     await shot('', 'overview', 1600, 1000, scale=2)
     await shot('', 'overview-charts', 1600, 1000, action=to_flow)
     await shot('transactions', 'quick-add', action=quick_add)

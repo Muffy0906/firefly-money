@@ -40,12 +40,16 @@ acc(3, 'Rewards Card', 'asset', 0, 'ccAsset', monthly_payment_date='2026-01-03')
 acc(4, 'Cashback Card', 'asset', 0, 'ccAsset', monthly_payment_date='2026-01-31')
 acc(5, 'Car loan', 'liability', 0, None, liability_type='loan', current_debt='0', interest='5.9', interest_period='yearly')
 acc(6, 'Acme Corp', 'revenue')
+acc(14, 'Retirement Fund', 'asset', 0, 'savingAsset')   # what savings can spare each January
 acc(130, 'Online transfer', 'expense'); acc(131, 'Transfer from Everyday', 'revenue')   # see the pair below
 acc(140, 'Old Gym Membership', 'expense'); acc(141, 'Garage sale', 'revenue')   # nothing uses these (for Clean up)
 acc(143, 'Maple Street Apartments', 'expense')   # rent, on the 1st
 acc(144, 'Island Air', 'expense'); acc(145, 'Seaside Resort', 'expense')   # a trip every summer, paid from savings
 acc(146, 'Riverside Motors', 'expense'); acc(147, 'Riverside Auto Finance', 'expense')   # the car (and the loan's interest)
 acc(148, 'Savings interest', 'revenue')
+# Earlier chapters of the thirty years: two former employers, two former homes, and the big moments
+acc(160, 'Northwind Traders', 'revenue'); acc(161, 'Globex', 'revenue'); acc(162, 'Tax office', 'revenue'); acc(163, 'Family gifts', 'revenue')
+for _i, _n in enumerate(['Birch Court Flats', 'Elm Grove Rentals', 'Mountain Lodge', 'Two Men Moving', 'Oak & Pine Furniture', 'Circuit City Center', 'Lakeview Gardens', 'Golden Fork Catering', 'Holiday Market']): acc(170 + _i, _n, 'expense')
 PAYEES = [  # name, category, budget, typical amount, per-month count
     ('Green Grocer', 'Groceries', 'Food', 64, 5), ('Corner Market', 'Groceries', 'Food', 48, 4), ('SQ *BEAN THERE COFFEE', 'Dining', 'Food', 7, 6),
     ('Burrito Bar', 'Dining', 'Food', 14, 3), ('Taco Stand', 'Dining', 'Food', 22, 2), ('Fuel Stop', 'Gas', None, 42, 3), ('Online Store', 'Shopping', None, 38, 3),
@@ -105,7 +109,7 @@ BILL_NEXT = [100]
 TX = []
 # Every balance is worked out from the history, so it adds up whatever day it is: checking and savings start with
 # these amounts, and the cards and the car loan start at nothing
-BAL = {'1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0}
+BAL = {'1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0, '14': 0}
 # Where the in-store payees are (a few blocks of one town), for the map; three in four purchases there have a place
 SPOTS = {'Green Grocer': (40.7290, -73.9890), 'Corner Market': (40.7265, -73.9815), 'SQ *BEAN THERE COFFEE': (40.7308, -73.9973),
          'Burrito Bar': (40.7223, -73.9874), 'Taco Stand': (40.7195, -73.9960), 'Fuel Stop': (40.7410, -73.9780), 'Pharmacy Plus': (40.7340, -73.9900), 'Big Box Store': (40.7480, -73.9860)}
@@ -123,10 +127,10 @@ def add_tx(d, typ, amt, desc, src, dst, cat=None, bud=None):
         'foreign_amount': None, 'foreign_currency_code': None, 'reconciled': False, 'latitude': spot and spot[0], 'longitude': spot and spot[1]}]}})
 ACC_BY = {a['id']: a for a in ACC}
 
-# Ten years of history, as the online demo has (HISTORY_DAYS=400 makes it about a year), always up to today, in today's
+# Thirty years of history, as the online demo has (HISTORY_DAYS=400 makes it about a year), always up to today, in today's
 # money: what things cost now, scaled back for inflation, and pay and rent scaled back for each year's raise (in March)
 # and lease renewal (in August).
-YEARS = 10
+YEARS = 30
 def ago(d): return (TODAY - d).days / 365.25
 def prices(d): return 1.028 ** -ago(d)
 def stepped(d, month, steps):   # how much a yearly step (raise, rent increase) has taken a number since day d: steps[0] is the latest
@@ -135,12 +139,12 @@ def stepped(d, month, steps):   # how much a yearly step (raise, rent increase) 
         s = date(y, month, 1)
         if d < s <= TODAY: f *= 1 + steps[k]; k += 1
     return f
-RAISES = [.04, .03, .035, .12, .03, .045, .02, .03, .05, .03, .03]   # the .12 was a promotion
-RENT_UPS = [.03, .045, .06, .05, .02, 0, .03, .035, .04, .03, .03]
+RAISES = [0.04, 0.03, 0.035, 0.12, 0.03, 0.045, 0.02, 0.03, 0.05, 0.03, 0.03, 0.02, 0.1, 0.01, 0.02, 0.015, 0.025, 0.02, 0.01, 0.03, 0.015, 0.01, 0, 0.09, 0.02, 0.015, 0.02, 0.015, 0.04, 0.02, 0.02, 0.025, 0.02, 0.02]
+RENT_UPS = [0.03, 0.045, 0.06, 0.05, 0.02, 0, 0.03, 0.035, 0.04, 0.03, 0.03, 0.08, 0.015, 0.01, 0.02, 0.02, 0.015, 0.015, 0.01, 0.015, 0.07, 0.015, 0.01, 0.01, 0.015, 0.02, 0.02, 0.015, 0.01, 0.02, 0.01, 0.01, 0.01, 0.01]
 def pay(d): return round(2850 / stepped(d, 3, RAISES))
 def rent(d): return round(2150 / stepped(d, 8, RENT_UPS) / 5) * 5
 SUBS = {'StreamFlix': [(5, 9.99), (2.5, 12.99), (1, 15.49)], 'Tunes Plus': [(6, 9.99), (3, 10.99), (1.5, 11.99)]}   # (years ago from, price)
-STARTS = {'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7}   # opened this many years ago
+STARTS = {'Online Store': 22, 'FiberNet': 24, 'FitLife Gym': 16, 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7}   # opened this many years ago
 # More shopping before the holidays, more driving and eating out in summer, bigger power bills in winter and August
 def season(cat, m):
     if cat == 'Shopping': return [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 2.2][m - 1]
@@ -153,7 +157,7 @@ WEEKEND = {'Dining', 'Entertainment', 'Shopping', 'Gifts'}; EVERYDAY = WEEKEND |
 def rhythm(cat, d):
     if cat not in EVERYDAY: return 1
     return (1.7 if d.weekday() >= 5 else .8 if cat in WEEKEND else 1) * (1.2 if d.day <= 7 or 15 <= d.day <= 21 else .7 if d.day >= 26 else 1)
-def creep_up(cat, d): return 1 + .4 * max(0, 1 - ago(d)) if cat in EVERYDAY else 1
+def creep_up(cat, d): return 1 + 1.0 * max(0, 1 - ago(d)) if cat in EVERYDAY else 1
 def apy(d): a = ago(d); return 1.0 if a > 7 else .5 if a > 5 else 1.2 if a > 3.5 else 4.2   # savings rate, %
 # The car: bought a little over four years ago, part cash from savings and a 6-year loan at 5.9%
 _cm = TODAY.month - 3
@@ -166,6 +170,10 @@ PMT = round(LOAN * RATE / (1 - (1 + RATE) ** -72), 2)
 # date (the 3rd and the month's end)
 START = d = (TODAY.replace(day=1) - timedelta(days=int(os.environ['HISTORY_DAYS']))).replace(day=1) if os.environ.get('HISTORY_DAYS') else date(TODAY.year - YEARS, TODAY.month, 1)
 owed, mood = {}, {}
+# A large one-off: from savings when they can take it, else on a card
+def big(d, amt, name, dst, cat, bud=None): add_tx(d, 'withdrawal', round(amt, 2), name, '2' if BAL['2'] > amt + 1500 else '3', dst, cat, bud)
+def lean(d): return .55 if ago(d) > 10 else 1     # shorter trips when money was tighter
+def years_ago(y): return TODAY.year - y
 def pay_card(d, id, name):
     if owed.get(id, 0) > 0: add_tx(d, 'transfer', round(owed[id], 2), name + ' payment', '1', id)
 while d <= TODAY:
@@ -174,11 +182,11 @@ while d <= TODAY:
     if d.day == 1:
         owed = {'3': -BAL['3'], '4': -BAL['4']}
         mood = {c: random.uniform(.85, 1.2) for c in CATS}    # some months are just pricier than others
-    if d.day in (1, 15): add_tx(d, 'deposit', pay(d), 'ACME CORP PAYROLL', '6', '1', 'Salary')
-    if d.month == 3 and d.day == 15: add_tx(d, 'deposit', round(pay(d) * 24 * random.uniform(.04, .09) / 10) * 10, 'ACME CORP BONUS', '6', '1', 'Salary')
-    if d.day == 1: add_tx(d, 'withdrawal', rent(d), 'Maple Street Apartments', '1', '143', 'Rent')
+    if d.day in (1, 15): add_tx(d, 'deposit', pay(d), *(('NORTHWIND PAYROLL', '160') if ago(d) > 18 else ('GLOBEX PAYROLL', '161') if ago(d) > 8 else ('ACME CORP PAYROLL', '6')), '1', 'Salary')
+    if d.month == 3 and d.day == 15: add_tx(d, 'deposit', round(pay(d) * 24 * random.uniform(.04, .09) / 10) * 10, ('NORTHWIND' if ago(d) > 18 else 'GLOBEX' if ago(d) > 8 else 'ACME CORP') + ' BONUS', '160' if ago(d) > 18 else '161' if ago(d) > 8 else '6', '1', 'Salary')
+    if d.day == 1: add_tx(d, 'withdrawal', rent(d), *(('Birch Court Flats', '1', '170') if ago(d) > 19 else ('Elm Grove Rentals', '1', '171') if ago(d) > 9 else ('Maple Street Apartments', '1', '143')), 'Rent')
     if d.day == 16:
-        spare = (BAL['1'] - 2500 * p) // 50 * 50
+        spare = (BAL['1'] - 6500 * p) // 50 * 50
         if spare > 0: add_tx(d, 'transfer', spare, 'Monthly savings', '1', '2')
     for i, (name, cat, bud, amt, per) in enumerate(PAYEES):
         if ago(d) > STARTS.get(name, 99): continue
@@ -200,8 +208,28 @@ while d <= TODAY:
             add_tx(d, 'withdrawal', round(amt * p * mult * random.uniform(.7, 1.3), 2), name.title() if name.isupper() else name, src, PID[name], cat, bud)
     # A summer trip, from savings, in a different week each year (this year's is still being saved for: see the piggy bank)
     if d.month == 7 and d.day == 8 + (d.year % 4) * 4 and d.year < TODAY.year and d - timedelta(days=30) >= START:
-        add_tx(d - timedelta(days=30), 'withdrawal', round(random.uniform(900, 1400) * p, 2), 'Island Air', '2', '144', 'Travel')
-        add_tx(d, 'withdrawal', round(random.uniform(1800, 3000) * p, 2), 'Seaside Resort', '2', '145', 'Travel')
+        add_tx(d - timedelta(days=30), 'withdrawal', round(random.uniform(900, 1400) * p * lean(d), 2), 'Island Air', '2', '144', 'Travel')
+        add_tx(d, 'withdrawal', round(random.uniform(1800, 3000) * p * lean(d), 2), 'Seaside Resort', '2', '145', 'Travel')
+    if d.month == 1 and d.day == 8 and BAL['2'] > 90000 * p: add_tx(d, 'transfer', (BAL['2'] - 80000 * p) // 500 * 500, 'Retirement contribution', '2', '14')
+    # Once or twice a year, the other things a life is made of
+    y, m, day, u = d.year, d.month, d.day, random.uniform
+    if ago(d) > 1.2:     # not in the last year, so the recent months stay comparable
+        if m == 2 and day == 13 + (y % 3) * 3: big(d, u(350, 800) * p * lean(d), 'Island Air', '144', 'Travel'); big(d, u(400, 900) * p * lean(d), 'Mountain Lodge', '172', 'Travel')
+        if m == 4 and day == 9: add_tx(d, 'deposit', round(u(700, 2400) * p, 2), 'Tax refund', '162', '1', 'Salary')
+        if m == 12 and day == 12: add_tx(d, 'withdrawal', round(u(250, 600) * p, 2), 'Holiday Market', '4', '178', 'Gifts')
+        if m == 12 and day == 26: add_tx(d, 'deposit', round(u(100, 400) * p, 2), 'Holiday money from family', '163', '1', 'Gifts')
+        if m == 9 and day == 22 and y % 3 == 0: big(d, u(600, 1100) * p, 'Circuit City Center', '175', 'Shopping', 'Shopping')     # a new phone
+        if m == 11 and day == 27 and y % 5 == 1: big(d, u(900, 1900) * p, 'Circuit City Center', '175', 'Shopping', 'Shopping')     # a new computer
+    # Moving house: the movers and new furniture
+    if m == 8 and day == 2 and y in (years_ago(19), years_ago(9)): big(d, 900 * p, 'Two Men Moving', '173', 'Home'); big(d + timedelta(days=1), u(1500, 3200) * p, 'Oak & Pine Furniture', '174', 'Home')
+    # A wedding, and the honeymoon
+    if y == years_ago(14) and m == 5:
+        if day == 7: big(d, 6500 * p, 'Lakeview Gardens', '176', 'Gifts')
+        if day == 9: big(d, 3800 * p, 'Golden Fork Catering', '177', 'Dining')
+        if day == 11: add_tx(d, 'deposit', round(5200 * p, 2), 'Wedding gifts', '163', '2', 'Gifts')
+        if day == 18: big(d, 3400 * p, 'Seaside Resort', '145', 'Travel')
+    # The earlier cars, paid for outright
+    if m == 4 and day == 19 and y in (years_ago(27), years_ago(20), years_ago(12)): big(d, (4500 if y == years_ago(27) else 9000 if y == years_ago(20) else 14000) * p, 'Riverside Motors', '146', 'Car')
     if d == CAR:
         add_tx(d, 'withdrawal', 6000, 'Riverside Motors (down payment)', '2', '146', 'Car')
         add_tx(d, 'withdrawal', LOAN, 'Riverside Motors', '5', '146', 'Car')
