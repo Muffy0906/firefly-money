@@ -1,19 +1,19 @@
-import { html, htmlList } from '../core/html';
-import { getAll } from '../core/api';
-import { App, el, fmtDay, money, money0, period, todayIso, ALL_START } from '../core/base';
-import { head, monthNav, toast } from '../core/dom';
+import { type Html, html, htmlList } from '../core/html';
+import { getAll, sleep } from '../core/api';
+import { App, el, fmtDay, money, money0, todayIso, ALL_START } from '../core/base';
+import { toast } from '../core/dom';
 import { type Group, avatarHtml, normGroup, payeeOf, placeFields, unplaceFields } from '../core/feed';
 import { LS } from '../core/helpers';
-import { lists } from '../core/lists';
-import { VIEWS, route } from '../core/router';
+import { route } from '../core/router';
 import { saveParts } from '../core/save';
-import { type Place, type Want, away, candidates, learn, learned, osmOn, parseDescriptor, wantedStores } from '../features/stores';
+import { type Place, type Want, away, candidates, learn, learned, osmOn, parseDescriptor, wantedStores } from './stores';
 import type * as Leaflet from 'leaflet';
 import { doneState } from '../core/ui';
 
 /* ================= Map: where the money went =================
-   Purchases that have a location (the Apple Pay shortcut sends one, see docs/apple-pay.md) as pins, one per payee
-   and place, sized by what was spent there. The map is Leaflet, loaded only when this page opens (vendor/leaflet.ts).
+   Transactions as a map (pages/transactions.ts, ?view=map): purchases that have a location (the Apple Pay shortcut
+   sends one, see docs/apple-pay.md) as pins, one per payee and place, sized by what was spent there. The map is
+   Leaflet, loaded only when it is first shown (vendor/leaflet.ts).
    Its pictures are OpenStreetMap's, fetched and kept by this Money server (/tile/ in default.conf.template), so the
    browser only talks to Money. */
 export type Spot = { key: string, name: string, lat: number, lng: number, total: number, groups: Group[] };
@@ -99,7 +99,7 @@ const pickOf = (i: number) => Math.min(chosen.get(wants[i].key) ?? 0, found[i].l
 
 // Also used by To do (pages/review.ts): same suggestions, same one-tap pin, its own empty state
 export let storeSolo = false;
-// Map page "Re-analyze all": every withdrawal ever (not just the month on screen), every store without a place, no cap
+// The map's "Re-analyze all": every withdrawal ever (not just the month on screen), every store without a place, no cap
 export let storeFull = false;
 let scanning = false, keepFull = false;
 const redraw = () => { keepFull = storeFull; return route({ quiet: true }); };
@@ -244,21 +244,21 @@ async function fixUndo() {
 }
 function storeOsm(on: boolean) { LS.set('storeOsm', on); suggestStores(allGroups, storeSolo); }
 
-const methods = { reanalyzeAll, pinStore, pinTick, pinAll, pinChoose, pinSelected, pinUndo, fixSpot, fixPick, fixCancel, fixSave, fixUndo, storeOsm };
-Object.assign(App, methods);
-type Methods = typeof methods;
-declare module '../core/base' { interface AppApi extends Methods {} }
-
-VIEWS.map = async (r, paint) => {
-  await lists();
-  const p = period();
-  const groups = (await getAll('/transactions', { start: p.start, end: p.end, type: 'withdrawal' })).map(normGroup);
-  allGroups = groups; spots = spotsOf(groups); fix = null;
+/* ---------- The map itself ---------- */
+// Shows these purchases on the map (period: the month they are from, '' for all of them). page draws the page around it,
+// given a line that sums them up and the map's own markup; live: that drawing is the one on screen (the others only check whether anything changed)
+let drawn = 0;
+async function txMap(groups: Group[], period: string, live: boolean, page: (sum: string, body: Html) => void) {
+  const at = spotsOf(groups), placed = at.reduce((n, s) => n + s.groups.length, 0), spent = at.reduce((n, s) => n + s.total, 0), me = live ? ++drawn : 0;
+  page(placed ? placed + ' of ' + groups.length + ' purchases have a place · ' + money0(spent) : 'No purchases with a place' + (period && ' in ' + period),
+    html`<div class="map-stack"><section class="panel" style="padding:0;overflow:hidden"><div id="map" class="map"></div></section><section class="panel" id="mapList">${at.length ? html`<p class="sub-s" style="margin:0">Tap a pin to see what you bought there. Bigger pins are where you spent more.</p>` : html`<div class="center-empty">Purchases get a place when the Apple Pay shortcut sends your location. See <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/apple-pay.md" target="_blank" rel="noopener">Optional extras</a>.</div>`}</section><section class="panel" id="storeList"></section></div>`);
+  if (!live) return;
+  allGroups = groups; spots = at; fix = null;
   const again = keepFull; keepFull = false;     // a pin just saved redraws the page: keep the all-purchases list
-  const placed = spots.reduce((n, s) => n + s.groups.length, 0), spent = spots.reduce((n, s) => n + s.total, 0);
-  const sub = placed ? placed + ' of ' + groups.length + ' purchases have a place · ' + money0(spent) : 'No purchases with a place in ' + p.label;
-  paint(html`${head('Spending map', sub, monthNav())}<div class="map-stack"><section class="panel" style="padding:0;overflow:hidden"><div id="map" class="map"></div></section><section class="panel" id="mapList">${spots.length ? html`<p class="sub-s" style="margin:0">Tap a pin to see what you bought there. Bigger pins are where you spent more.</p>` : html`<div class="center-empty">Purchases get a place when the Apple Pay shortcut sends your location. See <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/apple-pay.md" target="_blank" rel="noopener">Optional extras</a>.</div>`}</section><section class="panel" id="storeList"></section></div>`);
-  const L = await loadLeaflet().catch(() => null), box = document.getElementById('map');
+  const L = await loadLeaflet().catch(() => null);
+  for (let i = 0; i < 40 && !document.getElementById('map'); i++) await sleep(50);      // (the page may still be sliding in)
+  const box = document.getElementById('map');
+  if (me !== drawn) return;
   if (map) { map.remove(); map = null; } layer = null; pins = [];
   if (!box) return;
   if (!L) { box.innerHTML = String(html`<div class="center-empty">Couldn’t load the map. Check the connection and open the page again.</div>`); return; }
@@ -287,4 +287,10 @@ VIEWS.map = async (r, paint) => {
   draw(); map.on('zoomend', draw);
   if (again) { storeFull = false; reanalyzeAll(); return; }
   suggestStores(groups, false, false);
-};
+}
+
+// The methods markup handlers and other pages call (see events.ts), added to App and to its type
+const methods = { txMap, reanalyzeAll, pinStore, pinTick, pinAll, pinChoose, pinSelected, pinUndo, fixSpot, fixPick, fixCancel, fixSave, fixUndo, storeOsm };
+Object.assign(App, methods);
+type Methods = typeof methods;
+declare module '../core/base' { interface AppApi extends Methods {} }

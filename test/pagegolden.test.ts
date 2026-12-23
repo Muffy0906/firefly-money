@@ -5,7 +5,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createMockApi } from '../app/src/demo/mockapi';
 
-const ROUTES = ['unusual', 'cleanup', 'review', 'rules', 'recurring', 'piggy', 'loans', 'categories', 'budgets', 'bills', 'scorecard', 'timeline', 'recap', 'year', 'reports', 'accounts', 'transactions', 'forecast'];
+// A category's colour follows its rank on the page drawn last, which here depends on timing: so each keeps its own steady one
+vi.mock('../app/src/core/feed', async orig => ({ ...(await orig<object>()), rankCats: () => {} }));
+
+const ROUTES = ['cleanup', 'review', 'rules', 'piggy', 'loans', 'categories', 'budgets', 'bills', 'scorecard', 'timeline', 'year', 'reports', 'accounts', 'transactions', 'transactions?view=map', 'forecast'];
+// Sections filled in after their page is drawn
+const PARTS: Record<string, () => Promise<unknown>> = { recurring: async () => (await import('../app/src/features/recurring')).recurringPanel() };
 // Pages whose demo data is empty get a second case with made-up rows, so their row markup is compared too
 const REC = (i: number, over: object = {}) => ({ id: String(i), type: 'recurrences', attributes: { title: 'Rent <b>' + i, type: 'withdrawal', active: true, first_date: '2026-01-01', repeat_until: i === 2 ? '2027-01-01' : null, nr_of_repetitions: i === 3 ? 12 : null,
   repetitions: [{ type: 'monthly', description: 'monthly on the 1st', occurrences: ['2026-10-21', '2026-11-21', '2026-12-21', '2027-01-21', '2020-01-01'] }],
@@ -35,15 +40,15 @@ describe('page markup', () => {
   });
   afterAll(async () => { await new Promise(r => setTimeout(r, 500)); vi.useRealTimers();      // the router's own loads (started by the hash change) finish before the page is torn down
     vi.unstubAllGlobals(); });
-  for (const route of [...ROUTES, ...Object.keys(DATA)]) it(`/${route}`, async () => {
+  for (const route of [...ROUTES, ...Object.keys(PARTS), ...Object.keys(DATA)]) it(`/${route}`, async () => {
     override = DATA[route] || {};
     (await import('../app/src/core/api')).CACHE.clear();
     const { VIEWS, parseHash } = await import('../app/src/core/router');
     const name = route.split('+')[0].split('?')[0].split('/')[0];
-    if (!VIEWS[name]) return;
-    location.hash = '#/' + route; let out = '';
-    await VIEWS[name](parseHash() as never, ((h: unknown) => { out = String(h); }) as never);
-    const file = `test/golden/${route.replace('+', '-') || 'overview'}.html`, got = norm(out);
+    let out = '';
+    if (PARTS[name]) out = String(await PARTS[name]());
+    else { location.hash = '#/' + route; await VIEWS[name](parseHash() as never, ((h: unknown) => { out = String(h); }) as never); }
+    const file = `test/golden/${route.replace(/[+?=]/g, '-')}.html`, got = norm(out);
     if (UPDATE) { writeFileSync(file, got); return; }
     expect(got.length).toBeGreaterThan(0);
     if (existsSync(file)) expect(got).toBe(readFileSync(file, 'utf8'));

@@ -94,7 +94,7 @@ const cushionMonths = (accts: Acct[] | null, monthly: number[]) => { if (!accts)
 
 const COPY: Record<GradeKey, { name: string, href: string, action: string }> = {
   savings: { name: 'Savings rate', href: '#/budgets', action: 'Review budgets' },
-  consistency: { name: 'Consistency', href: '#/recap', action: 'See the monthly recap' },
+  consistency: { name: 'Consistency', href: '#/reports', action: 'See this month’s report' },
   bills: { name: 'Bills on time', href: '#/bills', action: 'Open bills' },
   cushion: { name: 'Cushion', href: '#/piggy', action: 'Set a savings goal' },
   tidiness: { name: 'Tidiness', href: '#/review', action: 'Categorize purchases' },

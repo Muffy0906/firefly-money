@@ -4,8 +4,8 @@ type PhraseTemplate = { re: RegExp, names: string[], translated: string, prefix:
 type PatternIndex<T> = { byPrefix: Map<string, T[]>, withoutPrefix: T[], order: Map<T, number> };
 // A placeholder stands for one piece of text: it never spans a line break or a " · " divider
 const HOLE = '(?:(?! · )[^\\n])*?';
-// An {amount} or {pct} is a number ("$1,234.50", "−12%", "EUR 5"): it never swallows a name like "Everyday Checking"
-const NUMBER_HOLE = '(?:[A-Z]{3} ?)?[^\\p{L}\\n]{1,40}(?: ?[A-Z]{3})?';
+// An {amount} or {pct} is a number ("$1,234.50", "−12%", "EUR 5", "US$5", "5 CA$"): it never swallows a name like "Everyday Checking"
+const NUMBER_HOLE = '(?:[+−-]?(?:[A-Z]{3} ?|[A-Z]{1,3}(?=\\p{Sc})))?[^\\p{L}\\n]{1,40}(?: ?(?:[A-Z]{3}|[A-Z]{1,3}\\p{Sc}))?';
 const holeFor = (name: string) => /^(amount\d*|pct)$/.test(name) ? NUMBER_HOLE : HOLE;
 const PLACEHOLDER = /\{([a-zA-Z][a-zA-Z0-9_]*)\}/g;
 const literalLength = (s: string) => s.replace(PLACEHOLDER, '').length;   // more fixed text = more specific
