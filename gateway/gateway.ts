@@ -16,6 +16,7 @@ import { Log } from './log.ts';
 import { Relay } from './relay.ts';
 import { PageCounts } from './pages.ts';
 import { AutoFiler } from './filer.ts';
+import { BATCH_AT_ONCE, type BatchAnswer, batchPaths, limiter } from './batch.ts';
 import { type Firefly, runNjs } from './njs.ts';
 import ingest from '../app/ingest.js';
 
@@ -46,7 +47,8 @@ export function createGateway(o: Options): Server {
   for (const p of clients.invalid) log.line('TRUSTED_PROXIES: "' + p.replace(/[^\x20-\x7e]/g, '?') + '" is not an address or a range, so it was left out');
   const read = (f: string) => readFileSync(f, 'utf8');
   const fill = (t: string) => t.replaceAll('${MONEY_VERSION}', o.version || '').replaceAll('${FIREFLY_URL}', o.firefly);      // what nginx's envsubst did
-  const indexHtml = fill(read(join(root, 'index.html'))), privacy = existsSync(join(root, 'privacy.html')) ? fill(read(join(root, 'privacy.html'))) : '', notFound = existsSync(join(root, '404.html')) ? read(join(root, '404.html')) : 'Not found';
+  // (the app sends batches only to a server that says it takes them: the nginx image leaves the placeholder as it is)
+  const indexHtml = fill(read(join(root, 'index.html'))).replaceAll('${MONEY_BATCH}', '1'), privacy = existsSync(join(root, 'privacy.html')) ? fill(read(join(root, 'privacy.html'))) : '', notFound = existsSync(join(root, '404.html')) ? read(join(root, '404.html')) : 'Not found';
   const fixed: Record<string, [string, string]> = {
     '/manifest.webmanifest': ['application/manifest+json', read(join(HERE, 'static/manifest.webmanifest'))],
     '/icon.svg': ['image/svg+xml', read(join(HERE, 'static/icon.svg'))], '/sw.js': ['application/javascript', read(join(HERE, 'static/sw.js'))],
@@ -56,6 +58,7 @@ export function createGateway(o: Options): Server {
       headers: { Authorization: 'Bearer ' + o.token, Accept: 'application/vnd.api+json', 'Content-Type': 'application/json' } });
     return { status: r.status, text: await r.text(), date: r.headers.get('date') };
   };
+  const batched = limiter(BATCH_AT_ONCE);
   const filer = new AutoFiler(ff, text => log.line(text)); filer.start();
   const send = (res: ServerResponse, code: number, headers: Record<string, string> = {}, body = '') => { res.writeHead(code, headers); res.end(body); };
   const page = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
@@ -125,6 +128,38 @@ export function createGateway(o: Options): Server {
     let sent = 0;
     req.on('data', (c: Buffer) => { sent += c.length; if (sent > MAX_UPLOAD && !res.headersSent) { req.unpipe(rq); tooBig(); rq.destroy(); req.resume(); } });
     req.pipe(rq);
+  }
+
+  // POST {get: ["/api/v1/…"]}: the same checks as the proxy, one line of JSON back per read, in the order they finish
+  async function batch(req: IncomingMessage, res: ServerResponse) {
+    const who = session(req);
+    if (!who) return send(res, 401, { 'X-Dash-Auth': 'required' });
+    if (!req.headers['x-money']) return send(res, 403);
+    if (req.method !== 'POST') return send(res, 405);
+    const text = await body(req, 65536); if (text === null) return send(res, 413);
+    const paths = batchPaths(text); if (!paths) return send(res, 400);
+    filer.seen();
+    const renew = renewal(secrets, req.headers.cookie, https(req));
+    devices.seen(who.id, (renew && readCookie(secrets, renew.split(';')[0])?.exp) || who.exp, req.headers['user-agent']);
+    const ae = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
+    res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Accel-Buffering': 'no',
+      ...(enc ? { 'Content-Encoding': enc, Vary: 'Accept-Encoding' } : {}), ...(renew ? { 'Set-Cookie': renew } : {}) });
+    // flushed line by line, so an answer isn't held back in the compressor until the rest are in
+    const out = enc === 'br' ? createBrotliCompress({ flush: zc.BROTLI_OPERATION_FLUSH, params: { [zc.BROTLI_PARAM_QUALITY]: 4 } }) : enc ? createGzip({ flush: zc.Z_SYNC_FLUSH }) : null;
+    out?.on('error', () => res.destroy()).pipe(res);
+    const gone = new AbortController(); res.on('close', () => { if (!res.writableFinished) gone.abort(); });
+    const base = target.origin + target.pathname.replace(/\/$/, '');
+    await Promise.all(paths.map((path, i) => batched(async () => {
+      if (gone.signal.aborted) return;
+      let a: BatchAnswer = { s: 429 };
+      if (api.allow(ip(req))) try {
+        const r = await (o.fetchImpl || fetch)(base + path, { redirect: 'manual', signal: AbortSignal.any([gone.signal, AbortSignal.timeout(20000)]),
+          headers: { Authorization: 'Bearer ' + o.token, Accept: 'application/vnd.api+json' } });
+        a = { s: r.status, t: r.headers.get('content-type') || '', b: await r.text() };
+      } catch { a = { s: 502 }; }
+      if (!gone.signal.aborted) (out || res).write(JSON.stringify({ i, ...a }) + '\n');
+    })));
+    (out || res).end();
   }
 
   function files(req: IncomingMessage, res: ServerResponse) {
@@ -211,6 +246,7 @@ export function createGateway(o: Options): Server {
       try { return send(res, 200, h, JSON.stringify(await work)); }
       catch (e) { why.set(res, 'Filing by habit: ' + ((e as NodeJS.ErrnoException).code || (e as Error).message).replace(/[^\x20-\x7e]/g, '?')); return send(res, 502, h, '{"message":"Firefly III didn’t take that. Try again in a moment."}'); }
     }
+    if (path === '/api/money-batch') return batch(req, res);
     if (path.startsWith('/api/')) return proxy(req, res);
     if (path === '/robots.txt') return send(res, 200, { 'Content-Type': 'text/plain', 'Cache-Control': 'max-age=86400' }, 'User-agent: *\nDisallow: /\n');
     if (await publicRelay(req, res, url)) return;

@@ -2,6 +2,7 @@ import { type ApiData, S, arr, todayIso } from './base';
 import { LS } from './helpers';
 import { tidyErrors } from '../features/billform';
 import { progPages, progReq } from './progress';
+import { batchOpen, batching, viaBatch } from './batch';
 import { readTags, writeTags } from './data/query';
 import { baseCover, baseTooBig } from './data/base';
 
@@ -108,7 +109,7 @@ export const NET_RETRY = [400, 1200, 3000], NET_BUSY = new Set([429, 502, 503, 5
 let netActive = 0;
 const netQueue: (() => void)[] = [];
 // How many requests are being sent or waiting, so loading ahead can wait until the network is quiet
-export const netBusy = () => netActive + netQueue.length;
+export const netBusy = () => netActive + netQueue.length + batchOpen();
 async function netSlot<T>(fn: () => Promise<T>): Promise<T> {
   if (netActive >= NET_MAX) await new Promise<void>(res => netQueue.push(res));
   netActive++;
@@ -184,7 +185,10 @@ async function netFetchTry(u: URL, init: RequestInit, blob: boolean, pq: ReturnT
   }
 }
 async function apiRaw(u: URL, opt: ApiOpts): Promise<ApiData> {
-  const { r, body } = await netFetch(u, {
+  // While the first page loads, reads go together in one request (core/batch.ts). Anything it couldn't answer is
+  // asked on its own below, with the usual retries and messages.
+  const together = (opt.method || 'GET') === 'GET' && !opt.as && batching() ? await viaBatch(u) : null;
+  const { r, body } = together || await netFetch(u, {
     method: opt.method || 'GET', cache: 'no-store',
     headers: { Accept: opt.as ? '*/*' : 'application/vnd.api+json', 'Content-Type': opt.raw ? (opt.contentType || 'application/octet-stream') : 'application/json', 'X-Money': '1' },
     body: opt.raw ? opt.raw : opt.body ? JSON.stringify(opt.body) : undefined,
