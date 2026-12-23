@@ -2353,8 +2353,8 @@
       -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
     @media (max-width: 900px) { #view > .pg { --pg-side: 16px; } }
     html.has-story :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; }     /* the full-screen story sits in the page */
-    html .tbl.feed tr.dayhead { top: 14px !important; }
-    html .bulkbar { top: 18px !important; }
+    html .tbl.feed tr.dayhead { top: calc(14px - var(--head-gap)) !important; }     /* sticky offsets count from inside .pg's top padding (--head-gap) */
+    html .bulkbar { top: calc(18px - var(--head-gap)) !important; }
   }
   /* The title band: an explicit height with everything on it centred, and the sidebar's brand row on the same centre line */
   @media screen and (min-width: 901px) {
