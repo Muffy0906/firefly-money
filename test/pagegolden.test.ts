@@ -34,7 +34,8 @@ describe('page markup', () => {
       try { const out = handle(u.pathname.slice(at + 7), Object.fromEntries(u.searchParams), (init.method || 'GET').toUpperCase(), body); return out === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
       catch { return new Response('{"message":"x"}', { status: 404, headers: { 'Content-Type': 'application/json' } }); }
     });
-    document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+    document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '');
+    document.body.querySelectorAll('script').forEach(s => s.remove());
     (await import('../app/src/core/base')).S.warmed = true;     // no loading the other tabs ahead: it starts 1.2 s after the first page, which can be after the teardown
     for (const load of Object.values(import.meta.glob('../app/src/pages/*.{ts,tsx}'))) await load();
   });

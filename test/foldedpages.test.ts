@@ -19,7 +19,8 @@ const panel = (title: string) => [...view().querySelectorAll('section')].find(s 
 beforeAll(async () => {
   Element.prototype.scrollTo = () => {}; Element.prototype.scrollIntoView = () => {}; window.scrollTo = () => {};
   Element.prototype.animate = (() => ({ finished: Promise.resolve(), cancel() {}, finish() {}, addEventListener() {} })) as never;
-  document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+  document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '');
+  document.body.querySelectorAll('script').forEach(s => s.remove());
   vi.useFakeTimers({ toFake: ['Date'] });
   S.warmed = true;
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }));
