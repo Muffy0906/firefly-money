@@ -1,10 +1,10 @@
 name: Strip PR footer
 
 # Removes the generated-by footer and session link from PR descriptions.
-# pull_request_target gives a token that can edit the PR. Never check out or
-# run anything from the PR in this workflow.
+# GitHub blocks pull_request_target by default in public repositories, so this
+# uses pull_request. Never check out or run anything from the PR here.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions:
@@ -13,7 +13,10 @@ permissions:
 jobs:
   strip:
     # Only the owner's PRs; other contributors' text is left alone.
-    if: github.event.pull_request.user.id == github.event.repository.owner.id
+    # A fork's token is read-only, so it could not edit the PR anyway.
+    if: >-
+      github.event.pull_request.user.id == github.event.repository.owner.id &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9
