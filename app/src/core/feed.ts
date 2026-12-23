@@ -140,7 +140,7 @@ export const nameAvatar = (name: string, cls = '') => html`<span class="av ${cls
 /* ---------- Category colours ---------- */
 // Colors for the parts of a whole (a donut's slices and their legend), from the theme so they suit every theme
 // (not --text or --good: some themes' accent is the text color or the same green)
-export const SERIES = ['var(--accent)', '#4a7bd8', 'var(--warn)', '#9b6bdf', '#e0607e', '#3fa7c4', 'var(--muted)'];
+export const SERIES = ['var(--accent)', 'var(--s2)', 'var(--warn)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--muted)'];
 // The month's biggest categories take the donut's colours in the same order (see shareChart), so a category is the
 // same colour in the feed as in "Where it went"; any other category gets a steady colour of its own
 export function rankCats(rows: { name: string, v: number }[]) {

@@ -81,10 +81,10 @@ const diff = (v: number | null, what: string) => v == null ? null : Math.abs(v) 
 
 // One budget's card: the verdict, the numbers, the months as bars and the month's pace
 export function budgetCard(b: { id: string, name: string, active: boolean }, ins: BInsight, alertPct: number): Html {
-  const stat = (label: string, val: Html | string, cls = '') => html`<div${val === '\u00a0' ? html` class="bi-none"` : ''}><dt>${label}</dt><dd class="num ${cls}">${val}</dd></div>`;
+  const stat = (label: string, val: Html | string, cls = '') => html`<div${val === '—' ? html` class="bi-none"` : ''}><dt>${label}</dt><dd class="num ${cls}">${val}</dd></div>`;
   const vu = diff(ins.vsUsual, 'usual'), vl = diff(ins.vsLast, 'last month');
-  // Every card shows every stat so the cards line up; a stat with no value keeps its slot with a blank value
-  const B = '\u00a0';
+  // Every card shows every stat so the cards line up; one with no value yet says so with a dash (a label over nothing looked broken)
+  const B = '—';
   const stats = [
     stat('Average month', ins.avgSpend != null ? money0(ins.avgSpend) : B),
     stat('vs. usual pace', vu ? vu[0] : B, vu ? vu[1] : ''),

@@ -1,4 +1,4 @@
-import { isoDate, parseIso } from '../core/base';
+import { isoDate, money0, parseIso } from '../core/base';
 import { daysBetween, sum } from '../core/helpers';
 import { type Acct, INTEREST_RE, runway } from './moneyhealth';
 import { type Charge, findRecurring } from './subs';
@@ -94,10 +94,10 @@ const cushionMonths = (accts: Acct[] | null, monthly: number[]) => { if (!accts)
 
 const COPY: Record<GradeKey, { name: string, href: string, action: string }> = {
   savings: { name: 'Savings rate', href: '#/budgets', action: 'Review budgets' },
-  consistency: { name: 'Consistency', href: '#/recap', action: 'See the monthly recap' },
+  consistency: { name: 'Consistency', href: '#/reports', action: 'See this month’s report' },
   bills: { name: 'Bills on time', href: '#/bills', action: 'Open bills' },
   cushion: { name: 'Cushion', href: '#/piggy', action: 'Set a savings goal' },
-  tidiness: { name: 'Tidiness', href: '#/inbox', action: 'Categorize purchases' },
+  tidiness: { name: 'Tidiness', href: '#/review', action: 'Categorize purchases' },
   debt: { name: 'Debt', href: '#/loans', action: 'Open the loan planner' },
 };
 const REASON: Record<GradeKey, (v: number, r: Rating) => string> = {
@@ -207,7 +207,7 @@ export function scorecard(inp: ScoreIn): Score {
     const then = inp.debt.ago, now = inp.debt.now;
     if (then !== null) {
       const change = then > 0 ? (now - then) / then * 100 : 100, ic = interestIn(cur), ip = interestIn(prev);
-      grades.push(grade('debt', change, null, ic > 0 ? 'Interest paid: ' + Math.round(ic) : '', prevOk ? trendOf('debt', ic, ip) : { trend: null, move: 0 }));
+      grades.push(grade('debt', change, null, ic > 0 ? 'Interest paid: ' + money0(ic) : '', prevOk ? trendOf('debt', ic, ip) : { trend: null, move: 0 }));
     }
   }
   const ranks: Behaviour['ranks'] = {}; grades.forEach(x => { ranks[x.key] = x.rank; });

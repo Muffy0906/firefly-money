@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { monthOf, monthRange } from '../app/src/core/base';
 import { type Group } from '../app/src/core/feed';
 import { blankSplit, copyForm, type TxForm } from '../app/src/features/txform';
-import { parseQuestion, questionRange } from '../app/src/pages/ask';
+import { parseQuestion, questionRange } from '../app/src/features/ask';
 import { budgetPace } from '../app/src/pages/budgets';
 import { logForecast, recurDates, scenarioAmount } from '../app/src/pages/forecast';
 import { compareRange, toCsv } from '../app/src/pages/reports';
@@ -35,7 +35,8 @@ describe('budget pace', () => {
   it('is only for the month that includes today', () => { expect(p(10, '2026-11-02')).toBeNull(); });
   it('marks where today is in the month', () => { expect(p(100, '2026-10-15')!.at).toBeCloseTo(0.5); });
   it('says on pace, ahead of pace or at the warning level', () => {
-    expect(p(100, '2026-10-15')).toMatchObject({ tone: 'ok', text: 'On pace' });
+    expect(p(145, '2026-10-15')).toMatchObject({ tone: 'ok', text: 'On pace' });
+    expect(p(100, '2026-10-15')).toMatchObject({ tone: 'ok', text: 'Under pace' });      // the same word its Budget insights card uses
     expect(p(200, '2026-10-15')).toMatchObject({ tone: 'warn', text: 'Ahead of pace · may run out around Oct 23' });
     expect(p(270, '2026-10-20')).toMatchObject({ tone: 'warn', text: '90% used with 11 days to go' });
     expect(p(301, '2026-10-20')!.tone).toBe('over');

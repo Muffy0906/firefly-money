@@ -13,12 +13,8 @@ const ICONS: Record<string, Html> = {
   categories: html`<path class="p1" d="M4 4h7v7H4z"/><path class="p2" d="M13 4h7v7h-7z"/><path class="p3" d="M4 13h7v7H4z"/><path class="p4" d="M13 13h7v7h-7z"/>`,
   bills: html`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path class="p1" pathLength="1" d="M9 8h6"/><path class="p2" pathLength="1" d="M9 12h6"/>`,
   forecast: html`<path class="p1" pathLength="1" d="M3 17l6-6 4 4 8-8"/><path class="p2" d="M15 7h6v6"/>`,
-  inbox: html`<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>`,
   loans: html`<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>`,
-  recurring: html`<path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/>`,
   rules: html`<path d="M4 6h10M4 12h16M4 18h7M17 4v4M11 16v4"/>`,
-  map: html`<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>`,
-  recap: html`<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 15l2.5 2.5L16 12"/>`,
   review: html`<circle cx="12" cy="12" r="9"/><path class="p1" pathLength="1" d="M8 12.5l2.5 2.5L16 9.5"/>`,
   reports: html`<path class="p1" d="M4 20V10"/><path class="p2" d="M10 20V4"/><path class="p3" d="M16 20v-7"/><path d="M22 20H2"/>`,
   settings: html`<circle class="p2" cx="12" cy="12" r="3"/><path class="p1" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>`,
@@ -27,10 +23,8 @@ const ICONS: Record<string, Html> = {
   scorecard: html`<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 16v-3M12 16V8M16 16v-5"/>`,
   year: html`<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M12 11.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>`,
   timeline: html`<path d="M12 2v20"/><circle cx="12" cy="6" r="2.2"/><circle cx="12" cy="14" r="2.2"/><path d="M14.5 6H20M4 14h5.5M14.5 14H18"/>`,
-  spark: html`<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`,
   eye: html`<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="p1" cx="12" cy="12" r="3"/>`,
   eyeoff: html`<path class="p1" pathLength="1" d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.3 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>`,
-  bulb: html`<path class="p1" d="M9 18h6M10 21h4"/><path class="p2" d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>`,
   viewlist: html`<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>`,
   viewcal: html`<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>`,
   density: html`<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>`,
@@ -38,25 +32,24 @@ const ICONS: Record<string, Html> = {
 export const icon = (k: string) => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 export const NAV = [['', 'Overview', 'overview'], ['forecast', 'Forecast', 'forecast'], ['transactions', 'Transactions', 'transactions'], ['review', 'To do', 'review'],
   ['accounts', 'Accounts', 'accounts'], ['loans', 'Loan planner', 'loans'],
-  ['budgets', 'Budgets', 'budgets'], ['categories', 'Categories & tags', 'categories'], ['bills', 'Bills', 'bills'], ['recurring', 'Recurring', 'recurring'],
-  ['piggy', 'Piggy banks', 'piggy'], ['rules', 'Rules', 'rules'], ['recap', 'Monthly recap', 'recap'], ['year', 'Year in Money', 'year'], ['scorecard', 'Money scorecard', 'scorecard'], ['timeline', 'Timeline', 'timeline'], ['ask', 'Ask a question', 'spark'], ['unusual', 'Unusual charges', 'bulb'], ['map', 'Spending map', 'map'], ['reports', 'Reports', 'reports'], ['settings', 'Settings', 'settings']];
+  ['budgets', 'Budgets', 'budgets'], ['categories', 'Categories & tags', 'categories'], ['bills', 'Bills', 'bills'],
+  ['piggy', 'Piggy banks', 'piggy'], ['rules', 'Rules', 'rules'], ['year', 'Year in Money', 'year'], ['scorecard', 'Money scorecard', 'scorecard'], ['timeline', 'Timeline', 'timeline'], ['reports', 'Reports', 'reports'], ['settings', 'Settings', 'settings']];
 // Pages that share a top-level menu item. The first page of each hub is its menu item; the others are tabs on every page of the hub
 // (every address still works, and the search finds each page by name)
 export const HUBS: Record<string, [string, string][]> = {
   budgets: [['budgets', 'Budgets'], ['piggy', 'Piggy banks']],
-  bills: [['bills', 'Bills'], ['recurring', 'Recurring']],
   forecast: [['forecast', 'Forecast'], ['loans', 'Loan planner']],
-  reports: [['reports', 'Reports'], ['recap', 'Monthly recap'], ['year', 'Year in Money'], ['timeline', 'Timeline'], ['scorecard', 'Money scorecard']],
-  unusual: [['unusual', 'Unusual charges'], ['ask', 'Ask a question'], ['map', 'Spending map']],
+  reports: [['reports', 'Reports'], ['year', 'Year in Money'], ['timeline', 'Timeline'], ['scorecard', 'Money scorecard']],
   categories: [['categories', 'Categories & tags'], ['rules', 'Rules']],
 };
-// The menu label of a hub, where it is not its first page's name
-const HUB_LABEL: Record<string, string> = { unusual: 'Insights', categories: 'Categories & rules', bills: 'Bills & recurring' };
-export const hubOf = (r: string) => Object.keys(HUBS).find(h => HUBS[h].some(([p]) => p === r)) || (r === 'inbox' || r === 'places' ? 'review' : r === 'account' || r === 'reconcile' ? 'accounts' : r);
+// The menu label, where it says more than the page's own name
+const HUB_LABEL: Record<string, string> = { categories: 'Categories & rules', bills: 'Bills & recurring' };
+export const hubOf = (r: string) => Object.keys(HUBS).find(h => HUBS[h].some(([p]) => p === r)) || (r === 'account' || r === 'reconcile' ? 'accounts' : r);
 // How the sidebar and the phone's More menu group the pages (Settings sits at the bottom of the sidebar)
-export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'review']],
-  ['Plan', ['budgets', 'bills', 'forecast']], ['Insights', ['reports', 'unusual']],
-  ['Manage', ['accounts', 'categories']]];
+export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'review', 'reports']],
+  ['Plan', ['budgets', 'bills', 'forecast']], ['Manage', ['accounts', 'categories']]];
+// Pages that became part of another one, and which: their old addresses lead there (router.ts), and so does a tab you had for one
+export const FOLDED: Record<string, string> = { inbox: 'review', places: 'review', unusual: 'review', recurring: 'bills', recap: 'reports', map: 'transactions', ask: '' };
 // The scorecard page can be switched off in Settings; it then leaves the menus (the address still works)
 // Pages you chose to hide from the menus (Settings → Appearance → Menu pages). Overview stays; the address and search still reach a hidden page.
 export const navHidden = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navHidden') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x !== '') : []; } catch (e) { return []; } };
@@ -64,20 +57,16 @@ export const navHidden = (): string[] => { try { const v = JSON.parse(localStora
 export const navOrder = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navOrder') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
 // The three pages in the phone's tab bar (the + and More stay)
 export const TAB_DEFAULT = ['', 'transactions', 'budgets'];
-export const tabPages = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.tabs') || 'null'); if (Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'string' && NAV.some(n => n[0] === x)) && new Set(v).size === 3) return v; } catch (e) { /* storage blocked */ } return TAB_DEFAULT; };
+export const tabPages = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.tabs') || 'null'); if (Array.isArray(v) && v.length === 3) return [...new Set([...v.map(x => FOLDED[x] ?? x).filter(x => NAV.some(n => n[0] === x)), ...TAB_DEFAULT])].slice(0, 3); } catch (e) { /* storage blocked */ } return TAB_DEFAULT; };
 export const tabLabel = (r: string) => r === '' ? t('Overview') : r === 'transactions' ? t('Activity') : t((NAV.find(n => n[0] === r) || [r, r])[1]);
 export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); const ord = navOrder(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))]).filter(([title, rs]) => rs.length || !title); };
 export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(HUB_LABEL[r] || n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
-// `side` is a page's own view switch (see viewSwitch): it shares the tab strip's row, on the right
-const tabRow = (tabs: Html, side?: string | Html) => side ? html`<div class="tabrow">${tabs}${side}</div>` : tabs;
-export const hubTabs = (on: string, side?: string | Html) => { const t = HUBS[hubOf(on)]; return t ? tabRow(html`<div class="tabs" role="tablist" aria-label="${HUB_LABEL[hubOf(on)] || t[0][1]}">${htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>`, side) : ''; };
-// A compact icon toggle for how a page shows its content (list or calendar…). Put it in a page's head() as `side`, so it
-// sits on the tab strip's row instead of under it. Its buttons are viewBtn()s (the markup keeps a literal App.x() handler).
+export const hubTabs = (on: string) => { const t = HUBS[hubOf(on)]; return t ? html`<div class="tabs" role="tablist" aria-label="${HUB_LABEL[hubOf(on)] || t[0][1]}">${htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>` : ''; };
+// A compact icon toggle for how a page shows its content (list or calendar…), for among the buttons in its title row.
+// Its own buttons are viewBtn()s (the markup keeps a literal App.x() handler).
 export const viewSwitch = (label: string, buttons: Html) => html`<div class="seg vsw" role="group" aria-label="${label}">${buttons}</div>`;
 export const viewBtn = (on: boolean, ic: string, label: string, click: Html) => html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${label}" title="${label}" ${click}>${icon(ic)}</button>`;
-// To do: Review (new transactions to look over) and Categorize (ones without a category), as two tabs of one page
-export const todoTabs = (on: string) => html`<div class="tabs" role="tablist" aria-label="To do">${htmlList([['review', 'Review new'], ['inbox', 'Categorize'], ['places', 'Places']].map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>`;
 // The way back from a page that sits under another: one button, in the same place above the title on every page
 export const backLink = (href: string, label: string) => html`<p class="back-row"><a class="back" href="${href}">${ICON_PREV}<span>${label}</span></a></p>`;
 export function drawNav(active: string) {
@@ -218,22 +207,22 @@ export const ICON_X = svgIcon('M3.5 3.5l9 9M12.5 3.5l-9 9');
 export const ICON_PREV = svgIcon('M10 3L5 8l5 5');
 export const ICON_NEXT = svgIcon('M6 3l5 5-5 5');
 // Today keeps its place (hidden) in the current month, so the arrows don't jump when you step to another month
-export function monthNav() {
-  if (S.all) return html`<div class="month"><span>All time</span><button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">By month</button></div>`;
-  const r = monthRange(S.y, S.m), [ny, nm] = nowMonth();
-  const ahead = (S.y - ny) * 12 + (S.m - nm);
+// all: whether to offer All time (not on an account's page, which has its own All time tab)
+// shown: the month to show whatever is picked (Reports, which counts All time as this month)
+export function monthNav(all = true, shown?: ReturnType<typeof monthRange>) {
+  if (S.all && !shown) return html`<div class="month"><span>All time</span><button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">By month</button></div>`;
+  const r = shown || monthRange(S.y, S.m), [ny, nm] = nowMonth();
+  const ahead = (r.y - ny) * 12 + (r.m - nm);
   const isNow = ahead >= 12;   // allow planning up to a year ahead
-  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button></div>`;
+  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>` : ''}</div>`;
 }
-export function head(title: string | Html, sub: string | Html = '', actions?: string | Html, side?: string | Html) {
-  const tabs = hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0], side);
+export function head(title: string | Html, sub: string | Html = '', actions?: string | Html) {
   // The slot under the title is always there (same height with or without a subtitle), so every page's content starts at the same y.
   // The rate note (features/fxnote.ts, when an account is in another currency) shares the slot
-  return html`<div class="head"><div class="head-text"><h1>${title}</h1><div class="sub-slot">${sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${tabs}`;
+  return html`<div class="head"><div class="head-text"><h1>${title}</h1><div class="sub-slot">${sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
 }
 /* ---------- Empty states: a drawn icon, what the page is for, and the one thing to do next ---------- */
 const EMPTY_ICONS: Record<string, string> = {
-  recurring: '<path d="M4 11a8 8 0 0 1 14-4.5L20 9"/><path d="M20 4v5h-5"/><path d="M20 13a8 8 0 0 1-14 4.5L4 15"/><path d="M4 20v-5h5"/>',
   bills: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   budgets: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   categories: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',

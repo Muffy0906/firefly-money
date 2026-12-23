@@ -15,6 +15,7 @@ import { insight } from '../features/refunds';
 import { emptyNote, panelHead, kpi } from '../core/ui';
 
 /* ================= Accounts ================= */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ROLE_LABEL: Record<string, string> = { defaultAsset: 'Checking / default', savingAsset: 'Savings', sharedAsset: 'Shared', cashWalletAsset: 'Cash wallet', ccAsset: 'Credit card' };
 // How long the cash and savings would last at the last three full months' spending. Nothing is shown if Firefly can't say.
 async function runwayCard(accts: Account[]) {
@@ -151,13 +152,11 @@ VIEWS.account = async (r, paint) => {
         (s, g) => s + Math.max(0, -signed(g, a.id)), 0
       );
 
-  const subtitle = html`<span style="text-transform:capitalize">${
-    isCard(a) ? 'Credit card'
+  const subtitle = html`${cap(String(isCard(a) ? 'Credit card'
       : isLiab(a) ? (a.liabType || 'Liability')
       : a.type === 'expense' ? 'Payee'
       : a.type === 'revenue' ? 'Income source'
-      : (ROLE_LABEL[a.role] || 'Account')
-  }</span>${a.active ? '' : ' · inactive'}${a.number ? ' · ' + a.number : ''}${
+      : (ROLE_LABEL[a.role] || 'Account')))}${a.active ? '' : ' · inactive'}${a.number ? ' · ' + a.number : ''}${
     isLiab(a)
       ? ((n.plan && n.plan.amount)
           ? ' · pays ' + planText(n.plan, a.currency)
@@ -171,7 +170,7 @@ VIEWS.account = async (r, paint) => {
   const rangeBtn = (k: string, l: string) => html`<button type="button" class="${range === k ? 'on' : ''}" data-onclick="App.pickRange('${hashWith({ range: k, page: '', start: '', end: '' })}')">${l}</button>`;
   const owedStyle = isLiab(a) || isCard(a);
   paint(
-    html`${backLink('#/accounts', 'Accounts')}${head(a.name, subtitle, html`${range === 'month' ? monthNav() : ''}${own ? html`<button class="btn" data-onclick="App.newTxFor('${a.id}')">+ Transaction</button>` : ''}${isAsset(a) || isLiab(a) ? html`<a class="btn" href="#/reconcile/${a.id}">Reconcile</a>` : ''}<button class="btn" data-onclick="App.accountForm('${a.id}','${kind}')">Edit</button>`)}<div class="seg" style="margin:-8px 0 20px">${rangeBtn('month', 'Month')}${rangeBtn('year', 'Last 12 months')}${rangeBtn('all', 'All time')}${dates ? html`<button type="button" class="on">${datesLabel}</button>` : ''}</div><div class="kpis">${own ? html`${kpi(owedStyle ? 'Balance' : 'Current balance', headline, null)}${kpi(html`${isLiab(a) ? 'Paid' : 'In'} · ${period.short}`, cm(inflow), null, 'pos')}${kpi(html`${isLiab(a) ? 'Borrowed' : 'Out'} · ${period.short}`, cm(outflow), null, 'neg')}`
+    html`${backLink('#/accounts', 'Accounts')}${head(a.name, subtitle, html`${range === 'month' ? monthNav(false) : ''}${own ? html`<button class="btn" data-onclick="App.newTxFor('${a.id}')">+ Transaction</button>` : ''}${isAsset(a) || isLiab(a) ? html`<a class="btn" href="#/reconcile/${a.id}">Reconcile</a>` : ''}<button class="btn" data-onclick="App.accountForm('${a.id}','${kind}')">Edit</button>`)}<div class="seg" style="margin:-8px 0 20px">${rangeBtn('month', 'Month')}${rangeBtn('year', 'Last 12 months')}${rangeBtn('all', 'All time')}${dates ? html`<button type="button" class="on">${datesLabel}</button>` : ''}</div><div class="kpis">${own ? html`${kpi(owedStyle ? 'Balance' : 'Current balance', headline, null)}${kpi(html`${isLiab(a) ? 'Paid' : 'In'} · ${period.short}`, cm(inflow), null, 'pos')}${kpi(html`${isLiab(a) ? 'Borrowed' : 'Out'} · ${period.short}`, cm(outflow), null, 'neg')}`
       : html`${kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, money(a.type === 'revenue' ? outflow : inflow), null, a.type === 'revenue' ? 'pos' : 'neg')}`}${kpi('Transactions', groups.length, null)}</div>${year ? payeePanel(a, year.map(normGroup)) : ''}${own ? html`<section class="panel chart" style="margin-bottom:20px"><h2>${owedStyle && isLiab(a) ? 'Amount owed' : 'Balance'} · ${period.label}</h2><p class="lead">After each transaction</p>${balanceChart(groups, a, range)}</section>` : ''}${stripPlan(a.notes) ? html`<section class="panel" style="margin-bottom:20px"><h2>Notes</h2><p style="margin:8px 0 0;white-space:pre-wrap">${stripPlan(a.notes)}</p></section>` : ''}<section class="panel flush">${txRows(shown, { accountId: own ? a.id : '', empty: 'No transactions in ' + period.label + '.' })}${pages > 1 ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
 };
 /* ---------- A payee's (or income source's) year: monthly totals, how often, typical amount, categories ---------- */

@@ -1,0 +1,143 @@
+<div class="head">
+<div class="head-text">
+<h1>Rules</h1>
+<div class="sub-slot">
+<p class="sub">5 rules in 3 groups</p>
+</div>
+</div>
+<div class="actions">
+<button class="btn" data-onclick="App.groupForm()">+ New group</button>
+<button class="btn primary" data-onclick="App.ruleForm()">+ New rule</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Categories &amp; rules">
+<a href="#/categories" role="tab" class="" aria-selected="false">Categories &amp; tags</a>
+<a href="#/rules" role="tab" class="on" aria-selected="true">Rules</a>
+</div>
+<div class="toolbar">
+<form class="search" data-onsubmit="event.preventDefault();App.rulesSearch(this)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="11" cy="11" r="7">
+</circle>
+<path d="M20 20l-4-4">
+</path>
+</svg>
+<input type="search" name="q" placeholder="Search rules by name, text or category" value="" data-oninput="App.liveRuleFilter(this.value)">
+</form>
+</div>
+<details class="panel flush rulegroup" style="margin-bottom:20px">
+<summary>
+<div>
+<div class="desc">Transfers &amp; income</div>
+<div class="sub-s">1 rule · Card payments, own-account moves, income.</div>
+</div>
+<div style="display:flex;gap:8px" data-onclick="event.preventDefault()">
+<button class="btn small" data-onclick="App.runRules('group','1')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm(null,'1')">+ Rule</button>
+<button class="btn small" data-onclick="App.groupForm('1')">Edit</button>
+</div>
+</summary>
+<table class="tbl">
+<tbody>
+<tr>
+<td class="sel">
+<input type="checkbox" title="Active" aria-label="Active" checked="" data-onchange="App.toggleRule('1',this.checked)">
+</td>
+<td data-text="paycheck when description contains “acme payroll” → set category “salary”">
+<div class="desc">Paycheck</div>
+<div class="sub-s">When description contains “ACME PAYROLL” → set category “Salary”</div>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.runRules('rule','1')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm('1')">Edit</button>
+</td>
+</tr>
+</tbody>
+</table>
+</details>
+<details class="panel flush rulegroup" style="margin-bottom:20px">
+<summary>
+<div>
+<div class="desc">Merchants</div>
+<div class="sub-s">3 rules · Clean merchant names and categories.</div>
+</div>
+<div style="display:flex;gap:8px" data-onclick="event.preventDefault()">
+<button class="btn small" data-onclick="App.runRules('group','2')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm(null,'2')">+ Rule</button>
+<button class="btn small" data-onclick="App.groupForm('2')">Edit</button>
+</div>
+</summary>
+<table class="tbl">
+<tbody>
+<tr>
+<td class="sel">
+<input type="checkbox" title="Active" aria-label="Active" checked="" data-onchange="App.toggleRule('2',this.checked)">
+</td>
+<td data-text="coffee shops when description contains “coffee” → set category “dining out”">
+<div class="desc">Coffee shops</div>
+<div class="sub-s">When description contains “COFFEE” → set category “Dining out”</div>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.runRules('rule','2')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm('2')">Edit</button>
+</td>
+</tr>
+<tr>
+<td class="sel">
+<input type="checkbox" title="Active" aria-label="Active" checked="" data-onchange="App.toggleRule('3',this.checked)">
+</td>
+<td data-text="groceries when description contains “market” → set category “groceries”">
+<div class="desc">Groceries</div>
+<div class="sub-s">When description contains “MARKET” → set category “Groceries”</div>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.runRules('rule','3')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm('3')">Edit</button>
+</td>
+</tr>
+<tr>
+<td class="sel">
+<input type="checkbox" title="Active" aria-label="Active" checked="" data-onchange="App.toggleRule('4',this.checked)">
+</td>
+<td data-text="rideshare when description contains “ride” → set category “transport”">
+<div class="desc">Rideshare</div>
+<div class="sub-s">When description contains “RIDE” → set category “Transport”</div>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.runRules('rule','4')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm('4')">Edit</button>
+</td>
+</tr>
+</tbody>
+</table>
+</details>
+<details class="panel flush rulegroup" style="margin-bottom:20px">
+<summary>
+<div>
+<div class="desc">Budgets</div>
+<div class="sub-s">1 rule · Runs after category rules; assigns budgets.</div>
+</div>
+<div style="display:flex;gap:8px" data-onclick="event.preventDefault()">
+<button class="btn small" data-onclick="App.runRules('group','3')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm(null,'3')">+ Rule</button>
+<button class="btn small" data-onclick="App.groupForm('3')">Edit</button>
+</div>
+</summary>
+<table class="tbl">
+<tbody>
+<tr>
+<td class="sel">
+<input type="checkbox" title="Active" aria-label="Active" checked="" data-onchange="App.toggleRule('5',this.checked)">
+</td>
+<td data-text="food budget when description contains “market” → set category “groceries”">
+<div class="desc">Food budget</div>
+<div class="sub-s">When description contains “MARKET” → set category “Groceries”</div>
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.runRules('rule','5')">Run…</button>
+<button class="btn small" data-onclick="App.ruleForm('5')">Edit</button>
+</td>
+</tr>
+</tbody>
+</table>
+</details>

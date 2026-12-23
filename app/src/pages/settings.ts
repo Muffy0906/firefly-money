@@ -1,6 +1,7 @@
 import { html, htmlList, raw } from '../core/html';
 import { AuthError, CACHE, PAGES, api, clearCache, getAll, type ApiError } from '../core/api';
 import { withAuth } from '../core/auth';
+import { PROBLEMS, problemReport } from '../core/errors';
 import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
 import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabLabel, tabPages, toast } from '../core/dom';
 import { LS, budgetAlert, saveBlob } from '../core/helpers';
@@ -17,6 +18,7 @@ import { LANGS, langPref, t as tr } from '../core/spanish';
 import { habitsOn } from '../features/habits';
 import { scorecardOn, scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
+import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
    control). Forms you rarely need (adding a rate, a webhook, a card, exports) and the longer explanations sit in
@@ -41,9 +43,9 @@ const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['b
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
 VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
-  const [about, rates, hooks, ingest] = await Promise.all([
+  const [about, rates, hooks, ingest, devices, report] = await Promise.all([
     api('/about').catch(() => ({})), getAll('/exchange-rates').catch(() => null), getAll('/webhooks').catch(() => null), ingestKey(),
-    lensOn() ? learnRate() : null,
+    loadDevices(), r.q.s === 'about' ? loadReport() : null, lensOn() ? learnRate() : null,
   ]);
   const cards = ingest ? await loadCards() : null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
@@ -55,7 +57,7 @@ VIEWS.settings = async (r, paint) => {
     ${row('Budget warning', 'When a budget is this full', html`<select aria-label="Warn when a budget reaches" data-onchange="App.setBudgetAlert(this.value)">${htmlList([50, 60, 70, 75, 80, 85, 90, 95].map(p => opt(p, p + '%', alertPct)))}</select>`)}
     ${row('Leave out closed accounts', 'Transactions to or from an inactive account stay out of lists, totals and charts. Its own page still shows them.', html`<input ${SWITCH} aria-label="Leave out closed accounts"${LS.get('hideInactive', false) ? ' checked' : ''} data-onchange="App.toggleHideClosed(this.checked)">`)}
     ${row('Leave out one-offs', 'Spending tagged “One-off” stays out of Spent, trends, pace and reports', html`<input ${SWITCH} aria-label="Leave out one-offs"${skipOneOffs() ? ' checked' : ''} data-onchange="App.toggleOneOffs(this.checked)">`)}`,
-    'This month runs ' + fmtDate(ex.start) + ' – ' + fmtDate(ex.end) + '. Budgets, the Overview, recaps and reports all use it.' +
+    'This month runs ' + fmtDate(ex.start) + ' – ' + fmtDate(ex.end) + '. Budgets, the Overview and reports all use it.' +
       (day > 1 ? ' Firefly’s own pages still use calendar months, and auto-budgets still reset on the 1st.' : ''));
 
   const privacy = !!LS.get('privacy', false), compact = !!LS.get('compact', false);
@@ -133,12 +135,17 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${row('Money', '', moneyVersion() || 'Local build')}
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
     ${row('Firefly III', '', ab.version || '—')}
-    ${row('API', '', ab.api_version || '—')}`,
+    ${row('API', '', ab.api_version || '—')}
+    ${PROBLEMS.length ? row('Unexpected errors', 'Errors in the app itself since it opened. Copy the details to report them.', html`<button class="btn small" type="button" data-onclick="App.copyProblems()">Copy</button>`) : ''}
+    ${report ? more('problems', 'Recent problems', report.problems.length || 'None', html`${problemRows(report)}${report.problems.length ? html`<button class="btn small" type="button" style="margin-top:12px" data-onclick="App.copyReport()">Copy details</button>` : ''}`) : ''}
+    ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
     'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
+
+  const devs = devices ? group('devices', 'Devices', deviceRows(devices), 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
-  const groups: Record<string, unknown> = { months, look, sync, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
+  const groups: Record<string, unknown> = { months, look, sync, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
   const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === r.q.s) || (wide ? cats[0] : null);
   const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
@@ -151,8 +158,8 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
 /* ---------- The categories, with what's in each (the phone's list shows it under the name) ---------- */
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)
 export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & budgets', 'Month start, budget warning'], ['look', 'Appearance', 'Theme, colors, logos, haptics'],
-  ['sync', 'Sync', 'Settings on all your devices'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
-  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions and what’s new']];
+  ['sync', 'Sync', 'Settings on all your devices'], ['devices', 'Devices', 'Where you’re signed in'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
+  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems']];
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
 const themeName = () => { const t = THEMES.find(x => x[0] === currentTheme()); return t ? t[1] : ''; };
 // The colour the theme shows right now (yours, or its own), as #rrggbb for a colour well
@@ -516,6 +523,7 @@ function applePayHtml(key: string | null, cards: Cards | null, accounts: Account
 }
 // The Clipboard API only works over HTTPS (or localhost), and most installs are plain HTTP on a home network,
 // so fall back to the older copy command, and if that's blocked too, show the key selected for copying by hand.
+const copyProblems = () => copyText(problemReport(moneyVersion()), 'Details copied');
 async function copyText(text: string, done: string) {
   try {
     if (window.isSecureContext && navigator.clipboard) { await navigator.clipboard.writeText(text); return toast(done); }
@@ -585,6 +593,7 @@ const methods = {
   setCycleDay,
   setBudgetAlert,
   copyText,
+  copyProblems,
   selectKey,
   showKey,
   setCardAccount,

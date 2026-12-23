@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normGroup } from '../app/src/core/feed';
-import { todoTabs } from '../app/src/core/dom';
 import { learn } from '../app/src/features/stores';
 import { readFileSync } from 'node:fs';
 import { App } from '../app/src/core/base';
-import { clusterOf, spotsOf, suggestStores } from '../app/src/pages/map';
+import { clusterOf, spotsOf, suggestStores } from '../app/src/features/map';
 
 vi.mock('../app/src/core/router', async orig => ({ ...(await orig<typeof import('../app/src/core/router')>()), route: vi.fn(async () => {}) }));
 
@@ -34,12 +33,12 @@ describe('map pins group by place', () => {
     expect(clusterOf([{ x: 0, y: 0 }, { x: 10, y: 5 }, { x: 300, y: 300 }])).toEqual([[0, 1], [2]]);
   });
   it('stacks the map, hint and re-analyze cards with the standard gap', () => {
-    const src = readFileSync('app/src/pages/map.ts', 'utf8');
+    const src = readFileSync('app/src/features/map.ts', 'utf8');
     expect(src).toMatch(/<div class="map-stack"><section class="panel"[^]*id="storeList"><\/section><\/div>/);
   });
 });
 
-describe('places tab (store suggestions under To do)', () => {
+describe('stores to pin on To do', () => {
   const walmart = (id: string) => tx(id, 'WAL-MART #2460', 30);
   const box = () => { document.body.innerHTML = '<section id="storeList" hidden></section>'; return document.getElementById('storeList')!; };
   it('lists a purchase naming a store with its learned place, even before it is on the Map', async () => {
@@ -60,13 +59,9 @@ describe('places tab (store suggestions under To do)', () => {
     b = box(); await suggestStores(placed, false, false);
     expect(b.hidden).toBe(false); expect(b.textContent).not.toContain('No places to pin'); expect(b.textContent).toContain('Re-analyze all purchases');
   });
-  it('is the third To do tab and highlights To do', () => {
-    expect(String(todoTabs('places'))).toMatch(/<a href="#\/places" role="tab" class="on" aria-selected="true">Places<\/a>/);
-    expect(String(todoTabs('review'))).toMatch(/href="#\/places" role="tab" class="" aria-selected="false">/);
-  });
 });
 
-describe('places tab: pin several stores in one go', () => {
+describe('pin several stores in one go', () => {
   afterEach(() => vi.unstubAllGlobals());
   const wm = (id: string, n: string) => tx(id, 'WAL-MART #' + n, 30);
   const setup = async () => {
@@ -83,7 +78,9 @@ describe('places tab: pin several stores in one go', () => {
     vi.stubGlobal('location', { origin: 'http://x', href: 'http://x/', hash: '' });
     vi.stubGlobal('navigator', { onLine: true });
     vi.stubGlobal('fetch', async (u: string, init: RequestInit) => {
-      const id = String(u).split('/').pop()!, t = JSON.parse(String(init.body)).transactions[0];
+      const id = String(u).split('/').pop()!;
+      if (init.method !== 'PUT') return new Response(JSON.stringify({ data: { id, attributes: { transactions: [{ transaction_journal_id: id, type: 'withdrawal' }] } } }), { status: 200 });      // each save reads the whole transaction first
+      const t = JSON.parse(String(init.body)).transactions[0];
       puts.push({ id, lat: t.latitude, lng: t.longitude, zoom: t.zoom_level });
       return id === failId ? new Response('{"message":"nope"}', { status: 422 }) : new Response('{"data":{}}', { status: 200 });
     });

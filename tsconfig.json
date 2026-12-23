@@ -7,6 +7,8 @@
     "resolveJsonModule": true,
     "lib": ["es2022", "dom", "dom.iterable"],
     "strict": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "noEmit": true,
     "isolatedModules": true,
     "skipLibCheck": true

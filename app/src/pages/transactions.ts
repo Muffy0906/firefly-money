@@ -7,8 +7,10 @@ import { catColor, normGroup, rankCats, signed, txRows } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { insight, refundsIn } from '../features/refunds';
 import { draftsPanel } from '../features/txform';
+import { amountQuery } from '../features/amountquery';
+import { savedRow } from '../features/savedsearch';
 import { lists } from '../core/lists';
-import { VIEWS, hashWith } from '../core/router';
+import { VIEWS, hashWith, loadLazy } from '../core/router';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 
 /* ================= Transactions page ================= */
@@ -25,7 +27,17 @@ VIEWS.transactions = async (r, paint) => {
   else if (q.category) { endpoint = '/categories/' + id(q.category) + '/transactions'; scope = 'Category: ' + find(L.categories, q.category); }
   else if (q.tag) { endpoint = '/tags/' + encodeURIComponent(q.tag) + '/transactions'; scope = 'Tag: ' + find(L.tags, q.tag); }
   else if (q.bill) { endpoint = '/bills/' + id(q.bill) + '/transactions'; scope = 'Bill: ' + find(L.bills, q.bill); }
-  const query = search + (type !== 'all' ? ' transaction_type:' + type : '');
+  // The title row: which transactions these are, and a link between the list and the map of what was spent (a search is always a list)
+  const onMap = q.view === 'map' && !search;
+  const link = (label: string, href: string) => html` · <a class="link" href="${href}">${label}</a>`;
+  const title = (sub: Html | string) => head(scope || 'Transactions', search ? sub : html`<span class="sub-t">${sub}</span>${scope ? link('Show all', range || onMap ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions') : ''}${range ? link('Show ' + period().label, hashWith({ start: '', end: '', page: '' })) : ''}${link(onMap ? 'List' : 'Map', hashWith({ view: onMap ? '' : 'map', type: '', page: '' }))}`,
+    html`${search || range ? '' : monthNav()}${onMap ? '' : customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`);
+  if (onMap) {
+    if (r.at) return;      // (the months either side come with the purchases loaded already)
+    const [groups] = await Promise.all([getAll(endpoint, { start: cur.start, end: cur.end, type: 'withdrawal' }), loadLazy()]);
+    return App.txMap(groups.map(normGroup), cur.all ? '' : cur.label, !!paint.live, (sum, body) => paint(html`${title(sum)}${body}`));
+  }
+  const query = amountQuery(search) + (type !== 'all' ? ' transaction_type:' + type : '');
   const load = (pg: number) => search ? api('/search/transactions', { params: { query, search: query, page: pg, limit: PAGE_SIZE } })
     : api(endpoint, { params: { start: cur.start, end: cur.end, type, page: pg, limit: PAGE_SIZE } });
   // The month strip loads on its own and is filled in when it's ready, so it never holds up the list
@@ -49,8 +61,7 @@ VIEWS.transactions = async (r, paint) => {
   if (paint.live) S.feed = { next: page + 1, pages: pg.total_pages || 1, opts: { select: true }, more: async n => arr(await load(n)).map(normGroup) };
   const tab = (t: string, label: string) => html`<a href="${hashWith({ type: t === 'all' ? '' : t, page: '' })}" class="${type === t ? 'on' : ''}">${label}</a>`;
   paint(
-    html`${head(scope || 'Transactions', search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${net != null ? html`<strong class="num${net < 0 ? ' neg' : net > 0 ? ' pos' : ''}">Total ${net > 0 ? '+' : ''}${money(net)}</strong> · ` : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : ' in ' + cur.label)}${scope ? html` · <a class="link" href="${range ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions'}">Show all</a>` : ''}${range ? html` · <a class="link" href="${hashWith({ start: '', end: '', page: '' })}">Show ${period().label}</a>` : ''}`,
-      html`${search || range ? '' : monthNav()}${customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`)}${strip}<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${icon('search')}<input type="search" name="q" placeholder="Search, e.g. amazon or category:Gas" title="Search all transactions — try: amazon, category:Gas, amount_more:100" value="${search}" aria-label="Search transactions"></form><div class="tabs">${tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : ''}</div><div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, empty: search ? 'No match. Try a shorter search.' : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+    html`${title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${net != null ? html`<strong class="num${net < 0 ? ' neg' : net > 0 ? ' pos' : ''}">Total ${net > 0 ? '+' : ''}${money(net)}</strong> · ` : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)}${strip}<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${icon('search')}<input type="search" name="q" placeholder="Search, e.g. amazon or over:100" title="Search all transactions — try: amazon, category:Gas, over:100, under:20, 47.08" value="${search}" aria-label="Search transactions"></form><div class="tabs">${tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : ''}</div>${page > 1 ? '' : savedRow(q, scope)}<div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, empty: search ? 'No match. Try a shorter search.' : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { const box = el('txsum'); if (box && box.dataset.k === stripKey && !box.childElementCount) box.remove(); });
 };
 // A period for some dates: named after its month when it is exactly one, else by its first and last day
@@ -119,7 +130,7 @@ async function monthStrip(cur: Period, key: string, rank = true) {
   const p = { start: cur.start, end: cur.end }, rs = refundsIn(cur.start, cur.end), days = daysBetween(cur.start, cur.end) + 1;
   const [inc, exp, cats, noCat, spends] = await Promise.all([insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
     insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs).catch(() => []),
-    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }).catch(() => []) : []]);
+    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => []) : []]);
   if (rank) rankCats([...arr(cats).map(x => ({ name: String(x.name), v: absDiff(x) })), { name: 'Uncategorized', v: sumDiff(noCat) }]);
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const byDay: Record<string, number> = {}, nDay: Record<string, number> = {};

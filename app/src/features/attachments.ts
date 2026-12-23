@@ -26,7 +26,7 @@ async function loadTxExtras(gid: string, jids: string[]) {
     if (!el('txExtras')) return;
     const attHtml = atts.length ? html`<div class="list">${htmlList(atts.map(a => {
       const at = a.attributes;
-      return html`<div class="row"><span class="name"><button class="link" data-onclick="App.downloadAtt('${a.id}','${String(at.filename).replace(/'/g, '')}')">${at.title || at.filename}</button> <span class="sub-s">${fmtSize(at.size)}</span></span><button class="link" data-onclick="App.deleteAtt('${a.id}')">Remove</button></div>`;
+      return html`<div class="row"><span class="name"><button class="link" data-onclick="App.downloadAtt('${a.id}','${String(at.filename).replace(/['\\]/g, '')}')">${at.title || at.filename}</button> <span class="sub-s">${fmtSize(at.size)}</span></span><button class="link" data-onclick="App.deleteAtt('${a.id}')">Remove</button></div>`;
     }))}</div>` : html`<p class="empty" style="padding-top:0">No files attached.</p>`;
     const linkHtml = others.length ? html`<div class="list">${htmlList(others.map(({ l, mine, g }) => {
       const t = typeById[String(l.attributes.link_type_id)] || {}, phrase = mine ? t.outward : t.inward;
@@ -39,14 +39,16 @@ async function loadTxExtras(gid: string, jids: string[]) {
   } catch (e) { if (el('txExtras')) el('txExtras').innerHTML = String(html`<p class="sub-s">${(e as Error).message}</p>`); }
 }
 const refreshExtras = () => S.extrasCtx && loadTxExtras(S.extrasCtx.gid, S.extrasCtx.jids);
+export const MAX_FILE = 50 * 1024 * 1024;      // the Money server refuses more
+export async function sendFile(jid: string, f: File) {
+  toast('Uploading ' + f.name + '…');
+  const res = await api('/attachments', { method: 'POST', body: { filename: f.name, title: f.name, attachable_type: 'TransactionJournal', attachable_id: jid } });
+  await api('/attachments/' + res.data.id + '/upload', { method: 'POST', raw: f, contentType: 'application/octet-stream' });
+}
 async function uploadAtt(jid: string, input: HTMLInputElement) {
   const files = [...input.files!]; if (!files.length) return;
   await withAuth(async () => {
-    for (const f of files) {
-      toast('Uploading ' + f.name + '…');
-      const res = await api('/attachments', { method: 'POST', body: { filename: f.name, title: f.name, attachable_type: 'TransactionJournal', attachable_id: jid } });
-      await api('/attachments/' + res.data.id + '/upload', { method: 'POST', raw: f, contentType: 'application/octet-stream' });
-    }
+    for (const f of files) await sendFile(jid, f);
     toast(files.length === 1 ? 'File attached' : files.length + ' files attached'); refreshExtras();
   });
 }

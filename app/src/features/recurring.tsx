@@ -1,28 +1,45 @@
-import { html, htmlList } from '../core/html';
+import { type Html, html, htmlList } from '../core/html';
+import { render } from '../core/view';
 import { api, getAll } from '../core/api';
 import { busy, withAuth } from '../core/auth';
 import { type ApiData, App, el, type Field, fmtDate, fmtDay, moneyIn, num, parseIso, S, sameName, todayIso } from '../core/base';
-import { closeDrawer, confirmBox, formError, head, openDrawer, opt, toast, emptyState } from '../core/dom';
+import { closeDrawer, confirmBox, formError, openDrawer, opt, toast } from '../core/dom';
 import { invalidate, isLiab, lists } from '../core/lists';
-import { VIEWS, route } from '../core/router';
-import { accountOptions } from '../features/txform';
+import { route } from '../core/router';
+import { accountOptions } from './txform';
 
-/* ================= Recurring ================= */
+/* ================= Recurring transactions =================
+   A section of the Bills page (pages/bills.ts fills it in once the bills are up), and the form to add or change one,
+   which the search opens too. */
 const REPEAT_LABEL: Record<string, string> = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
-VIEWS.recurring = async (r, paint) => {
+// (the bills above it don't depend on this, so when Firefly can't list them only this part says so)
+export const recurringPanel = (): Promise<Html> => recurringList().catch(() =>
+  render(<section class="panel" id="recurring"><h2>Recurring transactions</h2><p class="empty">Couldn’t load your recurring transactions. Try again in a moment.</p></section>));
+async function recurringList(): Promise<Html> {
   await lists();
   const recs = await getAll('/recurrences');
   S.recCache = Object.fromEntries(recs.map(x => [String(x.id), x.attributes]));
-  const rows = htmlList(recs.map(x => {
+  const Row = ({ x }: { x: ApiData }) => {
     const at = x.attributes, t = (at.transactions || [])[0] || {}, rep = (at.repetitions || [])[0] || {};
     const next = (at.repetitions || []).flatMap((p: ApiData) => p.occurrences || []).sort().filter((d: string) => String(d).slice(0, 10) >= todayIso()).slice(0, 3);
     const sign = at.type === 'withdrawal' ? 'neg' : at.type === 'deposit' ? 'pos' : 'neutral';
     const ends = at.repeat_until ? 'until ' + fmtDate(at.repeat_until) : at.nr_of_repetitions ? at.nr_of_repetitions + ' times' : '';
-    return html`<tr class="click" tabindex="0" role="button" data-onclick="App.recurForm('${x.id}')"${at.active === false ? html` style="opacity:.5"` : ''}><td><div class="desc">${at.title}${at.active === false ? html` <span class="chip">Inactive</span>` : ''}</div><div class="sub-s">${rep.description || ''}${ends ? ' · ' + ends : ''}</div></td><td class="fromto hide-s">${t.source_name || ''} → ${t.destination_name || ''}</td><td class="hide-s">${next.length ? htmlList(next.map((d: string) => html`<span class="chip">${fmtDay(d)}</span>`)) : html`<span class="neutral">—</span>`}</td><td class="amt ${sign}">${moneyIn(num(t.amount), t.currency_code)}</td></tr>`;
-  }));
-  paint(html`${head('Recurring', 'Transactions that repeat on their own', html`<button class="btn primary" data-onclick="App.recurForm()">+ New recurring</button>`)}<section class="panel flush">${rows ? html`<table class="tbl"><thead><tr><th>Name</th><th class="hide-s">From → To</th><th class="hide-s">Next</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>`
-      : emptyState('recurring', 'Nothing recurring yet', 'Add rent, a salary or a subscription and Firefly will create each one for you on schedule.', html`<button class="btn primary" data-onclick="App.recurForm()">+ New recurring</button><a class="btn" href="#/bills">Find them in my history</a>`)}</section><p class="sub-s" style="margin-top:16px">Firefly creates these transactions on its daily cron job, so make sure the cron is set up in your Firefly install.</p>`);
-};
+    return (
+      <tr class="click" tabindex={0} role="button" data-onclick={`App.recurForm('${x.id}')`} style={at.active === false ? 'opacity:.5' : undefined}>
+        <td><div class="desc">{at.title}{at.active === false ? <>{' '}<span class="chip">Inactive</span></> : null}</div><div class="sub-s">{rep.description || ''}{ends ? ' · ' + ends : ''}</div></td>
+        <td class="fromto hide-s">{t.source_name || ''} → {t.destination_name || ''}</td>
+        <td class="hide-s">{next.length ? next.map((d: string) => <span class="chip">{fmtDay(d)}</span>) : <span class="neutral">—</span>}</td>
+        <td class={'amt ' + sign}>{moneyIn(num(t.amount), t.currency_code)}</td>
+      </tr>
+    );
+  };
+  const add = <button class="btn small" data-onclick="App.recurForm()">+ New recurring</button>;
+  if (!recs.length) return render(<section class="panel" id="recurring"><div class="panel-head"><h2>Recurring transactions</h2>{add}</div><p class="sub-s" style="margin:0">Add rent, a salary or a subscription and Firefly will create each one for you on schedule.</p></section>);
+  return render(<section class="panel flush" id="recurring">
+    <div style="padding:var(--card-pad) var(--card-pad) 8px"><div class="panel-head"><h2>Recurring transactions</h2>{add}</div><p class="lead">Firefly adds these by itself when they are due, as long as its daily cron job is set up.</p></div>
+    <table class="tbl"><thead><tr><th>Name</th><th class="hide-s">From → To</th><th class="hide-s">Next</th><th class="r">Amount</th></tr></thead><tbody>{recs.map(x => <Row x={x} />)}</tbody></table>
+  </section>);
+}
 function recurForm(id?: string, forceType?: string) {
   const L = S.lists!, at = id ? S.recCache![id] : null, rep = at ? (at.repetitions || [])[0] || {} : {};
   const type = forceType || (at ? at.type : 'withdrawal');

@@ -1,11 +1,11 @@
-import { html, htmlList, raw } from '../core/html';
+import { type Html, html, htmlList, raw } from '../core/html';
 import { t as tr } from '../core/spanish';
-import { coverWithdrawals, getAll } from '../core/api';
-import { absDiff, type ApiData, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRange, noneHref, nowMonth, parseIso, type Range, sumDiff, todayIso, txHref, weekdayOf } from '../core/base';
-import { head, ICON_X, opt, toast } from '../core/dom';
+import { getAll } from '../core/api';
+import { absDiff, type ApiData, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRange, noneHref, nowMonth, parseIso, type Range, S, sumDiff, todayIso, txHref, weekdayOf } from '../core/base';
+import { head, ICON_X, monthNav, opt, toast } from '../core/dom';
 import { LS, addDays, daysBetween, saveBlob } from '../core/helpers';
 import { type Account, isAsset, isLiab, lists, normAccount } from '../core/lists';
-import { VIEWS, hashWith, route } from '../core/router';
+import { SETTLE, VIEWS, hashWith, parseHash, route } from '../core/router';
 import { cashFlow } from './overview';
 import { insight, lessRefundTx, refundsIn } from '../features/refunds';
 import { activityPanel, barChart, pairBars, shareChart, twoLines, type LinePoint } from '../features/charts';
@@ -13,6 +13,7 @@ import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { normGroup } from '../core/feed';
 import { feesIn, feesPanel, lastTwelve, type Fees } from '../features/moneyhealth';
 import { trendsHtml } from '../features/trends';
+import { type Month, loadMonth, monthReport, monthSince, paidBy, payLink, paySources } from '../features/monthreport';
 import { panelHead } from '../core/ui';
 
 // Each account's balance on one day, from two list requests (assets, liabilities) rather than one per account.
@@ -25,8 +26,10 @@ async function balancesOn(own: Account[], date: string): Promise<(number | null)
   } catch (e) { return own.map(() => null); }
 }
 
-/* ================= Reports ================= */
-function reportRange(q: Record<string, string>) {
+/* ================= Reports =================
+   The month picked in the app, with what one month can say (features/monthreport.ts), or a longer range from the address:
+   preset=last-3, this-year, last-year or last-12, or start and end dates */
+function reportRange(q: Record<string, string>): Range & { preset: string, month?: Month } {
   const [y, m] = nowMonth();
   const P: Record<string, string[]> = {
     'this-month': [monthRange(y, m).start, monthRange(y, m).end], 'last-month': [monthRange(y, m - 1).start, monthRange(y, m - 1).end],
@@ -34,9 +37,20 @@ function reportRange(q: Record<string, string>) {
     'last-year': [(y - 1) + '-01-01', (y - 1) + '-12-31'], 'last-12': [monthRange(y, m - 11).start, monthRange(y, m).end],
   };
   if (q.start && q.end) return { start: q.start, end: q.end, preset: '' };
-  const p = q.preset && P[q.preset] ? q.preset : 'this-month';
-  return { start: P[p][0], end: P[p][1], preset: p };
+  if (q.preset && Object.hasOwn(P, q.preset)) return { start: P[q.preset][0], end: P[q.preset][1], preset: q.preset };
+  const month = S.all ? monthRange(y, m) : monthRange(S.y, S.m);      // (All time has no single month, so it counts as this one)
+  return { start: month.start, end: month.end, preset: '', month };
 }
+// An address with the dates of one month (a saved report, a chart, an answer in the search) picks that month instead,
+// so the month picker shows it and steps on from there
+SETTLE.reports = ({ q }) => {
+  const R = reportRange(q);
+  if (R.month || monthSpan(R.start, R.end) !== 1) return;
+  S.all = false; [S.y, S.m] = monthOf(parseIso(R.start));
+  return '#/reports' + (q.cmp ? '?cmp=' + q.cmp : '');
+};
+// The report of one month (the Overview's row in the first days of the next one, a month on the Timeline)
+function reportMonth(y: number, m: number) { S.all = false; S.y = y; S.m = m; location.hash = '#/reports'; }
 // The period to compare with: the months (or the same number of days) just before, or the same dates a year earlier
 export function compareRange(start: string, end: string, kind: string) {
   if (kind === 'prev') {
@@ -62,10 +76,10 @@ const pctChange = (now: number, was: number) => was ? Math.round((now - was) / w
 function vsLine(now: number, was: number | undefined, upGood: boolean) {
   if (was == null) return '';
   const p = pctChange(now, was), up = now > was, cls = Math.abs(now - was) < 1 ? 'neutral' : up === upGood ? 'pos' : 'neg';
-  return html`<div class="sub-s">vs ${money0(was)}${p != null && Math.abs(now - was) >= 1 ? html` · <span class="${cls}">${p > 0 ? '+' : ''}${p}%</span>` : ''}</div>`;
+  return html`vs ${money0(was)}${p != null && Math.abs(now - was) >= 1 ? html` · <span class="${cls}">${p > 0 ? '+' : ''}${p}%</span>` : ''}`;
 }
 const RING_ROWS = 6;     // categories listed beside the ring at the top
-type ShareRow = { name: string, v: number, href?: string };
+type ShareRow = { name: string, v: number, href?: string, sub?: Html };
 // Earned and spent through a one-month period, day by day and adding up. Taken from the transactions, then scaled so
 // each line ends on the period's total (which nets refunds off spending, see refunds.ts).
 async function dailyRunning(start: string, end: string): Promise<LinePoint[]> {
@@ -82,15 +96,15 @@ function scaleTo(pts: LinePoint[], earned: number, spent: number) {
 }
 // Earned vs. spent as lines (day by day for a month, else month by month) and where the spending went as a donut
 // (Customize: the lines, bars of each month (a week for a one-month report), or what was kept of each)
-function overviewRow(pts: LinePoint[], daily: boolean, cats: ShareRow[], spent: number, R: Range) {
+function overviewRow(pts: LinePoint[], daily: boolean, cats: ShareRow[], spent: number, R: Range, usual?: Html) {
   const style = pageOpt('reports', 'trend'), by = daily ? weeks(pts) : pts, unit = daily ? 'Week by week' : 'Month by month';
   const pic = style === 'bars' ? pairBars(by, ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Earned and spent over the period')
     : style === 'net' ? barChart(by.map(p => ({ label: p.label, v: p.a - p.b, go: p.go })), v => (v < 0 ? '−' : '') + money0(Math.abs(v)), 'What you kept over the period')
     : twoLines(pts, ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Earned and spent over the period');
-  const lead = style === 'net' ? unit + ' · earned minus spent' : style === 'bars' ? unit : (daily ? 'Adding up day by day' : 'Month by month') + ' · hover the chart to compare';
+  const lead = style === 'net' ? unit + ' · earned minus spent' : style === 'bars' ? unit : (daily ? 'Adding up day by day' : 'Month by month') + (matchMedia?.('(hover: none)').matches ? '' : ' · hover the chart to compare');
   const lines = pageCard('reports', 'lines') && pts.length > 1 ? html`<section class="panel chart"><h2>${style === 'net' ? 'What you kept' : 'Earned vs. spent'}</h2><p class="lead">${lead}</p>${pic}</section>` : '';
   const chart = pageCard('reports', 'ring') ? shareChart(cats, html`<span class="eyebrow">Spent</span><strong class="num" data-count="${spent}">${money0(spent)}</strong>`, 'Spending by category', { limit: RING_ROWS, ring: pageOpt('reports', 'share') !== 'bars', go: txHref({ type: 'withdrawal' }, R) }) : '';
-  const ring = chart ? html`<section class="panel">${panelHead('Where it went', 'Spending by category')}${chart}</section>` : '';
+  const ring = chart ? html`<section class="panel">${usual ? panelHead('Where it went', usual, { href: '#/categories', label: 'Categories' }) : panelHead('Where it went', 'Spending by category')}${chart}</section>` : '';
   return lines || ring ? html`<div class="report-top${lines && ring ? '' : ' one'}">${lines}${ring}</div>` : '';
 }
 // A month's running totals as weeks: what came in and went out in each seven days (the last week may be shorter)
@@ -131,8 +145,14 @@ export const toCsv = (rows: (string | number)[][]) => rows.map(r => r.map(csvCel
 function reportCsv() { saveBlob(new Blob([toCsv(csvRows)], { type: 'text/csv' }), 'money-report-' + todayIso() + '.csv'); }
 // Saved reports: a name and the page's query (range, preset and comparison), synced like other settings
 type SavedReport = { id: string, name: string, q: string };
+// (this month is saved as "this month"; one picked further back keeps its dates)
+function reportQuery() {
+  const { q } = parseHash(), { month } = reportRange(q);
+  if (!month) return location.hash.split('?')[1];
+  return (month.start === monthRange(...nowMonth()).start ? 'preset=this-month' : 'start=' + month.start + '&end=' + month.end) + (q.cmp ? '&cmp=' + q.cmp : '');
+}
 function saveReport(f: HTMLFormElement & { n: HTMLInputElement }) {
-  const name = f.n.value.trim(), q = location.hash.split('?')[1] || 'preset=this-month';
+  const name = f.n.value.trim(), q = reportQuery();
   if (!name) return;
   LS.set('savedReports', [...(LS.get('savedReports', []) as SavedReport[]).filter(s => s.name !== name), { id: Date.now().toString(36), name, q }]);
   toast('Saved “' + name + '”'); route();
@@ -155,7 +175,7 @@ function shareTable(title: string, rows: ShareRow[], opts: any = {}) {
   // The ring at the top already lists the biggest: without a comparison to add, only the ones after them go here
   const skip = opts.above && !prev ? RING_ROWS : 0;
   if (skip && rows.length <= skip + 1) return '';
-  const items = rows.map(r => ({ ...r, sub: prev ? html`${money0(r.v)} · ${delta(r.v - (prev.get(r.name) || 0), !!opts.good)}` : money0(r.v) }));
+  const items = rows.map(r => ({ ...r, sub: prev ? html`${money0(r.v)} · ${delta(r.v - (prev.get(r.name) || 0), !!opts.good)}` : r.sub || money0(r.v) }));
   const chart = shareChart(items, html`<span class="eyebrow">${opts.good ? 'Earned' : 'Total'}</span><strong class="num">${money0(total)}</strong>`, title, { skip, limit: skip + Math.min(opts.limit || 99, pageOpt('reports', 'rows')), ring: pageOpt('reports', 'share') !== 'bars' && !opts.above, go: R && !opts.tagged ? txHref({ type: opts.good ? 'deposit' : 'withdrawal' }, R) : undefined });
   if (skip) { const v = rows.slice(skip).reduce((s, r) => s + r.v, 0); return html`<section class="panel"><div class="panel-head"><h2>Smaller categories</h2><span class="num">${money0(v)}</span></div><p class="lead">After the biggest ${skip} in “Where it went”</p>${chart}</section>`; }
   const all = R && !opts.tagged ? txHref({ type: opts.good ? 'deposit' : 'withdrawal' }, R) : '';
@@ -170,24 +190,21 @@ async function feesData(): Promise<Fees | null> {
 }
 VIEWS.reports = async (r, paint) => {
   const L = await lists();
-  const R = reportRange(r.q), p = { start: R.start, end: R.end }, cmp = r.q.cmp || '', C = compareRange(R.start, R.end, cmp);
-  const saved = LS.get('savedReports', []) as SavedReport[], here = location.hash.split('?')[1] || '';
+  const R = reportRange(r.q), M = R.month, t = todayIso(), p = { start: R.start, end: R.end }, cmp = r.q.cmp || '', C = compareRange(R.start, R.end, cmp);
+  const saved = LS.get('savedReports', []) as SavedReport[];
+  const sameAs = (q: string) => { const o = Object.fromEntries(new URLSearchParams(q)), x = reportRange(o); return x.start === R.start && x.end === R.end && (o.cmp || '') === cmp; };
+  const presetBtn = (k: string, l: string) => html`<a class="btn small${R.preset === k ? ' primary' : ''}" href="${hashWith({ preset: k, start: '', end: '' })}">${l}</a>`;
+  // The title row and, under it, the period: a month (stepped like on the other pages) or a longer range
+  const top = (off = '') => html`${head('Reports', fmtDate(R.start) + ' – ' + fmtDate(R.end), html`<select data-onchange="App.reportCompare(this.value)" style="width:auto" aria-label="Compare with"${off}>${opt('', M ? 'vs. usual' : 'No comparison', cmp)}${opt('prev', 'vs. period before', cmp)}${opt('year', 'vs. last year', cmp)}</select><button class="btn" data-onclick="App.reportSaveOpen()"${off}>Save</button><button class="btn" data-onclick="App.reportCsv()"${off}>CSV</button><button class="btn" data-onclick="App.print()"${off}>Print</button>${customizeButton('reports')}`)}${C ? html`<p class="sub-s" style="margin:-10px 0 16px">Compared with ${CMP_LABEL[cmp]}: ${fmtDate(C.start)} – ${fmtDate(C.end)}</p>` : ''}<div class="saved-reports" id="savedReports"${saved.length ? '' : ' hidden'}>${htmlList(saved.map(s => html`<span class="chip${sameAs(s.q) ? ' on' : ''}"><a href="#/reports?${s.q}">${s.name}</a><button type="button" aria-label="Remove ${s.name}" data-onclick="App.deleteReport('${s.id}')">${ICON_X}</button></span>`))}<form class="save-report" id="saveReport" hidden data-onsubmit="event.preventDefault();App.saveReport(this)"><input type="text" name="n" placeholder="Save this report as…" maxlength="40" required><button class="btn small">Save</button></form></div><div class="toolbar">${M ? monthNav(false, M) : html`<a class="btn small" href="${hashWith({ preset: '', start: '', end: '' })}">By month</a>`}<div class="report-when">${presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${presetBtn('last-12', 'Last 12 months')}<button type="button" class="btn small${R.preset || M ? '' : ' primary'}" data-onclick="App.reportCustom()">Custom…</button></div><form class="range" id="reportRange"${R.preset || M ? ' hidden' : ''} data-onsubmit="event.preventDefault();App.reportsRange(this)"><input type="date" name="s" value="${R.start}" aria-label="From"><span class="neutral">to</span><input type="date" name="e" value="${R.end}" aria-label="To"><button class="btn small">Apply</button></form></div>`;
+  if (M && M.start > t) return paint(html`${top(' disabled')}<section class="panel"><div class="center-empty">${M.label} hasn’t started yet. Come back at the end of the month.</div></section>`);
   const months: { start: string, end: string, label: string }[] = [];
   for (let [yy, mm] = monthOf(parseIso(R.start)), mr = monthRange(yy, mm); mr.start <= R.end && months.length < 36; mr = monthRange(mr.y, mr.m + 1)) {
     months.push({ start: mr.start < R.start ? R.start : mr.start, end: mr.end > R.end ? R.end : mr.end, label: mr.short + (months.length === 0 || mr.m === 0 ? ' ’' + String(mr.y).slice(2) : '') });
   }
   const own = L.accounts.filter(a => (isAsset(a) || isLiab(a)) && a.active);
-  const rs = refundsIn(R.start, R.end), crs = C ? refundsIn(C.start, C.end) : undefined;     // taken off spending (see refunds.ts)
+  const rs = refundsIn(M ? monthSince(M) : R.start, R.end), crs = C ? refundsIn(C.start, C.end) : undefined;     // taken off spending (see refunds.ts)
   const g = (path: string) => insight(path, p, rs).catch(() => []);
   const daily = months.length === 1;
-  const [inc, exp, xfer, byCat, noCat, byBud, noBud, byTag, byPayee, bySrc, byIncCat, noIncCat, trend, balStart, balEnd, days] = await Promise.all([
-    g('/insight/income/total'), g('/insight/expense/total'), g('/insight/transfer/total'), g('/insight/expense/category'), g('/insight/expense/no-category'),
-    g('/insight/expense/budget'), g('/insight/expense/no-budget'), g('/insight/expense/tag'), g('/insight/expense/expense'), g('/insight/income/revenue'), g('/insight/income/category'), g('/insight/income/no-category'),
-    Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', mo, rs).catch(() => []), insight('/insight/expense/total', mo, rs).catch(() => [])])
-      .then(([i, e]) => ({ label: mo.label, income: sumDiff(i), spend: sumDiff(e), go: 'report:' + mo.start + ':' + mo.end })))),
-    balancesOn(own, addDays(R.start, -1)), balancesOn(own, R.end > todayIso() ? todayIso() : R.end),
-    daily && R.start <= todayIso() ? dailyRunning(R.start, R.end).catch(() => []) : Promise.resolve([]),
-  ]);
   // Purchases one by one, only for the weekday and average-day cards (weekday and average day are off unless picked under Customize)
   const wantBuys = pageCard('reports', 'weekday') || pageCard('reports', 'daily');
   const buysIn = async (start: string, end: string, refunds = refundsIn(start, end)): Promise<Buy[]> => {
@@ -196,32 +213,50 @@ VIEWS.reports = async (r, paint) => {
       .map(normGroup).flatMap(gr => gr.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: String(x.date), amount: x.amount })));
   };
   // The activity grid needs a run of weeks to say anything, so a short report shows the year up to its end instead
-  const gridEnd = R.end > todayIso() ? todayIso() : R.end, grid = { start: daysBetween(R.start, gridEnd) < 90 ? addDays(gridEnd, -364) : R.start, end: gridEnd };
-  // Fees and interest reads the last 12 months too: one fetch for both (not for a report on dates long past)
-  if (pageCard('reports', 'activity') && pageCard('reports', 'fees') && grid.start >= addDays(todayIso(), -430)) coverWithdrawals(grid.start, todayIso());
-  const [buys, dayBuys] = await Promise.all([wantBuys ? buysIn(R.start, R.end, rs) : [], pageCard('reports', 'activity') ? buysIn(grid.start, grid.end) : []]);
-  const fees = pageCard('reports', 'fees') ? await feesData() : null;
-  const trends = await trendsHtml({ creep: pageCard('reports', 'creep'), yoy: pageCard('reports', 'yoy'), rhythm: pageCard('reports', 'rhythm') });     // the last 12 months, whatever the report's dates (features/trends.ts)
+  const gridEnd = R.end > t ? t : R.end, grid = { start: daysBetween(R.start, gridEnd) < 90 ? addDays(gridEnd, -364) : R.start, end: gridEnd };
   // The comparison period's totals and breakdowns, by name
-  const gc = (path: string) => C ? insight(path, C, crs).catch(() => []) : Promise.resolve(null);
-  const [cInc, cExp, cCat, cNoCat, cBud, cNoBud, cPayee, cSrc, cIncCat, cNoIncCat, cTag] = await Promise.all(['/insight/income/total', '/insight/expense/total', '/insight/expense/category', '/insight/expense/no-category',
-    '/insight/expense/budget', '/insight/expense/no-budget', '/insight/expense/expense', '/insight/income/revenue', '/insight/income/category', '/insight/income/no-category', '/insight/expense/tag'].map(gc));
+  const gc = (path: string) => C ? insight(path, C, crs).catch(() => []) : null;
+  const [[inc, exp, xfer, byCat, noCat, byBud, noBud, byTag, byPayee, bySrc, byIncCat, noIncCat], [cInc, cExp, cCat, cNoCat, cBud, cNoBud, cPayee, cSrc, cIncCat, cNoIncCat, cTag],
+    trend, balStart, balEnd, days, buys, dayBuys, fees, trends, more] = await Promise.all([
+    Promise.all(['/insight/income/total', '/insight/expense/total', '/insight/transfer/total', '/insight/expense/category', '/insight/expense/no-category', '/insight/expense/budget', '/insight/expense/no-budget',
+      '/insight/expense/tag', '/insight/expense/expense', '/insight/income/revenue', '/insight/income/category', '/insight/income/no-category'].map(g)),
+    Promise.all(['/insight/income/total', '/insight/expense/total', '/insight/expense/category', '/insight/expense/no-category', '/insight/expense/budget', '/insight/expense/no-budget',
+      '/insight/expense/expense', '/insight/income/revenue', '/insight/income/category', '/insight/income/no-category', '/insight/expense/tag'].map(gc)),
+    Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', mo, rs).catch(() => []), insight('/insight/expense/total', mo, rs).catch(() => [])])
+      .then(([i, e]) => ({ label: mo.label, income: sumDiff(i), spend: sumDiff(e), go: 'report:' + mo.start + ':' + mo.end })))),
+    balancesOn(own, addDays(R.start, -1)), balancesOn(own, R.end > t ? t : R.end),
+    daily && R.start <= t ? dailyRunning(R.start, R.end).catch(() => []) : [],
+    wantBuys ? buysIn(R.start, R.end, rs) : [], pageCard('reports', 'activity') ? buysIn(grid.start, grid.end) : [],
+    pageCard('reports', 'fees') ? feesData() : null,
+    trendsHtml({ creep: pageCard('reports', 'creep'), yoy: pageCard('reports', 'yoy'), rhythm: pageCard('reports', 'rhythm') }),     // the last 12 months, whatever the report's dates (features/trends.ts)
+    M ? loadMonth(M, rs) : null,
+  ]);
   const byName = (res: ApiData, extra?: [string, number]) => res == null ? undefined : new Map([...arr(res).map(x => [x.name, absDiff(x)] as [string, number]), ...(extra ? [extra] : [])]);
   const cEarned = cInc == null ? undefined : sumDiff(cInc), cSpent = cExp == null ? undefined : sumDiff(cExp);
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const linePts = daily ? scaleTo(days, earned, spent) : trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go }));
+  // The sources picked as your pay, if any: the first number then counts only those
+  const pay = paySources(), paid = paidBy(bySrc, pay), cPaid = cSrc == null ? undefined : paidBy(cSrc, pay);
   csvRows = [['Section', 'Name', 'Amount', ...(C ? ['Compared with ' + C.start + ' to ' + C.end] : [])], ['Totals', 'Period', R.start + ' to ' + R.end],
-    ['Totals', 'Earned', earned, ...(cEarned != null ? [cEarned] : [])], ['Totals', 'Spent', spent, ...(cSpent != null ? [cSpent] : [])], ['Totals', 'Net', net, ...(cEarned != null && cSpent != null ? [cEarned - cSpent] : [])]];
+    ['Totals', 'Earned', earned, ...(cEarned != null ? [cEarned] : [])], ...(pay.size ? [['Totals', 'Your pay', paid, ...(cPaid != null ? [cPaid] : [])]] : []), ['Totals', 'Spent', spent, ...(cSpent != null ? [cSpent] : [])], ['Totals', 'Net', net, ...(cEarned != null && cSpent != null ? [cEarned - cSpent] : [])]];
   if (fees) csvRows.push(...fees.sources.map(x => ['Fees and interest, last 12 months', x.name, x.v]));
   // Each row opens its transactions over the report's dates (a payee or source opens its page for them)
-  const rowsOf = (res: ApiData, link: string) => arr(res).map(x => ({ name: x.name, v: absDiff(x), href: !link || !x.id ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));
-  const nwS = own.reduce((s, a, i) => s + (balStart[i] ?? 0), 0), nwE = own.reduce((s, a, i) => s + (balEnd[i] ?? 0), 0);
-  const presetBtn = (k: string, l: string) => html`<a class="btn small${R.preset === k ? ' primary' : ''}" href="${hashWith({ preset: k, start: '', end: '' })}">${l}</a>`;
+  const rowsOf = (res: ApiData, link: string): ShareRow[] => arr(res).map(x => ({ name: x.name, v: absDiff(x), href: !link || !x.id ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));
+  const catRows: ShareRow[] = [...rowsOf(byCat, 'category'), { name: 'Uncategorized', v: sumDiff(noCat), href: noneHref('category', R) }];
+  const one = M && more ? monthReport(M, more, { earned, spent, cats: catRows, payees: byPayee }) : null, usual = one && !C ? one : null;     // usual: set against a usual month, unless another comparison is picked
+  if (usual) catRows.forEach(x => { x.sub = usual.catSub(x); });
+  const sumOf = (bal: (number | null)[], on = own) => own.reduce((s, a, i) => s + (on.includes(a) ? bal[i] ?? 0 : 0), 0), signed = (v: number) => (v > 0 ? '+' : '') + money0(v);
+  const moved = sumOf(balEnd) - sumOf(balStart), worth = own.filter(a => a.netWorth), nw = sumOf(balEnd, worth) - sumOf(balStart, worth);
   own.forEach((a, i) => { if (balStart[i] != null && balEnd[i] != null && (balStart[i] || balEnd[i])) csvRows.push(['Account balances', a.name, balEnd[i]!]); });
   const accRows = htmlList(own.map((a, i) => ({ a, s: balStart[i], e: balEnd[i] })).filter((x): x is typeof x & { s: number, e: number } => x.s !== null && x.e !== null && !!(x.s || x.e))
     .map(({ a, s, e }) => html`<tr><td class="desc">${a.name}</td><td class="amt hide-s">${money(s)}</td><td class="amt">${money(e)}</td><td class="amt ${e - s > 0 ? 'pos' : e - s < 0 ? 'neg' : 'neutral'}">${e - s > 0 ? '+' : ''}${money(e - s)}</td></tr>`));
+  const kpi = (label: string, value: Html, sub: Html | string = '') => html`<div class="kpi"><div class="eyebrow">${label}</div>${value}${sub ? html`<div class="sub-s">${sub}</div>` : ''}</div>`;
+  const kpis = () => {
+    const first = pay.size ? paid : earned, vs = pay.size ? cPaid : cEarned;
+    return html`<div class="kpis">${kpi(pay.size ? 'Your pay' : 'Earned', html`<a class="val num pos go-num" href="${txHref({ type: 'deposit' }, R)}" title="See this income">${money0(first)}</a>`, usual ? usual.income(first) : html`${vs == null ? '' : html`${vsLine(first, vs, true)} · `}${payLink(pay.size)}`)}${kpi('Spent', html`<a class="val num neg go-num" href="${txHref({ type: 'withdrawal' }, R)}" title="See these expenses">${money0(spent)}</a>`, usual ? usual.spending : vsLine(spent, cSpent, false))}${kpi('Net', html`<div class="val num ${net < 0 ? 'neg' : ''}">${money0(net)}</div><div class="sub-s">${earned ? (net / earned * 100).toFixed(0) + '% of income kept' : ''}</div>`, cEarned != null && cSpent != null ? vsLine(net, cEarned - cSpent, true) : '')}${kpi('Moved between accounts', html`<a class="val num go-num" href="${txHref({ type: 'transfer' }, R)}" title="See these transfers">${money0(sumDiff(xfer))}</a>`)}${kpi('Balance change', html`<div class="val num ${moved < 0 ? 'neg' : 'pos'}">${signed(moved)}</div>`, 'across your accounts' + (money0(nw) === money0(moved) ? '' : ' · net worth ' + signed(nw)))}</div>`;
+  };
   emptyTables = [];
-  paint(html`${head('Reports', fmtDate(R.start) + ' – ' + fmtDate(R.end), html`<select data-onchange="App.reportCompare(this.value)" style="width:auto" aria-label="Compare with">${opt('', 'No comparison', cmp)}${opt('prev', 'vs. period before', cmp)}${opt('year', 'vs. last year', cmp)}</select><button class="btn" data-onclick="App.reportSaveOpen()">Save</button><button class="btn" data-onclick="App.reportCsv()">CSV</button><button class="btn" data-onclick="App.print()">Print</button>${customizeButton('reports')}`)}${C ? html`<p class="sub-s" style="margin:-10px 0 16px">Compared with ${CMP_LABEL[cmp]}: ${fmtDate(C.start)} – ${fmtDate(C.end)}</p>` : ''}<div class="saved-reports" id="savedReports"${saved.length ? '' : ' hidden'}>${htmlList(saved.map(s => html`<span class="chip${s.q === here ? ' on' : ''}"><a href="#/reports?${s.q}">${s.name}</a><button type="button" aria-label="Remove ${s.name}" data-onclick="App.deleteReport('${s.id}')">${ICON_X}</button></span>`))}<form class="save-report" id="saveReport" hidden data-onsubmit="event.preventDefault();App.saveReport(this)"><input type="text" name="n" placeholder="Save this report as…" maxlength="40" required><button class="btn small">Save</button></form></div><div class="toolbar"><div style="display:flex;gap:8px;flex-wrap:wrap">${presetBtn('this-month', 'This month')}${presetBtn('last-month', 'Last month')}${presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${presetBtn('last-12', 'Last 12 months')}<button type="button" class="btn small${R.preset ? '' : ' primary'}" data-onclick="App.reportCustom()">Custom…</button></div><form class="range" id="reportRange"${R.preset ? ' hidden' : ''} data-onsubmit="event.preventDefault();App.reportsRange(this)"><input type="date" name="s" value="${R.start}" aria-label="From"><span class="neutral">to</span><input type="date" name="e" value="${R.end}" aria-label="To"><button class="btn small">Apply</button></form></div>${pageCard('reports', 'kpis') ? html`<div class="kpis"><div class="kpi"><div class="eyebrow">Earned</div><a class="val num pos go-num" href="${txHref({ type: 'deposit' }, R)}" title="See this income">${money0(earned)}</a>${vsLine(earned, cEarned, true)}</div><div class="kpi"><div class="eyebrow">Spent</div><a class="val num neg go-num" href="${txHref({ type: 'withdrawal' }, R)}" title="See these expenses">${money0(spent)}</a>${vsLine(spent, cSpent, false)}</div><div class="kpi"><div class="eyebrow">Net</div><div class="val num ${net < 0 ? 'neg' : ''}">${money0(net)}</div><div class="sub-s">${earned ? (net / earned * 100).toFixed(0) + '% of income kept' : ''}</div>${cEarned != null && cSpent != null ? vsLine(net, cEarned - cSpent, true) : ''}</div><div class="kpi"><div class="eyebrow">Moved between accounts</div><a class="val num go-num" href="${txHref({ type: 'transfer' }, R)}" title="See these transfers">${money0(sumDiff(xfer))}</a></div><div class="kpi"><div class="eyebrow">Balance change</div><div class="val num ${nwE - nwS < 0 ? 'neg' : 'pos'}">${nwE - nwS > 0 ? '+' : ''}${money0(nwE - nwS)}</div><div class="sub-s">across your accounts</div></div></div>` : ''}${overviewRow(linePts, daily, [...rowsOf(byCat, 'category'), { name: 'Uncategorized', v: sumDiff(noCat), href: noneHref('category', R) }], spent, R)}${months.length > 1 && pageCard('reports', 'months') ? html`<section class="panel chart" style="margin-bottom:20px">${raw(String(cashFlow(trend)).replace('over the last six months · click a month to open it', 'by month · click a month to report on it'))}</section>` : ''}${pageCard('reports', 'activity') ? html`<div class="report-gap">${activityPanel(dayBuys, grid.start, grid.end, null, panelHead('Activity', html`Spending each day, ${fmtDate(grid.start)} – ${fmtDate(grid.end)}`))}</div>` : ''}<div class="flow report-cols">${pageCard('reports', 'weekday') ? weekdayPanel(buys, R.start, R.end) : ''}${pageCard('reports', 'daily') ? dailyPanel(buys, R.start, R.end, spent) : ''}${shareTable('Spending by category', [...rowsOf(byCat, 'category'), { name: 'Uncategorized', v: sumDiff(noCat), href: noneHref('category', R) }], { card: 'cat', above: pageCard('reports', 'ring'), range: R, prev: byName(cCat, ['Uncategorized', sumDiff(cNoCat)]) })}${shareTable('Spending by budget', [...rowsOf(byBud, 'budget'), { name: 'No budget', v: sumDiff(noBud), href: noneHref('budget', R) }], { card: 'bud', range: R, prev: byName(cBud, ['No budget', sumDiff(cNoBud)]) })}${shareTable('Spending by tag', rowsOf(byTag, 'tag'), { card: 'tag', range: R, tagged: true, lead: 'Tagged spending only', prev: byName(cTag) })}${shareTable('Income by category', [...rowsOf(byIncCat, 'category'), { name: 'Uncategorized', v: sumDiff(noIncCat), href: noneHref('category', R, 'deposit') }], { card: 'inccat', range: R, good: true, prev: byName(cIncCat, ['Uncategorized', sumDiff(cNoIncCat)]) })}${shareTable('Top payees', rowsOf(byPayee, '#/account/'), { card: 'payee', range: R, limit: 15, prev: byName(cPayee) })}${shareTable('Income by source', rowsOf(bySrc, '#/account/'), { card: 'src', range: R, good: true, prev: byName(cSrc) })}${fees ? feesPanel(fees) : ''}</div>${emptyTables.length ? html`<p class="sub-s report-empty">Nothing in this period for ${listJoin(emptyTables.map(t => t.toLowerCase()))}.</p>` : ''}${trends}${pageCard('reports', 'balances') ? html`<section class="panel flush"><div style="padding:var(--card-pad) var(--card-pad) 8px"><h2 style="font-size:15px;margin:0">Account balances</h2></div>${accRows ? html`<table class="tbl"><thead><tr><th>Account</th><th class="r hide-s">${fmtDate(addDays(R.start, -1))}</th><th class="r">${fmtDate(R.end > todayIso() ? todayIso() : R.end)}</th><th class="r">Change</th></tr></thead><tbody>${accRows}</tbody></table>` : html`<div class="center-empty">No balances.</div>`}</section>` : ''}`);
+  paint(html`${top()}${one ? one.notes : ''}${pageCard('reports', 'kpis') ? kpis() : ''}${overviewRow(linePts, daily, catRows, spent, R, usual ? usual.catLead : undefined)}${one ? one.cards : ''}${months.length > 1 && pageCard('reports', 'months') ? html`<section class="panel chart" style="margin-bottom:20px">${raw(String(cashFlow(trend)).replace('over the last six months · click a month to open it', 'by month · click a month to report on it'))}</section>` : ''}${pageCard('reports', 'activity') ? html`<div class="report-gap">${activityPanel(dayBuys, grid.start, grid.end, null, panelHead('Activity', html`Spending each day, ${fmtDate(grid.start)} – ${fmtDate(grid.end)}`))}</div>` : ''}<div class="flow report-cols">${pageCard('reports', 'weekday') ? weekdayPanel(buys, R.start, R.end) : ''}${pageCard('reports', 'daily') ? dailyPanel(buys, R.start, R.end, spent) : ''}${shareTable('Spending by category', catRows, { card: 'cat', above: pageCard('reports', 'ring'), range: R, prev: byName(cCat, ['Uncategorized', sumDiff(cNoCat)]) })}${shareTable('Spending by budget', [...rowsOf(byBud, 'budget'), { name: 'No budget', v: sumDiff(noBud), href: noneHref('budget', R) }], { card: 'bud', range: R, prev: byName(cBud, ['No budget', sumDiff(cNoBud)]) })}${shareTable('Spending by tag', rowsOf(byTag, 'tag'), { card: 'tag', range: R, tagged: true, lead: 'Tagged spending only', prev: byName(cTag) })}${shareTable('Income by category', [...rowsOf(byIncCat, 'category'), { name: 'Uncategorized', v: sumDiff(noIncCat), href: noneHref('category', R, 'deposit') }], { card: 'inccat', range: R, good: true, prev: byName(cIncCat, ['Uncategorized', sumDiff(cNoIncCat)]) })}${shareTable('Top payees', rowsOf(byPayee, '#/account/'), { card: 'payee', range: R, limit: 15, prev: byName(cPayee) })}${shareTable('Income by source', rowsOf(bySrc, '#/account/'), { card: 'src', range: R, good: true, prev: byName(cSrc) })}${fees ? feesPanel(fees) : ''}</div>${emptyTables.length ? html`<p class="sub-s report-empty">Nothing in this period for ${listJoin(emptyTables.map(t => t.toLowerCase()))}.</p>` : ''}${trends}${pageCard('reports', 'balances') ? html`<section class="panel flush"><div style="padding:var(--card-pad) var(--card-pad) 8px"><h2 style="font-size:15px;margin:0">Account balances</h2></div>${accRows ? html`<table class="tbl"><thead><tr><th>Account</th><th class="r hide-s">${fmtDate(addDays(R.start, -1))}</th><th class="r">${fmtDate(R.end > t ? t : R.end)}</th><th class="r">Change</th></tr></thead><tbody>${accRows}</tbody></table>` : html`<div class="center-empty">No balances.</div>`}</section>` : ''}`);
 };
 function reportCompare(v: string) { location.hash = hashWith({ cmp: v }); }
 // Custom dates and Save… open their forms only when asked
@@ -230,6 +265,7 @@ function reportSaveOpen() { el('savedReports').hidden = false; const f = el<HTML
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
+  reportMonth,
   reportCompare,
   reportCustom,
   reportSaveOpen,
