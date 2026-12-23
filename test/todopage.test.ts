@@ -27,7 +27,8 @@ async function open() {
 }
 beforeAll(() => {
   Element.prototype.scrollTo = () => {}; Element.prototype.scrollIntoView = () => {}; window.scrollTo = () => {};
-  document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+  document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '');
+  document.body.querySelectorAll('script').forEach(s => s.remove());
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW);
   S.warmed = true;
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {

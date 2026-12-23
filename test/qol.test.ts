@@ -8,7 +8,7 @@ import { SYNCED } from '../app/src/features/sync';
 
 // The real page around the app, since saving redraws the page behind the form
 Element.prototype.scrollTo = () => {};
-const SHELL = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+const SHELL = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '');
 
 describe('search by amount', () => {
   it('reads the short ways to write one', () => {
@@ -30,6 +30,7 @@ describe('saved searches', () => {
     expect(String(savedRow({}, ''))).toBe(''); expect(String(savedRow({ type: 'deposit' }, ''))).toBe('');
     const { App } = await import('../app/src/core/base') as any;
     document.body.innerHTML = SHELL;
+    document.body.querySelectorAll('script').forEach(s => s.remove());
     App.saveSearch('search=over%3A100&type=withdrawal', '<b>over:100</b> · Expenses');
     const h = String(savedRow({ search: 'over:100', type: 'withdrawal' }, ''));
     expect(h).toContain('chip on'); expect(h).not.toContain('Save this search'); expect(h).not.toContain('<b>');
@@ -57,6 +58,7 @@ describe('adding a transaction', () => {
   beforeEach(async () => {
     fail = ''; calls = []; localStorage.clear();
     document.body.innerHTML = SHELL;
+    document.body.querySelectorAll('script').forEach(s => s.remove());
     window.matchMedia ||= (() => ({ matches: false, addEventListener() {} })) as any; Element.prototype.scrollIntoView ||= () => {};
     ({ App, S } = await import('../app/src/core/base') as any);
     vi.stubGlobal('fetch', async (u: string, i: RequestInit = {}) => {
