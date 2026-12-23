@@ -2337,7 +2337,8 @@
   /* ---------- Fixed page title, scrolling content (pagescroll.ts): the page's title row stays put and only what's below it scrolls,
      in #view > .pg. The content fades out under the title row's edge with a mask on that scroller (it's a box of its own,
      so the mask never moves with the content), and starts --head-gap below the row so nothing at rest sits in the fade.
-     The sticky day headings (Transactions) and the bulk bar stop just under the fade. ---------- */
+     Sticky day headings stop flush at the top of the scroller, with the fade off while one is there
+     (.pinned, pagescroll.ts) so no rows show around it. The bulk bar stops just under the fade. ---------- */
   @media screen {
     :root { --head-gap: 16px; --pb: 72px; }
     html.compact { --head-gap: 12px; }
@@ -2354,8 +2355,9 @@
       -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
     @media (max-width: 900px) { #view > .pg { --pg-side: 16px; } }
     html.has-story :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; }     /* the full-screen story sits in the page */
-    html .tbl.feed tr.dayhead { top: calc(14px - var(--head-gap)) !important; }     /* sticky offsets count from inside .pg's top padding (--head-gap) */
+    html .tbl.feed tr.dayhead { top: calc(0px - var(--head-gap)) !important; }     /* sticky offsets count from inside .pg's top padding (--head-gap) */
     html .bulkbar { top: calc(18px - var(--head-gap)) !important; }
+    #view > .pg.pinned { -webkit-mask-image: none; mask-image: none; }
   }
   /* The title band: an explicit height with everything on it centred, and the sidebar's brand row on the same centre line */
   @media screen and (min-width: 901px) {

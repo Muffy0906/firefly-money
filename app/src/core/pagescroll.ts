@@ -22,7 +22,10 @@ window.scrollBy = ((a?: number | ScrollToOptions, b?: number) => {
 // scroll doesn't bubble: catch it on the way down and tell the window's listeners
 document.addEventListener('scroll', e => {
   const t = e.target as Element | null;
-  if (t && t.nodeType === 1 && t.matches('#view > .pg')) window.dispatchEvent(new Event('scroll'));
+  if (!t || t.nodeType !== 1 || !t.matches('#view > .pg')) return;
+  const y = t.getBoundingClientRect().top;     // a feed running past the top edge has its day heading stuck there
+  t.classList.toggle('pinned', [...t.querySelectorAll('.tbl.feed')].some(f => { if (f.closest('.daycards')) return false; const r = f.getBoundingClientRect(); return r.top < y && r.bottom > y; }));
+  window.dispatchEvent(new Event('scroll'));
 }, { capture: true, passive: true });
 
 /* A page's markup goes into #view as [title row, .pg]: everything after the title row scrolls. */
