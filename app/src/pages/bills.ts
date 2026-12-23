@@ -45,7 +45,9 @@ export const billPayAmount = (at: ApiData, p: ApiData): number | null => billPay
    a bill paid in several parts has all of them on one date. A date is paid once the payments cover its lowest amount (within 10%, since that is
    the least the bill is expected to cost); a payment in another currency with no amount in the bill's own can't be checked, so its link counts. */
 export function billDues(at: ApiData): Due[] {
-  const dates = [...new Set<string>((at.pay_dates || []).map((d: unknown) => String(d).slice(0, 10)))].sort();
+  // Firefly can list dates past the bill's end date: nothing is due after it
+  const end = at.end_date ? String(at.end_date).slice(0, 10) : '';
+  const dates = [...new Set<string>((at.pay_dates || []).map((d: unknown) => String(d).slice(0, 10)))].filter(d => !end || d <= end).sort();
   const pays = (at.paid_dates || []).map((p: ApiData) => ({ p, d: String(p.date).slice(0, 10) }));
   const min = num(at.amount_min);
   return dates.map(d => {
@@ -87,6 +89,13 @@ export function billOnce(at: ApiData) {
   const end = at.end_date ? String(at.end_date).slice(0, 10) : '', first = at.date ? String(at.date).slice(0, 10) : '';
   return !!(end && first && STEP[at.repeat_freq] && cycleStep(at, first, 1) > end);
 }
+/* The Bills page's monthly figure: a repeating bill's average per month, and a one-time bill in full in the month it's due
+   (even once its end date has passed, so that month still adds up) */
+export function billsMonthly(bills: ApiData[], cur: { start: string, end: string }, t: string) {
+  const counted = bills.filter(b => { const at = b.attributes; return at.active !== false && (billOnce(at) ? inRange(String(at.date).slice(0, 10), cur) : !(at.end_date && String(at.end_date).slice(0, 10) < t)); });
+  const total = counted.reduce((s, b) => { const at = b.attributes; return s + billAmount(at) * (billOnce(at) ? 1 : (FREQ[at.repeat_freq] || ['', 1])[1] / ((at.skip || 0) + 1)); }, 0);
+  return { total, count: counted.length };
+}
 /* The next date a bill is due on or after `from`. Firefly doesn't always send next_expected_match, and pay_dates only covers the range asked
    for, so the date is worked out from the bill's own schedule (first date, how often, how many to skip) when neither has one. null when the bill has ended. */
 const STEP: Record<string, [number, number]> = { daily: [0, 1], weekly: [0, 7], monthly: [1, 0], quarterly: [3, 0], 'half-year': [6, 0], yearly: [12, 0] };
@@ -126,10 +135,9 @@ VIEWS.bills = async (r, paint) => {
   const recurring = r.at ? null : recurringPanel();      // asked for along with the bills, but never waited for
   const bills = await getAll('/bills', { start: billsFrom(cur.start), end: cur.end });
   if (r.at) return;     // loading a month ahead
-  const active = bills.filter(b => b.attributes.active !== false && !(b.attributes.end_date && String(b.attributes.end_date).slice(0, 10) < todayIso()));
-  const monthly = active.reduce((s, b) => s + billAmount(b.attributes) * (FREQ[b.attributes.repeat_freq] || ['', 1])[1] / ((b.attributes.skip || 0) + 1), 0);
+  const t = todayIso(), monthly = billsMonthly(bills, cur, t);
   const grp = (b: ApiData) => b.attributes.object_group_title || '';
-  const t = todayIso(), showAll = S.all || !!LS.get('billsAll', false), { due: dueNow, rest } = billScope(bills, cur, t);
+  const showAll = S.all || !!LS.get('billsAll', false), { due: dueNow, rest } = billScope(bills, cur, t);
   const list = showAll ? bills : dueNow;
   // Where a bill stands in the month: its next unpaid date, and whether payments (even early ones for a date in the month) have covered it
   const info = (b: ApiData) => {
@@ -179,7 +187,7 @@ VIEWS.bills = async (r, paint) => {
   S.billCache = Object.fromEntries(bills.map(b => [String(b.id), b.attributes]));
   const cal = (r.q.view || LS.get('billsView', 'list')) === 'calendar' && bills.length;
   const sw = bills.length ? viewSwitch('View', html`${viewBtn(!cal, 'viewlist', 'List', html`data-onclick="App.billsView('list')"`)}${viewBtn(!!cal, 'viewcal', 'Calendar', html`data-onclick="App.billsView('calendar')"`)}`) : '';
-  paint(html`${head('Bills', 'About ' + money0(monthly) + ' a month across ' + active.length + ' active bill' + (active.length === 1 ? '' : 's'), html`${monthNav()}${sw}<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}${bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''}${cal ? billCalendar(bills, cur) : html`<section class="panel flush">${bills.length ? html`${rows ? '' : emptyNote(html`Nothing due in ${cur.label}.`)}${table(list)}`
+  paint(html`${head('Bills', 'About ' + money0(monthly.total) + ' a month across ' + monthly.count + ' active bill' + (monthly.count === 1 ? '' : 's'), html`${monthNav()}${sw}<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}${bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''}${cal ? billCalendar(bills, cur) : html`<section class="panel flush">${bills.length ? html`${rows ? '' : emptyNote(html`Nothing due in ${cur.label}.`)}${table(list)}`
       : emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.', html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}</section>`}<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p><div id="recurBox">${kept('recurBox')}</div><div id="subsBox">${kept('subsBox')}</div>`);
   const tok = S.tok;
   // The page may still be animating in when the answer arrives, so wait a moment for the box to exist
