@@ -1,4 +1,6 @@
 {
+  "Unexpected errors": "意外错误",
+  "Errors in the app itself since it opened. Copy the details to report them.": "应用打开后自身出现的错误。复制详细信息以便反馈。",
   "Overview": "概览",
   "Forecast": "预测",
   "Transactions": "交易",
