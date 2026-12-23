@@ -41,7 +41,8 @@ function progress(what: string, pct: number) {
   if (t && b) { t.textContent = what; b.style.width = pct + '%'; }
 }
 VIEWS.cleanup = async (r, paint) => {
-  paint(looking('Reading your payees, categories, tags and budgets…', 5));
+  // A redraw of a list already on screen keeps it up while it looks again: the loading screen would take the ticks with it
+  if (!document.querySelector('#view .cleanup-list[data-found]')) paint(looking('Reading your payees, categories, tags and budgets…', 5));
   const L = await lists(true);
   progress('Reading every transaction…', 15);
   const [txs, recs] = await Promise.all([getAll('/transactions', { type: 'all' }), getAll('/recurrences').catch(() => [])]);
@@ -65,7 +66,11 @@ VIEWS.cleanup = async (r, paint) => {
   found = Object.fromEntries((Object.keys(cand) as Kind[]).map(k => [k, cand[k].filter(x => !keep.has(k + ':' + x.id)).sort((a, b) => a.name.localeCompare(b.name))])) as Record<Kind, Item[]>;
   const total = Object.values(found).reduce((n, xs) => n + xs.length, 0);
   const section = ([k, title, lead]: [Kind, string, string]) => found[k].length ? html`<section class="panel cleanup"><form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="${k}"><div class="panel-head"><h2>${title}</h2><button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button></div><p class="lead">${found[k].length} unused · ${lead}</p><div class="list">${htmlList(found[k].map(x => html`<label class="row check"><input type="checkbox" name="id" value="${x.id}" data-onchange="App.cleanupCount(this)"><span class="name">${x.name}</span></label>`))}</div><button class="btn small" disabled>Delete selected</button></form></section>` : '';
-  paint(html`${backLink('#/settings?s=data', 'Data')}${head('Clean up', total ? total + ' unused item' + (total === 1 ? '' : 's') + ' found' : 'Nothing to clean up', '')}${total ? html`<p class="sub-s" style="margin:-10px 0 20px;max-width:640px">Nothing is selected until you pick it, and deleting asks first. Rules that mention a deleted item may need a look afterwards.</p><div class="cleanup-list">${htmlList(KINDS.map(section))}</div>` : html`<section class="panel">${doneState('All tidy', 'Every payee, income source, category, tag and budget is in use.', 60)}</section>`}`);
+  const boxes = () => [...document.querySelectorAll<HTMLInputElement>('#view .cleanup input[name=id]')], key = (b: HTMLInputElement) => b.form!.dataset.kind + ':' + b.value;
+  const ticked = new Set(boxes().filter(b => b.checked).map(key));
+  paint(html`${backLink('#/settings?s=data', 'Data')}${head('Clean up', total ? total + ' unused item' + (total === 1 ? '' : 's') + ' found' : 'Nothing to clean up', '')}${total ? html`<p class="sub-s" style="margin:-10px 0 20px;max-width:640px">Nothing is selected until you pick it, and deleting asks first. Rules that mention a deleted item may need a look afterwards.</p><div class="cleanup-list" data-found>${htmlList(KINDS.map(section))}</div>` : html`<section class="panel">${doneState('All tidy', 'Every payee, income source, category, tag and budget is in use.', 60)}</section>`}`);
+  // What was ticked stays ticked (and only that), with its button counting it
+  if (ticked.size) boxes().forEach(b => { b.checked = ticked.has(key(b)); cleanupCount(b); });
 };
 function cleanupCount(box: HTMLInputElement) {
   const f = box.form!, n = f.querySelectorAll('input[name=id]:checked').length, b = f.querySelector<HTMLButtonElement>(':scope > .btn')!;
@@ -87,6 +92,7 @@ async function cleanupDelete(f: HTMLFormElement) {
     for (let i = 0; i < items.length; i += 6) {
       await Promise.all(items.slice(i, i + 6).map(x => api(ownPath(k, x), { method: 'DELETE' }).then(() => { done++; }).catch(e => { if (e instanceof AuthError) throw e; })));
     }
+    f.closest('.cleanup-list')?.removeAttribute('data-found'); f.reset();       // deleted: look again from the start
     invalidate(); toast('Deleted ' + done + (done < items.length ? ' of ' + items.length : '')); route();
   });
 }

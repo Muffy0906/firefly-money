@@ -2,16 +2,22 @@ import { html, htmlList } from './html';
 import { AuthError, PAGES, api, dropSavedCopies } from './api';
 import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signOut } from './auth';
 import { App, S, el, nowMonth } from './base';
+import { startBatching } from './batch';
 import { closeDrawer, toast, vt } from './dom';
 import { lists } from './lists';
-import { hashWith, route } from './router';
+import { hashWith, parseHash, route } from './router';
 import { applyCustom, autoThemeNow, currentTheme } from './themevars';
 import { LS } from './helpers';
 import { THEMES, themeButtons, rememberAccent } from './themepick';
 import { collectTx, newTx, renderTxForm } from '../features/txform';
 
 /* ================= Login / boot ================= */
-function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; route(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); }
+// Opening on the Overview, its reads go to the server in one request (core/batch.ts)
+function firstPage() {
+  const done = parseHash().name ? null : startBatching();
+  void route().finally(() => done?.());
+}
+function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); }
 // The Home Screen shortcut "Add expense" opens /?add=1: straight to a blank new expense with the quick-add field focused
 function openAddShortcut() {
   if (!/[?&]add=1\b/.test(location.search)) return;

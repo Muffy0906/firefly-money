@@ -167,4 +167,21 @@ describe('gateway', () => {
     for (let i = 0; i < 10; i++) codes.push((await fetch(base + '/api/money-session', { method: 'POST', body: '{"password":"no"}' })).status);
     expect(codes).toContain(429);
   });
+
+  describe('several reads in one request', () => {
+    const ask = (get: unknown, headers: Record<string, string> = { cookie: cookieOf(issue(S, false, false)), 'X-Money': '1' }) =>
+      fetch(base + '/api/money-batch', { method: 'POST', headers, body: JSON.stringify({ get }) });
+    it('answers each read on its own line, with the token added', async () => {
+      const r = await ask(['/api/v1/about', '/api/v1/tags?page=1']);
+      expect(r.headers.get('content-type')).toBe('application/x-ndjson');
+      const lines = (await r.text()).trim().split('\n').map(l => JSON.parse(l) as { i: number, s: number, b: string });
+      expect(lines.map(l => [l.i, l.s]).sort()).toEqual([[0, 200], [1, 200]]);
+    });
+    it('needs a session and only reads from Firefly', async () => {
+      expect((await ask(['/api/v1/about'], { 'X-Money': '1' })).status).toBe(401);
+      expect((await ask(['/api/v1/about'], { cookie: cookieOf(issue(S, false, false)) })).status).toBe(403);
+      for (const bad of [['/api/money-devices'], ['/api/v1/../../oauth'], ['/api/v1/%2e%2e/%2e%2e/oauth'], ['http://elsewhere/api/v1/about'], [], 'x'])
+        expect((await ask(bad)).status).toBe(400);
+    });
+  });
 });
