@@ -1,6 +1,7 @@
 import { html, htmlList, raw } from '../core/html';
 import { AuthError, CACHE, PAGES, api, clearCache, getAll, type ApiError } from '../core/api';
 import { withAuth } from '../core/auth';
+import { PROBLEMS, problemReport } from '../core/errors';
 import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
 import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabLabel, tabPages, toast } from '../core/dom';
 import { LS, budgetAlert, saveBlob } from '../core/helpers';
@@ -135,6 +136,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
     ${row('Firefly III', '', ab.version || '—')}
     ${row('API', '', ab.api_version || '—')}
+    ${PROBLEMS.length ? row('Unexpected errors', 'Errors in the app itself since it opened. Copy the details to report them.', html`<button class="btn small" type="button" data-onclick="App.copyProblems()">Copy</button>`) : ''}
     ${report ? more('problems', 'Recent problems', report.problems.length || 'None', html`${problemRows(report)}${report.problems.length ? html`<button class="btn small" type="button" style="margin-top:12px" data-onclick="App.copyReport()">Copy details</button>` : ''}`) : ''}
     ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
     'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
@@ -521,6 +523,7 @@ function applePayHtml(key: string | null, cards: Cards | null, accounts: Account
 }
 // The Clipboard API only works over HTTPS (or localhost), and most installs are plain HTTP on a home network,
 // so fall back to the older copy command, and if that's blocked too, show the key selected for copying by hand.
+const copyProblems = () => copyText(problemReport(moneyVersion()), 'Details copied');
 async function copyText(text: string, done: string) {
   try {
     if (window.isSecureContext && navigator.clipboard) { await navigator.clipboard.writeText(text); return toast(done); }
@@ -590,6 +593,7 @@ const methods = {
   setCycleDay,
   setBudgetAlert,
   copyText,
+  copyProblems,
   selectKey,
   showKey,
   setCardAccount,
