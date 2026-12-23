@@ -22,20 +22,20 @@ docker compose up -d   # then open http://<your-server>:8090
 
 It's a small static web app (TypeScript bundled into one script) served by a small Node gateway in one container (`gateway/`, no dependencies). The gateway only signs you in and passes calls to Firefly III; the data stays in Firefly.
 
-![Overview in the Frosted glass theme](docs/screenshots/overview.png)
+![Overview as the demo opens, in Polar glass](docs/screenshots/overview.png)
 
 <p>
-  <img src="docs/screenshots/overview-charts.png" width="49%" alt="Money flow, daily spending calendar and loans on the Overview">
+  <img src="docs/screenshots/overview-charts.png" width="49%" alt="Savings goals, spending pace, money flow and cash flow on the Overview">
   <img src="docs/screenshots/quick-add.png" width="49%" alt="Natural-language quick add">
 </p>
 <p>
   <img src="docs/screenshots/phone-overview.png" width="24%" alt="Phone overview">
-  <img src="docs/screenshots/phone-overview-charts.png" width="24%" alt="Phone overview: spending ring, cash and credit cards">
+  <img src="docs/screenshots/phone-overview-charts.png" width="24%" alt="Phone overview: activity, money personality and net worth">
   <img src="docs/screenshots/phone-transactions.png" width="24%" alt="Phone transactions">
   <img src="docs/screenshots/phone-edit-sheet.png" width="24%" alt="Phone edit sheet">
 </p>
 
-*Screenshots use the built-in demo data (all names and amounts are made up), in the Frosted glass theme. The [live demo](https://muffy0906.github.io/firefly-money/) opens in the same theme and layout.*
+*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout the [live demo](https://muffy0906.github.io/firefly-money/) opens in: Polar glass in black with a crimson accent. The demo holds thirty years of history.*
 
 ### One page in each theme
 
@@ -46,7 +46,7 @@ Pick a mode (Auto, Light, Dark or a glass look) plus an accent in Settings → A
 | <img src="docs/screenshots/theme-glass-transactions.png" alt="Transactions in the Liquid glass neon theme"><br>Transactions · Liquid glass neon | <img src="docs/screenshots/theme-light-reports.png" alt="Reports in the Calm light theme"><br>Reports · Calm light | <img src="docs/screenshots/theme-dark-forecast.png" alt="Forecast in the Calm dark theme"><br>Forecast · Calm dark |
 | <img src="docs/screenshots/theme-carbon-budgets.png" alt="Budgets in the Carbon neon theme"><br>Budgets · Carbon neon | <img src="docs/screenshots/theme-midnight-bills.png" alt="Bills in the Midnight theme"><br>Bills · Midnight | <img src="docs/screenshots/theme-neon-ask.png" alt="A question answered in the search, in the Neon theme"><br>Ask in the search · Neon |
 | <img src="docs/screenshots/theme-ocean-piggy.png" alt="Piggy banks in the Ocean theme"><br>Piggy banks · Ocean | <img src="docs/screenshots/theme-sunrise-scorecard.png" alt="Money scorecard in the Sunrise theme"><br>Money scorecard · Sunrise | <img src="docs/screenshots/theme-forest-year.png" alt="Year in Money in the Forest theme"><br>Year in Money · Forest |
-| <img src="docs/screenshots/theme-nord-todo.png" alt="To do in the Nord theme"><br>To do · Nord | <img src="docs/screenshots/theme-rose-categories.png" alt="Categories & tags in the Rosé theme"><br>Categories & tags · Rosé |  |
+| <img src="docs/screenshots/theme-nord-todo.png" alt="To do in the Nord theme"><br>To do · Nord | <img src="docs/screenshots/theme-rose-categories.png" alt="Categories & tags in the Rosé theme"><br>Categories & tags · Rosé | <img src="docs/screenshots/theme-frosted-accounts.png" alt="Accounts in the Frosted glass theme"><br>Accounts · Frosted glass |
 
 ## Why Money?
 
@@ -272,7 +272,10 @@ The online demo is the same data ported to TypeScript (`app/src/demo/mockapi.ts`
   pip install playwright && playwright install chromium
   npm run build
   python3 dev/mock_server.py &
-  python3 dev/smoke_test.py                           # add --shots docs/screenshots to refresh the images
+  python3 dev/smoke_test.py
+  # to refresh the README pictures, take them from the online demo:
+  npm run build:demo && python3 -m http.server 8777 -d site &
+  BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py --shots docs/screenshots
   ```
 
 ## Browser support

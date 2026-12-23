@@ -215,7 +215,8 @@ export async function eachLimited<T>(items: T[], n: number, fn: (item: T, i: num
 // getAll asks for PAGE_ROWS rows per request and stops after MAX_ROWS rows. Firefly's cost per request is mostly fixed
 // (about 0.7 s however many rows it returns), so fewer, larger pages load a long history several times faster.
 // When a list is longer, CAP.at is set so the page that asked can say it shows only the latest ones (Firefly lists newest first).
-export const PAGE_ROWS = 500, MAX_ROWS = 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
+// the online demo's thirty years are longer than a real install is asked to load
+export const PAGE_ROWS = 500, MAX_ROWS = window.MONEY_DEMO ? 20000 : 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
 export const capNote = (n = MAX_ROWS) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
 // fresh: skip the saved answer (even an out-of-date one that would be shown first and updated later)
 async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }): Promise<ApiData[]> {
