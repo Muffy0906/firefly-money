@@ -1,0 +1,61 @@
+<section class="panel flush" id="recurring">
+<div style="padding:var(--card-pad) var(--card-pad) 8px">
+<div class="panel-head">
+<h2>Recurring transactions</h2>
+<button class="btn small" data-onclick="App.recurForm()">+ New recurring</button>
+</div>
+<p class="lead">Firefly adds these by itself when they are due, as long as its daily cron job is set up.</p>
+</div>
+<table class="tbl">
+<thead>
+<tr>
+<th>Name</th>
+<th class="hide-s">From → To</th>
+<th class="hide-s">Next</th>
+<th class="r">Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr class="click" tabindex="0" role="button" data-onclick="App.recurForm('1')">
+<td>
+<div class="desc">Rent &lt;b&gt;1</div>
+<div class="sub-s">monthly on the 1st</div>
+</td>
+<td class="fromto hide-s">Checking → Landlord &amp; Co</td>
+<td class="hide-s">
+<span class="chip">Oct 21</span>
+<span class="chip">Nov 21</span>
+<span class="chip">Dec 21</span>
+</td>
+<td class="amt neg">$1,200.50</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-onclick="App.recurForm('2')">
+<td>
+<div class="desc">Rent &lt;b&gt;2</div>
+<div class="sub-s">monthly on the 1st · until Jan 1, 2027</div>
+</td>
+<td class="fromto hide-s">Checking → Landlord &amp; Co</td>
+<td class="hide-s">
+<span class="chip">Oct 21</span>
+<span class="chip">Nov 21</span>
+<span class="chip">Dec 21</span>
+</td>
+<td class="amt neg">$1,200.50</td>
+</tr>
+<tr class="click" tabindex="0" role="button" data-onclick="App.recurForm('3')" style="opacity:.5">
+<td>
+<div class="desc">Rent &lt;b&gt;3 <span class="chip">Inactive</span>
+</div>
+<div class="sub-s">monthly on the 1st · 12 times</div>
+</td>
+<td class="fromto hide-s">Checking → Landlord &amp; Co</td>
+<td class="hide-s">
+<span class="chip">Oct 21</span>
+<span class="chip">Nov 21</span>
+<span class="chip">Dec 21</span>
+</td>
+<td class="amt neg">$1,200.50</td>
+</tr>
+</tbody>
+</table>
+</section>

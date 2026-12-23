@@ -16,3 +16,5 @@ app/assets/js
 !package-lock.json
 !tsconfig.json
 !build.mjs
+!gateway
+!gateway/**

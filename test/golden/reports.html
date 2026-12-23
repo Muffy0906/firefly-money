@@ -1,0 +1,2669 @@
+<div class="head">
+<div class="head-text">
+<h1>Reports</h1>
+<div class="sub-slot">
+<p class="sub">Oct 1, 2026 – Oct 31, 2026</p>
+</div>
+</div>
+<div class="actions">
+<select data-onchange="App.reportCompare(this.value)" style="width:auto" aria-label="Compare with">
+<option value="" selected="">vs. usual</option>
+<option value="prev">vs. period before</option>
+<option value="year">vs. last year</option>
+</select>
+<button class="btn" data-onclick="App.reportSaveOpen()">Save</button>
+<button class="btn" data-onclick="App.reportCsv()">CSV</button>
+<button class="btn" data-onclick="App.print()">Print</button>
+<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('reports')" title="Charts and cards on this page" aria-label="Customize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M4 7h10M18 7h2M4 17h4M12 17h8">
+</path>
+<circle cx="16" cy="7" r="2">
+</circle>
+<circle cx="10" cy="17" r="2">
+</circle>
+</svg>
+<span>Customize</span>
+</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Reports">
+<a href="#/reports" role="tab" class="on" aria-selected="true">Reports</a>
+<a href="#/year" role="tab" class="" aria-selected="false">Year in Money</a>
+<a href="#/timeline" role="tab" class="" aria-selected="false">Timeline</a>
+<a href="#/scorecard" role="tab" class="" aria-selected="false">Money scorecard</a>
+</div>
+<div class="saved-reports" id="savedReports" hidden="">
+<form class="save-report" id="saveReport" hidden="" data-onsubmit="event.preventDefault();App.saveReport(this)">
+<input type="text" name="n" placeholder="Save this report as…" maxlength="40" required="">
+<button class="btn small">Save</button>
+</form>
+</div>
+<div class="toolbar">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+</div>
+<div class="report-when">
+<a class="btn small" href="#/reports?preset=last-3">Last 3 months</a>
+<a class="btn small" href="#/reports?preset=this-year">This year</a>
+<a class="btn small" href="#/reports?preset=last-year">Last year</a>
+<a class="btn small" href="#/reports?preset=last-12">Last 12 months</a>
+<button type="button" class="btn small" data-onclick="App.reportCustom()">Custom…</button>
+</div>
+<form class="range" id="reportRange" hidden="" data-onsubmit="event.preventDefault();App.reportsRange(this)">
+<input type="date" name="s" value="2026-10-01" aria-label="From">
+<span class="neutral">to</span>
+<input type="date" name="e" value="2026-10-31" aria-label="To">
+<button class="btn small">Apply</button>
+</form>
+</div>
+<section class="panel report-notes">
+<ul>
+<li>You kept <strong>23%</strong> of what came in ($1,390).</li>
+<li>Health was <strong>$592</strong> above usual.</li>
+<li>Your biggest day was Oct 1: $2,226.</li>
+<li>3 new payees, starting with Dental Care Associates.</li>
+</ul>
+</section>
+<div class="kpis">
+<div class="kpi">
+<div class="eyebrow">Earned</div>
+<a class="val num pos go-num" href="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See this income">$5,950</a>
+<div class="sub-s">usually $7,105 a month, all deposits · <button type="button" class="link" data-onclick="App.payForm()">Count only my pay</button>
+</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Spent</div>
+<a class="val num neg go-num" href="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these expenses">$4,560</a>
+<div class="sub-s">
+<span class="up">▲ $841 (+23%)</span> vs usual</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Net</div>
+<div class="val num ">$1,390</div>
+<div class="sub-s">23% of income kept</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Moved between accounts</div>
+<a class="val num go-num" href="#/transactions?type=transfer&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transfers">$4,102</a>
+</div>
+<div class="kpi">
+<div class="eyebrow">Balance change</div>
+<div class="val num pos">+$1,390</div>
+<div class="sub-s">across your accounts</div>
+</div>
+</div>
+<div class="report-top">
+<section class="panel chart">
+<h2>Earned vs. spent</h2>
+<p class="lead">Adding up day by day · hover the chart to compare</p>
+<svg class="lines" viewBox="0 0 640 280" role="img" aria-label="Earned and spent over the period">
+<defs>
+<linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="var(--income)" stop-opacity=".32">
+</stop>
+<stop offset="1" stop-color="var(--income)" stop-opacity="0">
+</stop>
+</linearGradient>
+</defs>
+<g class="grid">
+<line x1="46" x2="632" y1="254.0" y2="254.0">
+</line>
+<text x="38" y="258.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="46" x2="632" y1="193.0" y2="193.0">
+</line>
+<text x="38" y="197.0" text-anchor="end" class="ax-amt">$2k</text>
+<line x1="46" x2="632" y1="132.0" y2="132.0">
+</line>
+<text x="38" y="136.0" text-anchor="end" class="ax-amt">$4k</text>
+<line x1="46" x2="632" y1="71.0" y2="71.0">
+</line>
+<text x="38" y="75.0" text-anchor="end" class="ax-amt">$6k</text>
+<line x1="46" x2="632" y1="10.0" y2="10.0">
+</line>
+<text x="38" y="14.0" text-anchor="end" class="ax-amt">$8k</text>
+</g>
+<path class="area" d="M46.0 168.2 C56.3 168.2 66.6 168.2 76.8 168.2 C87.1 168.2 97.4 168.2 107.7 168.2 C118.0 168.2 128.2 168.2 138.5 168.2 C148.8 168.2 159.1 168.2 169.4 168.2 C179.6 168.2 189.9 168.2 200.2 168.2 C210.5 168.2 220.8 168.2 231.1 168.2 C241.3 168.2 251.6 168.2 261.9 168.2 C272.2 168.2 282.5 168.2 292.7 168.2 C303.0 168.2 313.3 168.2 323.6 168.2 C333.9 168.2 344.1 168.2 354.4 168.2 C364.7 168.2 375.0 168.2 385.3 168.2 C395.5 168.2 405.8 168.2 416.1 168.2 C426.4 168.2 436.7 168.2 446.9 168.2 C457.2 168.2 467.5 87.5 477.8 82.5 C488.1 77.4 498.4 76.5 508.6 74.9 C518.9 73.3 529.2 72.5 539.5 72.5 C549.8 72.5 560.0 72.5 570.3 72.5 C580.6 72.5 590.9 72.5 601.2 72.5 C611.4 72.5 621.7 72.5 632.0 72.5 L632.0 254 L46.0 254 Z" fill="url(#lg-a)" style="color:var(--income)">
+</path>
+<path class="draw" pathLength="1" d="M46.0 168.2 C56.3 168.2 66.6 168.2 76.8 168.2 C87.1 168.2 97.4 168.2 107.7 168.2 C118.0 168.2 128.2 168.2 138.5 168.2 C148.8 168.2 159.1 168.2 169.4 168.2 C179.6 168.2 189.9 168.2 200.2 168.2 C210.5 168.2 220.8 168.2 231.1 168.2 C241.3 168.2 251.6 168.2 261.9 168.2 C272.2 168.2 282.5 168.2 292.7 168.2 C303.0 168.2 313.3 168.2 323.6 168.2 C333.9 168.2 344.1 168.2 354.4 168.2 C364.7 168.2 375.0 168.2 385.3 168.2 C395.5 168.2 405.8 168.2 416.1 168.2 C426.4 168.2 436.7 168.2 446.9 168.2 C457.2 168.2 467.5 87.5 477.8 82.5 C488.1 77.4 498.4 76.5 508.6 74.9 C518.9 73.3 529.2 72.5 539.5 72.5 C549.8 72.5 560.0 72.5 570.3 72.5 C580.6 72.5 590.9 72.5 601.2 72.5 C611.4 72.5 621.7 72.5 632.0 72.5" fill="none" stroke="var(--income)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<path class="draw late" pathLength="1" d="M46.0 187.3 C56.3 186.9 66.6 186.5 76.8 186.1 C87.1 185.7 97.4 185.0 107.7 184.7 C118.0 184.4 128.2 184.6 138.5 184.3 C148.8 184.0 159.1 182.1 169.4 181.9 C179.6 181.6 189.9 181.7 200.2 181.5 C210.5 181.3 220.8 180.1 231.1 179.4 C241.3 178.8 251.6 178.2 261.9 177.7 C272.2 177.2 282.5 177.3 292.7 176.4 C303.0 175.6 313.3 175.2 323.6 172.8 C333.9 170.3 344.1 162.8 354.4 161.5 C364.7 160.2 375.0 160.4 385.3 159.5 C395.5 158.6 405.8 157.6 416.1 155.9 C426.4 154.2 436.7 151.9 446.9 149.4 C457.2 147.0 467.5 142.5 477.8 141.2 C488.1 139.9 498.4 140.6 508.6 139.3 C518.9 138.0 529.2 125.8 539.5 124.1 C549.8 122.4 560.0 122.2 570.3 121.5 C580.6 120.8 590.9 120.7 601.2 119.6 C611.4 118.5 621.7 116.5 632.0 114.9" fill="none" stroke="var(--spend)" stroke-width="2.2" stroke-linecap="round">
+</path>
+<text x="46.0" y="274" text-anchor="start">Oct 1</text>
+<text x="169.4" y="274" text-anchor="middle">Oct 5</text>
+<text x="292.7" y="274" text-anchor="middle">Oct 9</text>
+<text x="416.1" y="274" text-anchor="middle">Oct 13</text>
+<text x="539.5" y="274" text-anchor="middle">Oct 17</text>
+<text x="632.0" y="274" text-anchor="end">Oct 20</text>
+<rect x="46.0" width="15.4" y="0" height="254" fill="transparent" data-tip="Oct 1
+Earned $2,812
+Spent $2,188" data-go="#/transactions?start=2026-10-01&amp;end=2026-10-01">
+</rect>
+<rect x="61.4" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 2
+Earned $2,812
+Spent $2,226" data-go="#/transactions?start=2026-10-02&amp;end=2026-10-02">
+</rect>
+<rect x="92.3" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 3
+Earned $2,812
+Spent $2,271" data-go="#/transactions?start=2026-10-03&amp;end=2026-10-03">
+</rect>
+<rect x="123.1" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 4
+Earned $2,812
+Spent $2,285" data-go="#/transactions?start=2026-10-04&amp;end=2026-10-04">
+</rect>
+<rect x="153.9" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 5
+Earned $2,812
+Spent $2,365" data-go="#/transactions?start=2026-10-05&amp;end=2026-10-05">
+</rect>
+<rect x="184.8" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 6
+Earned $2,812
+Spent $2,376" data-go="#/transactions?start=2026-10-06&amp;end=2026-10-06">
+</rect>
+<rect x="215.6" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 7
+Earned $2,812
+Spent $2,445" data-go="#/transactions?start=2026-10-07&amp;end=2026-10-07">
+</rect>
+<rect x="246.5" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 8
+Earned $2,812
+Spent $2,500" data-go="#/transactions?start=2026-10-08&amp;end=2026-10-08">
+</rect>
+<rect x="277.3" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 9
+Earned $2,812
+Spent $2,543" data-go="#/transactions?start=2026-10-09&amp;end=2026-10-09">
+</rect>
+<rect x="308.2" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 10
+Earned $2,812
+Spent $2,663" data-go="#/transactions?start=2026-10-10&amp;end=2026-10-10">
+</rect>
+<rect x="339.0" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 11
+Earned $2,812
+Spent $3,033" data-go="#/transactions?start=2026-10-11&amp;end=2026-10-11">
+</rect>
+<rect x="369.8" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 12
+Earned $2,812
+Spent $3,098" data-go="#/transactions?start=2026-10-12&amp;end=2026-10-12">
+</rect>
+<rect x="400.7" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 13
+Earned $2,812
+Spent $3,217" data-go="#/transactions?start=2026-10-13&amp;end=2026-10-13">
+</rect>
+<rect x="431.5" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 14
+Earned $2,812
+Spent $3,429" data-go="#/transactions?start=2026-10-14&amp;end=2026-10-14">
+</rect>
+<rect x="462.4" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 15
+Earned $5,624
+Spent $3,698" data-go="#/transactions?start=2026-10-15&amp;end=2026-10-15">
+</rect>
+<rect x="493.2" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 16
+Earned $5,871
+Spent $3,761" data-go="#/transactions?start=2026-10-16&amp;end=2026-10-16">
+</rect>
+<rect x="524.1" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 17
+Earned $5,950
+Spent $4,260" data-go="#/transactions?start=2026-10-17&amp;end=2026-10-17">
+</rect>
+<rect x="554.9" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 18
+Earned $5,950
+Spent $4,344" data-go="#/transactions?start=2026-10-18&amp;end=2026-10-18">
+</rect>
+<rect x="585.7" width="30.8" y="0" height="254" fill="transparent" data-tip="Oct 19
+Earned $5,950
+Spent $4,406" data-go="#/transactions?start=2026-10-19&amp;end=2026-10-19">
+</rect>
+<rect x="616.6" width="15.4" y="0" height="254" fill="transparent" data-tip="Oct 20
+Earned $5,950
+Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
+</rect>
+</svg>
+<div class="legend">
+<span>
+<i class="lg-ln" style="--c:var(--income);--w:2.6px">
+</i>Earned</span>
+<span>
+<i class="lg-ln" style="--c:var(--spend);--w:2.2px">
+</i>Spent</span>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Where it went</h2>
+<a class="link" href="#/categories">Categories</a>
+</div>
+<p class="lead">Each category against a usual month up to the same day</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Spending by category">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="46.25 53.75" stroke-dashoffset="0.00" style="--at:0.000" data-tip="Rent · $2,150 · 47%" data-i="0" data-cat="Rent" data-go="#/transactions?category=10&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s2)" stroke-dasharray="12.45 87.55" stroke-dashoffset="-47.15" style="--at:0.471" data-tip="Health · $609 · 13%" data-i="1" data-cat="Health" data-go="#/transactions?category=6&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--warn)" stroke-dasharray="7.42 92.58" stroke-dashoffset="-60.50" style="--at:0.605" data-tip="Dining · $380 · 8%" data-i="2" data-cat="Dining" data-go="#/transactions?category=1&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s3)" stroke-dasharray="5.45 94.55" stroke-dashoffset="-68.82" style="--at:0.688" data-tip="Shopping · $289 · 6%" data-i="3" data-cat="Shopping" data-go="#/transactions?category=12&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s4)" stroke-dasharray="4.58 95.42" stroke-dashoffset="-75.17" style="--at:0.752" data-tip="Uncategorized · $250 · 5%" data-i="4" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s5)" stroke-dasharray="4.20 95.80" stroke-dashoffset="-80.65" style="--at:0.807" data-tip="Travel · $232 · 5%" data-i="5" data-cat="Travel" data-go="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--muted)" stroke-dasharray="13.35 86.65" stroke-dashoffset="-85.75" style="--at:0.857" data-tip="Everything else · $650 · 14%" data-i="6" data-cat="Everything else">
+</circle>
+</svg>
+<div class="mid" data-go="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">
+<span class="eyebrow">Spent</span>
+<strong class="num" data-count="4560.34">$4,560</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Rent" data-go="#/transactions?category=10&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/transactions?category=10&amp;start=2026-10-01&amp;end=2026-10-31">Rent</a>
+<span class="sub-s">$2,150 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">47%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Health" data-go="#/transactions?category=6&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/transactions?category=6&amp;start=2026-10-01&amp;end=2026-10-31">Health</a>
+<span class="sub-s">$609 · <span class="up">$592 over</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:28.3%;background:var(--s2)">
+</span>
+</span>
+<span class="num">13%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Dining" data-go="#/transactions?category=1&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--warn)">
+</i>
+<span class="name">
+<a href="#/transactions?category=1&amp;start=2026-10-01&amp;end=2026-10-31">Dining</a>
+<span class="sub-s">$380 · <span class="up">$120 over</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:17.7%;background:var(--warn)">
+</span>
+</span>
+<span class="num">8%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Shopping" data-go="#/transactions?category=12&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s3)">
+</i>
+<span class="name">
+<a href="#/transactions?category=12&amp;start=2026-10-01&amp;end=2026-10-31">Shopping</a>
+<span class="sub-s">$289 · <span class="down">$79 under</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:13.5%;background:var(--s3)">
+</span>
+</span>
+<span class="num">6%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
+<i style="background:var(--s4)">
+</i>
+<span class="name">
+<a href="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">Uncategorized</a>
+<span class="sub-s">$250 · new</span>
+</span>
+<span class="track">
+<span class="fill" style="width:11.6%;background:var(--s4)">
+</span>
+</span>
+<span class="num">5%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Travel" data-go="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s5)">
+</i>
+<span class="name">
+<a href="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">Travel</a>
+<span class="sub-s">$232 · new</span>
+</span>
+<span class="track">
+<span class="fill" style="width:10.8%;background:var(--s5)">
+</span>
+</span>
+<span class="num">5%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Everything else">
+<i style="background:var(--muted)">
+</i>
+<span class="name">Everything else<span class="sub-s">7 more</span>
+</span>
+<span class="track">
+<span class="fill" style="width:30.2%;background:var(--muted)">
+</span>
+</span>
+<span class="num">14%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="flow report-cols">
+<section class="panel">
+<h2>Biggest purchases</h2>
+<p class="lead">47 purchases in all</p>
+<div class="list">
+<button type="button" class="row" data-onclick="App.editTx('14458')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:28" aria-hidden="true">MS<img class="logo" src="logo/maplestreetapartments.com" data-d="maplestreetapartments.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Maple Street Apartments<br>
+<span class="sub-s">Oct 1 · Rent</span>
+</span>
+</span>
+<span class="num">$2,150.00</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('14509')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Dental Care Associates<br>
+<span class="sub-s">Oct 17 · Health</span>
+</span>
+</span>
+<span class="num">$420.00</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('14505')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:143" aria-hidden="true">OS</span>
+<span>Airline tickets<br>
+<span class="sub-s">Oct 11 · Travel</span>
+</span>
+</span>
+<span class="num">$312.40</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('14512')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Online transfer to savings<br>
+<span class="sub-s">Oct 15</span>
+</span>
+</span>
+<span class="num">$250.00</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('14508')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Pharmacy Plus<br>
+<span class="sub-s">Oct 14 · Health</span>
+</span>
+</span>
+<span class="num">$189.00</span>
+</button>
+</div>
+</section>
+<section class="panel">
+<h2>Merchants up and down</h2>
+<p class="lead">This month so far against the same days of the last 3 months</p>
+<div class="list">
+<a class="row" href="#/account/106">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:143" aria-hidden="true">OS</span>
+<span>Online Store<br>
+<span class="sub-s">Usually $85 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $455<span class="sub-s" style="display:block">$540 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/110">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Pharmacy Plus<br>
+<span class="sub-s">Usually $17 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $172<span class="sub-s" style="display:block">$189 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/103">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Burrito Bar<br>
+<span class="sub-s">Usually $54 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $86<span class="sub-s" style="display:block">$140 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/111">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:111" aria-hidden="true">BB<img class="logo" src="logo/bigbox.com" data-d="bigbox.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Big Box Store<br>
+<span class="sub-s">Usually $218 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $156<span class="sub-s" style="display:block">$62 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/100">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:43" aria-hidden="true">GG<img class="logo" src="logo/greengrocer.com" data-d="greengrocer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Green Grocer<br>
+<span class="sub-s">Usually $240 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $128<span class="sub-s" style="display:block">$111 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/116">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:159" aria-hidden="true">HG<img class="logo" src="logo/homegoods.com" data-d="homegoods.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Home Goods<br>
+<span class="sub-s">Usually $66 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $66<span class="sub-s" style="display:block">$0 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/117">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:207" aria-hidden="true">CC<img class="logo" src="logo/cinemaclub.com" data-d="cinemaclub.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Cinema Club<br>
+<span class="sub-s">Usually $44 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $44<span class="sub-s" style="display:block">$0 so far</span>
+</span>
+</a>
+</div>
+</section>
+<section class="panel">
+<h2>New payees</h2>
+<p class="lead">Paid this month and not in the year before</p>
+<div class="list">
+<a class="row" href="#/account/152">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Dental Care Associates</span>
+</span>
+<span class="num">$420.00</span>
+</a>
+<a class="row" href="#/account/130">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Online transfer</span>
+</span>
+<span class="num">$250.00</span>
+</a>
+<a class="row" href="#/account/153">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:207" aria-hidden="true">SB<img class="logo" src="logo/sunrisebakery.com" data-d="sunrisebakery.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Sunrise Bakery</span>
+</span>
+<span class="num">$9.75</span>
+</a>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Bills</h2>
+<a class="link" href="#/bills?view=calendar">Calendar</a>
+</div>
+<p class="lead">5 of 5 paid</p>
+<div class="list">
+<div class="row">
+<span class="name">Paid</span>
+<span class="num pos">$125</span>
+</div>
+<div class="row">
+<span class="name">Still due</span>
+<span class="num">$0</span>
+</div>
+</div>
+</section>
+</div>
+<div class="report-gap">
+<section class="panel chart ag-card" aria-label="Activity">
+<h2>Activity</h2>
+<p class="lead">Spending each day, Oct 21, 2025 – Oct 20, 2026</p>
+<div class="ag-scroll">
+<div class="ag-wrap" style="--agm:14px">
+<div class="ag-months" aria-hidden="true">
+<span style="grid-column:2 / span 3">Nov 2025</span>
+<span style="grid-column:7 / span 3">Dec</span>
+<span style="grid-column:11 / span 3">Jan 2026</span>
+<span style="grid-column:16 / span 3">Feb</span>
+<span style="grid-column:20 / span 3">Mar</span>
+<span style="grid-column:24 / span 3">Apr</span>
+<span style="grid-column:28 / span 3">May</span>
+<span style="grid-column:33 / span 3">Jun</span>
+<span style="grid-column:37 / span 3">Jul</span>
+<span style="grid-column:41 / span 3">Aug</span>
+<span style="grid-column:46 / span 3">Sep</span>
+<span style="grid-column:50 / span 3">Oct</span>
+</div>
+<div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: 308 of 365 days with spending; the biggest was Nov 1, 2025 at $2,351">
+<span class="ag-c pad">
+</span>
+<span class="ag-c pad">
+</span>
+<span class="ag-c l1" data-tip="Tue, Oct 21, 2025 · $3.50 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-10-21&amp;end=2025-10-21">
+</span>
+<span class="ag-c l0" data-tip="Wed, Oct 22, 2025 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Thu, Oct 23, 2025 · $58.02 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-10-23&amp;end=2025-10-23">
+</span>
+<span class="ag-c l3" data-tip="Fri, Oct 24, 2025 · $91.38 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-10-24&amp;end=2025-10-24">
+</span>
+<span class="ag-c l1" data-tip="Sat, Oct 25, 2025 · $19.27 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-10-25&amp;end=2025-10-25">
+</span>
+<span class="ag-c l0" data-tip="Sun, Oct 26, 2025 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Mon, Oct 27, 2025 · $18.41 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-10-27&amp;end=2025-10-27">
+</span>
+<span class="ag-c l1" data-tip="Tue, Oct 28, 2025 · $16.08 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-10-28&amp;end=2025-10-28">
+</span>
+<span class="ag-c l1" data-tip="Wed, Oct 29, 2025 · $25.03 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-10-29&amp;end=2025-10-29">
+</span>
+<span class="ag-c l3" data-tip="Thu, Oct 30, 2025 · $75.37 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-10-30&amp;end=2025-10-30">
+</span>
+<span class="ag-c l4" data-tip="Fri, Oct 31, 2025 · $668.45 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-10-31&amp;end=2025-10-31">
+</span>
+<span class="ag-c l4" data-tip="Sat, Nov 1, 2025 · $2,350.81 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-01&amp;end=2025-11-01">
+</span>
+<span class="ag-c l4" data-tip="Sun, Nov 2, 2025 · $293.81 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-02&amp;end=2025-11-02">
+</span>
+<span class="ag-c l1" data-tip="Mon, Nov 3, 2025 · $40.70 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-03&amp;end=2025-11-03">
+</span>
+<span class="ag-c l2" data-tip="Tue, Nov 4, 2025 · $53.36 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-04&amp;end=2025-11-04">
+</span>
+<span class="ag-c l2" data-tip="Wed, Nov 5, 2025 · $57.29 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-05&amp;end=2025-11-05">
+</span>
+<span class="ag-c l1" data-tip="Thu, Nov 6, 2025 · $34.27 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-06&amp;end=2025-11-06">
+</span>
+<span class="ag-c l2" data-tip="Fri, Nov 7, 2025 · $53.29 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-07&amp;end=2025-11-07">
+</span>
+<span class="ag-c l1" data-tip="Sat, Nov 8, 2025 · $5.91 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-08&amp;end=2025-11-08">
+</span>
+<span class="ag-c l2" data-tip="Sun, Nov 9, 2025 · $51.70 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-09&amp;end=2025-11-09">
+</span>
+<span class="ag-c l0" data-tip="Mon, Nov 10, 2025 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Tue, Nov 11, 2025 · $22.04 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-11&amp;end=2025-11-11">
+</span>
+<span class="ag-c l4" data-tip="Wed, Nov 12, 2025 · $191.36 · 6 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-12&amp;end=2025-11-12">
+</span>
+<span class="ag-c l4" data-tip="Thu, Nov 13, 2025 · $164.11 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-13&amp;end=2025-11-13">
+</span>
+<span class="ag-c l2" data-tip="Fri, Nov 14, 2025 · $47.09 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-14&amp;end=2025-11-14">
+</span>
+<span class="ag-c l4" data-tip="Sat, Nov 15, 2025 · $206.96 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-15&amp;end=2025-11-15">
+</span>
+<span class="ag-c l3" data-tip="Sun, Nov 16, 2025 · $76.31 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-16&amp;end=2025-11-16">
+</span>
+<span class="ag-c l2" data-tip="Mon, Nov 17, 2025 · $68.24 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-17&amp;end=2025-11-17">
+</span>
+<span class="ag-c l1" data-tip="Tue, Nov 18, 2025 · $40.91 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-18&amp;end=2025-11-18">
+</span>
+<span class="ag-c l1" data-tip="Wed, Nov 19, 2025 · $41.67 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-19&amp;end=2025-11-19">
+</span>
+<span class="ag-c l4" data-tip="Thu, Nov 20, 2025 · $190.50 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-20&amp;end=2025-11-20">
+</span>
+<span class="ag-c l1" data-tip="Fri, Nov 21, 2025 · $8.50 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-21&amp;end=2025-11-21">
+</span>
+<span class="ag-c l2" data-tip="Sat, Nov 22, 2025 · $55.09 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-22&amp;end=2025-11-22">
+</span>
+<span class="ag-c l3" data-tip="Sun, Nov 23, 2025 · $119.08 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-23&amp;end=2025-11-23">
+</span>
+<span class="ag-c l4" data-tip="Mon, Nov 24, 2025 · $137.04 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-24&amp;end=2025-11-24">
+</span>
+<span class="ag-c l0" data-tip="Tue, Nov 25, 2025 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Wed, Nov 26, 2025 · $72.01 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-26&amp;end=2025-11-26">
+</span>
+<span class="ag-c l0" data-tip="Thu, Nov 27, 2025 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Fri, Nov 28, 2025 · $33.44 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-28&amp;end=2025-11-28">
+</span>
+<span class="ag-c l1" data-tip="Sat, Nov 29, 2025 · $30.42 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-11-29&amp;end=2025-11-29">
+</span>
+<span class="ag-c l1" data-tip="Sun, Nov 30, 2025 · $39.76 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-11-30&amp;end=2025-11-30">
+</span>
+<span class="ag-c l4" data-tip="Mon, Dec 1, 2025 · $2,120.99 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-01&amp;end=2025-12-01">
+</span>
+<span class="ag-c l1" data-tip="Tue, Dec 2, 2025 · $6.73 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-02&amp;end=2025-12-02">
+</span>
+<span class="ag-c l2" data-tip="Wed, Dec 3, 2025 · $66.60 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-03&amp;end=2025-12-03">
+</span>
+<span class="ag-c l3" data-tip="Thu, Dec 4, 2025 · $104.87 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-04&amp;end=2025-12-04">
+</span>
+<span class="ag-c l2" data-tip="Fri, Dec 5, 2025 · $58.37 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-05&amp;end=2025-12-05">
+</span>
+<span class="ag-c l0" data-tip="Sat, Dec 6, 2025 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Sun, Dec 7, 2025 · $184.34 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-07&amp;end=2025-12-07">
+</span>
+<span class="ag-c l3" data-tip="Mon, Dec 8, 2025 · $113.94 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-08&amp;end=2025-12-08">
+</span>
+<span class="ag-c l2" data-tip="Tue, Dec 9, 2025 · $57.73 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-09&amp;end=2025-12-09">
+</span>
+<span class="ag-c l1" data-tip="Wed, Dec 10, 2025 · $11.90 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-10&amp;end=2025-12-10">
+</span>
+<span class="ag-c l1" data-tip="Thu, Dec 11, 2025 · $15.49 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-11&amp;end=2025-12-11">
+</span>
+<span class="ag-c l1" data-tip="Fri, Dec 12, 2025 · $22.59 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-12&amp;end=2025-12-12">
+</span>
+<span class="ag-c l4" data-tip="Sat, Dec 13, 2025 · $165.73 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-13&amp;end=2025-12-13">
+</span>
+<span class="ag-c l4" data-tip="Sun, Dec 14, 2025 · $175.99 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-14&amp;end=2025-12-14">
+</span>
+<span class="ag-c l0" data-tip="Mon, Dec 15, 2025 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Tue, Dec 16, 2025 · $161.07 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-16&amp;end=2025-12-16">
+</span>
+<span class="ag-c l3" data-tip="Wed, Dec 17, 2025 · $120.64 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-17&amp;end=2025-12-17">
+</span>
+<span class="ag-c l1" data-tip="Thu, Dec 18, 2025 · $27.01 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-18&amp;end=2025-12-18">
+</span>
+<span class="ag-c l0" data-tip="Fri, Dec 19, 2025 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Sat, Dec 20, 2025 · $231.21 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-20&amp;end=2025-12-20">
+</span>
+<span class="ag-c l2" data-tip="Sun, Dec 21, 2025 · $62.25 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-21&amp;end=2025-12-21">
+</span>
+<span class="ag-c l1" data-tip="Mon, Dec 22, 2025 · $18.37 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-22&amp;end=2025-12-22">
+</span>
+<span class="ag-c l4" data-tip="Tue, Dec 23, 2025 · $168.15 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-23&amp;end=2025-12-23">
+</span>
+<span class="ag-c l1" data-tip="Wed, Dec 24, 2025 · $24.88 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-24&amp;end=2025-12-24">
+</span>
+<span class="ag-c l3" data-tip="Thu, Dec 25, 2025 · $83.29 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-25&amp;end=2025-12-25">
+</span>
+<span class="ag-c l0" data-tip="Fri, Dec 26, 2025 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Sat, Dec 27, 2025 · $9.28 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-27&amp;end=2025-12-27">
+</span>
+<span class="ag-c l1" data-tip="Sun, Dec 28, 2025 · $33.62 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-28&amp;end=2025-12-28">
+</span>
+<span class="ag-c l2" data-tip="Mon, Dec 29, 2025 · $74.88 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-29&amp;end=2025-12-29">
+</span>
+<span class="ag-c l2" data-tip="Tue, Dec 30, 2025 · $53.30 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2025-12-30&amp;end=2025-12-30">
+</span>
+<span class="ag-c l1" data-tip="Wed, Dec 31, 2025 · $12.16 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2025-12-31&amp;end=2025-12-31">
+</span>
+<span class="ag-c l4" data-tip="Thu, Jan 1, 2026 · $2,221.18 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-01&amp;end=2026-01-01">
+</span>
+<span class="ag-c l4" data-tip="Fri, Jan 2, 2026 · $139.37 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-02&amp;end=2026-01-02">
+</span>
+<span class="ag-c l2" data-tip="Sat, Jan 3, 2026 · $64.22 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-03&amp;end=2026-01-03">
+</span>
+<span class="ag-c l1" data-tip="Sun, Jan 4, 2026 · $31.25 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-04&amp;end=2026-01-04">
+</span>
+<span class="ag-c l4" data-tip="Mon, Jan 5, 2026 · $143.66 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-05&amp;end=2026-01-05">
+</span>
+<span class="ag-c l2" data-tip="Tue, Jan 6, 2026 · $43.67 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-06&amp;end=2026-01-06">
+</span>
+<span class="ag-c l1" data-tip="Wed, Jan 7, 2026 · $31.29 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-07&amp;end=2026-01-07">
+</span>
+<span class="ag-c l2" data-tip="Thu, Jan 8, 2026 · $61.30 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-08&amp;end=2026-01-08">
+</span>
+<span class="ag-c l0" data-tip="Fri, Jan 9, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Sat, Jan 10, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Sun, Jan 11, 2026 · $117.06 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-11&amp;end=2026-01-11">
+</span>
+<span class="ag-c l2" data-tip="Mon, Jan 12, 2026 · $52.69 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-12&amp;end=2026-01-12">
+</span>
+<span class="ag-c l4" data-tip="Tue, Jan 13, 2026 · $201.90 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-13&amp;end=2026-01-13">
+</span>
+<span class="ag-c l0" data-tip="Wed, Jan 14, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Thu, Jan 15, 2026 · $190.35 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-15&amp;end=2026-01-15">
+</span>
+<span class="ag-c l3" data-tip="Fri, Jan 16, 2026 · $134.76 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-16&amp;end=2026-01-16">
+</span>
+<span class="ag-c l4" data-tip="Sat, Jan 17, 2026 · $137.72 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-17&amp;end=2026-01-17">
+</span>
+<span class="ag-c l4" data-tip="Sun, Jan 18, 2026 · $138.31 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-18&amp;end=2026-01-18">
+</span>
+<span class="ag-c l0" data-tip="Mon, Jan 19, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Tue, Jan 20, 2026 · $70.49 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-20&amp;end=2026-01-20">
+</span>
+<span class="ag-c l3" data-tip="Wed, Jan 21, 2026 · $79.31 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-21&amp;end=2026-01-21">
+</span>
+<span class="ag-c l2" data-tip="Thu, Jan 22, 2026 · $41.94 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-22&amp;end=2026-01-22">
+</span>
+<span class="ag-c l4" data-tip="Fri, Jan 23, 2026 · $147.74 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-23&amp;end=2026-01-23">
+</span>
+<span class="ag-c l0" data-tip="Sat, Jan 24, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Sun, Jan 25, 2026 · $183.53 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-25&amp;end=2026-01-25">
+</span>
+<span class="ag-c l1" data-tip="Mon, Jan 26, 2026 · $39.32 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-26&amp;end=2026-01-26">
+</span>
+<span class="ag-c l1" data-tip="Tue, Jan 27, 2026 · $17.51 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-01-27&amp;end=2026-01-27">
+</span>
+<span class="ag-c l2" data-tip="Wed, Jan 28, 2026 · $45.93 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-28&amp;end=2026-01-28">
+</span>
+<span class="ag-c l0" data-tip="Thu, Jan 29, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Fri, Jan 30, 2026 · $78.60 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-30&amp;end=2026-01-30">
+</span>
+<span class="ag-c l2" data-tip="Sat, Jan 31, 2026 · $64.18 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-01-31&amp;end=2026-01-31">
+</span>
+<span class="ag-c l4" data-tip="Sun, Feb 1, 2026 · $2,220.62 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-01&amp;end=2026-02-01">
+</span>
+<span class="ag-c l0" data-tip="Mon, Feb 2, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Tue, Feb 3, 2026 · $10.37 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-03&amp;end=2026-02-03">
+</span>
+<span class="ag-c l3" data-tip="Wed, Feb 4, 2026 · $82.82 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-04&amp;end=2026-02-04">
+</span>
+<span class="ag-c l0" data-tip="Thu, Feb 5, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Fri, Feb 6, 2026 · $86.21 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-06&amp;end=2026-02-06">
+</span>
+<span class="ag-c l1" data-tip="Sat, Feb 7, 2026 · $31.30 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-07&amp;end=2026-02-07">
+</span>
+<span class="ag-c l1" data-tip="Sun, Feb 8, 2026 · $18.45 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-08&amp;end=2026-02-08">
+</span>
+<span class="ag-c l1" data-tip="Mon, Feb 9, 2026 · $21.64 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-09&amp;end=2026-02-09">
+</span>
+<span class="ag-c l3" data-tip="Tue, Feb 10, 2026 · $111.87 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-10&amp;end=2026-02-10">
+</span>
+<span class="ag-c l1" data-tip="Wed, Feb 11, 2026 · $15.49 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-11&amp;end=2026-02-11">
+</span>
+<span class="ag-c l1" data-tip="Thu, Feb 12, 2026 · $11.99 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-12&amp;end=2026-02-12">
+</span>
+<span class="ag-c l4" data-tip="Fri, Feb 13, 2026 · $196.19 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-13&amp;end=2026-02-13">
+</span>
+<span class="ag-c l4" data-tip="Sat, Feb 14, 2026 · $201.92 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-14&amp;end=2026-02-14">
+</span>
+<span class="ag-c l1" data-tip="Sun, Feb 15, 2026 · $8.69 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-15&amp;end=2026-02-15">
+</span>
+<span class="ag-c l4" data-tip="Mon, Feb 16, 2026 · $148.05 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-16&amp;end=2026-02-16">
+</span>
+<span class="ag-c l3" data-tip="Tue, Feb 17, 2026 · $87.65 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-17&amp;end=2026-02-17">
+</span>
+<span class="ag-c l3" data-tip="Wed, Feb 18, 2026 · $78.09 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-18&amp;end=2026-02-18">
+</span>
+<span class="ag-c l3" data-tip="Thu, Feb 19, 2026 · $128.01 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-19&amp;end=2026-02-19">
+</span>
+<span class="ag-c l4" data-tip="Fri, Feb 20, 2026 · $298.99 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-20&amp;end=2026-02-20">
+</span>
+<span class="ag-c l4" data-tip="Sat, Feb 21, 2026 · $227.77 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-02-21&amp;end=2026-02-21">
+</span>
+<span class="ag-c l3" data-tip="Sun, Feb 22, 2026 · $90.26 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-22&amp;end=2026-02-22">
+</span>
+<span class="ag-c l0" data-tip="Mon, Feb 23, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Tue, Feb 24, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Wed, Feb 25, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Thu, Feb 26, 2026 · $68.93 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-26&amp;end=2026-02-26">
+</span>
+<span class="ag-c l0" data-tip="Fri, Feb 27, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Sat, Feb 28, 2026 · $9.99 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-02-28&amp;end=2026-02-28">
+</span>
+<span class="ag-c l4" data-tip="Sun, Mar 1, 2026 · $2,258.40 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-01&amp;end=2026-03-01">
+</span>
+<span class="ag-c l2" data-tip="Mon, Mar 2, 2026 · $41.95 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-02&amp;end=2026-03-02">
+</span>
+<span class="ag-c l3" data-tip="Tue, Mar 3, 2026 · $124.26 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-03&amp;end=2026-03-03">
+</span>
+<span class="ag-c l1" data-tip="Wed, Mar 4, 2026 · $12.31 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-04&amp;end=2026-03-04">
+</span>
+<span class="ag-c l0" data-tip="Thu, Mar 5, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Fri, Mar 6, 2026 · $9.07 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-06&amp;end=2026-03-06">
+</span>
+<span class="ag-c l1" data-tip="Sat, Mar 7, 2026 · $29.67 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-07&amp;end=2026-03-07">
+</span>
+<span class="ag-c l0" data-tip="Sun, Mar 8, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Mon, Mar 9, 2026 · $46.33 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-09&amp;end=2026-03-09">
+</span>
+<span class="ag-c l2" data-tip="Tue, Mar 10, 2026 · $50.68 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-10&amp;end=2026-03-10">
+</span>
+<span class="ag-c l1" data-tip="Wed, Mar 11, 2026 · $15.49 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-11&amp;end=2026-03-11">
+</span>
+<span class="ag-c l3" data-tip="Thu, Mar 12, 2026 · $108.15 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-12&amp;end=2026-03-12">
+</span>
+<span class="ag-c l4" data-tip="Fri, Mar 13, 2026 · $159.01 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-13&amp;end=2026-03-13">
+</span>
+<span class="ag-c l1" data-tip="Sat, Mar 14, 2026 · $41.65 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-14&amp;end=2026-03-14">
+</span>
+<span class="ag-c l3" data-tip="Sun, Mar 15, 2026 · $76.39 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-15&amp;end=2026-03-15">
+</span>
+<span class="ag-c l4" data-tip="Mon, Mar 16, 2026 · $180.62 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-16&amp;end=2026-03-16">
+</span>
+<span class="ag-c l3" data-tip="Tue, Mar 17, 2026 · $120.35 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-17&amp;end=2026-03-17">
+</span>
+<span class="ag-c l0" data-tip="Wed, Mar 18, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Thu, Mar 19, 2026 · $149.53 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-19&amp;end=2026-03-19">
+</span>
+<span class="ag-c l3" data-tip="Fri, Mar 20, 2026 · $75.52 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-20&amp;end=2026-03-20">
+</span>
+<span class="ag-c l3" data-tip="Sat, Mar 21, 2026 · $80.19 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-21&amp;end=2026-03-21">
+</span>
+<span class="ag-c l4" data-tip="Sun, Mar 22, 2026 · $147.76 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-22&amp;end=2026-03-22">
+</span>
+<span class="ag-c l0" data-tip="Mon, Mar 23, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Tue, Mar 24, 2026 · $45.52 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-24&amp;end=2026-03-24">
+</span>
+<span class="ag-c l1" data-tip="Wed, Mar 25, 2026 · $12.43 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-25&amp;end=2026-03-25">
+</span>
+<span class="ag-c l1" data-tip="Thu, Mar 26, 2026 · $39.12 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-26&amp;end=2026-03-26">
+</span>
+<span class="ag-c l3" data-tip="Fri, Mar 27, 2026 · $112.58 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-27&amp;end=2026-03-27">
+</span>
+<span class="ag-c l3" data-tip="Sat, Mar 28, 2026 · $108.34 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-03-28&amp;end=2026-03-28">
+</span>
+<span class="ag-c l0" data-tip="Sun, Mar 29, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Mon, Mar 30, 2026 · $82.93 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-30&amp;end=2026-03-30">
+</span>
+<span class="ag-c l2" data-tip="Tue, Mar 31, 2026 · $55.49 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-03-31&amp;end=2026-03-31">
+</span>
+<span class="ag-c l4" data-tip="Wed, Apr 1, 2026 · $2,085.00 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-01&amp;end=2026-04-01">
+</span>
+<span class="ag-c l0" data-tip="Thu, Apr 2, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Fri, Apr 3, 2026 · $36.74 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-03&amp;end=2026-04-03">
+</span>
+<span class="ag-c l2" data-tip="Sat, Apr 4, 2026 · $47.76 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-04&amp;end=2026-04-04">
+</span>
+<span class="ag-c l3" data-tip="Sun, Apr 5, 2026 · $75.07 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-05&amp;end=2026-04-05">
+</span>
+<span class="ag-c l4" data-tip="Mon, Apr 6, 2026 · $178.84 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-06&amp;end=2026-04-06">
+</span>
+<span class="ag-c l3" data-tip="Tue, Apr 7, 2026 · $95.13 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-07&amp;end=2026-04-07">
+</span>
+<span class="ag-c l3" data-tip="Wed, Apr 8, 2026 · $117.94 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-08&amp;end=2026-04-08">
+</span>
+<span class="ag-c l0" data-tip="Thu, Apr 9, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Fri, Apr 10, 2026 · $47.31 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-10&amp;end=2026-04-10">
+</span>
+<span class="ag-c l2" data-tip="Sat, Apr 11, 2026 · $45.83 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-11&amp;end=2026-04-11">
+</span>
+<span class="ag-c l3" data-tip="Sun, Apr 12, 2026 · $76.84 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-12&amp;end=2026-04-12">
+</span>
+<span class="ag-c l3" data-tip="Mon, Apr 13, 2026 · $88.62 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-13&amp;end=2026-04-13">
+</span>
+<span class="ag-c l0" data-tip="Tue, Apr 14, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Wed, Apr 15, 2026 · $8.39 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-15&amp;end=2026-04-15">
+</span>
+<span class="ag-c l3" data-tip="Thu, Apr 16, 2026 · $134.89 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-16&amp;end=2026-04-16">
+</span>
+<span class="ag-c l2" data-tip="Fri, Apr 17, 2026 · $69.02 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-17&amp;end=2026-04-17">
+</span>
+<span class="ag-c l3" data-tip="Sat, Apr 18, 2026 · $121.18 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-18&amp;end=2026-04-18">
+</span>
+<span class="ag-c l4" data-tip="Sun, Apr 19, 2026 · $241.36 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-19&amp;end=2026-04-19">
+</span>
+<span class="ag-c l4" data-tip="Mon, Apr 20, 2026 · $170.78 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-20&amp;end=2026-04-20">
+</span>
+<span class="ag-c l1" data-tip="Tue, Apr 21, 2026 · $15.22 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-21&amp;end=2026-04-21">
+</span>
+<span class="ag-c l0" data-tip="Wed, Apr 22, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Thu, Apr 23, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Fri, Apr 24, 2026 · $130.52 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-24&amp;end=2026-04-24">
+</span>
+<span class="ag-c l4" data-tip="Sat, Apr 25, 2026 · $157.19 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-04-25&amp;end=2026-04-25">
+</span>
+<span class="ag-c l1" data-tip="Sun, Apr 26, 2026 · $14.69 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-26&amp;end=2026-04-26">
+</span>
+<span class="ag-c l0" data-tip="Mon, Apr 27, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Tue, Apr 28, 2026 · $9.99 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-04-28&amp;end=2026-04-28">
+</span>
+<span class="ag-c l0" data-tip="Wed, Apr 29, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Thu, Apr 30, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Fri, May 1, 2026 · $2,085.00 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-01&amp;end=2026-05-01">
+</span>
+<span class="ag-c l2" data-tip="Sat, May 2, 2026 · $64.16 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-02&amp;end=2026-05-02">
+</span>
+<span class="ag-c l1" data-tip="Sun, May 3, 2026 · $18.46 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-03&amp;end=2026-05-03">
+</span>
+<span class="ag-c l0" data-tip="Mon, May 4, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Tue, May 5, 2026 · $130.30 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-05&amp;end=2026-05-05">
+</span>
+<span class="ag-c l0" data-tip="Wed, May 6, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Thu, May 7, 2026 · $127.48 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-07&amp;end=2026-05-07">
+</span>
+<span class="ag-c l3" data-tip="Fri, May 8, 2026 · $91.81 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-08&amp;end=2026-05-08">
+</span>
+<span class="ag-c l2" data-tip="Sat, May 9, 2026 · $73.06 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-09&amp;end=2026-05-09">
+</span>
+<span class="ag-c l4" data-tip="Sun, May 10, 2026 · $183.99 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-10&amp;end=2026-05-10">
+</span>
+<span class="ag-c l3" data-tip="Mon, May 11, 2026 · $75.08 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-11&amp;end=2026-05-11">
+</span>
+<span class="ag-c l2" data-tip="Tue, May 12, 2026 · $57.67 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-12&amp;end=2026-05-12">
+</span>
+<span class="ag-c l4" data-tip="Wed, May 13, 2026 · $241.26 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-13&amp;end=2026-05-13">
+</span>
+<span class="ag-c l3" data-tip="Thu, May 14, 2026 · $114.21 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-14&amp;end=2026-05-14">
+</span>
+<span class="ag-c l1" data-tip="Fri, May 15, 2026 · $26.41 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-15&amp;end=2026-05-15">
+</span>
+<span class="ag-c l3" data-tip="Sat, May 16, 2026 · $134.11 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-16&amp;end=2026-05-16">
+</span>
+<span class="ag-c l3" data-tip="Sun, May 17, 2026 · $90.47 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-17&amp;end=2026-05-17">
+</span>
+<span class="ag-c l3" data-tip="Mon, May 18, 2026 · $125.49 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-18&amp;end=2026-05-18">
+</span>
+<span class="ag-c l1" data-tip="Tue, May 19, 2026 · $31.18 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-19&amp;end=2026-05-19">
+</span>
+<span class="ag-c l2" data-tip="Wed, May 20, 2026 · $53.01 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-20&amp;end=2026-05-20">
+</span>
+<span class="ag-c l3" data-tip="Thu, May 21, 2026 · $130.07 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-21&amp;end=2026-05-21">
+</span>
+<span class="ag-c l1" data-tip="Fri, May 22, 2026 · $35.54 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-22&amp;end=2026-05-22">
+</span>
+<span class="ag-c l1" data-tip="Sat, May 23, 2026 · $28.27 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-23&amp;end=2026-05-23">
+</span>
+<span class="ag-c l4" data-tip="Sun, May 24, 2026 · $173.35 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-24&amp;end=2026-05-24">
+</span>
+<span class="ag-c l0" data-tip="Mon, May 25, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Tue, May 26, 2026 · $85.91 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-26&amp;end=2026-05-26">
+</span>
+<span class="ag-c l2" data-tip="Wed, May 27, 2026 · $46.16 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-27&amp;end=2026-05-27">
+</span>
+<span class="ag-c l1" data-tip="Thu, May 28, 2026 · $9.99 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-28&amp;end=2026-05-28">
+</span>
+<span class="ag-c l2" data-tip="Fri, May 29, 2026 · $68.65 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-29&amp;end=2026-05-29">
+</span>
+<span class="ag-c l1" data-tip="Sat, May 30, 2026 · $32.35 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-05-30&amp;end=2026-05-30">
+</span>
+<span class="ag-c l4" data-tip="Sun, May 31, 2026 · $679.95 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-05-31&amp;end=2026-05-31">
+</span>
+<span class="ag-c l4" data-tip="Mon, Jun 1, 2026 · $2,130.20 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-01&amp;end=2026-06-01">
+</span>
+<span class="ag-c l4" data-tip="Tue, Jun 2, 2026 · $189.01 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-02&amp;end=2026-06-02">
+</span>
+<span class="ag-c l4" data-tip="Wed, Jun 3, 2026 · $198.63 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-03&amp;end=2026-06-03">
+</span>
+<span class="ag-c l2" data-tip="Thu, Jun 4, 2026 · $62.84 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-04&amp;end=2026-06-04">
+</span>
+<span class="ag-c l2" data-tip="Fri, Jun 5, 2026 · $46.95 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-05&amp;end=2026-06-05">
+</span>
+<span class="ag-c l2" data-tip="Sat, Jun 6, 2026 · $68.73 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-06&amp;end=2026-06-06">
+</span>
+<span class="ag-c l3" data-tip="Sun, Jun 7, 2026 · $93.39 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-07&amp;end=2026-06-07">
+</span>
+<span class="ag-c l0" data-tip="Mon, Jun 8, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Tue, Jun 9, 2026 · $44.84 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-09&amp;end=2026-06-09">
+</span>
+<span class="ag-c l3" data-tip="Wed, Jun 10, 2026 · $96.16 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-10&amp;end=2026-06-10">
+</span>
+<span class="ag-c l4" data-tip="Thu, Jun 11, 2026 · $184.46 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-11&amp;end=2026-06-11">
+</span>
+<span class="ag-c l3" data-tip="Fri, Jun 12, 2026 · $84.07 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-12&amp;end=2026-06-12">
+</span>
+<span class="ag-c l4" data-tip="Sat, Jun 13, 2026 · $172.69 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-13&amp;end=2026-06-13">
+</span>
+<span class="ag-c l2" data-tip="Sun, Jun 14, 2026 · $64.57 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-14&amp;end=2026-06-14">
+</span>
+<span class="ag-c l0" data-tip="Mon, Jun 15, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Tue, Jun 16, 2026 · $64.38 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-16&amp;end=2026-06-16">
+</span>
+<span class="ag-c l2" data-tip="Wed, Jun 17, 2026 · $69.34 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-17&amp;end=2026-06-17">
+</span>
+<span class="ag-c l3" data-tip="Thu, Jun 18, 2026 · $95.88 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-18&amp;end=2026-06-18">
+</span>
+<span class="ag-c l3" data-tip="Fri, Jun 19, 2026 · $83.65 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-19&amp;end=2026-06-19">
+</span>
+<span class="ag-c l3" data-tip="Sat, Jun 20, 2026 · $94.04 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-20&amp;end=2026-06-20">
+</span>
+<span class="ag-c l1" data-tip="Sun, Jun 21, 2026 · $39.29 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-21&amp;end=2026-06-21">
+</span>
+<span class="ag-c l2" data-tip="Mon, Jun 22, 2026 · $60.76 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-22&amp;end=2026-06-22">
+</span>
+<span class="ag-c l2" data-tip="Tue, Jun 23, 2026 · $71.71 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-23&amp;end=2026-06-23">
+</span>
+<span class="ag-c l0" data-tip="Wed, Jun 24, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Thu, Jun 25, 2026 · $281.69 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-06-25&amp;end=2026-06-25">
+</span>
+<span class="ag-c l4" data-tip="Fri, Jun 26, 2026 · $214.81 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-26&amp;end=2026-06-26">
+</span>
+<span class="ag-c l3" data-tip="Sat, Jun 27, 2026 · $90.98 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-27&amp;end=2026-06-27">
+</span>
+<span class="ag-c l4" data-tip="Sun, Jun 28, 2026 · $203.55 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-28&amp;end=2026-06-28">
+</span>
+<span class="ag-c l4" data-tip="Mon, Jun 29, 2026 · $141.37 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-29&amp;end=2026-06-29">
+</span>
+<span class="ag-c l2" data-tip="Tue, Jun 30, 2026 · $48.61 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-06-30&amp;end=2026-06-30">
+</span>
+<span class="ag-c l4" data-tip="Wed, Jul 1, 2026 · $2,085.00 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-01&amp;end=2026-07-01">
+</span>
+<span class="ag-c l3" data-tip="Thu, Jul 2, 2026 · $111.10 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-02&amp;end=2026-07-02">
+</span>
+<span class="ag-c l0" data-tip="Fri, Jul 3, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Sat, Jul 4, 2026 · $96.13 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-04&amp;end=2026-07-04">
+</span>
+<span class="ag-c l2" data-tip="Sun, Jul 5, 2026 · $48.58 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-05&amp;end=2026-07-05">
+</span>
+<span class="ag-c l4" data-tip="Mon, Jul 6, 2026 · $310.58 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-06&amp;end=2026-07-06">
+</span>
+<span class="ag-c l1" data-tip="Tue, Jul 7, 2026 · $12.17 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-07&amp;end=2026-07-07">
+</span>
+<span class="ag-c l1" data-tip="Wed, Jul 8, 2026 · $11.08 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-08&amp;end=2026-07-08">
+</span>
+<span class="ag-c l4" data-tip="Thu, Jul 9, 2026 · $226.71 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-09&amp;end=2026-07-09">
+</span>
+<span class="ag-c l2" data-tip="Fri, Jul 10, 2026 · $44.20 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-10&amp;end=2026-07-10">
+</span>
+<span class="ag-c l3" data-tip="Sat, Jul 11, 2026 · $78.23 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-11&amp;end=2026-07-11">
+</span>
+<span class="ag-c l2" data-tip="Sun, Jul 12, 2026 · $46.99 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-12&amp;end=2026-07-12">
+</span>
+<span class="ag-c l3" data-tip="Mon, Jul 13, 2026 · $121.44 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-13&amp;end=2026-07-13">
+</span>
+<span class="ag-c l3" data-tip="Tue, Jul 14, 2026 · $78.01 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-14&amp;end=2026-07-14">
+</span>
+<span class="ag-c l0" data-tip="Wed, Jul 15, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Thu, Jul 16, 2026 · $64.53 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-16&amp;end=2026-07-16">
+</span>
+<span class="ag-c l2" data-tip="Fri, Jul 17, 2026 · $69.50 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-17&amp;end=2026-07-17">
+</span>
+<span class="ag-c l4" data-tip="Sat, Jul 18, 2026 · $147.45 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-18&amp;end=2026-07-18">
+</span>
+<span class="ag-c l4" data-tip="Sun, Jul 19, 2026 · $207.07 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-19&amp;end=2026-07-19">
+</span>
+<span class="ag-c l2" data-tip="Mon, Jul 20, 2026 · $49.46 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-20&amp;end=2026-07-20">
+</span>
+<span class="ag-c l3" data-tip="Tue, Jul 21, 2026 · $98.36 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-21&amp;end=2026-07-21">
+</span>
+<span class="ag-c l3" data-tip="Wed, Jul 22, 2026 · $96.60 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-22&amp;end=2026-07-22">
+</span>
+<span class="ag-c l1" data-tip="Thu, Jul 23, 2026 · $14.56 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-23&amp;end=2026-07-23">
+</span>
+<span class="ag-c l0" data-tip="Fri, Jul 24, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Sat, Jul 25, 2026 · $24.51 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-25&amp;end=2026-07-25">
+</span>
+<span class="ag-c l2" data-tip="Sun, Jul 26, 2026 · $42.91 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-26&amp;end=2026-07-26">
+</span>
+<span class="ag-c l3" data-tip="Mon, Jul 27, 2026 · $82.61 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-27&amp;end=2026-07-27">
+</span>
+<span class="ag-c l1" data-tip="Tue, Jul 28, 2026 · $9.99 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-28&amp;end=2026-07-28">
+</span>
+<span class="ag-c l3" data-tip="Wed, Jul 29, 2026 · $119.71 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-07-29&amp;end=2026-07-29">
+</span>
+<span class="ag-c l2" data-tip="Thu, Jul 30, 2026 · $54.08 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-07-30&amp;end=2026-07-30">
+</span>
+<span class="ag-c l0" data-tip="Fri, Jul 31, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Sat, Aug 1, 2026 · $2,166.13 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-01&amp;end=2026-08-01">
+</span>
+<span class="ag-c l3" data-tip="Sun, Aug 2, 2026 · $132.85 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-02&amp;end=2026-08-02">
+</span>
+<span class="ag-c l2" data-tip="Mon, Aug 3, 2026 · $52.48 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-03&amp;end=2026-08-03">
+</span>
+<span class="ag-c l3" data-tip="Tue, Aug 4, 2026 · $91.04 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-04&amp;end=2026-08-04">
+</span>
+<span class="ag-c l3" data-tip="Wed, Aug 5, 2026 · $75.83 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-05&amp;end=2026-08-05">
+</span>
+<span class="ag-c l3" data-tip="Thu, Aug 6, 2026 · $85.80 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-06&amp;end=2026-08-06">
+</span>
+<span class="ag-c l0" data-tip="Fri, Aug 7, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Sat, Aug 8, 2026 · $50.09 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-08&amp;end=2026-08-08">
+</span>
+<span class="ag-c l3" data-tip="Sun, Aug 9, 2026 · $110.86 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-09&amp;end=2026-08-09">
+</span>
+<span class="ag-c l2" data-tip="Mon, Aug 10, 2026 · $71.24 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-10&amp;end=2026-08-10">
+</span>
+<span class="ag-c l4" data-tip="Tue, Aug 11, 2026 · $137.93 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-11&amp;end=2026-08-11">
+</span>
+<span class="ag-c l2" data-tip="Wed, Aug 12, 2026 · $69.15 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-12&amp;end=2026-08-12">
+</span>
+<span class="ag-c l4" data-tip="Thu, Aug 13, 2026 · $152.05 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-13&amp;end=2026-08-13">
+</span>
+<span class="ag-c l3" data-tip="Fri, Aug 14, 2026 · $81.32 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-14&amp;end=2026-08-14">
+</span>
+<span class="ag-c l1" data-tip="Sat, Aug 15, 2026 · $14.07 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-15&amp;end=2026-08-15">
+</span>
+<span class="ag-c l4" data-tip="Sun, Aug 16, 2026 · $161.10 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-16&amp;end=2026-08-16">
+</span>
+<span class="ag-c l4" data-tip="Mon, Aug 17, 2026 · $304.33 · 5 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-17&amp;end=2026-08-17">
+</span>
+<span class="ag-c l0" data-tip="Tue, Aug 18, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Wed, Aug 19, 2026 · $167.60 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-19&amp;end=2026-08-19">
+</span>
+<span class="ag-c l4" data-tip="Thu, Aug 20, 2026 · $148.70 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-20&amp;end=2026-08-20">
+</span>
+<span class="ag-c l1" data-tip="Fri, Aug 21, 2026 · $29.55 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-21&amp;end=2026-08-21">
+</span>
+<span class="ag-c l2" data-tip="Sat, Aug 22, 2026 · $50.92 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-22&amp;end=2026-08-22">
+</span>
+<span class="ag-c l4" data-tip="Sun, Aug 23, 2026 · $190.03 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-08-23&amp;end=2026-08-23">
+</span>
+<span class="ag-c l0" data-tip="Mon, Aug 24, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Tue, Aug 25, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Wed, Aug 26, 2026 · $40.78 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-26&amp;end=2026-08-26">
+</span>
+<span class="ag-c l1" data-tip="Thu, Aug 27, 2026 · $26.61 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-27&amp;end=2026-08-27">
+</span>
+<span class="ag-c l1" data-tip="Fri, Aug 28, 2026 · $16.45 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-08-28&amp;end=2026-08-28">
+</span>
+<span class="ag-c l0" data-tip="Sat, Aug 29, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Sun, Aug 30, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Mon, Aug 31, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Tue, Sep 1, 2026 · $2,150.00 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-01&amp;end=2026-09-01">
+</span>
+<span class="ag-c l0" data-tip="Wed, Sep 2, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Thu, Sep 3, 2026 · $58.42 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-03&amp;end=2026-09-03">
+</span>
+<span class="ag-c l2" data-tip="Fri, Sep 4, 2026 · $49.01 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-04&amp;end=2026-09-04">
+</span>
+<span class="ag-c l3" data-tip="Sat, Sep 5, 2026 · $117.78 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-05&amp;end=2026-09-05">
+</span>
+<span class="ag-c l1" data-tip="Sun, Sep 6, 2026 · $17.94 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-06&amp;end=2026-09-06">
+</span>
+<span class="ag-c l2" data-tip="Mon, Sep 7, 2026 · $50.29 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-07&amp;end=2026-09-07">
+</span>
+<span class="ag-c l1" data-tip="Tue, Sep 8, 2026 · $28.75 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-08&amp;end=2026-09-08">
+</span>
+<span class="ag-c l2" data-tip="Wed, Sep 9, 2026 · $69.57 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-09&amp;end=2026-09-09">
+</span>
+<span class="ag-c l0" data-tip="Thu, Sep 10, 2026 · nothing spent">
+</span>
+<span class="ag-c l2" data-tip="Fri, Sep 11, 2026 · $42.38 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-11&amp;end=2026-09-11">
+</span>
+<span class="ag-c l1" data-tip="Sat, Sep 12, 2026 · $25.28 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-12&amp;end=2026-09-12">
+</span>
+<span class="ag-c l4" data-tip="Sun, Sep 13, 2026 · $209.53 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-13&amp;end=2026-09-13">
+</span>
+<span class="ag-c l0" data-tip="Mon, Sep 14, 2026 · nothing spent">
+</span>
+<span class="ag-c l0" data-tip="Tue, Sep 15, 2026 · nothing spent">
+</span>
+<span class="ag-c l3" data-tip="Wed, Sep 16, 2026 · $136.06 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-16&amp;end=2026-09-16">
+</span>
+<span class="ag-c l4" data-tip="Thu, Sep 17, 2026 · $146.19 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-17&amp;end=2026-09-17">
+</span>
+<span class="ag-c l1" data-tip="Fri, Sep 18, 2026 · $20.41 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-18&amp;end=2026-09-18">
+</span>
+<span class="ag-c l3" data-tip="Sat, Sep 19, 2026 · $111.17 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-19&amp;end=2026-09-19">
+</span>
+<span class="ag-c l2" data-tip="Sun, Sep 20, 2026 · $45.88 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-20&amp;end=2026-09-20">
+</span>
+<span class="ag-c l2" data-tip="Mon, Sep 21, 2026 · $69.74 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-21&amp;end=2026-09-21">
+</span>
+<span class="ag-c l0" data-tip="Tue, Sep 22, 2026 · nothing spent">
+</span>
+<span class="ag-c l1" data-tip="Wed, Sep 23, 2026 · $18.64 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-23&amp;end=2026-09-23">
+</span>
+<span class="ag-c l3" data-tip="Thu, Sep 24, 2026 · $87.98 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-24&amp;end=2026-09-24">
+</span>
+<span class="ag-c l1" data-tip="Fri, Sep 25, 2026 · $23.67 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-25&amp;end=2026-09-25">
+</span>
+<span class="ag-c l2" data-tip="Sat, Sep 26, 2026 · $72.70 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-26&amp;end=2026-09-26">
+</span>
+<span class="ag-c l4" data-tip="Sun, Sep 27, 2026 · $449.80 · 6 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-27&amp;end=2026-09-27">
+</span>
+<span class="ag-c l1" data-tip="Mon, Sep 28, 2026 · $24.95 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-28&amp;end=2026-09-28">
+</span>
+<span class="ag-c l3" data-tip="Tue, Sep 29, 2026 · $84.95 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-29&amp;end=2026-09-29">
+</span>
+<span class="ag-c l0" data-tip="Wed, Sep 30, 2026 · nothing spent">
+</span>
+<span class="ag-c l4" data-tip="Thu, Oct 1, 2026 · $2,225.97 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-01">
+</span>
+<span class="ag-c l1" data-tip="Fri, Oct 2, 2026 · $38.77 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-10-02&amp;end=2026-10-02">
+</span>
+<span class="ag-c l2" data-tip="Sat, Oct 3, 2026 · $46.04 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-03&amp;end=2026-10-03">
+</span>
+<span class="ag-c l1" data-tip="Sun, Oct 4, 2026 · $14.33 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-10-04&amp;end=2026-10-04">
+</span>
+<span class="ag-c l3" data-tip="Mon, Oct 5, 2026 · $81.85 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-05&amp;end=2026-10-05">
+</span>
+<span class="ag-c l1" data-tip="Tue, Oct 6, 2026 · $10.52 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-10-06&amp;end=2026-10-06">
+</span>
+<span class="ag-c l2" data-tip="Wed, Oct 7, 2026 · $70.31 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-07&amp;end=2026-10-07">
+</span>
+<span class="ag-c l2" data-tip="Thu, Oct 8, 2026 · $56.40 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-08&amp;end=2026-10-08">
+</span>
+<span class="ag-c l2" data-tip="Fri, Oct 9, 2026 · $43.14 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-10-09&amp;end=2026-10-09">
+</span>
+<span class="ag-c l3" data-tip="Sat, Oct 10, 2026 · $122.05 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-10&amp;end=2026-10-10">
+</span>
+<span class="ag-c l4" data-tip="Sun, Oct 11, 2026 · $376.78 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-11&amp;end=2026-10-11">
+</span>
+<span class="ag-c l2" data-tip="Mon, Oct 12, 2026 · $66.44 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-12&amp;end=2026-10-12">
+</span>
+<span class="ag-c l3" data-tip="Tue, Oct 13, 2026 · $121.17 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-13&amp;end=2026-10-13">
+</span>
+<span class="ag-c l4" data-tip="Wed, Oct 14, 2026 · $215.11 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-14&amp;end=2026-10-14">
+</span>
+<span class="ag-c l4" data-tip="Thu, Oct 15, 2026 · $273.49 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-15&amp;end=2026-10-15">
+</span>
+<span class="ag-c l2" data-tip="Fri, Oct 16, 2026 · $64.98 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-10-16&amp;end=2026-10-16">
+</span>
+<span class="ag-c l4" data-tip="Sat, Oct 17, 2026 · $426.89 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-17&amp;end=2026-10-17">
+</span>
+<span class="ag-c l3" data-tip="Sun, Oct 18, 2026 · $86.26 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-18&amp;end=2026-10-18">
+</span>
+<span class="ag-c l2" data-tip="Mon, Oct 19, 2026 · $62.99 · 2 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-19&amp;end=2026-10-19">
+</span>
+<span class="ag-c l4 today" data-tip="Tue, Oct 20, 2026 · $156.85 · 4 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-10-20&amp;end=2026-10-20">
+</span>
+</div>
+</div>
+</div>
+<div class="sr-only">
+<p>308 of 365 days with spending; the biggest was Nov 1, 2025 at $2,351</p>
+<table class="tbl">
+<caption>Spending by month</caption>
+<thead>
+<tr>
+<th scope="col">Month</th>
+<th scope="col">Days</th>
+<th scope="col">Purchases</th>
+<th scope="col">Spent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2025-10-01&amp;end=2025-10-31">October 2025</a>
+</td>
+<td class="num">9</td>
+<td class="num">13</td>
+<td class="num">$976</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2025-11-01&amp;end=2025-11-30">November 2025</a>
+</td>
+<td class="num">27</td>
+<td class="num">54</td>
+<td class="num">$4,486</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2025-12-01&amp;end=2025-12-31">December 2025</a>
+</td>
+<td class="num">27</td>
+<td class="num">59</td>
+<td class="num">$4,185</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-01-01&amp;end=2026-01-31">January 2026</a>
+</td>
+<td class="num">25</td>
+<td class="num">54</td>
+<td class="num">$4,477</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-02-01&amp;end=2026-02-28">February 2026</a>
+</td>
+<td class="num">22</td>
+<td class="num">41</td>
+<td class="num">$4,155</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-03-01&amp;end=2026-03-31">March 2026</a>
+</td>
+<td class="num">26</td>
+<td class="num">48</td>
+<td class="num">$4,184</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-04-01&amp;end=2026-04-30">April 2026</a>
+</td>
+<td class="num">22</td>
+<td class="num">43</td>
+<td class="num">$3,968</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-05-01&amp;end=2026-05-31">May 2026</a>
+</td>
+<td class="num">28</td>
+<td class="num">56</td>
+<td class="num">$5,013</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-06-01&amp;end=2026-06-30">June 2026</a>
+</td>
+<td class="num">27</td>
+<td class="num">57</td>
+<td class="num">$4,997</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-07-01&amp;end=2026-07-31">July 2026</a>
+</td>
+<td class="num">27</td>
+<td class="num">46</td>
+<td class="num">$4,352</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-08-01&amp;end=2026-08-31">August 2026</a>
+</td>
+<td class="num">24</td>
+<td class="num">53</td>
+<td class="num">$4,427</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-09-01&amp;end=2026-09-30">September 2026</a>
+</td>
+<td class="num">24</td>
+<td class="num">42</td>
+<td class="num">$4,111</td>
+</tr>
+<tr>
+<td>
+<a href="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-20">October 2026</a>
+</td>
+<td class="num">20</td>
+<td class="num">47</td>
+<td class="num">$4,560</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<div class="flow report-cols">
+<section class="panel">
+<div class="panel-head">
+<h2>Smaller categories</h2>
+<span class="num">$650</span>
+</div>
+<p class="lead">After the biggest 6 in “Where it went”</p>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Utilities" data-go="#/transactions?category=16&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=16&amp;start=2026-10-01&amp;end=2026-10-31">Utilities</a>
+<span class="sub-s">$219 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--muted)">
+</span>
+</span>
+<span class="num">5%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Groceries" data-go="#/transactions?category=5&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=5&amp;start=2026-10-01&amp;end=2026-10-31">Groceries</a>
+<span class="sub-s">$201 · <span class="down">$187 under</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:91.9%;background:var(--muted)">
+</span>
+</span>
+<span class="num">4%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Gas" data-go="#/transactions?category=3&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=3&amp;start=2026-10-01&amp;end=2026-10-31">Gas</a>
+<span class="sub-s">$101 · <span class="down">$28 under</span>
+</span>
+</span>
+<span class="track">
+<span class="fill" style="width:46.1%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Car" data-go="#/transactions?category=18&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=18&amp;start=2026-10-01&amp;end=2026-10-31">Car</a>
+<span class="sub-s">$44 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:20.2%;background:var(--muted)">
+</span>
+</span>
+<span class="num">1%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Home" data-go="#/transactions?category=7&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=7&amp;start=2026-10-01&amp;end=2026-10-31">Home</a>
+<span class="sub-s">$38 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:17.2%;background:var(--muted)">
+</span>
+</span>
+<span class="num">1%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Subscriptions" data-go="#/transactions?category=13&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=13&amp;start=2026-10-01&amp;end=2026-10-31">Subscriptions</a>
+<span class="sub-s">$30 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:13.7%;background:var(--muted)">
+</span>
+</span>
+<span class="num">1%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Transport" data-go="#/transactions?category=14&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/transactions?category=14&amp;start=2026-10-01&amp;end=2026-10-31">Transport</a>
+<span class="sub-s">$18 · usual</span>
+</span>
+<span class="track">
+<span class="fill" style="width:8.3%;background:var(--muted)">
+</span>
+</span>
+<span class="num">0%</span>
+</div>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Spending by budget</h2>
+<a class="num go-num" href="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">$4,560</a>
+</div>
+<p class="lead">
+</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Spending by budget">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="77.42 22.58" stroke-dashoffset="0.00" style="--at:0.000" data-tip="No budget · $3,572 · 78%" data-i="0" data-cat="No budget" data-go="#/transactions?search=has_no_budget%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s2)" stroke-dasharray="11.83 88.17" stroke-dashoffset="-78.32" style="--at:0.783" data-tip="Food · $580 · 13%" data-i="1" data-cat="Food" data-go="#/transactions?budget=1&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--warn)" stroke-dasharray="5.45 94.55" stroke-dashoffset="-91.05" style="--at:0.910" data-tip="Shopping · $289 · 6%" data-i="2" data-cat="Shopping" data-go="#/transactions?budget=4&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s3)" stroke-dasharray="1.71 98.29" stroke-dashoffset="-97.39" style="--at:0.974" data-tip="Transport · $119 · 3%" data-i="3" data-cat="Transport" data-go="#/transactions?budget=3&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+</svg>
+<div class="mid" data-go="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">
+<span class="eyebrow">Total</span>
+<strong class="num">$4,560</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="No budget" data-go="#/transactions?search=has_no_budget%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/transactions?search=has_no_budget%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">No budget</a>
+<span class="sub-s">$3,572</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">78%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Food" data-go="#/transactions?budget=1&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/transactions?budget=1&amp;start=2026-10-01&amp;end=2026-10-31">Food</a>
+<span class="sub-s">$580</span>
+</span>
+<span class="track">
+<span class="fill" style="width:16.3%;background:var(--s2)">
+</span>
+</span>
+<span class="num">13%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Shopping" data-go="#/transactions?budget=4&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--warn)">
+</i>
+<span class="name">
+<a href="#/transactions?budget=4&amp;start=2026-10-01&amp;end=2026-10-31">Shopping</a>
+<span class="sub-s">$289</span>
+</span>
+<span class="track">
+<span class="fill" style="width:8.1%;background:var(--warn)">
+</span>
+</span>
+<span class="num">6%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Transport" data-go="#/transactions?budget=3&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s3)">
+</i>
+<span class="name">
+<a href="#/transactions?budget=3&amp;start=2026-10-01&amp;end=2026-10-31">Transport</a>
+<span class="sub-s">$119</span>
+</span>
+<span class="track">
+<span class="fill" style="width:3.3%;background:var(--s3)">
+</span>
+</span>
+<span class="num">3%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Spending by tag</h2>
+<span class="num">$219</span>
+</div>
+<p class="lead">Tagged spending only</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Spending by tag">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="37.35 62.65" stroke-dashoffset="0.00" style="--at:0.000" data-tip="Electricity · $84 · 38%" data-i="0" data-cat="Electricity" data-go="#/transactions?tag=Electricity&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s2)" stroke-dasharray="31.12 68.88" stroke-dashoffset="-38.25" style="--at:0.383" data-tip="Internet · $70 · 32%" data-i="1" data-cat="Internet" data-go="#/transactions?tag=Internet&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--warn)" stroke-dasharray="28.83 71.17" stroke-dashoffset="-70.27" style="--at:0.703" data-tip="Phone · $65 · 30%" data-i="2" data-cat="Phone" data-go="#/transactions?tag=Phone&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+</svg>
+<div class="mid">
+<span class="eyebrow">Total</span>
+<strong class="num">$219</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Electricity" data-go="#/transactions?tag=Electricity&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/transactions?tag=Electricity&amp;start=2026-10-01&amp;end=2026-10-31">Electricity</a>
+<span class="sub-s">$84</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">38%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Internet" data-go="#/transactions?tag=Internet&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/transactions?tag=Internet&amp;start=2026-10-01&amp;end=2026-10-31">Internet</a>
+<span class="sub-s">$70</span>
+</span>
+<span class="track">
+<span class="fill" style="width:83.7%;background:var(--s2)">
+</span>
+</span>
+<span class="num">32%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Phone" data-go="#/transactions?tag=Phone&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--warn)">
+</i>
+<span class="name">
+<a href="#/transactions?tag=Phone&amp;start=2026-10-01&amp;end=2026-10-31">Phone</a>
+<span class="sub-s">$65</span>
+</span>
+<span class="track">
+<span class="fill" style="width:77.7%;background:var(--warn)">
+</span>
+</span>
+<span class="num">30%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Income by category</h2>
+<a class="num go-num" href="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">$5,950</a>
+</div>
+<p class="lead">
+</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Income by category">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="94.90 5.10" stroke-dashoffset="0.00" style="--at:0.000" data-tip="Salary · $5,700 · 96%" data-i="0" data-cat="Salary" data-go="#/transactions?category=11&amp;start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s2)" stroke-dasharray="3.30 96.70" stroke-dashoffset="-95.80" style="--at:0.958" data-tip="Uncategorized · $250 · 4%" data-i="1" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Adeposit+date_after%3A2026-10-01+date_before%3A2026-10-31">
+</circle>
+</svg>
+<div class="mid" data-go="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">
+<span class="eyebrow">Earned</span>
+<strong class="num">$5,950</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Salary" data-go="#/transactions?category=11&amp;start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/transactions?category=11&amp;start=2026-10-01&amp;end=2026-10-31">Salary</a>
+<span class="sub-s">$5,700</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">96%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Adeposit+date_after%3A2026-10-01+date_before%3A2026-10-31">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/transactions?search=has_no_category%3Atrue+transaction_type%3Adeposit+date_after%3A2026-10-01+date_before%3A2026-10-31">Uncategorized</a>
+<span class="sub-s">$250</span>
+</span>
+<span class="track">
+<span class="fill" style="width:4.4%;background:var(--s2)">
+</span>
+</span>
+<span class="num">4%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Top payees</h2>
+<a class="num go-num" href="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">$4,560</a>
+</div>
+<p class="lead">
+</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Top payees">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="46.25 53.75" stroke-dashoffset="0.00" style="--at:0.000" data-tip="Maple Street Apartments · $2,150 · 47%" data-i="0" data-cat="Maple Street Apartments" data-go="#/account/143?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s2)" stroke-dasharray="9.18 90.82" stroke-dashoffset="-47.15" style="--at:0.471" data-tip="Online Store · $460 · 10%" data-i="1" data-cat="Online Store" data-go="#/account/106?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--warn)" stroke-dasharray="8.31 91.69" stroke-dashoffset="-57.23" style="--at:0.572" data-tip="Dental Care Associates · $420 · 9%" data-i="2" data-cat="Dental Care Associates" data-go="#/account/152?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s3)" stroke-dasharray="4.58 95.42" stroke-dashoffset="-66.44" style="--at:0.664" data-tip="Online transfer · $250 · 5%" data-i="3" data-cat="Online transfer" data-go="#/account/130?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s4)" stroke-dasharray="3.24 96.76" stroke-dashoffset="-71.92" style="--at:0.719" data-tip="Pharmacy Plus · $189 · 4%" data-i="4" data-cat="Pharmacy Plus" data-go="#/account/110?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s5)" stroke-dasharray="2.17 97.83" stroke-dashoffset="-76.06" style="--at:0.761" data-tip="Burrito Bar · $140 · 3%" data-i="5" data-cat="Burrito Bar" data-go="#/account/103?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--muted)" stroke-dasharray="19.97 80.03" stroke-dashoffset="-79.13" style="--at:0.791" data-tip="Everything else · $952 · 21%" data-i="6" data-cat="Everything else">
+</circle>
+</svg>
+<div class="mid" data-go="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">
+<span class="eyebrow">Total</span>
+<strong class="num">$4,560</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Maple Street Apartments" data-go="#/account/143?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/account/143?start=2026-10-01&amp;end=2026-10-31">Maple Street Apartments</a>
+<span class="sub-s">$2,150</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">47%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Online Store" data-go="#/account/106?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/account/106?start=2026-10-01&amp;end=2026-10-31">Online Store</a>
+<span class="sub-s">$460</span>
+</span>
+<span class="track">
+<span class="fill" style="width:21.4%;background:var(--s2)">
+</span>
+</span>
+<span class="num">10%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Dental Care Associates" data-go="#/account/152?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--warn)">
+</i>
+<span class="name">
+<a href="#/account/152?start=2026-10-01&amp;end=2026-10-31">Dental Care Associates</a>
+<span class="sub-s">$420</span>
+</span>
+<span class="track">
+<span class="fill" style="width:19.5%;background:var(--warn)">
+</span>
+</span>
+<span class="num">9%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Online transfer" data-go="#/account/130?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s3)">
+</i>
+<span class="name">
+<a href="#/account/130?start=2026-10-01&amp;end=2026-10-31">Online transfer</a>
+<span class="sub-s">$250</span>
+</span>
+<span class="track">
+<span class="fill" style="width:11.6%;background:var(--s3)">
+</span>
+</span>
+<span class="num">5%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Pharmacy Plus" data-go="#/account/110?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s4)">
+</i>
+<span class="name">
+<a href="#/account/110?start=2026-10-01&amp;end=2026-10-31">Pharmacy Plus</a>
+<span class="sub-s">$189</span>
+</span>
+<span class="track">
+<span class="fill" style="width:8.8%;background:var(--s4)">
+</span>
+</span>
+<span class="num">4%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Burrito Bar" data-go="#/account/103?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s5)">
+</i>
+<span class="name">
+<a href="#/account/103?start=2026-10-01&amp;end=2026-10-31">Burrito Bar</a>
+<span class="sub-s">$140</span>
+</span>
+<span class="track">
+<span class="fill" style="width:6.5%;background:var(--s5)">
+</span>
+</span>
+<span class="num">3%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Green Grocer" data-go="#/account/100?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/account/100?start=2026-10-01&amp;end=2026-10-31">Green Grocer</a>
+<span class="sub-s">$111</span>
+</span>
+<span class="track">
+<span class="fill" style="width:5.2%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="SQ *BEAN THERE COFFEE" data-go="#/account/102?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/account/102?start=2026-10-01&amp;end=2026-10-31">SQ *BEAN THERE COFFEE</a>
+<span class="sub-s">$110</span>
+</span>
+<span class="track">
+<span class="fill" style="width:5.1%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Fuel Stop" data-go="#/account/105?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/account/105?start=2026-10-01&amp;end=2026-10-31">Fuel Stop</a>
+<span class="sub-s">$101</span>
+</span>
+<span class="track">
+<span class="fill" style="width:4.7%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Corner Market" data-go="#/account/101?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/account/101?start=2026-10-01&amp;end=2026-10-31">Corner Market</a>
+<span class="sub-s">$90</span>
+</span>
+<span class="track">
+<span class="fill" style="width:4.2%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="City Power &amp; Light" data-go="#/account/109?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/account/109?start=2026-10-01&amp;end=2026-10-31">City Power &amp; Light</a>
+<span class="sub-s">$84</span>
+</span>
+<span class="track">
+<span class="fill" style="width:3.9%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="FiberNet" data-go="#/account/113?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--muted)">
+</i>
+<span class="name">
+<a href="#/account/113?start=2026-10-01&amp;end=2026-10-31">FiberNet</a>
+<span class="sub-s">$70</span>
+</span>
+<span class="track">
+<span class="fill" style="width:3.3%;background:var(--muted)">
+</span>
+</span>
+<span class="num">2%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Everything else">
+<i style="background:var(--muted)">
+</i>
+<span class="name">Everything else<span class="sub-s">10 more</span>
+</span>
+<span class="track">
+<span class="fill" style="width:18.0%;background:var(--muted)">
+</span>
+</span>
+<span class="num">8%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Income by source</h2>
+<a class="num go-num" href="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">$5,950</a>
+</div>
+<p class="lead">
+</p>
+<div class="share">
+<div class="donut">
+<svg viewBox="0 0 120 120" role="img" aria-label="Income by source">
+<circle class="base" cx="60" cy="60" r="48">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--accent)" stroke-dasharray="94.90 5.10" stroke-dashoffset="0.00" style="--at:0.000" data-tip="Acme Corp · $5,700 · 96%" data-i="0" data-cat="Acme Corp" data-go="#/account/6?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s2)" stroke-dasharray="3.30 96.70" stroke-dashoffset="-95.80" style="--at:0.958" data-tip="Transfer from Everyday · $250 · 4%" data-i="1" data-cat="Transfer from Everyday" data-go="#/account/131?start=2026-10-01&amp;end=2026-10-31">
+</circle>
+</svg>
+<div class="mid" data-go="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transactions">
+<span class="eyebrow">Earned</span>
+<strong class="num">$5,950</strong>
+</div>
+</div>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Acme Corp" data-go="#/account/6?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/account/6?start=2026-10-01&amp;end=2026-10-31">Acme Corp</a>
+<span class="sub-s">$5,700</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">96%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Transfer from Everyday" data-go="#/account/131?start=2026-10-01&amp;end=2026-10-31">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/account/131?start=2026-10-01&amp;end=2026-10-31">Transfer from Everyday</a>
+<span class="sub-s">$250</span>
+</span>
+<span class="track">
+<span class="fill" style="width:4.4%;background:var(--s2)">
+</span>
+</span>
+<span class="num">4%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="panel mh" aria-label="Fees and interest">
+<header class="mh-head">
+<div>
+<h2>Fees and interest</h2>
+<p class="lead">Last 12 months · 17 charges</p>
+</div>
+<strong class="num mh-total">$787</strong>
+</header>
+<dl class="bi-stats">
+<div>
+<dt>Per month</dt>
+<dd class="num">$66</dd>
+</div>
+<div>
+<dt>Interest</dt>
+<dd class="num">$646</dd>
+</div>
+<div>
+<dt>Fees</dt>
+<dd class="num">$141</dd>
+</div>
+<div>
+<dt>Biggest</dt>
+<dd class="num">$95 · Rewards Card annual fee</dd>
+</div>
+</dl>
+<div class="bi-chart">
+<h3>Month by month</h3>
+<svg class="barchart" viewBox="0 0 640 200" role="img" aria-label="Fees and interest paid in each of the last 12 months">
+<line x1="0" x2="640" y1="174.0" y2="174.0" stroke="var(--line)">
+</line>
+<g data-tip="Nov · $63">
+<rect x="0" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:0;transform-origin:50% 100%" x="13.3" y="109.4" width="26.7" height="64.6" rx="8.0">
+</rect>
+<text class="bv" x="26.7" y="103.4" text-anchor="middle">$63</text>
+<text x="26.7" y="194" text-anchor="middle">Nov</text>
+</g>
+<g data-tip="Dec · $62">
+<rect x="53.333333333333336" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:1;transform-origin:50% 100%" x="66.7" y="111.2" width="26.7" height="62.8" rx="8.0">
+</rect>
+<text class="bv" x="80.0" y="105.2" text-anchor="middle">$62</text>
+<text x="80.0" y="194" text-anchor="middle">Dec</text>
+</g>
+<g data-tip="Jan · $64">
+<rect x="106.66666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:2;transform-origin:50% 100%" x="120.0" y="109.4" width="26.7" height="64.6" rx="8.0">
+</rect>
+<text class="bv" x="133.3" y="103.4" text-anchor="middle">$64</text>
+<text x="133.3" y="194" text-anchor="middle">Jan</text>
+</g>
+<g data-tip="Feb · $153">
+<rect x="160" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:3;transform-origin:50% 100%" x="173.3" y="18.0" width="26.7" height="156.0" rx="8.0">
+</rect>
+<text class="bv" x="186.7" y="12.0" text-anchor="middle">$153</text>
+<text x="186.7" y="194" text-anchor="middle">Feb</text>
+</g>
+<g data-tip="Mar · $57">
+<rect x="213.33333333333334" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:4;transform-origin:50% 100%" x="226.7" y="116.5" width="26.7" height="57.5" rx="8.0">
+</rect>
+<text class="bv" x="240.0" y="110.5" text-anchor="middle">$57</text>
+<text x="240.0" y="194" text-anchor="middle">Mar</text>
+</g>
+<g data-tip="Apr · $58">
+<rect x="266.6666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:5;transform-origin:50% 100%" x="280.0" y="114.7" width="26.7" height="59.3" rx="8.0">
+</rect>
+<text class="bv" x="293.3" y="108.7" text-anchor="middle">$58</text>
+<text x="293.3" y="194" text-anchor="middle">Apr</text>
+</g>
+<g data-tip="May · $53">
+<rect x="320" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:6;transform-origin:50% 100%" x="333.3" y="120.0" width="26.7" height="54.0" rx="8.0">
+</rect>
+<text class="bv" x="346.7" y="114.0" text-anchor="middle">$53</text>
+<text x="346.7" y="194" text-anchor="middle">May</text>
+</g>
+<g data-tip="Jun · $51">
+<rect x="373.33333333333337" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:7;transform-origin:50% 100%" x="386.7" y="121.8" width="26.7" height="52.2" rx="8.0">
+</rect>
+<text class="bv" x="400.0" y="115.8" text-anchor="middle">$51</text>
+<text x="400.0" y="194" text-anchor="middle">Jun</text>
+</g>
+<g data-tip="Jul · $88">
+<rect x="426.6666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:8;transform-origin:50% 100%" x="440.0" y="84.5" width="26.7" height="89.5" rx="8.0">
+</rect>
+<text class="bv" x="453.3" y="78.5" text-anchor="middle">$88</text>
+<text x="453.3" y="194" text-anchor="middle">Jul</text>
+</g>
+<g data-tip="Aug · $48">
+<rect x="480" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:9;transform-origin:50% 100%" x="493.3" y="125.5" width="26.7" height="48.5" rx="8.0">
+</rect>
+<text class="bv" x="506.7" y="119.5" text-anchor="middle">$48</text>
+<text x="506.7" y="194" text-anchor="middle">Aug</text>
+</g>
+<g data-tip="Sep · $46">
+<rect x="533.3333333333334" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:10;transform-origin:50% 100%" x="546.7" y="127.3" width="26.7" height="46.7" rx="8.0">
+</rect>
+<text class="bv" x="560.0" y="121.3" text-anchor="middle">$46</text>
+<text x="560.0" y="194" text-anchor="middle">Sep</text>
+</g>
+<g data-tip="Oct · $44">
+<rect x="586.6666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<rect class="bar" style="--j:11;transform-origin:50% 100%" x="600.0" y="129.1" width="26.7" height="44.9" rx="8.0">
+</rect>
+<text class="bv" x="613.3" y="123.1" text-anchor="middle">$44</text>
+<text x="613.3" y="194" text-anchor="middle">Oct</text>
+</g>
+</svg>
+</div>
+<div class="bi-chart">
+<h3>Biggest sources</h3>
+<div class="parts">
+<div class="part-wrap">
+<div class="part" data-cat="Riverside Auto Finance" data-go="#/account/147">
+<i style="background:var(--accent)">
+</i>
+<span class="name">
+<a href="#/account/147">Riverside Auto Finance</a>
+<span class="sub-s">$646</span>
+</span>
+<span class="track">
+<span class="fill" style="width:100.0%;background:var(--accent)">
+</span>
+</span>
+<span class="num">82%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Rewards Card issuer" data-go="#/account/155">
+<i style="background:var(--s2)">
+</i>
+<span class="name">
+<a href="#/account/155">Rewards Card issuer</a>
+<span class="sub-s">$130</span>
+</span>
+<span class="track">
+<span class="fill" style="width:20.1%;background:var(--s2)">
+</span>
+</span>
+<span class="num">17%</span>
+</div>
+</div>
+<div class="part-wrap">
+<div class="part" data-cat="Everyday Bank" data-go="#/account/154">
+<i style="background:var(--warn)">
+</i>
+<span class="name">
+<a href="#/account/154">Everyday Bank</a>
+<span class="sub-s">$11</span>
+</span>
+<span class="track">
+<span class="fill" style="width:1.6%;background:var(--warn)">
+</span>
+</span>
+<span class="num">1%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="trends">
+<h2 class="tr-title">Trends</h2>
+<p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>
+<section class="panel chart tr-card">
+<h2>Lifestyle creep</h2>
+<p class="lead">Income, fixed bills and everyday spending, month by month</p>
+<p class="tr-verdict">
+<span class="chip warn">Creeping up</span> Everyday spending rose 10% while income rose 5% over the last 6 months vs. the 6 before.</p>
+<svg class="lines" viewBox="0 0 640 280" role="img" aria-label="Income, fixed bills and everyday spending over the last 12 months">
+<g class="grid">
+<line x1="46" x2="632" y1="254.0" y2="254.0">
+</line>
+<text x="38" y="258.0" text-anchor="end">$0</text>
+<line x1="46" x2="632" y1="193.0" y2="193.0">
+</line>
+<text x="38" y="197.0" text-anchor="end">$5k</text>
+<line x1="46" x2="632" y1="132.0" y2="132.0">
+</line>
+<text x="38" y="136.0" text-anchor="end">$10k</text>
+<line x1="46" x2="632" y1="71.0" y2="71.0">
+</line>
+<text x="38" y="75.0" text-anchor="end">$15k</text>
+<line x1="46" x2="632" y1="10.0" y2="10.0">
+</line>
+<text x="38" y="14.0" text-anchor="end">$20k</text>
+</g>
+<path class="draw" pathLength="1" d="M46.0 224.8 C63.8 224.8 81.5 224.8 99.3 224.7 C117.0 224.6 134.8 224.1 152.5 224.1 C170.3 224.1 188.1 224.4 205.8 224.4 C223.6 224.4 241.3 224.2 259.1 224.2 C276.8 224.2 294.6 224.5 312.4 224.6 C330.1 224.7 347.9 224.7 365.6 224.7 C383.4 224.7 401.2 224.7 418.9 224.7 C436.7 224.7 454.4 224.8 472.2 224.8 C489.9 224.8 507.7 224.6 525.5 224.4 C543.2 224.2 561.0 223.8 578.7 223.8 C596.5 223.8 614.2 224.1 632.0 224.2" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round">
+</path>
+<path class="draw" pathLength="1" d="M46.0 233.4 C63.8 231.8 81.5 228.6 99.3 228.6 C117.0 228.6 134.8 232.8 152.5 232.8 C170.3 232.8 188.1 229.0 205.8 229.0 C223.6 229.0 241.3 233.1 259.1 233.1 C276.8 233.1 294.6 232.4 312.4 232.4 C330.1 232.4 347.9 234.9 365.6 234.9 C383.4 234.9 401.2 222.1 418.9 222.1 C436.7 222.1 454.4 222.1 472.2 222.2 C489.9 222.3 507.7 230.5 525.5 230.5 C543.2 230.5 561.0 230.2 578.7 230.2 C596.5 230.2 614.2 232.5 632.0 233.7" fill="none" stroke="var(--spend)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<path class="draw" pathLength="1" d="M46.0 183.5 C63.8 179.8 81.5 173.9 99.3 172.5 C117.0 171.0 134.8 170.3 152.5 170.3 C170.3 170.3 188.1 172.0 205.8 172.5 C223.6 172.9 241.3 173.2 259.1 173.2 C276.8 173.2 294.6 116.6 312.4 116.6 C330.1 116.6 347.9 180.8 365.6 180.8 C383.4 180.8 401.2 178.9 418.9 176.5 C436.7 174.1 454.4 166.6 472.2 166.6 C489.9 166.6 507.7 169.9 525.5 169.9 C543.2 169.9 561.0 168.1 578.7 167.3 C596.5 166.4 614.2 165.6 632.0 164.8" fill="none" stroke="var(--income)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<text x="46.0" y="274" text-anchor="start">Oct ’25</text>
+<text x="152.5" y="274" text-anchor="middle">Dec</text>
+<text x="259.1" y="274" text-anchor="middle">Feb</text>
+<text x="365.6" y="274" text-anchor="middle">Apr</text>
+<text x="472.2" y="274" text-anchor="middle">Jun</text>
+<text x="578.7" y="274" text-anchor="middle">Aug</text>
+<text x="632.0" y="274" text-anchor="end">Sep</text>
+<rect x="46.0" width="26.6" y="0" height="254" fill="transparent" data-tip="October 2025
+Income $5,782
+Fixed $2,392
+Everyday $1,691" data-go="#/transactions?start=2025-10-01&amp;end=2025-10-31">
+</rect>
+<rect x="72.6" width="53.3" y="0" height="254" fill="transparent" data-tip="November 2025
+Income $6,684
+Fixed $2,401
+Everyday $2,084" data-go="#/transactions?start=2025-11-01&amp;end=2025-11-30">
+</rect>
+<rect x="125.9" width="53.3" y="0" height="254" fill="transparent" data-tip="December 2025
+Income $6,858
+Fixed $2,448
+Everyday $1,737" data-go="#/transactions?start=2025-12-01&amp;end=2025-12-31">
+</rect>
+<rect x="179.2" width="53.3" y="0" height="254" fill="transparent" data-tip="January 2026
+Income $6,683
+Fixed $2,429
+Everyday $2,048" data-go="#/transactions?start=2026-01-01&amp;end=2026-01-31">
+</rect>
+<rect x="232.5" width="53.3" y="0" height="254" fill="transparent" data-tip="February 2026
+Income $6,627
+Fixed $2,444
+Everyday $1,712" data-go="#/transactions?start=2026-02-01&amp;end=2026-02-28">
+</rect>
+<rect x="285.7" width="53.3" y="0" height="254" fill="transparent" data-tip="March 2026
+Income $11,262
+Fixed $2,410
+Everyday $1,773" data-go="#/transactions?start=2026-03-01&amp;end=2026-03-31">
+</rect>
+<rect x="339.0" width="53.3" y="0" height="254" fill="transparent" data-tip="April 2026
+Income $6,003
+Fixed $2,399
+Everyday $1,569" data-go="#/transactions?start=2026-04-01&amp;end=2026-04-30">
+</rect>
+<rect x="392.3" width="53.3" y="0" height="254" fill="transparent" data-tip="May 2026
+Income $6,352
+Fixed $2,400
+Everyday $2,614" data-go="#/transactions?start=2026-05-01&amp;end=2026-05-31">
+</rect>
+<rect x="445.5" width="53.3" y="0" height="254" fill="transparent" data-tip="June 2026
+Income $7,167
+Fixed $2,391
+Everyday $2,606" data-go="#/transactions?start=2026-06-01&amp;end=2026-06-30">
+</rect>
+<rect x="498.8" width="53.3" y="0" height="254" fill="transparent" data-tip="July 2026
+Income $6,895
+Fixed $2,427
+Everyday $1,924" data-go="#/transactions?start=2026-07-01&amp;end=2026-07-31">
+</rect>
+<rect x="552.1" width="53.3" y="0" height="254" fill="transparent" data-tip="August 2026
+Income $7,110
+Fixed $2,473
+Everyday $1,954" data-go="#/transactions?start=2026-08-01&amp;end=2026-08-31">
+</rect>
+<rect x="605.4" width="26.6" y="0" height="254" fill="transparent" data-tip="September 2026
+Income $7,311
+Fixed $2,443
+Everyday $1,668" data-go="#/transactions?start=2026-09-01&amp;end=2026-09-30">
+</rect>
+</svg>
+<div class="legend">
+<span>
+<i style="background:var(--income)">
+</i>Income</span>
+<span>
+<i style="background:var(--muted)">
+</i>Fixed bills</span>
+<span>
+<i style="background:var(--spend)">
+</i>Everyday spending</span>
+</div>
+<dl class="tr-stats">
+<div>
+<dt>Income</dt>
+<dd class="num down">+5%</dd>
+</div>
+<div>
+<dt>Fixed bills</dt>
+<dd class="num ">−0%</dd>
+</div>
+<div>
+<dt>Everyday spending</dt>
+<dd class="num up">+10%</dd>
+</div>
+<div>
+<dt>Everyday share of income</dt>
+<dd class="num ">28% (was 26%)</dd>
+</div>
+</dl>
+</section>
+<div class="flow report-cols">
+<section class="panel tr-card">
+<h2>Year over year</h2>
+<p class="lead">So far this month vs. October 2025</p>
+<p class="tr-verdict">
+<span class="chip warn">Spending is up</span> You’ve spent $4,560, 47% more than the same days of October 2025, mostly Health (+$557).</p>
+<div class="tr-vs">
+<span class="num">$4,560</span>
+<span class="sub-s">vs. $3,107 a year ago</span>
+</div>
+<h3 class="tr-h">Biggest changes by category</h3>
+<div class="chg">
+<div class="chg-row" data-tip="Health
+Now $609
+Before $52">
+<span class="name">Health</span>
+<span class="chg-bar">
+<i class="chg-up" style="width:50.0%">
+</i>
+</span>
+<span class="num up">+$557</span>
+</div>
+<div class="chg-row" data-tip="Uncategorized
+Now $250
+Before $0">
+<span class="name">Uncategorized</span>
+<span class="chg-bar">
+<i class="chg-up" style="width:22.5%">
+</i>
+</span>
+<span class="num up">+$250</span>
+</div>
+<div class="chg-row" data-tip="Travel
+Now $232
+Before $0">
+<span class="name">Travel</span>
+<span class="chg-bar">
+<i class="chg-up" style="width:20.9%">
+</i>
+</span>
+<span class="num up">+$232</span>
+</div>
+<div class="chg-row" data-tip="Dining
+Now $380
+Before $194">
+<span class="name">Dining</span>
+<span class="chg-bar">
+<i class="chg-up" style="width:16.7%">
+</i>
+</span>
+<span class="num up">+$186</span>
+</div>
+<div class="chg-row" data-tip="Groceries
+Now $201
+Before $93">
+<span class="name">Groceries</span>
+<span class="chg-bar">
+<i class="chg-up" style="width:9.7%">
+</i>
+</span>
+<span class="num up">+$108</span>
+</div>
+<div class="chg-row" data-tip="Shopping
+Now $289
+Before $198">
+<span class="name">Shopping</span>
+<span class="chg-bar">
+<i class="chg-up" style="width:8.2%">
+</i>
+</span>
+<span class="num up">+$91</span>
+</div>
+</div>
+<div class="legend">
+<span>
+<i style="background:var(--good)">
+</i>Less than before</span>
+<span>
+<i style="background:var(--spend)">
+</i>More than before</span>
+</div>
+</section>
+<section class="panel chart tr-card">
+<h2>Spending by weekday</h2>
+<p class="lead">Against a typical day (about $61), everyday spending only</p>
+<p class="tr-verdict">
+<span class="chip warn">Sundays</span> You spend most on Sundays: 60% above a typical day. Quietest: Wednesdays.</p>
+<svg class="barchart upbad" viewBox="0 0 320 180" role="img" aria-label="Everyday spending on each weekday against a typical day">
+<line x1="0" x2="320" y1="100.8" y2="100.8" stroke="var(--line)">
+</line>
+<g data-tip="Mon · −12%">
+<rect x="0" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar neg" style="--j:0;transform-origin:50% 0%" x="11.4" y="100.8" width="22.9" height="16.6" rx="7.6">
+</rect>
+<text class="bv" x="22.9" y="130.3" text-anchor="middle">−12%</text>
+<text x="22.9" y="174" text-anchor="middle">Mon</text>
+</g>
+<g data-tip="Tue · −23%">
+<rect x="45.714285714285715" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar neg" style="--j:1;transform-origin:50% 0%" x="57.1" y="100.8" width="22.9" height="31.7" rx="7.6">
+</rect>
+<text class="bv" x="68.6" y="145.5" text-anchor="middle">−23%</text>
+<text x="68.6" y="174" text-anchor="middle">Tue</text>
+</g>
+<g data-tip="Wed · −27%">
+<rect x="91.42857142857143" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar neg" style="--j:2;transform-origin:50% 0%" x="102.9" y="100.8" width="22.9" height="37.2" rx="7.6">
+</rect>
+<text class="bv" x="114.3" y="151.0" text-anchor="middle">−27%</text>
+<text x="114.3" y="174" text-anchor="middle">Wed</text>
+</g>
+<g data-tip="Thu · +13%">
+<rect x="137.14285714285714" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar" style="--j:3;transform-origin:50% 100%" x="148.6" y="82.8" width="22.9" height="17.9" rx="7.6">
+</rect>
+<text class="bv" x="160.0" y="76.8" text-anchor="middle">+13%</text>
+<text x="160.0" y="174" text-anchor="middle">Thu</text>
+</g>
+<g data-tip="Fri · −20%">
+<rect x="182.85714285714286" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar neg" style="--j:4;transform-origin:50% 0%" x="194.3" y="100.8" width="22.9" height="27.6" rx="7.6">
+</rect>
+<text class="bv" x="205.7" y="141.3" text-anchor="middle">−20%</text>
+<text x="205.7" y="174" text-anchor="middle">Fri</text>
+</g>
+<g data-tip="Sat · +9%">
+<rect x="228.57142857142858" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar" style="--j:5;transform-origin:50% 100%" x="240.0" y="88.3" width="22.9" height="12.4" rx="7.6">
+</rect>
+<text class="bv" x="251.4" y="82.3" text-anchor="middle">+9%</text>
+<text x="251.4" y="174" text-anchor="middle">Sat</text>
+</g>
+<g data-tip="Sun · +60%">
+<rect x="274.2857142857143" y="0" width="45.714285714285715" height="180" fill="transparent">
+</rect>
+<rect class="bar" style="--j:6;transform-origin:50% 100%" x="285.7" y="18.0" width="22.9" height="82.8" rx="7.6">
+</rect>
+<text class="bv" x="297.1" y="12.0" text-anchor="middle">+60%</text>
+<text x="297.1" y="174" text-anchor="middle">Sun</text>
+</g>
+</svg>
+</section>
+<section class="panel chart tr-card">
+<h2>Spending through the month</h2>
+<p class="lead">Against a typical day, everyday spending only</p>
+<p class="tr-verdict">
+<span class="chip warn">Days 15–21</span> Spending runs highest in the third week of the month: 10% above a typical day. Lightest: the last week of the month.</p>
+<svg class="barchart upbad" viewBox="0 0 320 180" role="img" aria-label="Everyday spending in each part of the month against a typical day">
+<line x1="0" x2="320" y1="75.1" y2="75.1" stroke="var(--line)">
+</line>
+<g data-tip="Days 1–7 · +9%">
+<rect x="0" y="0" width="80" height="180" fill="transparent">
+</rect>
+<rect class="bar" style="--j:0;transform-origin:50% 100%" x="21.0" y="23.7" width="38.0" height="51.4" rx="8.0">
+</rect>
+<text class="bv" x="40.0" y="17.7" text-anchor="middle">+9%</text>
+<text x="40.0" y="174" text-anchor="middle">Days 1–7</text>
+</g>
+<g data-tip="Days 8–14 · −4%">
+<rect x="80" y="0" width="80" height="180" fill="transparent">
+</rect>
+<rect class="bar neg" style="--j:1;transform-origin:50% 0%" x="101.0" y="75.1" width="38.0" height="22.9" rx="8.0">
+</rect>
+<text class="bv" x="120.0" y="111.0" text-anchor="middle">−4%</text>
+<text x="120.0" y="174" text-anchor="middle">Days 8–14</text>
+</g>
+<g data-tip="Days 15–21 · +10%">
+<rect x="160" y="0" width="80" height="180" fill="transparent">
+</rect>
+<rect class="bar" style="--j:2;transform-origin:50% 100%" x="181.0" y="18.0" width="38.0" height="57.1" rx="8.0">
+</rect>
+<text class="bv" x="200.0" y="12.0" text-anchor="middle">+10%</text>
+<text x="200.0" y="174" text-anchor="middle">Days 15–21</text>
+</g>
+<g data-tip="Day 22 on · −11%">
+<rect x="240" y="0" width="80" height="180" fill="transparent">
+</rect>
+<rect class="bar neg" style="--j:3;transform-origin:50% 0%" x="261.0" y="75.1" width="38.0" height="62.9" rx="8.0">
+</rect>
+<text class="bv" x="280.0" y="151.0" text-anchor="middle">−11%</text>
+<text x="280.0" y="174" text-anchor="middle">Day 22 on</text>
+</g>
+</svg>
+</section>
+</div>
+</div>
+<section class="panel flush">
+<div style="padding:var(--card-pad) var(--card-pad) 8px">
+<h2 style="font-size:15px;margin:0">Account balances</h2>
+</div>
+<table class="tbl">
+<thead>
+<tr>
+<th>Account</th>
+<th class="r hide-s">Sep 30, 2026</th>
+<th class="r">Oct 20, 2026</th>
+<th class="r">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="desc">Everyday Checking</td>
+<td class="amt hide-s">$5,376.69</td>
+<td class="amt">$4,740.69</td>
+<td class="amt neg">-$636.00</td>
+</tr>
+<tr>
+<td class="desc">High-Yield Savings</td>
+<td class="amt hide-s">$89,074.59</td>
+<td class="amt">$89,524.59</td>
+<td class="amt pos">+$450.00</td>
+</tr>
+<tr>
+<td class="desc">Rewards Card</td>
+<td class="amt hide-s">-$1,015.65</td>
+<td class="amt">-$734.36</td>
+<td class="amt pos">+$281.29</td>
+</tr>
+<tr>
+<td class="desc">Cashback Card</td>
+<td class="amt hide-s">-$197.53</td>
+<td class="amt">-$392.22</td>
+<td class="amt neg">-$194.69</td>
+</tr>
+<tr>
+<td class="desc">Car loan</td>
+<td class="amt hide-s">-$8,964.07</td>
+<td class="amt">-$8,595.00</td>
+<td class="amt pos">+$369.07</td>
+</tr>
+<tr>
+<td class="desc">Phone plan</td>
+<td class="amt hide-s">-$600.00</td>
+<td class="amt">-$600.00</td>
+<td class="amt neutral">$0.00</td>
+</tr>
+<tr>
+<td class="desc">Cousin Sam</td>
+<td class="amt hide-s">-$2,400.00</td>
+<td class="amt">-$2,400.00</td>
+<td class="amt neutral">$0.00</td>
+</tr>
+<tr>
+<td class="desc">Bike loan</td>
+<td class="amt hide-s">-$1,500.00</td>
+<td class="amt">-$1,500.00</td>
+<td class="amt neutral">$0.00</td>
+</tr>
+<tr>
+<td class="desc">Uncle Ray</td>
+<td class="amt hide-s">-$6,000.00</td>
+<td class="amt">-$6,000.00</td>
+<td class="amt neutral">$0.00</td>
+</tr>
+<tr>
+<td class="desc">Emergency Fund</td>
+<td class="amt hide-s">$6,350.00</td>
+<td class="amt">$6,950.00</td>
+<td class="amt pos">+$600.00</td>
+</tr>
+<tr>
+<td class="desc">Brokerage</td>
+<td class="amt hide-s">$37,214.88</td>
+<td class="amt">$37,614.88</td>
+<td class="amt pos">+$400.00</td>
+</tr>
+<tr>
+<td class="desc">Retirement Fund</td>
+<td class="amt hide-s">$285,000.00</td>
+<td class="amt">$285,000.00</td>
+<td class="amt neutral">$0.00</td>
+</tr>
+<tr>
+<td class="desc">Travel Card</td>
+<td class="amt hide-s">-$473.49</td>
+<td class="amt">-$353.50</td>
+<td class="amt pos">+$119.99</td>
+</tr>
+</tbody>
+</table>
+</section>

@@ -10,7 +10,7 @@
 import fs from 'fs';
 
 // The pages the app can load ahead (app/src/features/mostused.ts keeps the same list; a test checks they match)
-const PAGES = ['overview', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'recurring', 'loans', 'recap', 'timeline'];
+const PAGES = ['overview', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline'];
 const TOP = 3, SAVE_EVERY = 15, MAX_TOTAL = 5000;
 
 const dir = () => (process.env.MONEY_DATA || '/data').replace(/\/+$/, '');

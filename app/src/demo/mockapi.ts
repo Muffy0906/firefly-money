@@ -1,6 +1,6 @@
 /* A fake Firefly III API with made-up data, for the online demo (demo.ts). It's a port of dev/mock_server.py:
-   only the endpoints the UI uses are implemented, writes are accepted but not stored (except deletes), and
-   all names and amounts are invented. Keep the two in step when the demo data changes. */
+   only the endpoints the UI uses are implemented, what you change about transactions is kept until the page is
+   reloaded (most other writes are accepted but not stored), and all names and amounts are invented. Keep the two in step when the demo data changes. */
 
 // A small seeded random number generator (mulberry32), so the demo data is the same on every visit
 function seeded(seed: number) {
@@ -55,6 +55,7 @@ export function createMockApi(now = new Date()) {
   acc(13, 'Uncle Ray', 'liability', -6000, null, { liability_type: 'debt', current_debt: '6000', interest: '0', interest_period: 'yearly' });
   acc(6, 'Acme Corp', 'revenue');
   acc(7, 'Emergency Fund', 'asset', 0, 'savingAsset'); acc(8, 'Brokerage', 'asset', 0, 'savingAsset');   // saved into, and invested, over the later years
+  acc(14, 'Retirement Fund', 'asset', 0, 'savingAsset');   // what savings can spare each January
   acc(9, 'Travel Card', 'asset', 0, 'ccAsset', { monthly_payment_date: '2026-01-20' });   // a third card, opened a few years ago
   acc(130, 'Online transfer', 'expense'); acc(131, 'Transfer from Everyday', 'revenue');   // see the pair below
   acc(140, 'Old Gym Membership', 'expense'); acc(141, 'Garage sale', 'revenue');   // nothing uses these (for Clean up)
@@ -66,6 +67,9 @@ export function createMockApi(now = new Date()) {
   acc(152, 'Dental Care Associates', 'expense'); acc(153, 'Sunrise Bakery', 'expense');   // first seen this month (Unusual)
   acc(154, 'Everyday Bank', 'expense'); acc(155, 'Rewards Card issuer', 'expense');   // the fees below
   acc(149, 'Market gains', 'revenue'); acc(150, 'Market losses', 'expense'); acc(151, 'Design client', 'revenue');   // the brokerage's ups and downs, and some freelance work
+  // Earlier chapters of the thirty years: two former employers, two former homes, and the big moments
+  acc(160, 'Northwind Traders', 'revenue'); acc(161, 'Globex', 'revenue'); acc(162, 'Tax office', 'revenue'); acc(163, 'Family gifts', 'revenue');
+  ['Birch Court Flats', 'Elm Grove Rentals', 'Mountain Lodge', 'Two Men Moving', 'Oak & Pine Furniture', 'Circuit City Center', 'Lakeview Gardens', 'Golden Fork Catering', 'Holiday Market'].forEach((n, i) => acc(170 + i, n, 'expense'));
   const PAYEES: [string, string, string | null, number, number][] = [  // name, category, budget, typical amount, per-month count
     ['Green Grocer', 'Groceries', 'Food', 64, 5], ['Corner Market', 'Groceries', 'Food', 48, 4], ['SQ *BEAN THERE COFFEE', 'Dining', 'Food', 7, 6],
     ['Burrito Bar', 'Dining', 'Food', 14, 3], ['Taco Stand', 'Dining', 'Food', 22, 2], ['Fuel Stop', 'Gas', 'Transport', 42, 3], ['Online Store', 'Shopping', 'Shopping', 38, 3],
@@ -110,14 +114,14 @@ export function createMockApi(now = new Date()) {
   ];
   const BILL_OF = Object.fromEntries(BILLS.filter(b => b[7]).map(b => [b[7], b]));
 
-  // Where the in-store payees are (a few blocks of one town), for the Map page; three in four purchases there have a place
+  // Where the in-store payees are (a few blocks of one town), for the map; three in four purchases there have a place
   const SPOTS: Record<string, [number, number]> = { 'Green Grocer': [40.7290, -73.9890], 'Corner Market': [40.7265, -73.9815], 'SQ *BEAN THERE COFFEE': [40.7308, -73.9973],
     'Burrito Bar': [40.7223, -73.9874], 'Taco Stand': [40.7195, -73.9960], 'Fuel Stop': [40.7410, -73.9780], 'Pharmacy Plus': [40.7340, -73.9900], 'Big Box Store': [40.7480, -73.9860] };
 
   let TX: MockGroup[] = [];
   // Every balance is worked out from the history, so it adds up whatever day it is: checking and savings start with
   // these amounts, and the cards and the car loan start at nothing
-  const BAL: Record<string, number> = { '1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0, '7': 0, '8': 0, '9': 0 };
+  const BAL: Record<string, number> = { '1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0, '7': 0, '8': 0, '9': 0, '14': 0 };
   const addTx = (d: number, type: string, amt: number, description: string, src: string, dst: string, cat: string | null = null, bud: string | null = null) => {
     const gid = String(TX.length + 1), s = ACC_BY[src].attributes, t = ACC_BY[dst].attributes;
     if (src in BAL) BAL[src] -= amt;
@@ -126,14 +130,14 @@ export function createMockApi(now = new Date()) {
     TX.push({ id: gid, type: 'transactions', attributes: { group_title: null, created_at: iso(d) + 'T18:00:00-05:00', transactions: [{
       transaction_journal_id: gid, type, date: iso(d) + 'T12:00:00-05:00', amount: amt.toFixed(2), description,
       source_id: src, source_name: s.name, source_type: s.type, destination_id: dst, destination_name: t.name, destination_type: t.type,
-      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null, bill_name: bill ? bill[1] : null, tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricidad' : t.name === 'Mobile Co' ? 'Telecomunicaciones' : 'Internet'] : [], notes: '',
+      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null, bill_name: bill ? bill[1] : null, tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
       foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: spot ? spot[0] : null, longitude: spot ? spot[1] : null,
       source_balance_after: src in BAL ? BAL[src].toFixed(2) : null, destination_balance_after: dst in BAL ? BAL[dst].toFixed(2) : null }] } });
   };
 
-  // Ten years of history, always up to today, in today's money: what things cost now, scaled back for inflation,
+  // Thirty years of history, always up to today, in today's money: what things cost now, scaled back for inflation,
   // and pay and rent scaled back for each year's raise (in March) and lease renewal (in August).
-  const YEARS = 10, ago = (d: number) => (TODAY - d) / (365.25 * DAY);
+  const YEARS = 30, ago = (d: number) => (TODAY - d) / (365.25 * DAY);
   const prices = (d: number) => 1.028 ** -ago(d);
   // How much a yearly step (raise, rent increase) has taken a number since day d: steps[0] is the latest one
   const stepped = (d: number, month: number, steps: number[]) => {
@@ -141,13 +145,13 @@ export function createMockApi(now = new Date()) {
     for (let y = ty; y >= ty - YEARS - 1; y--) { const s = utc(y, month, 1); if (s > d && s <= TODAY) f *= 1 + steps[k++]; }
     return f;
   };
-  const RAISES = [0.04, 0.03, 0.035, 0.12, 0.03, 0.045, 0.02, 0.03, 0.05, 0.03, 0.03];   // the 0.12 was a promotion
-  const RENT_UPS = [0.03, 0.045, 0.06, 0.05, 0.02, 0, 0.03, 0.035, 0.04, 0.03, 0.03];
+  const RAISES = [0.04, 0.03, 0.035, 0.12, 0.03, 0.045, 0.02, 0.03, 0.05, 0.03, 0.03, 0.02, 0.1, 0.01, 0.02, 0.015, 0.025, 0.02, 0.01, 0.03, 0.015, 0.01, 0, 0.09, 0.02, 0.015, 0.02, 0.015, 0.04, 0.02, 0.02, 0.025, 0.02, 0.02];   // the 0.12 was a promotion, 0.1 and 0.09 new jobs
+  const RENT_UPS = [0.03, 0.045, 0.06, 0.05, 0.02, 0, 0.03, 0.035, 0.04, 0.03, 0.03, 0.08, 0.015, 0.01, 0.02, 0.02, 0.015, 0.015, 0.01, 0.015, 0.07, 0.015, 0.01, 0.01, 0.015, 0.02, 0.02, 0.015, 0.01, 0.02, 0.01, 0.01, 0.01, 0.01];   // the two big steps are moves
   const pay = (d: number) => Math.round(2850 / stepped(d, 2, RAISES));
   const rent = (d: number) => Math.round(2150 / stepped(d, 7, RENT_UPS) / 5) * 5;
   // Subscriptions went up in steps, and some didn't exist yet: [years ago from, price]
   const SUBS: Record<string, [number, number][]> = { StreamFlix: [[5, 9.99], [2.5, 12.99], [1, 15.49]], 'Tunes Plus': [[6, 9.99], [3, 10.99], [1.5, 11.99]] };
-  const STARTS: Record<string, number> = { 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7, 'Cinema Club': 4, 'Ticket Hub': 4, 'Pet Supply Co': 3, 'Hardware Hub': 5, 'Salon & Spa': 4, 'Gift Shop': 5, 'Ride Share': 4 };   // opened this many years ago
+  const STARTS: Record<string, number> = { 'Online Store': 22, FiberNet: 24, 'FitLife Gym': 16, 'Photo Vault': 9, 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7, 'Cinema Club': 4, 'Ticket Hub': 4, 'Pet Supply Co': 3, 'Hardware Hub': 5, 'Salon & Spa': 4, 'Gift Shop': 5, 'Ride Share': 4 };   // opened this many years ago
   // More shopping before the holidays, more driving and eating out in summer, bigger power bills in winter and August
   const season = (cat: string, m: number) => cat === 'Shopping' ? [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 2.2][m]
     : cat === 'Gas' ? (m >= 5 && m <= 7 ? 1.25 : 1) : cat === 'Dining' ? (m >= 5 && m <= 7 ? 1.15 : m === 11 ? 1.3 : 1)
@@ -155,8 +159,8 @@ export function createMockApi(now = new Date()) {
   // Everyday spending has a rhythm: eating out and fun on weekends, more in the week after each payday, less at the month's end
   const WEEKEND = new Set(['Dining', 'Entertainment', 'Shopping', 'Gifts']), EVERYDAY = new Set(['Dining', 'Entertainment', 'Shopping', 'Gifts', 'Personal care', 'Home', 'Pets']);
   const rhythm = (cat: string, d: number, day: number) => !EVERYDAY.has(cat) ? 1 : (WEEKEND.has(cat) ? ([0, 6].includes(new Date(d).getUTCDay()) ? 1.7 : 0.8) : 1) * (day <= 7 || (day >= 15 && day <= 21) ? 1.2 : day >= 26 ? 0.7 : 1);
-  // Lifestyle creep: over the last year, the everyday things drift up while pay stays put (which the March raise just covers)
-  const creepUp = (cat: string, d: number) => EVERYDAY.has(cat) ? 1 + 0.4 * Math.max(0, 1 - ago(d)) : 1;
+  // Lifestyle creep: over the last year, the everyday things drift up while pay barely moves
+  const creepUp = (cat: string, d: number) => EVERYDAY.has(cat) ? 1 + Math.max(0, 1 - ago(d)) : 1;
   const APY = (d: number) => { const a = ago(d); return a > 7 ? 1.0 : a > 5 ? 0.5 : a > 3.5 ? 1.2 : 4.2; };   // savings rate, %
   // The car: bought a little over four years ago, part cash from savings and a 6-year loan at 5.9%
   const CAR = utc(ty - 4, tm - 2, 12), LOAN = 25000, RATE = 0.059 / 12, PMT = Math.round(LOAN * RATE / (1 - (1 + RATE) ** -72) * 100) / 100;
@@ -168,17 +172,22 @@ export function createMockApi(now = new Date()) {
   const [sy, sm] = ymd(utc(ty - YEARS, tm, 1));
   const owed: Record<string, number> = {}, mood: Record<string, number> = {};
   const payCard = (d: number, id: string, name: string) => { if (owed[id] > 0) addTx(d, 'transfer', r2(owed[id]), name + ' payment', '1', id); };
+  // A large one-off: from savings when they can take it, else on a card
+  const big = (d: number, amt: number, name: string, dst: string, cat: string, bud: string | null = null) => addTx(d, 'withdrawal', r2(amt), name, BAL['2'] > amt + 1500 ? '2' : '3', dst, cat, bud);
+  const lean = (d: number) => ago(d) > 10 ? 0.55 : 1;     // shorter trips when money was tighter
+  const employer = (d: number) => ago(d) > 18 ? '160' : ago(d) > 8 ? '161' : '6';
+  const yearsAgo = (y: number) => ty - y;
   for (let d = utc(sy, sm, 1); d <= TODAY; d += DAY) {
     const [y, m, day] = ymd(d), thisMonth = y === ty && m === tm, p = prices(d), last = d === utc(y, m + 1, 0);
     if (day === 1) {
       owed['3'] = -BAL['3']; owed['4'] = -BAL['4']; owed['9'] = -BAL['9'];
       for (const c of CATS) mood[c] = c === 'Fees' ? 1 : uniform(0.85, 1.2);     // some months are just pricier than others
     }
-    if (day === 1 || day === 15) addTx(d, 'deposit', pay(d), 'ACME CORP PAYROLL', '6', '1', 'Salary');
-    if (m === 2 && day === 15) addTx(d, 'deposit', Math.round(pay(d) * 24 * uniform(0.04, 0.09) / 10) * 10, 'ACME CORP BONUS', '6', '1', 'Salary');
-    if (day === 1) addTx(d, 'withdrawal', rent(d), 'Maple Street Apartments', '1', '143', 'Rent');
+    if (day === 1 || day === 15) addTx(d, 'deposit', pay(d), ago(d) > 18 ? 'NORTHWIND PAYROLL' : ago(d) > 8 ? 'GLOBEX PAYROLL' : 'ACME CORP PAYROLL', employer(d), '1', 'Salary');
+    if (m === 2 && day === 15) addTx(d, 'deposit', Math.round(pay(d) * 24 * uniform(0.04, 0.09) / 10) * 10, (ago(d) > 18 ? 'NORTHWIND' : ago(d) > 8 ? 'GLOBEX' : 'ACME CORP') + ' BONUS', employer(d), '1', 'Salary');
+    if (day === 1) addTx(d, 'withdrawal', rent(d), ago(d) > 19 ? 'Birch Court Flats' : ago(d) > 9 ? 'Elm Grove Rentals' : 'Maple Street Apartments', '1', ago(d) > 19 ? '170' : ago(d) > 9 ? '171' : '143', 'Rent');
     if (day === 16) {
-      const spare = Math.floor((BAL['1'] - 2500 * p) / 50) * 50;
+      const spare = Math.floor((BAL['1'] - 6500 * p) / 50) * 50;
       if (spare > 0) addTx(d, 'transfer', spare, 'Monthly savings', '1', '2');
     }
     for (const [i, [name, cat, bud, amt, per]] of PAYEES.entries()) {
@@ -207,9 +216,30 @@ export function createMockApi(now = new Date()) {
     }
     // A summer trip, from savings, in a different week each year (this year's is still being saved for: see the piggy bank)
     if (m === 6 && day === 8 + (y % 4) * 4 && y < ty && d - 30 * DAY >= utc(sy, sm, 1)) {
-      addTx(d - 30 * DAY, 'withdrawal', r2(uniform(900, 1400) * p), 'Island Air', '2', '144', 'Travel');
-      addTx(d, 'withdrawal', r2(uniform(1800, 3000) * p), 'Seaside Resort', '2', '145', 'Travel');
+      addTx(d - 30 * DAY, 'withdrawal', r2(uniform(900, 1400) * p * lean(d)), 'Island Air', '2', '144', 'Travel');
+      addTx(d, 'withdrawal', r2(uniform(1800, 3000) * p * lean(d)), 'Seaside Resort', '2', '145', 'Travel');
     }
+    if (m === 0 && day === 8 && BAL['2'] > 90000 * p) addTx(d, 'transfer', Math.floor((BAL['2'] - 80000 * p) / 500) * 500, 'Retirement contribution', '2', '14');
+    // Once or twice a year, the other things a life is made of
+    if (ago(d) > 1.2) {     // not in the last year, so the recent months stay comparable
+      if (m === 1 && day === 13 + (y % 3) * 3) { big(d, uniform(350, 800) * p * lean(d), 'Island Air', '144', 'Travel'); big(d, uniform(400, 900) * p * lean(d), 'Mountain Lodge', '172', 'Travel'); }
+      if (m === 3 && day === 9) addTx(d, 'deposit', r2(uniform(700, 2400) * p), 'Tax refund', '162', '1', 'Salary');
+      if (m === 11 && day === 12) addTx(d, 'withdrawal', r2(uniform(250, 600) * p), 'Holiday Market', '4', '178', 'Gifts');
+      if (m === 11 && day === 26) addTx(d, 'deposit', r2(uniform(100, 400) * p), 'Holiday money from family', '163', '1', 'Gifts');
+      if (m === 8 && day === 22 && y % 3 === 0) big(d, uniform(600, 1100) * p, 'Circuit City Center', '175', 'Shopping', 'Shopping');     // a new phone
+      if (m === 10 && day === 27 && y % 5 === 1) big(d, uniform(900, 1900) * p, 'Circuit City Center', '175', 'Shopping', 'Shopping');     // a new computer
+    }
+    // Moving house: the movers and new furniture
+    if (m === 7 && day === 2 && (y === yearsAgo(19) || y === yearsAgo(9))) { big(d, 900 * p, 'Two Men Moving', '173', 'Home'); big(d + DAY, uniform(1500, 3200) * p, 'Oak & Pine Furniture', '174', 'Home'); }
+    // A wedding, and the honeymoon
+    if (y === yearsAgo(14) && m === 4) {
+      if (day === 7) big(d, 6500 * p, 'Lakeview Gardens', '176', 'Gifts');
+      if (day === 9) big(d, 3800 * p, 'Golden Fork Catering', '177', 'Dining');
+      if (day === 11) addTx(d, 'deposit', r2(5200 * p), 'Wedding gifts', '163', '2', 'Gifts');
+      if (day === 18) big(d, 3400 * p, 'Seaside Resort', '145', 'Travel');
+    }
+    // The earlier cars, paid for outright
+    if (m === 3 && day === 19 && [yearsAgo(27), yearsAgo(20), yearsAgo(12)].includes(y)) big(d, (y === yearsAgo(27) ? 4500 : y === yearsAgo(20) ? 9000 : 14000) * p, 'Riverside Motors', '146', 'Car');
     // Fees: an ATM fee now and then, the Rewards Card's annual fee, and a foreign transaction fee on each summer trip
     if (day === 21 && m % 3 === 0) addTx(d, 'withdrawal', 3.5, 'ATM fee', '1', '154', 'Fees');
     if (day === 10 && m === 1) addTx(d, 'withdrawal', 95, 'Rewards Card annual fee', '3', '155', 'Fees');
@@ -254,7 +284,8 @@ export function createMockApi(now = new Date()) {
   addTx(TODAY - 4 * DAY, 'deposit', 250, 'Transfer from Everyday Checking', '131', '2');
   for (const id in BAL) ACC_BY[id].attributes.current_balance = BAL[id].toFixed(2);
   ACC_BY['5'].attributes.current_debt = (-BAL['5']).toFixed(2);
-  TX.sort((a, b) => (jd(b).date > jd(a).date ? 1 : jd(b).date < jd(a).date ? -1 : 0));
+  const byDate = () => TX.sort((a, b) => { const x = jd(a).date.slice(0, 10), y = jd(b).date.slice(0, 10); return y > x ? 1 : y < x ? -1 : 0; });      // newest first
+  byDate();
 
   function jd(g: MockGroup) { return g.attributes.transactions[0]; }
   type Query = Record<string, string>;
@@ -323,6 +354,18 @@ export function createMockApi(now = new Date()) {
       if (j.source_id === a.id) moved -= +j.amount;
     }
     return { ...a, attributes: { ...t, current_balance: (+t.current_balance - moved).toFixed(2) } };
+  };
+  // One part of a transaction with what a request says about it on top. New payees and categories are made as they're named, like in Firefly.
+  const saved = (old: Partial<MockSplit>, s: any, id: string): MockSplit => {
+    const t: any = { foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: null, longitude: null, tags: [], notes: '', bill_id: null, bill_name: null, ...old, ...s, transaction_journal_id: id };
+    for (const k of ['source', 'destination']) if (k + '_id' in s || k + '_name' in s) {
+      const kind = k === 'source' ? 'revenue' : 'expense', name = s[k + '_name'], to = ACC_BY[s[k + '_id']] || ACC.find(a => a.attributes.name === name && a.attributes.type === kind);
+      const a = to || (name ? (ACC_BY[String(Math.max(...ACC.map(x => +x.id)) + 1)] = acc(Math.max(...ACC.map(x => +x.id)) + 1, name, kind)) : null);
+      Object.assign(t, { [k + '_id']: a?.id ?? null, [k + '_name']: a?.attributes.name ?? 'Cash', [k + '_type']: a?.attributes.type ?? kind });
+    }
+    if (t.category_name && !(t.category_name in CAT_ID)) { CATS.push(t.category_name); CAT_ID[t.category_name] = String(Math.max(...Object.values(CAT_ID).map(Number)) + 1); }
+    const bud = t.budget_id && t.budget_id !== '0' ? String(t.budget_id) : null;
+    return { ...t, category_name: t.category_name || null, category_id: CAT_ID[t.category_name ?? ''] ?? null, budget_id: bud, budget_name: Object.keys(BUDGETS).find(n => BUDGETS[n] === bud) ?? null };
   };
   // The days a bill is due from start to end (ISO dates)
   type MockBill = (typeof BILLS)[number];
@@ -401,7 +444,8 @@ export function createMockApi(now = new Date()) {
     if (path === '/rule-groups') return page(RULE_GROUPS.map(([id, title, description], i) => ({ id, attributes: { title, description, order: i + 1, active: true } })), q);
     if (path === '/rules') return page(RULES.map(([id, gid, title, cat, word], i) => ({ id, attributes: { title, rule_group_id: gid, order: i + 1, active: true, strict: true, stop_processing: false, trigger: 'store-journal',
       triggers: [{ type: 'description_contains', value: word, prohibited: false }], actions: [{ type: 'set_category', value: cat }] } })), q);
-    if (['/tags', '/recurrences', '/webhooks', '/available-budgets'].includes(path)) return page([], q);
+    if (path === '/tags') return page([...new Set(TX.flatMap(g => jd(g).tags))].map(tag => ({ id: tag, type: 'tags', attributes: { tag } })), q);
+    if (['/recurrences', '/webhooks', '/available-budgets'].includes(path)) return page([], q);
     if (path === '/currencies') return page([{ id: '1', attributes: { code: 'USD', name: 'US Dollar', symbol: '$', enabled: true, primary: true } }], q);
     if (path === '/summary/basic') return { 'net-worth-in-USD': { monetary_value: ACC.filter(a => ['asset', 'liability'].includes(a.attributes.type)).reduce((s, a) => s + +a.attributes.current_balance, 0).toFixed(2) } };
     if (path === '/insight/expense/category') return expenseByCat(q);
@@ -425,18 +469,38 @@ export function createMockApi(now = new Date()) {
       return [...sums].map(([i, v]) => ({ id: i, name: ACC_BY[i].attributes.name, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
     }
     if (path.startsWith('/insight/')) return [];
+    if (path === '/attachments' && method === 'POST') return { data: { id: '1', type: 'attachments', attributes: body } };
+    if (/^\/attachments\/\d+\/upload$/.test(path)) return null;
+    if (path === '/transactions' && method === 'POST') {      // kept until the page is reloaded; balances don't change
+      const id = String(Math.max(0, ...TX.map(g => +g.id)) + 1);
+      const g: MockGroup = { id, type: 'transactions', attributes: { group_title: body.group_title ?? null, created_at: new Date().toISOString(), transactions: (body.transactions || []).map((s: any, i: number) => saved({}, s, id + (i ? '-' + i : ''))) } };
+      TX.unshift(g); byDate();
+      return { data: g };
+    }
     if (path === '/transactions') {
       const type = q.type || 'all';
       return page(TX.filter(g => inRange(g, q) && (type === 'all' || type === 'default' || jd(g).type === type)), q);
     }
     if ((m = path.match(/^\/transactions\/(\d+)$/))) {
-      if (method === 'DELETE') { TX = TX.filter(g => g.id !== m![1]); return null; }
-      return { data: TX.find(g => g.id === m![1]) };
+      const g = TX.find(x => x.id === m![1]);
+      if (method === 'DELETE') { TX = TX.filter(x => x !== g); return null; }
+      if (g && method === 'PUT') {      // like in Firefly, a part that isn't mentioned is taken out
+        const was = g.attributes.transactions, now = (body.transactions || was) as { transaction_journal_id?: string }[];
+        g.attributes.transactions = now.map((s, i) => { const old = was.find(t => t.transaction_journal_id === String(s.transaction_journal_id)); return saved(old || {}, s, old?.transaction_journal_id || g.id + '-' + (was.length + i)); });
+        if ('group_title' in body) g.attributes.group_title = body.group_title || null;
+        byDate();
+      }
+      return { data: g };
     }
     if (path === '/search/transactions') {
-      const s = (q.query || '').toLowerCase();
-      if (s.includes('has_no_category')) return page(TX.filter(g => jd(g).type === 'withdrawal' && !jd(g).category_name), q);
-      return page(TX.filter(g => jd(g).description.toLowerCase().includes(s.split(' ')[0])), q);
+      const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':([^ ]+)'))?.[1], num = (k: string) => op(k) == null ? null : +op(k)!;
+      const more = num('more'), less = num('less'), is = num('amount'), type = op('transaction_type'), not = op('-transaction_type'), after = op('date_after'), before = op('date_before'), added = op('created_at_after'), bare = op('has_no_category') === 'true';
+      const text = s.split(' ').find(w => w && !/^-?[a-z_]+:/.test(w)) || '';
+      return page(TX.filter(g => {
+        const t = jd(g), v = +t.amount, d = t.date.slice(0, 10);
+        return t.description.toLowerCase().includes(text) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type) && t.type !== not
+          && (!bare || !t.category_name) && (!after || d >= after) && (!before || d <= before) && (!added || g.attributes.created_at.slice(0, 10) >= added);
+      }), q);
     }
     if ((m = path.match(/^\/(budgets|categories)\/(\d+)\/transactions$/))) {
       const key = m[1] === 'budgets' ? 'budget_id' : 'category_id';

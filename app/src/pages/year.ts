@@ -5,11 +5,10 @@ import { toast } from '../core/dom';
 import { nameAvatar, normGroup } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { addDays, daysBetween } from '../core/helpers';
-import { lists } from '../core/lists';
+import { isAsset, isLiab, lists, normAccount } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
 import { workHours } from '../core/worklens';
 import { insight, refundsIn } from '../features/refunds';
-import { netOn } from './recap';
 
 /* ================= Year in Money =================
    A year told as a story, one full-screen card at a time, like Instagram's: what came in and went out, how much of a
@@ -19,6 +18,12 @@ import { netOn } from './recap';
 export type YearSplit = { date: string, amount: number, payee: string, description: string };
 // Taking cash out of an account is money set aside to spend, not something bought: Firefly pays it to the "(cash)" account
 export const isCashOut = (s: { destination_type?: string, destination_name?: string }) => /cash/i.test(s.destination_type || '') || /^\(?cash\)?$/i.test((s.destination_name || '').trim());
+// Net worth on a day: assets minus debts (Firefly keeps liabilities as negative balances), of the accounts that count towards it
+async function netOn(date: string) {
+  const [as, ls] = await Promise.all([getAll('/accounts', { type: 'asset', date }), getAll('/accounts', { type: 'liabilities', date })]);
+  const byId = new Map([...as, ...ls].map(a => [String(a.id), normAccount(a)]));
+  return [...byId.values()].filter(a => a.active && a.netWorth && (isAsset(a) || isLiab(a))).reduce((s, a) => s + a.balance, 0);
+}
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 // The numbers the story tells that come from the purchases themselves (start and end: the days the year covers)
 export function yearStats(splits: YearSplit[], start: string, end: string) {

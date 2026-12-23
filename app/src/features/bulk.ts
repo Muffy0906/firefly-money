@@ -1,11 +1,11 @@
 import { html, htmlList } from '../core/html';
-import { AuthError, api, eachLimited } from '../core/api';
+import { AuthError, eachLimited } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, el } from '../core/base';
 import { confirmBox, opt, toast } from '../core/dom';
-import { groupUpdate } from '../core/feed';
 import { invalidate } from '../core/lists';
 import { route } from '../core/router';
+import { saveParts } from '../core/save';
 
 /* ================= Bulk edit ================= */
 export function selChanged() {
@@ -36,19 +36,16 @@ async function bulk(kind: string) {
   renderBulk('Working… 0 of ' + groups.length);
   await eachLimited(groups, 4, async g => {
     if (authErr) return;
-    let changed = 0;
-    const body = groupUpdate(g, s => {
-      if (kind === 'budget' && s.type !== 'withdrawal') return null;
-      changed++;
-      if (kind === 'category') return { category_name: val };
-      if (kind === 'budget') return { budget_id: val };
-      return { tags: [...new Set([...s.tags, val])] };
-    }, { fire_webhooks: true });
-    if (!changed) skipped++;
-    else {
-      try { await api('/transactions/' + g.id, { method: 'PUT', body }); }
-      catch (e) { if (e instanceof AuthError) authErr = e; else failed++; }
-    }
+    const shown = new Set(g.splits.map(s => s.jid));      // in a filtered list a row can be one part of a split: change what was selected, not its other parts
+    try {
+      const saved = await saveParts(g.id, s => {
+        if (!shown.has(s.jid) || kind === 'budget' && s.type !== 'withdrawal') return null;
+        if (kind === 'category') return { category_name: val };
+        if (kind === 'budget') return { budget_id: val };
+        return { tags: [...new Set([...s.tags, val])] };
+      }, { fire_webhooks: true });
+      if (!saved) skipped++;
+    } catch (e) { if (e instanceof AuthError) authErr = e; else failed++; }
     renderBulk('Working… ' + (++done) + ' of ' + groups.length);
   });
   if (authErr) return showLogin(authErr.message);

@@ -1,16 +1,19 @@
 import { html, htmlList } from '../core/html';
-import { AuthError, api } from '../core/api';
+import { AuthError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, el } from '../core/base';
 import { toast } from '../core/dom';
-import { type Group, type TxMeta, type TxRowsOpts, groupUpdate, txRows } from '../core/feed';
+import { type Group, type TxMeta, type TxRowsOpts, txRows } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { invalidate } from '../core/lists';
+import { saveParts } from '../core/save';
 import { bindSwipe } from './phone';
 
 /* ---------- Inline category / budget picker ---------- */
 type PickItem = { v: string, l: string, create?: boolean };
-let pickCtx: { tr: HTMLElement, meta: TxMeta, k: string, items: PickItem[], cur: string, idx: number, q: string } | null = null;
+// row: the transaction the answer is saved on. done: gets the answer instead (see pickCategory)
+type PickCtx = { k: string, items: PickItem[], cur: string, idx: number, q: string, row?: { tr: HTMLElement, meta: TxMeta }, done?: (v: string, created: boolean) => void };
+let pickCtx: PickCtx | null = null;
 export function pick(node: HTMLElement) {
   const tr = node.closest<HTMLElement>('tr[data-gid]'), meta = tr && S.txMeta[tr.dataset.gid!], L = S.lists!;
   if (!meta || !L) return;
@@ -18,8 +21,15 @@ export function pick(node: HTMLElement) {
   const items = k === 'category'
     ? [{ v: '', l: 'No category' }, ...L.categories.map(c => ({ v: c.name, l: c.name }))]
     : [{ v: '', l: 'No budget' }, ...L.budgets.filter(b => b.active || b.id === sp.budget_id).map(b => ({ v: b.id, l: b.name }))];
-  pickCtx = { tr, meta, k, items, cur: k === 'category' ? sp.category : sp.budget_id, idx: 0, q: '' };
-  const box = el('pickpop');
+  openPick(node, { k, items, cur: k === 'category' ? sp.category : sp.budget_id, idx: 0, q: '', row: { tr, meta } });
+}
+// The same list for anything that wants a category's name: opens beside `node` and hands `done` the one picked
+export function pickCategory(node: HTMLElement, cur: string, done: (name: string, created: boolean) => void) {
+  openPick(node, { k: 'category', items: S.lists!.categories.map(c => ({ v: c.name, l: c.name })), cur, idx: 0, q: '', done });
+}
+function openPick(node: HTMLElement, ctx: PickCtx) {
+  const k = ctx.k, box = el('pickpop');
+  pickCtx = ctx;
   box.innerHTML = String(html`<input type="text" id="pkq" autocomplete="off" placeholder="${k === 'category' ? 'Find or create a category' : 'Find a budget'}" data-oninput="App.pickFilter(this.value)" data-onkeydown="App.pickKey(event)"><div class="pk-list" id="pkList"></div>`);
   box.hidden = false;
   const r = node.getBoundingClientRect(), w = Math.min(280, innerWidth - 24);
@@ -68,17 +78,18 @@ function swapRow(tr: HTMLElement, g: Group, opts: TxRowsOpts) {
 }
 async function pickChoose(i: number) {
   const item = pickList()[i], c = closePick(); if (!item || !c) return;
-  const { meta, k } = c, g = meta.g, sp = g.splits[0];
+  if (c.done) return c.done(item.v, !!item.create);
+  const { tr, meta } = c.row!, k = c.k, g = meta.g, sp = g.splits[0];
   if (String(item.v) === String(c.cur) && !item.create) return;
   const before = { category: sp.category, budget_id: sp.budget_id, budget_name: sp.budget_name };
   if (k === 'category') sp.category = item.v; else { sp.budget_id = item.v; sp.budget_name = item.v ? item.l : ''; }
-  let row = c.tr.isConnected ? swapRow(c.tr, g, meta.opts) : null;          // optimistic: show it now
+  let row = tr.isConnected ? swapRow(tr, g, meta.opts) : null;          // optimistic: show it now
   if (row) row.classList.add('saving');
   buzz(8);
   try {
     const t: any = {};
     if (k === 'category') t.category_name = item.v; else t.budget_id = item.v || '0';
-    await api('/transactions/' + g.id, { method: 'PUT', body: groupUpdate(g, x => x === sp ? t : null, { fire_webhooks: true }) });
+    await saveParts(g.id, x => x.jid === sp.jid ? t : null, { fire_webhooks: true });
     invalidate(); if (item.create) S.listsAt = 0;
     if (row && row.isConnected) { row.classList.remove('saving'); row.classList.add('saved'); setTimeout(() => row!.classList.remove('saved'), 900); }
     toast((k === 'category' ? 'Category' : 'Budget') + (item.v ? ' set to ' + (item.create ? item.v : item.l) : ' removed'));

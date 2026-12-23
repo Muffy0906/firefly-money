@@ -2,7 +2,7 @@ import { type Html, html, htmlList } from './html';
 import { type ApiError, AuthError, CACHE, CAP, capNote, INFLIGHT, PAGES, dropSavedCopies, netBusy, sleep } from './api';
 import { showLogin } from './auth';
 import { App, S, type State, el, monthOf, nowMonth, setToday, today } from './base';
-import { NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, vt, vtName } from './dom';
+import { FOLDED, NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, vt, vtName } from './dom';
 import { lists } from './lists';
 import { loadBegin } from './progress';
 import { pagedHtml } from './pagescroll';
@@ -12,9 +12,9 @@ import { patchInto, patchView, pinAdded } from './patch';
 /* ================= Router ================= */
 // The placeholder shows the shape of the page that's coming (KPI row, chart, list rows, table), so nothing jumps when it arrives
 const SKELETONS: Record<string, string> = {
-  '': 'dash', reports: 'dash', recap: 'dash', year: 'dash', scorecard: 'dash', timeline: 'dash', forecast: 'dash',
-  transactions: 'feed', account: 'feed', review: 'feed', unusual: 'cards', inbox: 'feed', places: 'feed', map: 'chart',
-  budgets: 'table', categories: 'table', bills: 'table', accounts: 'table', rules: 'table', recurring: 'table', loans: 'table', piggy: 'cards',
+  '': 'dash', reports: 'dash', year: 'dash', scorecard: 'dash', timeline: 'dash', forecast: 'dash',
+  transactions: 'feed', account: 'feed', review: 'feed',
+  budgets: 'table', categories: 'table', bills: 'table', accounts: 'table', rules: 'table', loans: 'table', piggy: 'cards',
 };
 function skeleton() {
   const bar = (w: string, h: number, extra = '') => html`<div class="sk" style="width:${w};height:${h}px${extra}"></div>`;
@@ -49,9 +49,26 @@ export type RouteInfo = ReturnType<typeof parseHash> & { at?: [number, number] }
 export type Paint = ((markup: Html | string) => void) & { live?: boolean, month?: boolean, relayout?: boolean };
 export type View = (r: RouteInfo, paint: Paint) => Promise<unknown> | void;
 export const VIEWS: Record<string, View> = {};
+// Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
+const LAZY_PAGES = new Set(['settings', 'year', 'rules', 'cleanup', 'timeline', 'review', 'reconcile']);
+let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
+// If the file is gone (an update replaced it while this tab was open), reload once to pick up the new build instead of showing an error
+export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => {
+  lazyLoad = null;
+  try { if (navigator.onLine && !sessionStorage.getItem('money-chunk-reload')) { sessionStorage.setItem('money-chunk-reload', '1'); location.reload(); return new Promise<never>(() => {}); } } catch { /* storage blocked: fall through to the error */ }
+  throw e;
+});
+async function viewFor(name: string): Promise<View> {
+  if (!VIEWS[name] && LAZY_PAGES.has(name)) await loadLazy();
+  return VIEWS[name] || VIEWS[''];
+}
+// Once the first page has settled, fetch the rarely used pages in the background so they work offline too
+export function preloadLazyPages() {
+  if (mayLoadAhead()) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLazy().catch(() => {}); }), 6000);
+}
 
 /* ---------- Page cache: tabs you've opened come back exactly as you left them ---------- */
-const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'recurring', 'loans', 'recap', 'timeline']);
+const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline']);
 function stashPage(feed: State['feed']) {
   const v = el('view');
   unstepLabel(v);
@@ -104,11 +121,11 @@ function unstepLabel(v: HTMLElement) {
   s.replaceWith(old); if (next) next.disabled = off;
   liveLab = s.classList.contains('msliding') ? s : null;
 }
-// A hub's tab strip (Bills | Recurring, Reports | Recap…) is the same strip on every page of the hub: when the next page
+// A hub's tab strip (Budgets | Piggy banks, Reports | Year in Money…) is the same strip on every page of the hub: when the next page
 // has the same one, the strip on screen stays (only its lit tab changes) instead of being replaced; the page put away
 // keeps a copy as it was
 function carryTabs(v: HTMLElement, next: ParentNode) {
-  const was = v.querySelector<HTMLElement>(':scope > .pg > .tabs, :scope > .pg > .tabrow > .tabs'), now = next.querySelector<HTMLElement>('.pg > .tabs, .pg > .tabrow > .tabs');
+  const was = v.querySelector<HTMLElement>(':scope > .pg > .tabs'), now = next.querySelector<HTMLElement>('.pg > .tabs');
   if (!was || !now || was.getAttribute('aria-label') !== now.getAttribute('aria-label')) return;
   const links = [...was.children].filter(a => !a.matches('.opill')), fresh = [...now.children].filter(a => !a.matches('.opill'));
   if (links.length !== fresh.length || links.some((a, i) => a.getAttribute('href') !== fresh[i].getAttribute('href'))) return;
@@ -134,9 +151,22 @@ function keepLabel(v: HTMLElement) {
   const n = s && v.querySelector<HTMLElement>('.month > span');
   if (s && n && s.classList.contains('msliding') && labelHtml(n) === labelHtml(s)) { s.title = n.title; n.replaceWith(s); }
 }
-const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'bills', 'recap']);
+// The address of a page that is now part of another one (FOLDED): the page it went to, at the part that took its place
+function newAddress({ name, q }: RouteInfo): string {
+  if (name === 'recurring') App.jumpTo('#recurring', 4000);
+  if (name === 'ask') App.openPalette(q.q || '');      // questions are answered in the search
+  return '#/' + FOLDED[name] + (name === 'map' ? '?view=map' : '');
+}
+// A page may settle its address before it is drawn: a new address, or nothing to keep it
+export const SETTLE: Record<string, (r: RouteInfo) => string | void> = {};
+function settle() {
+  const at = parseHash(), to = Object.hasOwn(FOLDED, at.name) ? newAddress(at) : Object.hasOwn(SETTLE, at.name) ? SETTLE[at.name](at) : undefined;
+  if (to !== undefined) history.replaceState(history.state, '', to);
+}
+const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'bills']);
 export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: boolean, relayout?: boolean } = {}) {
   syncToday();
+  settle();
   const r = parseHash(), tok = ++S.tok, v = el('view'), stepped = S.vtDir, startedAt = Date.now();
   // The same page with other options (a report's dates, an account's range, the forecast's horizon): its charts change
   // in place like a month change, when the layout stays the same (see paint below)
@@ -144,7 +174,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   const sameRoute = IN_PLACE.has(r.name) && samePath;
   S.swr = !!opts.nav;
   const key = r.name + '/' + r.id + '?' + new URLSearchParams(r.q) + '@' + (S.all ? 'all' : S.y + '-' + S.m);
-  const cacheable = CACHEABLE.has(r.name) && !S.dashEdit;
+  const cacheable = CACHEABLE.has(r.name) && !S.dashEdit && r.q.view !== 'map';      // (a map isn't put away and brought back)
   const prevFeed = S.feed;
   // Which way are we going? Deeper pages slide in (push), shallower slide back (pop).
   // Back/forward swipes inside the iPhone app were already animated by iOS, so those show instantly.
@@ -181,8 +211,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
       } else {
         carryTabs(v, saved.frag); carryHead(v, saved.frag);
         stashPage(S.feed);
-        v.replaceChildren(saved.frag); keepLabel(v); if (!instant) slideLabel(v, lab, dir); v.classList.remove('enter', ...(inPlace ? ['anim'] : []));
-        if (!instant && !inPlace && (!dir || !VT_OK)) { void v.offsetWidth; v.classList.add('enter'); }     // the same entrance as a first visit
+        v.replaceChildren(saved.frag); keepLabel(v); if (!instant) slideLabel(v, lab, dir); if (inPlace) v.classList.remove('anim');
+        v.classList.toggle('enter', !instant && !inPlace && (!dir || !VT_OK));     // the same entrance as a first visit (the elements are new here, so it plays by itself)
       }
       S.pageKey = key; S.pageHtml = saved.html; S.pageCacheable = true; S.pageLive = true;
       S.feed = saved.feed; S.kIdx = -1; if (saved.chart) S.chartData = saved.chart;
@@ -232,7 +262,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   }, pushing ? 350 : month ? 900 : 140);
   const paint: Paint = markup => {
     if (tok !== S.tok) return;
-    if (CAP.at >= startedAt && markup && !String(markup).includes('cap-note')) markup = html`${markup}<p class="sub-s cap-note" role="note">${capNote()}</p>`;
+    if (CAP.at >= startedAt && r.name !== 'cleanup' && markup && !String(markup).includes('cap-note')) markup = html`${markup}<p class="sub-s cap-note" role="note">${capNote()}</p>`;
     clearTimeout(S.skelT);
     // rows ticked for bulk edit while a quiet redraw of this page was loading: keep them, the next refresh catches up
     if (opts.quiet && key === S.pageKey && S.sel && S.sel.size) return;
@@ -273,8 +303,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
       S.sel = new Set();          // the new rows start unticked
       S.pageKey = key; S.pageHtml = markup; S.pageCacheable = cacheable && !v.querySelector(':scope > .pg > .error'); S.pageLive = true;
       if (from) vtName(v.querySelector('.head h1'), 'ptitle');
-      if (inPlace || sameQuery) v.classList.remove('enter', 'anim');
-      else if (!fresh || !VT_OK || opts.quiet || instant || !dir) { v.classList.remove('enter'); if (fresh && !opts.quiet && !instant) { void v.offsetWidth; v.classList.add('enter'); } }
+      if (patched || inPlace || sameQuery) v.classList.remove('enter', 'anim');     // (nodes a patch adds must not replay the page's entrance)
+      else if (!fresh || !VT_OK || opts.quiet || instant || !dir) v.classList.toggle('enter', fresh && !opts.quiet && !instant);
       scrollTo(0, keep);          // new pages start at the top; a refresh (or a month redrawn in place) keeps your place
       if (snap && (inPlace || !fresh)) morph(v, snap, inPlace ? dir : '');
       if (window.App && App.afterPaint) App.afterPaint(r, { quiet: opts.quiet || !fresh || inPlace || sameQuery });
@@ -288,9 +318,9 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     const t = vt('page', swap, () => { document.documentElement.dataset.vtdir = dir || ''; vtName(from, 'ptitle'); });
     if (t) t.kind = 'page';
   };
-  paint.live = true; paint.month = month; paint.relayout = !!opts.relayout; paint.relayout = !!opts.relayout;
+  paint.live = true; paint.month = month; paint.relayout = !!opts.relayout;
   try {
-    await (VIEWS[r.name] || VIEWS[''])(r, paint);
+    await (await viewFor(r.name))(r, paint);
     netFails = 0;
     if (S.staleTok === tok && tok === S.tok) setTimeout(revalidate, 50);
     warmMonths(r, tok, stepped);
@@ -324,7 +354,7 @@ function retryWhenBack(tok: number) {
 async function revalidate() {
   const r = parseHash(), key = S.pageKey, tok = S.tok; let markup: Html | string | null = null;
   S.swrOff = (S.swrOff || 0) + 1;
-  try { await (VIEWS[r.name] || VIEWS[''])(r, h => { markup = h; }); }
+  try { await (await viewFor(r.name))(r, h => { markup = h; }); }
   catch (e) { if (e instanceof AuthError) showLogin(e.message); return; }
   finally { S.swrOff--; }
   if (tok === S.tok && key === S.pageKey && markup !== null && markup !== S.pageHtml && !busyHere()) route({ quiet: true });
@@ -346,7 +376,7 @@ export async function refreshAll(opts: { visible?: boolean } = {}) {
       if (opts.visible) { S.settledAfter = Date.now(); await route({ quiet: true }); return; }
       const r = parseHash(), key = S.pageKey, tok = S.tok;
       let markup: Html | string | null = null;
-      try { await (VIEWS[r.name] || VIEWS[''])(r, h => { markup = h; }); }
+      try { await (await viewFor(r.name))(r, h => { markup = h; }); }
       catch (e) { if (e instanceof AuthError) showLogin(e.message); return; }
       if (tok === S.tok && key === S.pageKey && markup !== null && markup !== S.pageHtml && !busyHere()) await route({ quiet: true });
     } finally {
@@ -358,7 +388,7 @@ export async function refreshAll(opts: { visible?: boolean } = {}) {
   return S.refreshing;
 }
 // Recalculate: throw away every number this app has kept (responses in memory, saved pages, the account/category
-// lists, the Categorize history) and redraw from Firefly III.
+// lists) and redraw from Firefly III.
 async function recalcAll(btn?: HTMLButtonElement) {
   if (S.recalcing) return;
   S.recalcing = true;
@@ -366,7 +396,7 @@ async function recalcAll(btn?: HTMLButtonElement) {
   const label = btn ? btn.textContent : null; if (btn) { btn.disabled = true; btn.textContent = 'Recalculating…'; }
   try {
     CACHE.clear(); INFLIGHT.clear(); PAGES.clear();
-    S.lists = null; S.listsAt = 0; S.inboxHist = null; S.linkTypes = null; S.dirtyAt = 0; S.freshAfter = Date.now(); S.lastRefresh = Date.now();
+    S.lists = null; S.listsAt = 0; S.linkTypes = null; S.dirtyAt = 0; S.freshAfter = Date.now(); S.lastRefresh = Date.now();
     await dropSavedCopies();
     await lists(true);
     await route({ quiet: true });
@@ -394,6 +424,7 @@ export async function quiet(stillWanted: () => boolean) {
 // After a refresh, quietly load the main tabs (this month) so opening them is instant.
 const WARM_TABS = ['', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast'];
 async function warmTabs() {
+  preloadLazyPages();
   const cur = parseHash().name, at: [number, number] | undefined = S.all ? undefined : [S.y, S.m];
   await sleep(1200);
   for (const name of WARM_TABS) {

@@ -21,21 +21,30 @@ function rectOf(b: HTMLElement, c: HTMLElement): R {
   return { x: (a.left - o.left) / kx - c.clientLeft + c.scrollLeft, y: (a.top - o.top) / ky - c.clientTop + c.scrollTop, w: a.width / kx, h: a.height / ky };
 }
 
+// A strip wider than the phone scrolls sideways: the tab you're on is brought into view (Timeline and Money scorecard opened
+// with nothing lit). Once per choice, so scrolling along to look at the others isn't undone by the next redraw; but a strip
+// carried into the next drawing of the page starts from the left again, so there it's done again.
+const shown = new WeakMap<HTMLElement, HTMLElement>();
+function reveal(c: HTMLElement, on: HTMLElement, r: R): number | null {
+  if ((shown.get(c) === on && c.scrollLeft > 0) || c.scrollWidth <= c.clientWidth + 1) return null;
+  return r.x >= c.scrollLeft && r.x + r.w <= c.scrollLeft + c.clientWidth ? null : Math.max(0, r.x - (c.clientWidth - r.w) / 2);
+}
 // All the controls are read first and written after, so the page is laid out once however many there are (reading
 // one after writing the one before made the browser lay it out again for each, and this runs on every redraw)
 let snap = false;
 function scan() {
   const all = Array.from(document.querySelectorAll<HTMLElement>(SEGS));
-  type Job = { c: HTMLElement, on: HTMLElement, k: string, r: R, v: R | null, fresh: boolean };
+  type Job = { c: HTMLElement, on: HTMLElement, k: string, r: R, v: R | null, fresh: boolean, to: number | null };
   const jobs: Job[] = [];
   all.forEach(c => {
     const on = c.querySelector<HTMLElement>(':scope > :is(button, a).on');
     if (!on || !c.offsetWidth) return;
     const p = c.querySelector<HTMLElement>(':scope > .opill');
-    const n = c.querySelectorAll(':scope > :is(button, a)').length;
-    jobs.push({ c, on, k: key(c, all, n), r: rectOf(on, c), v: p && p.getAnimations().length ? rectOf(p, c) : null, fresh: !p });
+    const n = c.querySelectorAll(':scope > :is(button, a)').length; const r = rectOf(on, c);
+    jobs.push({ c, on, k: key(c, all, n), r, v: p && p.getAnimations().length ? rectOf(p, c) : null, fresh: !p, to: reveal(c, on, r) });
   });
-  jobs.forEach(({ c, k, r, v, fresh }) => {
+  jobs.forEach(({ c, on, k, r, v, fresh, to }) => {
+    if (to !== null) { c.scrollLeft = to; shown.set(c, on); }
     let p = c.querySelector<HTMLElement>(':scope > .opill');
     if (!p) { p = document.createElement('i'); p.className = 'opill'; p.setAttribute('aria-hidden', 'true'); c.prepend(p); c.classList.add('pilled'); }
     // Pressed again mid-glide: start from where the pill is drawn right now, not from where it was heading

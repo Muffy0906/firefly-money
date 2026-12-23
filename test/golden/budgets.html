@@ -1,0 +1,1391 @@
+<div class="head">
+<div class="head-text">
+<h1>Budgets</h1>
+<div class="sub-slot">
+<p class="sub">What you planned against what you spent</p>
+</div>
+</div>
+<div class="actions">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+</div>
+<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('budgets')" title="Charts and cards on this page" aria-label="Customize">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M4 7h10M18 7h2M4 17h4M12 17h8">
+</path>
+<circle cx="16" cy="7" r="2">
+</circle>
+<circle cx="10" cy="17" r="2">
+</circle>
+</svg>
+<span>Customize</span>
+</button>
+<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>
+</div>
+</div>
+<div class="tabs" role="tablist" aria-label="Budgets">
+<a href="#/budgets" role="tab" class="on" aria-selected="true">Budgets</a>
+<a href="#/piggy" role="tab" class="" aria-selected="false">Piggy banks</a>
+</div>
+<div class="kpis">
+<div class="kpi">
+<div class="eyebrow">Budgeted</div>
+<div class="val num ">$1,350</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Spent in budgets</div>
+<div class="val num ">$989</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Left</div>
+<div class="val num ">$361</div>
+</div>
+<div class="kpi">
+<div class="eyebrow">Spent outside budgets</div>
+<div class="val num ">$3,572</div>
+</div>
+</div>
+<section class="panel flush">
+<table class="tbl">
+<thead>
+<tr>
+<th>Budget</th>
+<th class="r hide-s">Spent</th>
+<th class="r">
+<span class="hide-s">Budget for Oct</span>
+<span class="show-s">Amount</span>
+</th>
+<th>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="namecol">
+<a class="desc" href="#/transactions?budget=1" style="text-decoration:none">Food</a>
+<div class="track pace" style="max-width:360px">
+<div class="fill warn" style="width:77.4%">
+</div>
+<i class="today" style="left:64.5%" title="Today">
+</i>
+</div>
+<div class="sub-s">
+<span class="show-s">$580.42 spent · </span>$169.58 left · 77% used · <span class="up">Likely to go over · heading for $874</span>
+</div>
+</td>
+<td class="amt hide-s">$580.42</td>
+<td class="r">
+<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="750" data-onchange="App.setLimit('1',this)" aria-label="Budget for Food">
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.budgetForm('1')">Edit</button>
+</td>
+</tr>
+<tr>
+<td class="namecol">
+<a class="desc" href="#/transactions?budget=2" style="text-decoration:none">Fun</a>
+<div class="track pace" style="max-width:360px">
+<div class="fill good" style="width:0.0%">
+</div>
+<i class="today" style="left:64.5%" title="Today">
+</i>
+</div>
+<div class="sub-s">
+<span class="show-s">$0.00 spent · </span>$200.00 left · 0% used · <span class="neutral">Under pace</span>
+</div>
+</td>
+<td class="amt hide-s">$0.00</td>
+<td class="r">
+<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="200" data-onchange="App.setLimit('2',this)" aria-label="Budget for Fun">
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.budgetForm('2')">Edit</button>
+</td>
+</tr>
+<tr>
+<td class="namecol">
+<a class="desc" href="#/transactions?budget=3" style="text-decoration:none">Transport</a>
+<div class="track pace" style="max-width:360px">
+<div class="fill warn" style="width:74.3%">
+</div>
+<i class="today" style="left:64.5%" title="Today">
+</i>
+</div>
+<div class="sub-s">
+<span class="show-s">$118.85 spent · </span>$41.15 left · 74% used · <span class="up">Likely to go over · heading for $167</span>
+</div>
+</td>
+<td class="amt hide-s">$118.85</td>
+<td class="r">
+<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="160" data-onchange="App.setLimit('3',this)" aria-label="Budget for Transport">
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.budgetForm('3')">Edit</button>
+</td>
+</tr>
+<tr>
+<td class="namecol">
+<a class="desc" href="#/transactions?budget=4" style="text-decoration:none">Shopping</a>
+<div class="track pace" style="max-width:360px">
+<div class="fill over" style="width:100.0%">
+</div>
+<i class="today" style="left:64.5%" title="Today">
+</i>
+</div>
+<div class="sub-s">
+<span class="show-s">$289.49 spent · </span>
+<span class="up">$49.49 over</span>
+</div>
+</td>
+<td class="amt hide-s">$289.49</td>
+<td class="r">
+<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="240" data-onchange="App.setLimit('4',this)" aria-label="Budget for Shopping">
+</td>
+<td class="act">
+<button class="btn small" data-onclick="App.budgetForm('4')">Edit</button>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="bi-wrap">
+<div class="panel-head">
+<h2>Budget insights</h2>
+</div>
+<p class="lead">Each budget over the last 6 months, to October 2026 · average, pace and where this month is heading</p>
+<p class="sub-s" style="margin:0 0 8px">Months used to predict this one. Tap to leave one out.</p>
+<div class="picks" role="group" aria-label="Months used">
+<button type="button" class="on" aria-pressed="true" data-month="2026-05" data-all="2026-05,2026-06,2026-07,2026-08,2026-09" data-onclick="App.budgetMonth(this.dataset.month, this.dataset.all)">May 2026</button>
+<button type="button" class="on" aria-pressed="true" data-month="2026-06" data-all="2026-05,2026-06,2026-07,2026-08,2026-09" data-onclick="App.budgetMonth(this.dataset.month, this.dataset.all)">June 2026</button>
+<button type="button" class="on" aria-pressed="true" data-month="2026-07" data-all="2026-05,2026-06,2026-07,2026-08,2026-09" data-onclick="App.budgetMonth(this.dataset.month, this.dataset.all)">July 2026</button>
+<button type="button" class="on" aria-pressed="true" data-month="2026-08" data-all="2026-05,2026-06,2026-07,2026-08,2026-09" data-onclick="App.budgetMonth(this.dataset.month, this.dataset.all)">August 2026</button>
+<button type="button" class="on" aria-pressed="true" data-month="2026-09" data-all="2026-05,2026-06,2026-07,2026-08,2026-09" data-onclick="App.budgetMonth(this.dataset.month, this.dataset.all)">September 2026</button>
+</div>
+<div class="binsights">
+<article class="panel binsight">
+<header>
+<a class="desc" href="#/transactions?budget=1">Food</a>
+<span class="chip warn">Likely to go over</span>
+</header>
+<p class="bi-verdict">Heading for about $874 of $750 (likely $801 to $988) · $580 spent, $472 would be on pace by today · $14 a day keeps you within.</p>
+<dl class="bi-stats">
+<div>
+<dt>Average month</dt>
+<dd class="num ">$1,029</dd>
+</div>
+<div>
+<dt>vs. usual pace</dt>
+<dd class="num down">−$104</dd>
+</div>
+<div>
+<dt>vs. last month</dt>
+<dd class="num up">+$161</dd>
+</div>
+<div>
+<dt>Expected month-end</dt>
+<dd class="num up">$874</dd>
+</div>
+<div>
+<dt>Safe per day</dt>
+<dd class="num ">$14 · 12 days left</dd>
+</div>
+<div class="bi-none">
+<dt>Within budget</dt>
+<dd class="num ">—</dd>
+</div>
+<div>
+<dt>Over its amount</dt>
+<dd class="num up">4 of 5 months</dd>
+</div>
+<div>
+<dt>Worst month</dt>
+<dd class="num up">June 2026 · $636 over</dd>
+</div>
+</dl>
+<div class="bi-chart">
+<h3>Month by month</h3>
+<svg class="lines bhist" viewBox="0 0 360 150" role="img" aria-label="Spent and budgeted by month for Food">
+<g class="grid">
+<line x1="40" x2="356" y1="128.0" y2="128.0">
+</line>
+<text x="34" y="132.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="356" y1="88.7" y2="88.7">
+</line>
+<text x="34" y="92.7" text-anchor="end" class="ax-amt">$500</text>
+<line x1="40" x2="356" y1="49.3" y2="49.3">
+</line>
+<text x="34" y="53.3" text-anchor="end" class="ax-amt">$1k</text>
+<line x1="40" x2="356" y1="10.0" y2="10.0">
+</line>
+<text x="34" y="14.0" text-anchor="end" class="ax-amt">$1.5k</text>
+</g>
+<line x1="40" x2="356" y1="128" y2="128" stroke="var(--line)">
+</line>
+<g data-tip="May 2026
+Spent $948
+Budget $750" data-go="#/transactions?budget=1&amp;start=2026-05-01&amp;end=2026-05-31">
+<rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:0" x="54.3" y="53.4" width="24.0" height="74.6" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="51.3" x2="81.3" y1="69.0" y2="69.0">
+</line>
+<text x="66.3" y="144" text-anchor="middle">May</text>
+</g>
+<g data-tip="June 2026
+Spent $1,386
+Budget $750" data-go="#/transactions?budget=1&amp;start=2026-06-01&amp;end=2026-06-30">
+<rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:1" x="107.0" y="19.0" width="24.0" height="109.0" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="104.0" x2="134.0" y1="69.0" y2="69.0">
+</line>
+<text x="119.0" y="144" text-anchor="middle">Jun</text>
+</g>
+<g data-tip="July 2026
+Spent $1,065
+Budget $750" data-go="#/transactions?budget=1&amp;start=2026-07-01&amp;end=2026-07-31">
+<rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:2" x="159.7" y="44.2" width="24.0" height="83.8" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="156.7" x2="186.7" y1="69.0" y2="69.0">
+</line>
+<text x="171.7" y="144" text-anchor="middle">Jul</text>
+</g>
+<g data-tip="August 2026
+Spent $1,078
+Budget $750" data-go="#/transactions?budget=1&amp;start=2026-08-01&amp;end=2026-08-31">
+<rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:3" x="212.3" y="43.2" width="24.0" height="84.8" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="209.3" x2="239.3" y1="69.0" y2="69.0">
+</line>
+<text x="224.3" y="144" text-anchor="middle">Aug</text>
+</g>
+<g data-tip="September 2026
+Spent $666
+Budget $750" data-go="#/transactions?budget=1&amp;start=2026-09-01&amp;end=2026-09-30">
+<rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:4" x="265.0" y="75.6" width="24.0" height="52.4" rx="5.0" fill="var(--warn)" opacity=".72">
+</rect>
+<line class="lim" x1="262.0" x2="292.0" y1="69.0" y2="69.0">
+</line>
+<text x="277.0" y="144" text-anchor="middle">Sep</text>
+</g>
+<g data-tip="October 2026
+Spent $580
+Budget $750" data-go="#/transactions?budget=1&amp;start=2026-10-01&amp;end=2026-10-31">
+<rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:5" x="317.7" y="82.3" width="24.0" height="45.7" rx="5.0" fill="var(--good)">
+</rect>
+<line class="lim" x1="314.7" x2="344.7" y1="69.0" y2="69.0">
+</line>
+<text x="329.7" y="144" text-anchor="middle" class="now">Oct</text>
+</g>
+</svg>
+<div class="legend">
+<span>
+<i style="background:var(--good)">
+</i>Within</span>
+<span>
+<i style="background:var(--warn)">
+</i>Near the limit</span>
+<span>
+<i style="background:var(--spend)">
+</i>Over</span>
+<span>
+<i class="lg-lim">
+</i>Budget</span>
+</div>
+</div>
+<div class="bi-chart">
+<h3>Pace through the month</h3>
+<svg class="lines bpace" viewBox="0 0 360 170" role="img" aria-label="Spending through the month for Food">
+<g class="grid">
+<line x1="40" x2="352" y1="146.0" y2="146.0">
+</line>
+<text x="34" y="150.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="352" y1="101.3" y2="101.3">
+</line>
+<text x="34" y="105.3" text-anchor="end" class="ax-amt">$500</text>
+<line x1="40" x2="352" y1="56.7" y2="56.7">
+</line>
+<text x="34" y="60.7" text-anchor="end" class="ax-amt">$1k</text>
+<line x1="40" x2="352" y1="12.0" y2="12.0">
+</line>
+<text x="34" y="16.0" text-anchor="end" class="ax-amt">$1.5k</text>
+</g>
+<line class="lim" x1="40" x2="352" y1="79.0" y2="79.0">
+</line>
+<path d="M40.0 145.7 C43.5 144.8 46.9 143.9 50.4 143.0 C53.9 142.1 57.3 141.2 60.8 140.1 C64.3 139.1 67.7 137.7 71.2 136.6 C74.7 135.5 78.1 134.6 81.6 133.4 C85.1 132.2 88.5 130.7 92.0 129.3 C95.5 128.0 98.9 126.3 102.4 125.4 C105.9 124.5 109.3 124.8 112.8 123.7 C116.3 122.6 119.7 119.2 123.2 117.6 C126.7 116.1 130.1 115.8 133.6 114.4 C137.1 113.0 140.5 110.8 144.0 109.4 C147.5 108.0 150.9 107.4 154.4 106.0 C157.9 104.7 161.3 102.0 164.8 101.1 C168.3 100.2 171.7 99.9 175.2 99.7 C178.7 99.6 182.1 99.6 185.6 99.5 C189.1 99.4 192.5 99.4 196.0 99.2 C199.5 99.0 202.9 96.6 206.4 95.5 C209.9 94.4 213.3 94.0 216.8 92.3 C220.3 90.7 223.7 86.2 227.2 85.6 C230.7 85.1 234.1 85.3 237.6 84.9 C241.1 84.4 244.5 84.0 248.0 82.9 C251.5 81.9 254.9 79.9 258.4 78.6 C261.9 77.2 265.3 75.7 268.8 75.0 C272.3 74.3 275.7 74.3 279.2 74.0 C282.7 73.7 286.1 73.7 289.6 73.1 C293.1 72.5 296.5 69.9 300.0 68.2 C303.5 66.6 306.9 64.6 310.4 63.3 C313.9 61.9 317.3 61.1 320.8 60.1 C324.3 59.0 327.7 57.6 331.2 56.9 C334.7 56.3 338.1 56.4 341.6 56.0 C345.1 55.5 348.5 54.7 352.0 54.1" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8">
+</path>
+<line class="ahead" x1="237.6" y1="94.1" x2="352.0" y2="67.9">
+</line>
+<path d="M40.0 144.8 C43.5 144.8 46.9 144.8 50.4 144.8 C53.9 144.8 57.3 141.5 60.8 140.7 C64.3 139.8 67.7 140.2 71.2 139.4 C74.7 138.5 78.1 134.3 81.6 133.7 C85.1 133.1 88.5 133.4 92.0 132.7 C95.5 132.1 98.9 127.7 102.4 126.5 C105.9 125.2 109.3 124.6 112.8 124.6 C116.3 124.6 119.7 124.6 123.2 124.6 C126.7 124.6 130.1 121.2 133.6 121.2 C137.1 121.2 140.5 121.2 144.0 121.2 C147.5 121.2 150.9 116.3 154.4 116.3 C157.9 116.3 161.3 116.3 164.8 116.3 C168.3 116.3 171.7 114.7 175.2 114.0 C178.7 113.2 182.1 111.9 185.6 111.9 C189.1 111.9 192.5 111.9 196.0 111.9 C199.5 111.9 202.9 111.4 206.4 110.4 C209.9 109.4 213.3 105.7 216.8 105.1 C220.3 104.5 223.7 104.8 227.2 104.2 C230.7 103.6 234.1 97.5 237.6 94.1" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<circle cx="237.6" cy="94.1" r="4.5" fill="var(--accent)">
+</circle>
+<text x="40.0" y="164" text-anchor="start">1</text>
+<text x="112.8" y="164" text-anchor="middle">8</text>
+<text x="185.6" y="164" text-anchor="middle">15</text>
+<text x="258.4" y="164" text-anchor="middle">22</text>
+<text x="352.0" y="164" text-anchor="end">31</text>
+<rect x="40.0" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 1
+Oct $14
+Usual $3">
+</rect>
+<rect x="45.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 2
+Oct $14
+Usual $33">
+</rect>
+<rect x="55.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 3
+Oct $60
+Usual $66">
+</rect>
+<rect x="66.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 4
+Oct $74
+Usual $105">
+</rect>
+<rect x="76.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 5
+Oct $138
+Usual $141">
+</rect>
+<rect x="86.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 6
+Oct $148
+Usual $186">
+</rect>
+<rect x="97.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 7
+Oct $219
+Usual $231">
+</rect>
+<rect x="107.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 8
+Oct $239
+Usual $249">
+</rect>
+<rect x="118.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 9
+Oct $239
+Usual $317">
+</rect>
+<rect x="128.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 10
+Oct $278
+Usual $354">
+</rect>
+<rect x="138.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 11
+Oct $278
+Usual $410">
+</rect>
+<rect x="149.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 12
+Oct $332
+Usual $447">
+</rect>
+<rect x="159.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 13
+Oct $332
+Usual $502">
+</rect>
+<rect x="170.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 14
+Oct $358
+Usual $518">
+</rect>
+<rect x="180.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 15
+Oct $382
+Usual $521">
+</rect>
+<rect x="190.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 16
+Oct $382
+Usual $524">
+</rect>
+<rect x="201.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 17
+Oct $399
+Usual $565">
+</rect>
+<rect x="211.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 18
+Oct $458
+Usual $601">
+</rect>
+<rect x="222.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 19
+Oct $468
+Usual $676">
+</rect>
+<rect x="232.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 20
+Oct $580
+Usual $684">
+</rect>
+<rect x="242.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 21
+Usual $706">
+</rect>
+<rect x="253.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 22
+Usual $755">
+</rect>
+<rect x="263.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 23
+Usual $795">
+</rect>
+<rect x="274.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 24
+Usual $806">
+</rect>
+<rect x="284.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 25
+Usual $816">
+</rect>
+<rect x="294.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 26
+Usual $870">
+</rect>
+<rect x="305.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 27
+Usual $926">
+</rect>
+<rect x="315.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 28
+Usual $962">
+</rect>
+<rect x="326.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 29
+Usual $997">
+</rect>
+<rect x="336.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 30
+Usual $1,008">
+</rect>
+<rect x="346.8" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 31
+Usual $1,029">
+</rect>
+</svg>
+<div class="legend">
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2.6px">
+</i>Oct</span>
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2px;--s:dotted;--o:.7">
+</i>Expected</span>
+<span>
+<i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.8">
+</i>Usual (5 months)</span>
+<span>
+<i class="lg-ln" style="--c:var(--warn);--w:1.5px;--s:dashed">
+</i>Budget</span>
+</div>
+</div>
+</article>
+<article class="panel binsight">
+<header>
+<a class="desc" href="#/transactions?budget=2">Fun</a>
+<span class="chip good">Under pace</span>
+</header>
+<p class="bi-verdict">$200 left of $200.</p>
+<dl class="bi-stats">
+<div>
+<dt>Average month</dt>
+<dd class="num ">$0</dd>
+</div>
+<div>
+<dt>vs. usual pace</dt>
+<dd class="num neutral">On par</dd>
+</div>
+<div>
+<dt>vs. last month</dt>
+<dd class="num neutral">On par</dd>
+</div>
+<div class="bi-none">
+<dt>Expected month-end</dt>
+<dd class="num ">—</dd>
+</div>
+<div>
+<dt>Safe per day</dt>
+<dd class="num ">$17 · 12 days left</dd>
+</div>
+<div>
+<dt>Within budget</dt>
+<dd class="num down">5 months running</dd>
+</div>
+<div>
+<dt>Over its amount</dt>
+<dd class="num ">0 of 5 months</dd>
+</div>
+<div class="bi-none">
+<dt>Worst month</dt>
+<dd class="num ">—</dd>
+</div>
+</dl>
+<div class="bi-chart">
+<h3>Month by month</h3>
+<svg class="lines bhist" viewBox="0 0 360 150" role="img" aria-label="Spent and budgeted by month for Fun">
+<g class="grid">
+<line x1="40" x2="356" y1="128.0" y2="128.0">
+</line>
+<text x="34" y="132.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="356" y1="88.7" y2="88.7">
+</line>
+<text x="34" y="92.7" text-anchor="end" class="ax-amt">$100</text>
+<line x1="40" x2="356" y1="49.3" y2="49.3">
+</line>
+<text x="34" y="53.3" text-anchor="end" class="ax-amt">$200</text>
+<line x1="40" x2="356" y1="10.0" y2="10.0">
+</line>
+<text x="34" y="14.0" text-anchor="end" class="ax-amt">$300</text>
+</g>
+<line x1="40" x2="356" y1="128" y2="128" stroke="var(--line)">
+</line>
+<g data-tip="May 2026
+Spent $0
+Budget $200" data-go="#/transactions?budget=2&amp;start=2026-05-01&amp;end=2026-05-31">
+<rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:0" x="54.3" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+</rect>
+<line class="lim" x1="51.3" x2="81.3" y1="49.3" y2="49.3">
+</line>
+<text x="66.3" y="144" text-anchor="middle">May</text>
+</g>
+<g data-tip="June 2026
+Spent $0
+Budget $200" data-go="#/transactions?budget=2&amp;start=2026-06-01&amp;end=2026-06-30">
+<rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:1" x="107.0" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+</rect>
+<line class="lim" x1="104.0" x2="134.0" y1="49.3" y2="49.3">
+</line>
+<text x="119.0" y="144" text-anchor="middle">Jun</text>
+</g>
+<g data-tip="July 2026
+Spent $0
+Budget $200" data-go="#/transactions?budget=2&amp;start=2026-07-01&amp;end=2026-07-31">
+<rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:2" x="159.7" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+</rect>
+<line class="lim" x1="156.7" x2="186.7" y1="49.3" y2="49.3">
+</line>
+<text x="171.7" y="144" text-anchor="middle">Jul</text>
+</g>
+<g data-tip="August 2026
+Spent $0
+Budget $200" data-go="#/transactions?budget=2&amp;start=2026-08-01&amp;end=2026-08-31">
+<rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:3" x="212.3" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+</rect>
+<line class="lim" x1="209.3" x2="239.3" y1="49.3" y2="49.3">
+</line>
+<text x="224.3" y="144" text-anchor="middle">Aug</text>
+</g>
+<g data-tip="September 2026
+Spent $0
+Budget $200" data-go="#/transactions?budget=2&amp;start=2026-09-01&amp;end=2026-09-30">
+<rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:4" x="265.0" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+</rect>
+<line class="lim" x1="262.0" x2="292.0" y1="49.3" y2="49.3">
+</line>
+<text x="277.0" y="144" text-anchor="middle">Sep</text>
+</g>
+<g data-tip="October 2026
+Spent $0
+Budget $200" data-go="#/transactions?budget=2&amp;start=2026-10-01&amp;end=2026-10-31">
+<rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:5" x="317.7" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)">
+</rect>
+<line class="lim" x1="314.7" x2="344.7" y1="49.3" y2="49.3">
+</line>
+<text x="329.7" y="144" text-anchor="middle" class="now">Oct</text>
+</g>
+</svg>
+<div class="legend">
+<span>
+<i style="background:var(--good)">
+</i>Within</span>
+<span>
+<i style="background:var(--warn)">
+</i>Near the limit</span>
+<span>
+<i style="background:var(--spend)">
+</i>Over</span>
+<span>
+<i class="lg-lim">
+</i>Budget</span>
+</div>
+</div>
+<div class="bi-chart">
+<h3>Pace through the month</h3>
+<svg class="lines bpace" viewBox="0 0 360 170" role="img" aria-label="Spending through the month for Fun">
+<g class="grid">
+<line x1="40" x2="352" y1="146.0" y2="146.0">
+</line>
+<text x="34" y="150.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="352" y1="101.3" y2="101.3">
+</line>
+<text x="34" y="105.3" text-anchor="end" class="ax-amt">$100</text>
+<line x1="40" x2="352" y1="56.7" y2="56.7">
+</line>
+<text x="34" y="60.7" text-anchor="end" class="ax-amt">$200</text>
+<line x1="40" x2="352" y1="12.0" y2="12.0">
+</line>
+<text x="34" y="16.0" text-anchor="end" class="ax-amt">$300</text>
+</g>
+<line class="lim" x1="40" x2="352" y1="56.7" y2="56.7">
+</line>
+<path d="M40.0 146.0 C43.5 146.0 46.9 146.0 50.4 146.0 C53.9 146.0 57.3 146.0 60.8 146.0 C64.3 146.0 67.7 146.0 71.2 146.0 C74.7 146.0 78.1 146.0 81.6 146.0 C85.1 146.0 88.5 146.0 92.0 146.0 C95.5 146.0 98.9 146.0 102.4 146.0 C105.9 146.0 109.3 146.0 112.8 146.0 C116.3 146.0 119.7 146.0 123.2 146.0 C126.7 146.0 130.1 146.0 133.6 146.0 C137.1 146.0 140.5 146.0 144.0 146.0 C147.5 146.0 150.9 146.0 154.4 146.0 C157.9 146.0 161.3 146.0 164.8 146.0 C168.3 146.0 171.7 146.0 175.2 146.0 C178.7 146.0 182.1 146.0 185.6 146.0 C189.1 146.0 192.5 146.0 196.0 146.0 C199.5 146.0 202.9 146.0 206.4 146.0 C209.9 146.0 213.3 146.0 216.8 146.0 C220.3 146.0 223.7 146.0 227.2 146.0 C230.7 146.0 234.1 146.0 237.6 146.0 C241.1 146.0 244.5 146.0 248.0 146.0 C251.5 146.0 254.9 146.0 258.4 146.0 C261.9 146.0 265.3 146.0 268.8 146.0 C272.3 146.0 275.7 146.0 279.2 146.0 C282.7 146.0 286.1 146.0 289.6 146.0 C293.1 146.0 296.5 146.0 300.0 146.0 C303.5 146.0 306.9 146.0 310.4 146.0 C313.9 146.0 317.3 146.0 320.8 146.0 C324.3 146.0 327.7 146.0 331.2 146.0 C334.7 146.0 338.1 146.0 341.6 146.0 C345.1 146.0 348.5 146.0 352.0 146.0" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8">
+</path>
+<path d="M40.0 146.0 C43.5 146.0 46.9 146.0 50.4 146.0 C53.9 146.0 57.3 146.0 60.8 146.0 C64.3 146.0 67.7 146.0 71.2 146.0 C74.7 146.0 78.1 146.0 81.6 146.0 C85.1 146.0 88.5 146.0 92.0 146.0 C95.5 146.0 98.9 146.0 102.4 146.0 C105.9 146.0 109.3 146.0 112.8 146.0 C116.3 146.0 119.7 146.0 123.2 146.0 C126.7 146.0 130.1 146.0 133.6 146.0 C137.1 146.0 140.5 146.0 144.0 146.0 C147.5 146.0 150.9 146.0 154.4 146.0 C157.9 146.0 161.3 146.0 164.8 146.0 C168.3 146.0 171.7 146.0 175.2 146.0 C178.7 146.0 182.1 146.0 185.6 146.0 C189.1 146.0 192.5 146.0 196.0 146.0 C199.5 146.0 202.9 146.0 206.4 146.0 C209.9 146.0 213.3 146.0 216.8 146.0 C220.3 146.0 223.7 146.0 227.2 146.0 C230.7 146.0 234.1 146.0 237.6 146.0" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<circle cx="237.6" cy="146.0" r="4.5" fill="var(--accent)">
+</circle>
+<text x="40.0" y="164" text-anchor="start">1</text>
+<text x="112.8" y="164" text-anchor="middle">8</text>
+<text x="185.6" y="164" text-anchor="middle">15</text>
+<text x="258.4" y="164" text-anchor="middle">22</text>
+<text x="352.0" y="164" text-anchor="end">31</text>
+<rect x="40.0" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 1
+Oct $0
+Usual $0">
+</rect>
+<rect x="45.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 2
+Oct $0
+Usual $0">
+</rect>
+<rect x="55.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 3
+Oct $0
+Usual $0">
+</rect>
+<rect x="66.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 4
+Oct $0
+Usual $0">
+</rect>
+<rect x="76.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 5
+Oct $0
+Usual $0">
+</rect>
+<rect x="86.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 6
+Oct $0
+Usual $0">
+</rect>
+<rect x="97.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 7
+Oct $0
+Usual $0">
+</rect>
+<rect x="107.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 8
+Oct $0
+Usual $0">
+</rect>
+<rect x="118.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 9
+Oct $0
+Usual $0">
+</rect>
+<rect x="128.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 10
+Oct $0
+Usual $0">
+</rect>
+<rect x="138.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 11
+Oct $0
+Usual $0">
+</rect>
+<rect x="149.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 12
+Oct $0
+Usual $0">
+</rect>
+<rect x="159.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 13
+Oct $0
+Usual $0">
+</rect>
+<rect x="170.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 14
+Oct $0
+Usual $0">
+</rect>
+<rect x="180.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 15
+Oct $0
+Usual $0">
+</rect>
+<rect x="190.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 16
+Oct $0
+Usual $0">
+</rect>
+<rect x="201.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 17
+Oct $0
+Usual $0">
+</rect>
+<rect x="211.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 18
+Oct $0
+Usual $0">
+</rect>
+<rect x="222.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 19
+Oct $0
+Usual $0">
+</rect>
+<rect x="232.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 20
+Oct $0
+Usual $0">
+</rect>
+<rect x="242.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 21
+Usual $0">
+</rect>
+<rect x="253.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 22
+Usual $0">
+</rect>
+<rect x="263.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 23
+Usual $0">
+</rect>
+<rect x="274.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 24
+Usual $0">
+</rect>
+<rect x="284.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 25
+Usual $0">
+</rect>
+<rect x="294.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 26
+Usual $0">
+</rect>
+<rect x="305.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 27
+Usual $0">
+</rect>
+<rect x="315.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 28
+Usual $0">
+</rect>
+<rect x="326.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 29
+Usual $0">
+</rect>
+<rect x="336.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 30
+Usual $0">
+</rect>
+<rect x="346.8" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 31
+Usual $0">
+</rect>
+</svg>
+<div class="legend">
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2.6px">
+</i>Oct</span>
+<span>
+<i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.8">
+</i>Usual (5 months)</span>
+<span>
+<i class="lg-ln" style="--c:var(--warn);--w:1.5px;--s:dashed">
+</i>Budget</span>
+</div>
+</div>
+</article>
+<article class="panel binsight">
+<header>
+<a class="desc" href="#/transactions?budget=3">Transport</a>
+<span class="chip warn">Likely to go over</span>
+</header>
+<p class="bi-verdict">Heading for about $167 of $160 (likely $157 to $213) · $119 spent, $112 would be on pace by today · $3 a day keeps you within.</p>
+<dl class="bi-stats">
+<div>
+<dt>Average month</dt>
+<dd class="num ">$227</dd>
+</div>
+<div>
+<dt>vs. usual pace</dt>
+<dd class="num down">−$37</dd>
+</div>
+<div>
+<dt>vs. last month</dt>
+<dd class="num down">−$121</dd>
+</div>
+<div>
+<dt>Expected month-end</dt>
+<dd class="num up">$167</dd>
+</div>
+<div>
+<dt>Safe per day</dt>
+<dd class="num ">$3 · 12 days left</dd>
+</div>
+<div class="bi-none">
+<dt>Within budget</dt>
+<dd class="num ">—</dd>
+</div>
+<div>
+<dt>Over its amount</dt>
+<dd class="num up">3 of 5 months</dd>
+</div>
+<div>
+<dt>Worst month</dt>
+<dd class="num up">June 2026 · $148 over</dd>
+</div>
+</dl>
+<div class="bi-chart">
+<h3>Month by month</h3>
+<svg class="lines bhist" viewBox="0 0 360 150" role="img" aria-label="Spent and budgeted by month for Transport">
+<g class="grid">
+<line x1="40" x2="356" y1="128.0" y2="128.0">
+</line>
+<text x="34" y="132.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="356" y1="88.7" y2="88.7">
+</line>
+<text x="34" y="92.7" text-anchor="end" class="ax-amt">$200</text>
+<line x1="40" x2="356" y1="49.3" y2="49.3">
+</line>
+<text x="34" y="53.3" text-anchor="end" class="ax-amt">$400</text>
+<line x1="40" x2="356" y1="10.0" y2="10.0">
+</line>
+<text x="34" y="14.0" text-anchor="end" class="ax-amt">$600</text>
+</g>
+<line x1="40" x2="356" y1="128" y2="128" stroke="var(--line)">
+</line>
+<g data-tip="May 2026
+Spent $241
+Budget $160" data-go="#/transactions?budget=3&amp;start=2026-05-01&amp;end=2026-05-31">
+<rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:0" x="54.3" y="80.7" width="24.0" height="47.3" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="51.3" x2="81.3" y1="96.5" y2="96.5">
+</line>
+<text x="66.3" y="144" text-anchor="middle">May</text>
+</g>
+<g data-tip="June 2026
+Spent $308
+Budget $160" data-go="#/transactions?budget=3&amp;start=2026-06-01&amp;end=2026-06-30">
+<rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:1" x="107.0" y="67.5" width="24.0" height="60.5" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="104.0" x2="134.0" y1="96.5" y2="96.5">
+</line>
+<text x="119.0" y="144" text-anchor="middle">Jun</text>
+</g>
+<g data-tip="July 2026
+Spent $147
+Budget $160" data-go="#/transactions?budget=3&amp;start=2026-07-01&amp;end=2026-07-31">
+<rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:2" x="159.7" y="99.0" width="24.0" height="29.0" rx="5.0" fill="var(--warn)" opacity=".72">
+</rect>
+<line class="lim" x1="156.7" x2="186.7" y1="96.5" y2="96.5">
+</line>
+<text x="171.7" y="144" text-anchor="middle">Jul</text>
+</g>
+<g data-tip="August 2026
+Spent $150
+Budget $160" data-go="#/transactions?budget=3&amp;start=2026-08-01&amp;end=2026-08-31">
+<rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:3" x="212.3" y="98.6" width="24.0" height="29.4" rx="5.0" fill="var(--warn)" opacity=".72">
+</rect>
+<line class="lim" x1="209.3" x2="239.3" y1="96.5" y2="96.5">
+</line>
+<text x="224.3" y="144" text-anchor="middle">Aug</text>
+</g>
+<g data-tip="September 2026
+Spent $287
+Budget $160" data-go="#/transactions?budget=3&amp;start=2026-09-01&amp;end=2026-09-30">
+<rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:4" x="265.0" y="71.6" width="24.0" height="56.4" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="262.0" x2="292.0" y1="96.5" y2="96.5">
+</line>
+<text x="277.0" y="144" text-anchor="middle">Sep</text>
+</g>
+<g data-tip="October 2026
+Spent $119
+Budget $160" data-go="#/transactions?budget=3&amp;start=2026-10-01&amp;end=2026-10-31">
+<rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:5" x="317.7" y="104.6" width="24.0" height="23.4" rx="5.0" fill="var(--good)">
+</rect>
+<line class="lim" x1="314.7" x2="344.7" y1="96.5" y2="96.5">
+</line>
+<text x="329.7" y="144" text-anchor="middle" class="now">Oct</text>
+</g>
+</svg>
+<div class="legend">
+<span>
+<i style="background:var(--good)">
+</i>Within</span>
+<span>
+<i style="background:var(--warn)">
+</i>Near the limit</span>
+<span>
+<i style="background:var(--spend)">
+</i>Over</span>
+<span>
+<i class="lg-lim">
+</i>Budget</span>
+</div>
+</div>
+<div class="bi-chart">
+<h3>Pace through the month</h3>
+<svg class="lines bpace" viewBox="0 0 360 170" role="img" aria-label="Spending through the month for Transport">
+<g class="grid">
+<line x1="40" x2="352" y1="146.0" y2="146.0">
+</line>
+<text x="34" y="150.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="352" y1="101.3" y2="101.3">
+</line>
+<text x="34" y="105.3" text-anchor="end" class="ax-amt">$100</text>
+<line x1="40" x2="352" y1="56.7" y2="56.7">
+</line>
+<text x="34" y="60.7" text-anchor="end" class="ax-amt">$200</text>
+<line x1="40" x2="352" y1="12.0" y2="12.0">
+</line>
+<text x="34" y="16.0" text-anchor="end" class="ax-amt">$300</text>
+</g>
+<line class="lim" x1="40" x2="352" y1="74.5" y2="74.5">
+</line>
+<path d="M40.0 146.0 C43.5 144.8 46.9 143.9 50.4 142.4 C53.9 140.9 57.3 139.5 60.8 137.2 C64.3 134.8 67.7 128.1 71.2 128.1 C74.7 128.1 78.1 128.1 81.6 128.1 C85.1 128.1 88.5 128.1 92.0 128.1 C95.5 128.1 98.9 126.1 102.4 124.7 C105.9 123.2 109.3 119.3 112.8 119.3 C116.3 119.3 119.7 119.3 123.2 119.3 C126.7 119.3 130.1 115.1 133.6 115.1 C137.1 115.1 140.5 115.1 144.0 115.1 C147.5 115.1 150.9 115.1 154.4 115.1 C157.9 115.1 161.3 113.2 164.8 111.2 C168.3 109.2 171.7 102.9 175.2 102.9 C178.7 102.9 182.1 102.9 185.6 102.9 C189.1 102.9 192.5 98.0 196.0 98.0 C199.5 98.0 202.9 98.0 206.4 98.0 C209.9 98.0 213.3 89.9 216.8 86.4 C220.3 82.8 223.7 76.6 227.2 76.6 C230.7 76.6 234.1 76.6 237.6 76.6 C241.1 76.6 244.5 71.0 248.0 71.0 C251.5 71.0 254.9 71.0 258.4 71.0 C261.9 71.0 265.3 71.0 268.8 71.0 C272.3 71.0 275.7 71.0 279.2 71.0 C282.7 71.0 286.1 71.0 289.6 71.0 C293.1 71.0 296.5 67.7 300.0 65.5 C303.5 63.2 306.9 59.5 310.4 57.3 C313.9 55.1 317.3 53.7 320.8 52.3 C324.3 51.0 327.7 50.4 331.2 49.2 C334.7 47.9 338.1 44.8 341.6 44.8 C345.1 44.8 348.5 44.8 352.0 44.8" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8">
+</path>
+<line class="ahead" x1="237.6" y1="92.9" x2="352.0" y2="71.3">
+</line>
+<path d="M40.0 146.0 C43.5 146.0 46.9 146.0 50.4 146.0 C53.9 146.0 57.3 146.0 60.8 146.0 C64.3 146.0 67.7 146.0 71.2 146.0 C74.7 146.0 78.1 137.9 81.6 137.9 C85.1 137.9 88.5 137.9 92.0 137.9 C95.5 137.9 98.9 137.9 102.4 137.9 C105.9 137.9 109.3 137.9 112.8 137.9 C116.3 137.9 119.7 137.9 123.2 137.9 C126.7 137.9 130.1 116.7 133.6 116.7 C137.1 116.7 140.5 116.7 144.0 116.7 C147.5 116.7 150.9 116.7 154.4 116.7 C157.9 116.7 161.3 116.7 164.8 116.7 C168.3 116.7 171.7 116.7 175.2 116.7 C178.7 116.7 182.1 116.7 185.6 116.7 C189.1 116.7 192.5 116.7 196.0 116.7 C199.5 116.7 202.9 116.7 206.4 116.7 C209.9 116.7 213.3 116.7 216.8 116.7 C220.3 116.7 223.7 92.9 227.2 92.9 C230.7 92.9 234.1 92.9 237.6 92.9" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<circle cx="237.6" cy="92.9" r="4.5" fill="var(--accent)">
+</circle>
+<text x="40.0" y="164" text-anchor="start">1</text>
+<text x="112.8" y="164" text-anchor="middle">8</text>
+<text x="185.6" y="164" text-anchor="middle">15</text>
+<text x="258.4" y="164" text-anchor="middle">22</text>
+<text x="352.0" y="164" text-anchor="end">31</text>
+<rect x="40.0" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 1
+Oct $0
+Usual $0">
+</rect>
+<rect x="45.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 2
+Oct $0
+Usual $8">
+</rect>
+<rect x="55.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 3
+Oct $0
+Usual $20">
+</rect>
+<rect x="66.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 4
+Oct $0
+Usual $40">
+</rect>
+<rect x="76.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 5
+Oct $18
+Usual $40">
+</rect>
+<rect x="86.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 6
+Oct $18
+Usual $40">
+</rect>
+<rect x="97.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 7
+Oct $18
+Usual $48">
+</rect>
+<rect x="107.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 8
+Oct $18
+Usual $60">
+</rect>
+<rect x="118.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 9
+Oct $18
+Usual $60">
+</rect>
+<rect x="128.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 10
+Oct $66
+Usual $69">
+</rect>
+<rect x="138.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 11
+Oct $66
+Usual $69">
+</rect>
+<rect x="149.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 12
+Oct $66
+Usual $69">
+</rect>
+<rect x="159.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 13
+Oct $66
+Usual $78">
+</rect>
+<rect x="170.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 14
+Oct $66
+Usual $96">
+</rect>
+<rect x="180.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 15
+Oct $66
+Usual $96">
+</rect>
+<rect x="190.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 16
+Oct $66
+Usual $108">
+</rect>
+<rect x="201.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 17
+Oct $66
+Usual $108">
+</rect>
+<rect x="211.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 18
+Oct $66
+Usual $133">
+</rect>
+<rect x="222.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 19
+Oct $119
+Usual $155">
+</rect>
+<rect x="232.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 20
+Oct $119
+Usual $155">
+</rect>
+<rect x="242.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 21
+Usual $168">
+</rect>
+<rect x="253.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 22
+Usual $168">
+</rect>
+<rect x="263.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 23
+Usual $168">
+</rect>
+<rect x="274.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 24
+Usual $168">
+</rect>
+<rect x="284.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 25
+Usual $168">
+</rect>
+<rect x="294.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 26
+Usual $180">
+</rect>
+<rect x="305.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 27
+Usual $199">
+</rect>
+<rect x="315.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 28
+Usual $210">
+</rect>
+<rect x="326.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 29
+Usual $217">
+</rect>
+<rect x="336.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 30
+Usual $227">
+</rect>
+<rect x="346.8" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 31
+Usual $227">
+</rect>
+</svg>
+<div class="legend">
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2.6px">
+</i>Oct</span>
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2px;--s:dotted;--o:.7">
+</i>Expected</span>
+<span>
+<i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.8">
+</i>Usual (5 months)</span>
+<span>
+<i class="lg-ln" style="--c:var(--warn);--w:1.5px;--s:dashed">
+</i>Budget</span>
+</div>
+</div>
+</article>
+<article class="panel binsight">
+<header>
+<a class="desc" href="#/transactions?budget=4">Shopping</a>
+<span class="chip bad">Over budget</span>
+</header>
+<p class="bi-verdict">$49 over with 12 days to go.</p>
+<dl class="bi-stats">
+<div>
+<dt>Average month</dt>
+<dd class="num ">$481</dd>
+</div>
+<div>
+<dt>vs. usual pace</dt>
+<dd class="num up">+$18</dd>
+</div>
+<div>
+<dt>vs. last month</dt>
+<dd class="num up">+$172</dd>
+</div>
+<div>
+<dt>Expected month-end</dt>
+<dd class="num up">$711</dd>
+</div>
+<div class="bi-none">
+<dt>Safe per day</dt>
+<dd class="num ">—</dd>
+</div>
+<div>
+<dt>Over budget</dt>
+<dd class="num up">5 months running</dd>
+</div>
+<div>
+<dt>Over its amount</dt>
+<dd class="num up">5 of 5 months</dd>
+</div>
+<div>
+<dt>Worst month</dt>
+<dd class="num up">June 2026 · $332 over</dd>
+</div>
+</dl>
+<div class="bi-chart">
+<h3>Month by month</h3>
+<svg class="lines bhist" viewBox="0 0 360 150" role="img" aria-label="Spent and budgeted by month for Shopping">
+<g class="grid">
+<line x1="40" x2="356" y1="128.0" y2="128.0">
+</line>
+<text x="34" y="132.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="356" y1="88.7" y2="88.7">
+</line>
+<text x="34" y="92.7" text-anchor="end" class="ax-amt">$200</text>
+<line x1="40" x2="356" y1="49.3" y2="49.3">
+</line>
+<text x="34" y="53.3" text-anchor="end" class="ax-amt">$400</text>
+<line x1="40" x2="356" y1="10.0" y2="10.0">
+</line>
+<text x="34" y="14.0" text-anchor="end" class="ax-amt">$600</text>
+</g>
+<line x1="40" x2="356" y1="128" y2="128" stroke="var(--line)">
+</line>
+<g data-tip="May 2026
+Spent $311
+Budget $240" data-go="#/transactions?budget=4&amp;start=2026-05-01&amp;end=2026-05-31">
+<rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:0" x="54.3" y="66.8" width="24.0" height="61.2" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="51.3" x2="81.3" y1="80.8" y2="80.8">
+</line>
+<text x="66.3" y="144" text-anchor="middle">May</text>
+</g>
+<g data-tip="June 2026
+Spent $572
+Budget $240" data-go="#/transactions?budget=4&amp;start=2026-06-01&amp;end=2026-06-30">
+<rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:1" x="107.0" y="15.5" width="24.0" height="112.5" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="104.0" x2="134.0" y1="80.8" y2="80.8">
+</line>
+<text x="119.0" y="144" text-anchor="middle">Jun</text>
+</g>
+<g data-tip="July 2026
+Spent $558
+Budget $240" data-go="#/transactions?budget=4&amp;start=2026-07-01&amp;end=2026-07-31">
+<rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:2" x="159.7" y="18.2" width="24.0" height="109.8" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="156.7" x2="186.7" y1="80.8" y2="80.8">
+</line>
+<text x="171.7" y="144" text-anchor="middle">Jul</text>
+</g>
+<g data-tip="August 2026
+Spent $554
+Budget $240" data-go="#/transactions?budget=4&amp;start=2026-08-01&amp;end=2026-08-31">
+<rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:3" x="212.3" y="19.1" width="24.0" height="108.9" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="209.3" x2="239.3" y1="80.8" y2="80.8">
+</line>
+<text x="224.3" y="144" text-anchor="middle">Aug</text>
+</g>
+<g data-tip="September 2026
+Spent $410
+Budget $240" data-go="#/transactions?budget=4&amp;start=2026-09-01&amp;end=2026-09-30">
+<rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:4" x="265.0" y="47.3" width="24.0" height="80.7" rx="5.0" fill="var(--spend)" opacity=".72">
+</rect>
+<line class="lim" x1="262.0" x2="292.0" y1="80.8" y2="80.8">
+</line>
+<text x="277.0" y="144" text-anchor="middle">Sep</text>
+</g>
+<g data-tip="October 2026
+Spent $289
+Budget $240" data-go="#/transactions?budget=4&amp;start=2026-10-01&amp;end=2026-10-31">
+<rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
+</rect>
+<rect class="bar" style="--j:5" x="317.7" y="71.1" width="24.0" height="56.9" rx="5.0" fill="var(--spend)">
+</rect>
+<line class="lim" x1="314.7" x2="344.7" y1="80.8" y2="80.8">
+</line>
+<text x="329.7" y="144" text-anchor="middle" class="now">Oct</text>
+</g>
+</svg>
+<div class="legend">
+<span>
+<i style="background:var(--good)">
+</i>Within</span>
+<span>
+<i style="background:var(--warn)">
+</i>Near the limit</span>
+<span>
+<i style="background:var(--spend)">
+</i>Over</span>
+<span>
+<i class="lg-lim">
+</i>Budget</span>
+</div>
+</div>
+<div class="bi-chart">
+<h3>Pace through the month</h3>
+<svg class="lines bpace" viewBox="0 0 360 170" role="img" aria-label="Spending through the month for Shopping">
+<g class="grid">
+<line x1="40" x2="352" y1="146.0" y2="146.0">
+</line>
+<text x="34" y="150.0" text-anchor="end" class="ax-amt">$0</text>
+<line x1="40" x2="352" y1="101.3" y2="101.3">
+</line>
+<text x="34" y="105.3" text-anchor="end" class="ax-amt">$250</text>
+<line x1="40" x2="352" y1="56.7" y2="56.7">
+</line>
+<text x="34" y="60.7" text-anchor="end" class="ax-amt">$500</text>
+<line x1="40" x2="352" y1="12.0" y2="12.0">
+</line>
+<text x="34" y="16.0" text-anchor="end" class="ax-amt">$750</text>
+</g>
+<line class="lim" x1="40" x2="352" y1="103.1" y2="103.1">
+</line>
+<path d="M40.0 144.4 C43.5 143.0 46.9 140.1 50.4 140.1 C53.9 140.1 57.3 140.1 60.8 140.1 C64.3 140.1 67.7 140.1 71.2 140.1 C74.7 140.1 78.1 137.8 81.6 135.9 C85.1 134.1 88.5 128.9 92.0 128.9 C95.5 128.9 98.9 128.9 102.4 128.9 C105.9 128.9 109.3 128.9 112.8 128.9 C116.3 128.9 119.7 124.9 123.2 123.6 C126.7 122.2 130.1 122.1 133.6 121.0 C137.1 119.9 140.5 117.1 144.0 117.1 C147.5 117.1 150.9 117.1 154.4 117.1 C157.9 117.1 161.3 117.1 164.8 117.1 C168.3 117.1 171.7 114.8 175.2 114.8 C178.7 114.8 182.1 114.8 185.6 114.8 C189.1 114.8 192.5 112.2 196.0 110.8 C199.5 109.4 202.9 107.4 206.4 106.3 C209.9 105.2 213.3 105.0 216.8 104.2 C220.3 103.3 223.7 102.2 227.2 101.1 C230.7 100.0 234.1 99.2 237.6 97.5 C241.1 95.7 244.5 90.6 248.0 90.6 C251.5 90.6 254.9 90.6 258.4 90.6 C261.9 90.6 265.3 89.7 268.8 88.4 C272.3 87.0 275.7 85.2 279.2 82.6 C282.7 79.9 286.1 74.0 289.6 72.5 C293.1 71.1 296.5 71.6 300.0 70.4 C303.5 69.1 306.9 65.3 310.4 65.3 C313.9 65.3 317.3 65.3 320.8 65.3 C324.3 65.3 327.7 60.0 331.2 60.0 C334.7 60.0 338.1 60.0 341.6 60.0 C345.1 60.0 348.5 60.0 352.0 60.0" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8">
+</path>
+<line class="ahead" x1="237.6" y1="94.3" x2="352.0" y2="19.0">
+</line>
+<path d="M40.0 134.9 C43.5 132.6 46.9 128.0 50.4 128.0 C53.9 128.0 57.3 128.0 60.8 128.0 C64.3 128.0 67.7 128.0 71.2 128.0 C74.7 128.0 78.1 128.0 81.6 128.0 C85.1 128.0 88.5 128.0 92.0 128.0 C95.5 128.0 98.9 128.0 102.4 128.0 C105.9 128.0 109.3 124.0 112.8 121.6 C116.3 119.3 119.7 116.3 123.2 113.9 C126.7 111.5 130.1 109.9 133.6 107.4 C137.1 105.0 140.5 99.1 144.0 99.1 C147.5 99.1 150.9 99.1 154.4 99.1 C157.9 99.1 161.3 99.1 164.8 99.1 C168.3 99.1 171.7 99.1 175.2 99.1 C178.7 99.1 182.1 99.1 185.6 99.1 C189.1 99.1 192.5 99.1 196.0 99.1 C199.5 99.1 202.9 99.1 206.4 99.1 C209.9 99.1 213.3 94.3 216.8 94.3 C220.3 94.3 223.7 94.3 227.2 94.3 C230.7 94.3 234.1 94.3 237.6 94.3" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round">
+</path>
+<circle cx="237.6" cy="94.3" r="4.5" fill="var(--accent)">
+</circle>
+<text x="40.0" y="164" text-anchor="start">1</text>
+<text x="112.8" y="164" text-anchor="middle">8</text>
+<text x="185.6" y="164" text-anchor="middle">15</text>
+<text x="258.4" y="164" text-anchor="middle">22</text>
+<text x="352.0" y="164" text-anchor="end">31</text>
+<rect x="40.0" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 1
+Oct $62
+Usual $9">
+</rect>
+<rect x="45.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 2
+Oct $101
+Usual $33">
+</rect>
+<rect x="55.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 3
+Oct $101
+Usual $33">
+</rect>
+<rect x="66.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 4
+Oct $101
+Usual $33">
+</rect>
+<rect x="76.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 5
+Oct $101
+Usual $56">
+</rect>
+<rect x="86.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 6
+Oct $101
+Usual $96">
+</rect>
+<rect x="97.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 7
+Oct $101
+Usual $96">
+</rect>
+<rect x="107.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 8
+Oct $137
+Usual $96">
+</rect>
+<rect x="118.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 9
+Oct $180
+Usual $126">
+</rect>
+<rect x="128.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 10
+Oct $216
+Usual $140">
+</rect>
+<rect x="138.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 11
+Oct $262
+Usual $161">
+</rect>
+<rect x="149.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 12
+Oct $262
+Usual $161">
+</rect>
+<rect x="159.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 13
+Oct $262
+Usual $161">
+</rect>
+<rect x="170.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 14
+Oct $262
+Usual $174">
+</rect>
+<rect x="180.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 15
+Oct $262
+Usual $174">
+</rect>
+<rect x="190.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 16
+Oct $262
+Usual $197">
+</rect>
+<rect x="201.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 17
+Oct $262
+Usual $222">
+</rect>
+<rect x="211.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 18
+Oct $289
+Usual $234">
+</rect>
+<rect x="222.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 19
+Oct $289
+Usual $251">
+</rect>
+<rect x="232.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 20
+Oct $289
+Usual $272">
+</rect>
+<rect x="242.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 21
+Usual $310">
+</rect>
+<rect x="253.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 22
+Usual $310">
+</rect>
+<rect x="263.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 23
+Usual $323">
+</rect>
+<rect x="274.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 24
+Usual $355">
+</rect>
+<rect x="284.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 25
+Usual $411">
+</rect>
+<rect x="294.8" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 26
+Usual $423">
+</rect>
+<rect x="305.2" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 27
+Usual $452">
+</rect>
+<rect x="315.6" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 28
+Usual $452">
+</rect>
+<rect x="326.0" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 29
+Usual $481">
+</rect>
+<rect x="336.4" width="10.4" y="0" height="146" fill="transparent" data-tip="Day 30
+Usual $481">
+</rect>
+<rect x="346.8" width="5.2" y="0" height="146" fill="transparent" data-tip="Day 31
+Usual $481">
+</rect>
+</svg>
+<div class="legend">
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2.6px">
+</i>Oct</span>
+<span>
+<i class="lg-ln" style="--c:var(--accent);--w:2px;--s:dotted;--o:.7">
+</i>Expected</span>
+<span>
+<i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.8">
+</i>Usual (5 months)</span>
+<span>
+<i class="lg-ln" style="--c:var(--warn);--w:1.5px;--s:dashed">
+</i>Budget</span>
+</div>
+</div>
+</article>
+</div>
+</section>
+<p class="sub-s" style="margin-top:16px">Type an amount in the right column and press Enter to set that month’s budget. Clear it to remove it.</p>

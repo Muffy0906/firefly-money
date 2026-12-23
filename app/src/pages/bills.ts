@@ -1,9 +1,10 @@
-import { Html, html, htmlList } from '../core/html';
+import { Html, html, htmlList, raw } from '../core/html';
 import { api, getAll } from '../core/api';
 import { busy } from '../core/auth';
 import { type ApiData, App, approx, el, type Field, fmtDate, fmtDay, isoDate, leadDays, money, money0, moneyIn, monthOf, monthRange, nowMonth, num, parseIso, type Period, S, todayIso, viewYM, weekOrder } from '../core/base';
 import { closeDrawer, formError, head, monthNav, openDrawer, opt, toast, emptyState, viewBtn, viewSwitch } from '../core/dom';
 import { normGroup } from '../core/feed';
+import { patchChildren } from '../core/patch';
 import { LS, addDays, daysBetween } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
 import { convertFromPrimary, convertToPrimary, inPrimary, isForeign } from '../core/fx';
@@ -14,6 +15,7 @@ import { VIEWS, hashWith, parseHash, route } from '../core/router';
 import { billRises, type Charge, findRecurring } from '../features/subs';
 import { auditSubs } from '../features/subaudit';
 import { subAuditPanel } from '../features/subauditview';
+import { recurringPanel } from '../features/recurring';
 import { kpi as kpiCard, emptyNote, panelHead } from '../core/ui';
 
 /* ================= Bills ================= */
@@ -116,6 +118,7 @@ VIEWS.bills = async (r, paint) => {
   await lists();
   // Bills are a schedule, so All time shows this month's due and paid status
   const cur = S.all && !r.at ? monthRange(...nowMonth()) : monthRange(...viewYM(r));
+  const recurring = r.at ? null : recurringPanel();      // asked for along with the bills, but never waited for
   const bills = await getAll('/bills', { start: billsFrom(cur.start), end: cur.end });
   if (r.at) return;     // loading a month ahead
   const active = bills.filter(b => b.attributes.active !== false && !(b.attributes.end_date && String(b.attributes.end_date).slice(0, 10) < todayIso()));
@@ -138,7 +141,7 @@ VIEWS.bills = async (r, paint) => {
   };
   const amtOf = (at: ApiData) => {
     const fc = isForeign(at.currency_code) ? String(at.currency_code) : '';
-    return fc ? moneyIn(num(at.amount_min), fc) + (num(at.amount_min) === num(at.amount_max) ? '' : '–' + moneyIn(num(at.amount_max), fc)) + ' · ' + approx(billAmount(at)) : num(at.amount_min) === num(at.amount_max) ? money(num(at.amount_min)) : money0(num(at.amount_min)) + '–' + money0(num(at.amount_max));
+    return fc ? moneyIn(num(at.amount_min), fc) + (num(at.amount_min) === num(at.amount_max) ? '' : '–' + moneyIn(num(at.amount_max), fc)) + ' · ' + (convertToPrimary(1, fc) == null ? 'not converted' : approx(billAmount(at)).replace(' ', '\u00a0')) : num(at.amount_min) === num(at.amount_max) ? money(num(at.amount_min)) : money0(num(at.amount_min)) + '–' + money0(num(at.amount_max));
   };
   const everyOf = (at: ApiData) => { const f = FREQ[at.repeat_freq] || [at.repeat_freq, 1]; return at.skip ? 'Every ' + (at.skip + 1) + ' ' + f[0] + 's' : 'Every ' + f[0]; };
   const rowOf = (x: Info, part = false, key = '') => {
@@ -171,17 +174,21 @@ VIEWS.bills = async (r, paint) => {
   S.billCache = Object.fromEntries(bills.map(b => [String(b.id), b.attributes]));
   const cal = (r.q.view || LS.get('billsView', 'list')) === 'calendar' && bills.length;
   const sw = bills.length ? viewSwitch('View', html`${viewBtn(!cal, 'viewlist', 'List', html`data-onclick="App.billsView('list')"`)}${viewBtn(!!cal, 'viewcal', 'Calendar', html`data-onclick="App.billsView('calendar')"`)}`) : '';
-  paint(html`${head('Bills', 'About ' + money0(monthly) + ' a month across ' + active.length + ' active bill' + (active.length === 1 ? '' : 's'), html`${monthNav()}<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`, sw)}${bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''}${cal ? billCalendar(bills, cur) : html`<section class="panel flush">${bills.length ? html`${rows ? '' : emptyNote(html`Nothing due in ${cur.label}.`)}${table(list)}`
-      : emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.', html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}</section>`}<div id="subsBox"></div><p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p>`);
+  paint(html`${head('Bills', 'About ' + money0(monthly) + ' a month across ' + active.length + ' active bill' + (active.length === 1 ? '' : 's'), html`${monthNav()}${sw}<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}${bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''}${cal ? billCalendar(bills, cur) : html`<section class="panel flush">${bills.length ? html`${rows ? '' : emptyNote(html`Nothing due in ${cur.label}.`)}${table(list)}`
+      : emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.', html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}</section>`}<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p><div id="recurBox">${kept('recurBox')}</div><div id="subsBox">${kept('subsBox')}</div>`);
   const tok = S.tok;
   // The page may still be animating in when the answer arrives, so wait a moment for the box to exist
-  const put = (markup: Html | string, n = 0) => {
+  const put = (id: string, markup: Html | string, n = 0) => {
     if (tok !== S.tok || parseHash().name !== 'bills') return;
-    const box = el('subsBox');
-    if (box) box.innerHTML = String(markup); else if (n < 40) setTimeout(() => put(markup, n + 1), 50);
+    const box = el(id), next = document.createElement('div');
+    if (!box) { if (n < 40) setTimeout(() => put(id, markup, n + 1), 50); return; }
+    next.innerHTML = String(markup); patchChildren(box, next);
   };
-  subsPanel(bills).then(m => put(m)).catch(() => {});
+  recurring!.then(m => put('recurBox', m));
+  subsPanel(bills).then(m => put('subsBox', m)).catch(() => {});
 };
+// What a box under the bills holds on screen: a redraw starts from it, so it doesn't blink while it is worked out again
+const kept = (id: string) => raw(document.getElementById(id)?.innerHTML || '');
 
 /* ---------- Calendar: the month's bills on the days they're due or were paid ---------- */
 // Firefly gives each bill the charges that paid it in the month (paid_dates) and its due dates still unpaid (pay_dates,

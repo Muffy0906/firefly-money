@@ -8,7 +8,7 @@ import { hashWith, route } from './router';
 import { applyCustom, autoThemeNow, currentTheme } from './themevars';
 import { LS } from './helpers';
 import { THEMES, themeButtons, rememberAccent } from './themepick';
-import { blankSplit, collectTx, newTx, renderTxForm } from '../features/txform';
+import { collectTx, newTx, renderTxForm } from '../features/txform';
 
 /* ================= Login / boot ================= */
 function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; route(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); }
@@ -111,14 +111,13 @@ const methods = {
   newTx: async () => { await lists(); newTx(); },
   newTxFor: async (id: string) => { await lists(); newTx({ account: id }); },
   txType: (t: string) => { collectTx(); S.form.type = t; if (t === 'transfer' && !S.form.dst) S.form.src = S.form.main; renderTxForm(); },
-  addSplit: () => { collectTx(); S.form.splits.push(blankSplit()); renderTxForm(); setTimeout(() => { const b = el('drawerBody'); b.scrollTop = b.scrollHeight; }, 60); },
-  removeSplit: (i: number) => { collectTx(); S.form.splits.splice(i, 1); renderTxForm(); },
   search: (q: string) => { location.hash = hashWith({ search: q.trim(), page: '' }); },
   allTime: () => { S.all = true; route({ nav: true }); },
   // An account's range buttons; "Month" also leaves All time in the month selector
   pickRange: (h: string) => { if (h.includes('range=month')) S.all = false; if (location.hash === h) route(); else location.hash = h; },
   thisMonth: () => { if (S.all) { S.all = false; return route({ nav: true }); } const [y, m] = nowMonth(); S.vtDir = (S.y - y) * 12 + S.m - m > 0 ? 'prev' : 'next'; S.y = y; S.m = m; route(); },
-  shiftMonth: (d: number) => { S.vtDir = d > 0 ? 'next' : 'prev'; S.m += d; const x = new Date(S.y, S.m, 1); S.y = x.getFullYear(); S.m = x.getMonth(); route({ nav: true }); },
+  // (Reports shows this month while All time is picked, so stepping from there leaves All time)
+  shiftMonth: (d: number) => { if (S.all) { S.all = false; [S.y, S.m] = nowMonth(); } S.vtDir = d > 0 ? 'next' : 'prev'; S.m += d; const x = new Date(S.y, S.m, 1); S.y = x.getFullYear(); S.m = x.getMonth(); route({ nav: true }); },
   setTheme,
   tryTheme,
   saveTheme,

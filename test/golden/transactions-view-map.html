@@ -1,0 +1,44 @@
+<div class="head">
+<div class="head-text">
+<h1>Transactions</h1>
+<div class="sub-slot">
+<p class="sub">
+<span class="sub-t">20 of 47 purchases have a place · $497</span> · <a class="link" href="#/transactions">List</a>
+</p>
+</div>
+</div>
+<div class="actions">
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+</div>
+<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>
+</div>
+</div>
+<div class="map-stack">
+<section class="panel" style="padding:0;overflow:hidden">
+<div id="map" class="map">
+</div>
+</section>
+<section class="panel" id="mapList">
+<p class="sub-s" style="margin:0">Tap a pin to see what you bought there. Bigger pins are where you spent more.</p>
+</section>
+<section class="panel" id="storeList">
+</section>
+</div>

@@ -1,18 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { backLink, todoTabs } from '../app/src/core/dom';
+import { backLink } from '../app/src/core/dom';
 
 const css = readFileSync('app/assets/money.css', 'utf8');
 const src = (f: string) => readFileSync('app/src/' + f, 'utf8');
 const pages = readdirSync('app/src/pages').map(f => [f, src('pages/' + f)]);
 
 describe('one navigation pattern', () => {
-  it('the To do tabs are drawn like every other tab strip (tablist, tabs, aria-selected)', () => {
-    const h = String(todoTabs('inbox'));
-    expect(h).toMatch(/class="tabs" role="tablist"/);
-    expect(h).toMatch(/href="#\/inbox" role="tab" class="on" aria-selected="true"/);
-    expect(h).toMatch(/href="#\/review" role="tab" class="" aria-selected="false"/);
-  });
   it('back links are one button above the title, on every page that has one', () => {
     expect(String(backLink('#/accounts', 'Accounts'))).toMatch(/<a class="back" href="#\/accounts">.*<span>Accounts<\/span><\/a>/);
     for (const [f, s] of pages) expect(s, f).not.toMatch(/<a class="link" href="[^"]*">← /);
@@ -33,12 +27,11 @@ describe('every gesture has a button', () => {
     expect(y).toMatch(/aria-label="Next card" data-onclick="App.yearStep\(1\)"/);
     expect(y).toMatch(/aria-label="Close" data-onclick="App.yearClose\(\)"/);
   });
-  it('Categorize: Accept, Skip and Previous are buttons; the swipe is only a shortcut', () => {
-    const i = src('pages/inbox.ts');
-    expect(i).toContain('App.inboxQuick()');
-    expect(i).toContain('App.inboxSkip()');
-    expect(i).toMatch(/class="btn" data-onclick="App.inboxBack\(\)">Previous</);
-    expect(i).toMatch(/you can also swipe/);
+  it('To do: a suggestion and Ask later are buttons; the swipe and the keys are only shortcuts', () => {
+    const r = src('pages/review.ts');
+    expect(r).toMatch(/<button type="button" class="btn small[^>]*data-onclick="App.todoPick\(/);
+    expect(r).toMatch(/<button type="button" class="link"[^>]*data-onclick="App.todoLater\(this.dataset.q\)">Ask later</);
+    expect(r).toContain('Swipe a row right for its first suggestion, or left to put it off.');
   });
   it('pull to refresh has a Refresh button in the More sheet', () => {
     expect(src('features/phone.ts')).toMatch(/data-onclick="App.refreshPage\(\)">Refresh</);

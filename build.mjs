@@ -1,5 +1,5 @@
-// Bundles app/src into app/assets/js: boot.js (runs in <head> before first paint), app.js (everything else) and
-// leaflet.js + leaflet.css (the map library, loaded by the Map page when it opens).
+// Bundles app/src into app/assets/js: boot.js (runs in <head> before first paint), app.js (the app; an ES module whose rarely used pages are split into a chunk, see pages/lazy.ts) and
+// leaflet.js + leaflet.css (the map library, loaded when the map on Transactions opens).
 // npm run build, or npm run watch to rebuild on every save while dev/mock_server.py is running.
 // npm run build:demo builds the online demo into site/ instead: the same app plus demo.js, which answers
 // the API calls in the browser with made-up data, as plain files for GitHub Pages (or any static host).
@@ -9,9 +9,10 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const demo = process.argv.includes('--demo');
 const options = {
-  entryPoints: { boot: 'app/src/boot.ts', app: 'app/src/main.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
+  entryPoints: { boot: 'app/src/boot.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
   outdir: demo ? 'site/assets/js' : 'app/assets/js',
   bundle: true,
+  jsx: 'automatic', jsxImportSource: 'preact',      // .tsx components render to HTML strings (core/view.ts)
   minify: true,
   sourcemap: 'linked',
   format: 'iife',
@@ -20,9 +21,13 @@ const options = {
   logLevel: 'info',
 };
 
+// app.js is an ES module with the rarely visited pages split into chunks (router.ts LAZY); the rest stay plain scripts
+const appOptions = { ...options, entryPoints: { app: 'app/src/main.ts' }, format: 'esm', splitting: true, chunkNames: 'chunk-[hash]' };
+const build = async () => { await esbuild.build(options); await esbuild.build(appOptions); };
+
 if (demo) {
   rmSync('site', { recursive: true, force: true });
-  await esbuild.build(options);
+  await build();
   cpSync('app/assets/money.css', 'site/assets/money.css');
   cpSync('docs/icon.svg', 'site/icon.svg');
   cpSync('app/assets/icons', 'site/assets/icons', { recursive: true });
@@ -61,11 +66,13 @@ if (demo) {
     .replace('<script src="assets/js/boot.js', `<meta http-equiv="Content-Security-Policy" content="${csp}">
 <style>.demo-badge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; white-space: nowrap; z-index: 50; padding: 6px 12px; border-radius: 999px; font: 600 12px/1.4 system-ui, sans-serif;
   background: #1c1c1e; color: #fff; border: 1px solid rgba(255,255,255,.22); text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
-  @media (max-width: 900px) { .demo-badge { left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); } }</style>
+  @media (max-width: 900px) { .demo-badge { left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); } }
+  body .ld.ld { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width: 900px) { body .ld.ld { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); } }</style>
 <script src="assets/js/demo.js"></script>
 ${gc ? `<script data-goatcounter="${gcHost}/count" async src="https://gc.zgo.at/count.js"></script>\n` : ''}<script src="assets/js/boot.js`);
   mkdirSync('site', { recursive: true });
   writeFileSync('site/index.html', page);
   writeFileSync('site/.nojekyll', '');
-} else if (process.argv.includes('--watch')) await (await esbuild.context(options)).watch();
-else await esbuild.build(options);
+} else if (process.argv.includes('--watch')) { await (await esbuild.context(options)).watch(); await (await esbuild.context(appOptions)).watch(); }
+else { rmSync('app/assets/js', { recursive: true, force: true }); await build(); }

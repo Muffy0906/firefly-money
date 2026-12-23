@@ -1,7 +1,9 @@
 import { type ApiData, S, arr, todayIso } from './base';
-import { LS, addDays } from './helpers';
+import { LS } from './helpers';
 import { tidyErrors } from '../features/billform';
 import { progPages, progReq } from './progress';
+import { readTags, writeTags } from './data/query';
+import { baseCover, baseTooBig } from './data/base';
 
 /* ================= API ================= */
 export class AuthError extends Error {}
@@ -9,13 +11,21 @@ export class AuthError extends Error {}
 export type ApiError = Error & { status?: number, network?: boolean };
 // Responses are kept in memory until something changes (your edits), you pull to refresh, or the app comes back
 // after a while. Nothing is saved on the device (see dropSavedCopies).
-export type CacheEntry = { t: number, v: ApiData };
-export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<ApiData>>();
+export type CacheEntry = { t: number, v: ApiData, tags?: string[], dirty?: boolean };
+// Bumped by every write, so memos built from Firefly data (refunds, unusual) know to rebuild.
+export const DATA = { rev: 0 };
+// A write marks out of date only the saved reads it can change (data/query.ts writeTags); the rest stay fresh.
+export function invalidateFor(method: string, path: string) {
+  DATA.rev++; S.listsAt = 0; PAGES.forEach(p => { p.stale = true; });
+  const tags = new Set(writeTags(method, path));
+  CACHE.forEach(e => { if (!e.dirty && (!e.tags || e.tags.some(t => tags.has(t)))) e.dirty = true; });
+}
+export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<ApiData>>(), INFLIGHT_REV = new Map<string, number>();
 export const PAGES = new Map();     // page key → { frag, scroll, feed, html, chart }
 // Cached responses older than S.freshAfter are fetched again. After a change (S.dirtyAt), saved responses are only
 // "out of date", not thrown away: the page you're on reloads fresh, other pages show their saved data at once and
 // then quietly update (see revalidate()).
-export function clearCache() { S.dirtyAt = Date.now(); S.listsAt = 0; COVERS = []; PAGES.forEach(p => { p.stale = true; }); }
+export function clearCache() { S.dirtyAt = Date.now(); S.listsAt = 0; PAGES.forEach(p => { p.stale = true; }); }
 
 /* ---------- No copies on the device ----------
    Money is a layer on top of Firefly III and keeps none of its data: responses live only in this tab's memory.
@@ -60,19 +70,32 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
   for (const [k, v] of Object.entries(opt.params || {})) if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
   const method = opt.method || 'GET';
   if (method === 'GET') hideParams(path, u);
+  if (method === 'GET' && !opt.as && opt.fresh) {
+    // A fresh read can share a request that is already on its way, if no write has landed since it started
+    // (it can't be older than what this read would fetch). Two callers asking for the same thing fresh send one request.
+    const key = u.toString(), pend = INFLIGHT.get(key);
+    if (pend && INFLIGHT_REV.get(key) === DATA.rev) return pend;
+  }
   if (method === 'GET' && !opt.as && !opt.fresh) {
     const key = u.toString(), hit = CACHE.get(key);
     if (hit && (hit.t >= S.freshAfter || (hit.t >= (S.settledAfter || 0) && Date.now() - hit.t < SETTLED_FOR && settled(u)))) {
-      if (hit.t >= S.dirtyAt) return hit.v;
+      if (hit.t >= S.dirtyAt && !hit.dirty) return hit.v;
       if (S.swr && !S.swrOff) { S.staleTok = S.tok; return hit.v; }      // out of date: show it now, update after
     }
     if (INFLIGHT.has(key)) return INFLIGHT.get(key);
-    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e = { t: Date.now(), v }; CACHE.set(key, e); return v; }).finally(() => INFLIGHT.delete(key));
-    INFLIGHT.set(key, pr);
+    const rev = DATA.rev;      // a write that lands while this read is out means the answer may predate it
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e: CacheEntry = { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }; CACHE.set(key, e); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
+    INFLIGHT.set(key, pr); INFLIGHT_REV.set(key, rev);
+    return pr;
+  }
+  if (method === 'GET' && !opt.as) {      // fresh: skip the saved answer, but still save this one for the next reader
+    const key = u.toString(), rev = DATA.rev;
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { CACHE.set(key, { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
+    INFLIGHT.set(key, pr); INFLIGHT_REV.set(key, rev);
     return pr;
   }
   const out = await apiRaw(u, opt);
-  if (method !== 'GET' && !opt.keepCache) clearCache();
+  if (method !== 'GET' && !opt.keepCache) invalidateFor(method, path);
   return out;
 }
 // Firefly (often a small PHP server on a NAS) drops requests when too many arrive at once: the proxy then
@@ -80,7 +103,8 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
 // fail like that (or lose the connection) are retried a few times before the error is shown. A 429 (too many
 // requests, from Firefly or this server's rate limit) means nothing was done, so writes are retried after one too.
 export const READ_MS = 25000;
-const NET_MAX = 6, NET_RETRY = [400, 1200, 3000], NET_BUSY = new Set([429, 502, 503, 504]);
+const NET_MAX = 6;
+export const NET_RETRY = [400, 1200, 3000], NET_BUSY = new Set([429, 502, 503, 504]);
 let netActive = 0;
 const netQueue: (() => void)[] = [];
 // How many requests are being sent or waiting, so loading ahead can wait until the network is quiet
@@ -191,14 +215,14 @@ export async function eachLimited<T>(items: T[], n: number, fn: (item: T, i: num
 // getAll asks for PAGE_ROWS rows per request and stops after MAX_ROWS rows. Firefly's cost per request is mostly fixed
 // (about 0.7 s however many rows it returns), so fewer, larger pages load a long history several times faster.
 // When a list is longer, CAP.at is set so the page that asked can say it shows only the latest ones (Firefly lists newest first).
-export const PAGE_ROWS = 500, MAX_ROWS = 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
+// the online demo's thirty years are longer than a real install is asked to load
+export const PAGE_ROWS = 500, MAX_ROWS = window.MONEY_DEMO ? 20000 : 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
 export const capNote = (n = MAX_ROWS) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
 // fresh: skip the saved answer (even an out-of-date one that would be shown first and updated later)
-export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false, noCover = false): Promise<ApiData[]> {
-  if (!noCover && !fresh) { const c = coverFor(path, params); if (c) { try { return sliceGroups(await c.p, String(params.start), String(params.end)); } catch (e) { /* the wide fetch failed: ask for this range itself */ } } }
+async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }): Promise<ApiData[]> {
   const first = await api(path, { params: { ...params, page: 1, limit: PAGE_ROWS }, fresh });
   const total = (first && first.meta && first.meta.pagination && first.meta.pagination.total_pages) || 1, pages = Math.min(MAX_PAGES, total);
-  if (total > MAX_PAGES) CAP.at = Date.now();
+  if (total > MAX_PAGES) cap.at = Date.now();
   progPages(path, pages);
   const out = [...arr(first)];
   for (let p = 2; p <= pages; p += 6) {      // remaining pages, six at a time
@@ -208,43 +232,22 @@ export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh
   return out;
 }
 
-/* ---------- One fetch for overlapping withdrawal ranges ----------
-   A page that needs the withdrawals of this month, the last three, the last 13 weeks and the last year asks once for
-   the widest range (coverWithdrawals) and the others are cut out of it by date, instead of five overlapping fetches.
-   It is a short-lived, in-memory copy that is only used while nothing has changed: a write (clearCache → S.dirtyAt),
-   a refresh or coming back to the app (S.freshAfter) or COVER_TTL passing makes the next ask go to Firefly itself.
-   The months that have ended are fetched on their own (so the hour-long saved answer for them applies) and this month on its own. */
-type Cover = { start: string, end: string, at: number, p: Promise<ApiData[]> };
-let COVERS: Cover[] = [];
-export const COVER_TTL = 30000;
-const coverFresh = (c: Cover) => c.at >= S.freshAfter && c.at > S.dirtyAt && Date.now() - c.at < COVER_TTL;
-const isoDay = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
-function coverFor(path: string, params: ApiOpts['params'] = {}): Cover | undefined {
-  if (path !== '/transactions' || !COVERS.length) return;
-  const keys = Object.keys(params);
-  if (params.type !== 'withdrawal' || keys.length !== 3 || !isoDay(params.start) || !isoDay(params.end) || params.start > params.end) return;
-  COVERS = COVERS.filter(coverFresh);
-  return COVERS.find(c => c.start <= params.start! && c.end >= params.end!);
+/* ---------- Shared base windows (core/data/base.ts) ----------
+   Many pages ask for the same spending in different windows (this month, last month, the last 90 days, the year,
+   13 months). The windows are all inside one standard window, so that is fetched once (through api(), so it is cached,
+   shared while in flight, marked out of date by writes, and refreshed on pull-to-refresh and return-to-app like any other
+   read) and each page gets its own days cut from it. */
+export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false, noCover = false): Promise<ApiData[]> {
+  const cover = noCover ? null : baseCover(path, params, p => cachedPage(path, p));
+  if (!cover) return getAllDirect(path, params, fresh, CAP);
+  const cap = { at: 0 }, rows = await getAllDirect(path, cover.params, fresh, cap);
+  if (cap.at) { baseTooBig(); return getAllDirect(path, params, fresh, CAP); }      // the standard window is longer than we load: ask for exactly this one
+  return cover.slice(rows);
 }
-// The groups with only the splits dated start..end (a group none of whose splits fit is left out)
-export function sliceGroups(gs: ApiData[], start: string, end: string): ApiData[] {
-  const out: ApiData[] = [];
-  for (const g of gs) {
-    const sp = (g && g.attributes && g.attributes.transactions) as ApiData[] | undefined;
-    if (!sp) { out.push(g); continue; }
-    const keep = sp.filter((x: ApiData) => { const d = String(x.date).slice(0, 10); return d >= start && d <= end; });
-    if (keep.length === sp.length) out.push(g); else if (keep.length) out.push({ ...g, attributes: { ...g.attributes, transactions: keep } });
-  }
-  return out;
-}
-export function coverWithdrawals(start: string, end: string) {
-  COVERS = COVERS.filter(coverFresh);
-  if (COVERS.some(c => c.start <= start && c.end >= end)) return;
-  const m0 = todayIso().slice(0, 8) + '01', get = (s: string, e: string) => getAll('/transactions', { start: s, end: e, type: 'withdrawal' }, false, true);
-  const parts: Promise<ApiData[]>[] = [];
-  if (start < m0) parts.push(get(start, end < m0 ? end : addDays(m0, -1)));
-  if (end >= m0) parts.push(get(start > m0 ? start : m0, end));
-  const c: Cover = { start, end, at: Date.now(), p: Promise.all(parts).then(x => x.flat()) };
-  c.p.catch(() => { COVERS = COVERS.filter(x => x !== c); });
-  COVERS.push(c);
+// is page 1 of this read saved or on its way? (a small window is only widened to the standard one when that costs nothing)
+function cachedPage(path: string, params: NonNullable<ApiOpts['params']>) {
+  const u = new URL('/api/v1' + path, location.origin);
+  for (const [k, v] of Object.entries({ ...params, page: 1, limit: PAGE_ROWS } as Record<string, unknown>)) if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
+  const key = u.toString();
+  return CACHE.has(key) || INFLIGHT.has(key);
 }

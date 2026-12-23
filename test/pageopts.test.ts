@@ -1,30 +1,38 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../app/src/core/base';
 import { PAGE_OPTS, pageCard, pageOpt } from '../app/src/features/pageopts';
 import { tileOpt } from '../app/src/features/dashboard';
 import { changeBars, pairBars } from '../app/src/features/charts';
 
+vi.mock('../app/src/core/router', async orig => ({ ...(await orig<object>()), route: async () => {} }));      // (no page here to draw again)
 const save = (v: unknown) => localStorage.setItem('money.pageOpts', JSON.stringify(v));
 
 describe('page options (Customize on each page)', () => {
   beforeEach(() => localStorage.clear());
   it('gives the defaults when nothing is saved', () => {
     expect(pageOpt('reports', 'trend')).toBe('lines');
-    expect(pageOpt('recap', 'usual')).toBe(3);
+    expect(pageOpt('reports', 'usual')).toBe(3);
     expect(pageCard('reports', 'weekday')).toBe(false);
     expect(pageCard('reports', 'balances')).toBe(true);
     expect(pageCard('reports', 'nothing-like-this')).toBe(true);
   });
   it('keeps a choice and falls back when it is no longer one of them', () => {
-    save({ reports: { trend: 'bars', rows: 7, 'show.balances': false }, recap: { usual: 6 } });
+    save({ reports: { trend: 'bars', rows: 7, usual: 6, 'show.balances': false } });
     expect(pageOpt('reports', 'trend')).toBe('bars');
     expect(pageOpt('reports', 'rows')).toBe(12);
     expect(pageCard('reports', 'balances')).toBe(false);
-    expect(pageOpt('recap', 'usual')).toBe(6);
+    expect(pageOpt('reports', 'usual')).toBe(6);
   });
   it('keeps a select option apart from a card of the same name', () => {
-    save({ recap: { top: 10, 'show.buys': false } });
-    expect(pageOpt('recap', 'top')).toBe(10);
-    expect(pageCard('recap', 'buys')).toBe(false);
+    save({ reports: { bills: 'x', 'show.bills': false } });
+    expect(pageCard('reports', 'bills')).toBe(false);
+  });
+  it('carries over what was picked for the Monthly recap, until it is changed on Reports', () => {
+    save({ recap: { usual: 6, top: 10, 'show.buys': false, 'show.kpis': false }, reports: { top: 3 } });
+    expect([pageOpt('reports', 'usual'), pageOpt('reports', 'top')]).toEqual([6, 3]);
+    expect([pageCard('reports', 'buys'), pageCard('reports', 'kpis')]).toEqual([false, true]);      // (Reports has its own totals)
+    App.pageSet('reports', 'usual', '1');
+    expect(JSON.parse(localStorage.getItem('money.pageOpts')!)).toEqual({ reports: { usual: 1, top: 3, 'show.buys': false } });
   });
   it('lists every option with a default among its choices', () => {
     Object.values(PAGE_OPTS).forEach(P => P.opts.forEach(o => { if (o.choices) expect(o.choices.map(c => c[0])).toContain(o.def); }));

@@ -48,6 +48,7 @@ function keyOf(e: Element, root: Node) {
     if (d.w) { parts.push('w:' + d.w); break; }
     if (d.gid) { parts.push('g:' + d.gid); break; }
     if (d.day && n.tagName === 'TR') { parts.push('d:' + d.day); break; }     // a day's heading in a list
+    if (d.id) { parts.push('i:' + d.id); break; }                             // a payee on To do: the rows under an answered one move up
     if (n.id) { parts.push('#' + n.id); break; }
     // a card is known by its heading, so a card added above it (a longer report has one more chart) doesn't make it
     // look like a different card
@@ -418,7 +419,7 @@ export function morph(root: HTMLElement, s: Snap, dir = '') {
   measured.forEach(e => seen.set(e, near(e.getBoundingClientRect())));
   glideRows(root, s.rows, wave || undefined);
   if (wave) {
-    // a card this month has that the last one didn't (a budget, a recap note) grows in when the wave reaches it
+    // a card this month has that the last one didn't (a budget, a line in the month’s report) grows in when the wave reaches it
     topCards(root).forEach(c => {
       if (s.cards.has(keyOf(c, root)) || c.matches(SELF) || !vis(c)) return;
       c.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: at(c), easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });

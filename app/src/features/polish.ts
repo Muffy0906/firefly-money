@@ -42,7 +42,9 @@ function playIn() {
   // Inside a page slide the whole page is already moving: cards rising on top of that reads as a stutter, so then only
   // the charts draw in
   v.classList.toggle('calm', document.documentElement.classList.contains('vt-page'));
-  v.classList.remove('anim'); void v.offsetWidth; v.classList.add('anim');
+  // The page's elements were just put in, so their entrance starts by itself, even with .anim still on from the last page:
+  // no need to take it off and force a restyle of the whole page first
+  v.classList.add('anim');
   // Take .enter off with it: without .anim the page's own fade-in rules apply again and would play a second time (a flicker)
   clearTimeout(animT); animT = window.setTimeout(() => v.classList.remove('anim', 'enter'), 2600);
 }
