@@ -61,7 +61,7 @@ PAYEES = [  # name, category, budget, typical amount, per-month count
 PID = {}
 for i, p in enumerate(PAYEES):
     PID[p[0]] = str(100 + i); acc(100 + i, p[0], 'expense')
-CATS = sorted({p[1] for p in PAYEES} | {'Salary', 'Travel', 'Rent'}) + ['Hobbies', 'Car', 'Interest']   # Hobbies: unused (for Clean up)
+CATS = sorted({p[1] for p in PAYEES} | {'Salary', 'Travel', 'Rent', 'Gifts', 'Home'}) + ['Hobbies', 'Car', 'Interest']   # Hobbies: unused (for Clean up)
 CAT_ID = {c: str(i + 1) for i, c in enumerate(CATS)}
 BUDGETS = {'Food': '1', 'Fun': '2'}
 
