@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseAmount } from '../app/src/core/base';
 import { normAccount } from '../app/src/core/lists';
-import { billDays, billDueDates, billEnds, billOnce } from '../app/src/pages/bills';
+import { billDays, billDueDates, billEnds, billOnce, billDues, billsMonthly } from '../app/src/pages/bills';
 import { limitTotal } from '../app/src/pages/budgets';
 import { cardDue } from '../app/src/features/insights';
 import { samePoint } from '../app/src/pages/overview';
@@ -43,6 +43,15 @@ describe('bills that end', () => {
     expect(billEnds({ end_date: '2099-03-01', extension_date: '2099-02-01' })).toContain('Renew or cancel by');
     expect(billEnds({ end_date: '2020-03-01' })).toContain('Ended');
     expect(billEnds({})).toBe('');
+  });
+  it('lists no due date past the end date', () => {
+    expect(billDues({ end_date: '2099-04-01', repeat_freq: 'monthly', pay_dates: ['2099-03-01', '2099-04-01', '2099-05-01'] }).map(x => x.date)).toEqual(['2099-03-01', '2099-04-01']);
+  });
+  it('counts a one-time bill in full in its month only', () => {
+    const bill = (attributes: object) => ({ id: '1', attributes: { currency_code: 'USD', amount_min: '120', amount_max: '120', ...attributes } });
+    const list = [bill({ date: '2099-03-05', end_date: '2099-03-06', repeat_freq: 'yearly', skip: 31 }), bill({ date: '2099-01-01', repeat_freq: 'yearly' })];
+    expect(billsMonthly(list, { start: '2099-03-01', end: '2099-03-31' }, '2099-03-20')).toEqual({ total: 130, count: 2 });
+    expect(billsMonthly(list, { start: '2099-04-01', end: '2099-04-30' }, '2099-04-02')).toEqual({ total: 10, count: 1 });
   });
   it('knows a bill that ends before it would come round again', () => {
     expect(billOnce({ date: '2099-03-01', end_date: '2099-03-02', repeat_freq: 'yearly', skip: 31 })).toBe(true);
