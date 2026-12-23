@@ -75,7 +75,7 @@ function card(mo: Month, fresh: boolean) {
     </div>
     ${mo.top ? html`<p class="tl-top">Most went to <strong>${mo.top[0]}</strong> · <span class="num">${money0(mo.top[1])}</span></p>` : ''}
     ${mo.moments.length ? html`<ul class="tl-moments">${htmlList(mo.moments)}</ul>` : ''}
-    <div class="tl-links"><button type="button" class="tl-go" data-onclick="App.nwOpen(${mo.y},${mo.m})">Overview${chevron}</button><button type="button" class="tl-go" data-onclick="App.tlRecap(${mo.y},${mo.m})">Recap${chevron}</button></div>
+    <div class="tl-links"><button type="button" class="tl-go" data-onclick="App.nwOpen(${mo.y},${mo.m})">Overview${chevron}</button><button type="button" class="tl-go" data-onclick="App.reportMonth(${mo.y},${mo.m})">Report${chevron}</button></div>
   </article></li>`;
 }
 // The months, with the year on the line wherever a new one starts (going down: above each December, and the current year at the top)
@@ -138,10 +138,9 @@ function check() {
 let ticking = false;
 addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; check(); }); }, { passive: true });
 function tlMore() { done = false; const spot = document.getElementById('tlMore'); if (spot) spot.outerHTML = String(more()); loadMore(); }
-function tlRecap(y: number, m: number) { S.all = false; S.y = y; S.m = m; location.hash = '#/recap'; }
 
 // The methods markup handlers call (see events.ts), added to App and to its type
-const methods = { tlRecap, tlMore };
+const methods = { tlMore };
 Object.assign(App, methods);
 type Methods = typeof methods;
 declare module '../core/base' { interface AppApi extends Methods {} }

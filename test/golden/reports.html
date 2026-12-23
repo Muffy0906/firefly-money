@@ -7,7 +7,7 @@
 </div>
 <div class="actions">
 <select data-onchange="App.reportCompare(this.value)" style="width:auto" aria-label="Compare with">
-<option value="" selected="">No comparison</option>
+<option value="" selected="">vs. usual</option>
 <option value="prev">vs. period before</option>
 <option value="year">vs. last year</option>
 </select>
@@ -29,7 +29,6 @@
 </div>
 <div class="tabs" role="tablist" aria-label="Reports">
 <a href="#/reports" role="tab" class="on" aria-selected="true">Reports</a>
-<a href="#/recap" role="tab" class="" aria-selected="false">Monthly recap</a>
 <a href="#/year" role="tab" class="" aria-selected="false">Year in Money</a>
 <a href="#/timeline" role="tab" class="" aria-selected="false">Timeline</a>
 <a href="#/scorecard" role="tab" class="" aria-selected="false">Money scorecard</a>
@@ -41,9 +40,26 @@
 </form>
 </div>
 <div class="toolbar">
-<div style="display:flex;gap:8px;flex-wrap:wrap">
-<a class="btn small primary" href="#/reports?preset=this-month">This month</a>
-<a class="btn small" href="#/reports?preset=last-month">Last month</a>
+<div class="month">
+<button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M10 3L5 8l5 5">
+</path>
+</svg>
+</button>
+<span title="Oct 1, 2026 – Oct 31, 2026">
+<i class="ml">October 2026</i>
+<i class="ms">Oct 2026</i>
+</span>
+<button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M6 3l5 5-5 5">
+</path>
+</svg>
+</button>
+<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+</div>
+<div class="report-when">
 <a class="btn small" href="#/reports?preset=last-3">Last 3 months</a>
 <a class="btn small" href="#/reports?preset=this-year">This year</a>
 <a class="btn small" href="#/reports?preset=last-year">Last year</a>
@@ -57,14 +73,26 @@
 <button class="btn small">Apply</button>
 </form>
 </div>
+<section class="panel report-notes">
+<ul>
+<li>You kept <strong>29%</strong> of what came in ($1,735).</li>
+<li>Health was <strong>$592</strong> above usual.</li>
+<li>Your biggest day was Oct 1: $2,150.</li>
+<li>3 new payees, starting with Dental Care Associates.</li>
+</ul>
+</section>
 <div class="kpis">
 <div class="kpi">
 <div class="eyebrow">Earned</div>
 <a class="val num pos go-num" href="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See this income">$5,950</a>
+<div class="sub-s">usually $6,732 a month, all deposits · <button type="button" class="link" data-onclick="App.payForm()">Count only my pay</button>
+</div>
 </div>
 <div class="kpi">
 <div class="eyebrow">Spent</div>
 <a class="val num neg go-num" href="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these expenses">$4,215</a>
+<div class="sub-s">
+<span class="up">▲ $798 (+23%)</span> vs usual</div>
 </div>
 <div class="kpi">
 <div class="eyebrow">Net</div>
@@ -214,8 +242,11 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </div>
 </section>
 <section class="panel">
+<div class="panel-head">
 <h2>Where it went</h2>
-<p class="lead">Spending by category</p>
+<a class="link" href="#/categories">Categories</a>
+</div>
+<p class="lead">Each category against a usual month up to the same day</p>
 <div class="share">
 <div class="donut">
 <svg viewBox="0 0 120 120" role="img" aria-label="Spending by category">
@@ -248,6 +279,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=10&amp;start=2026-10-01&amp;end=2026-10-31">Rent</a>
+<span class="sub-s">$2,150 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:100.0%;background:var(--accent)">
@@ -262,6 +294,8 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=6&amp;start=2026-10-01&amp;end=2026-10-31">Health</a>
+<span class="sub-s">$627 · <span class="up">$592 over</span>
+</span>
 </span>
 <span class="track">
 <span class="fill" style="width:29.1%;background:var(--s2)">
@@ -276,6 +310,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">Uncategorized</a>
+<span class="sub-s">$250 · new</span>
 </span>
 <span class="track">
 <span class="fill" style="width:11.6%;background:var(--warn)">
@@ -290,6 +325,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=1&amp;start=2026-10-01&amp;end=2026-10-31">Dining</a>
+<span class="sub-s">$249 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:11.6%;background:var(--s3)">
@@ -304,6 +340,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">Travel</a>
+<span class="sub-s">$232 · new</span>
 </span>
 <span class="track">
 <span class="fill" style="width:10.8%;background:var(--s4)">
@@ -318,6 +355,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=16&amp;start=2026-10-01&amp;end=2026-10-31">Utilities</a>
+<span class="sub-s">$211 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:9.8%;background:var(--s5)">
@@ -339,6 +377,192 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <span class="num">12%</span>
 </div>
 </div>
+</div>
+</div>
+</section>
+</div>
+<div class="flow report-cols">
+<section class="panel">
+<h2>Biggest purchases</h2>
+<p class="lead">37 purchases in all</p>
+<div class="list">
+<button type="button" class="row" data-onclick="App.editTx('5912')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:28" aria-hidden="true">MS<img class="logo" src="logo/maplestreetapartments.com" data-d="maplestreetapartments.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Maple Street Apartments<br>
+<span class="sub-s">Oct 1 · Rent</span>
+</span>
+</span>
+<span class="num">$2,150.00</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('5953')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Dental Care Associates<br>
+<span class="sub-s">Oct 17 · Health</span>
+</span>
+</span>
+<span class="num">$420.00</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('5949')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:143" aria-hidden="true">OS</span>
+<span>Airline tickets<br>
+<span class="sub-s">Oct 11 · Travel</span>
+</span>
+</span>
+<span class="num">$312.40</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('5956')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Online transfer to savings<br>
+<span class="sub-s">Oct 15</span>
+</span>
+</span>
+<span class="num">$250.00</span>
+</button>
+<button type="button" class="row" data-onclick="App.editTx('5952')">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Pharmacy Plus<br>
+<span class="sub-s">Oct 14 · Health</span>
+</span>
+</span>
+<span class="num">$189.00</span>
+</button>
+</div>
+</section>
+<section class="panel">
+<h2>Merchants up and down</h2>
+<p class="lead">This month so far against the same days of the last 3 months</p>
+<div class="list">
+<a class="row" href="#/account/106">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:143" aria-hidden="true">OS</span>
+<span>Online Store<br>
+<span class="sub-s">Usually $162 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $236<span class="sub-s" style="display:block">$398 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/110">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:79" aria-hidden="true">PP<img class="logo" src="logo/pharmacyplus.com" data-d="pharmacyplus.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Pharmacy Plus<br>
+<span class="sub-s">Usually $18 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $189<span class="sub-s" style="display:block">$207 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/103">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:258" aria-hidden="true">BB<img class="logo" src="logo/burritobar.com" data-d="burritobar.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Burrito Bar<br>
+<span class="sub-s">Usually $43 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $62<span class="sub-s" style="display:block">$105 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/123">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:15" aria-hidden="true">RS<img class="logo" src="logo/rideshare.com" data-d="rideshare.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Ride Share<br>
+<span class="sub-s">Usually $0 by now</span>
+</span>
+</span>
+<span class="num up" style="text-align:right">▲ $36<span class="sub-s" style="display:block">$36 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/116">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:159" aria-hidden="true">HG<img class="logo" src="logo/homegoods.com" data-d="homegoods.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Home Goods<br>
+<span class="sub-s">Usually $91 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $91<span class="sub-s" style="display:block">$0 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/115">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:335" aria-hidden="true">PP<img class="logo" src="logo/pizzaplace.com" data-d="pizzaplace.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Pizza Place<br>
+<span class="sub-s">Usually $72 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $72<span class="sub-s" style="display:block">$0 so far</span>
+</span>
+</a>
+<a class="row" href="#/account/102">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:7" aria-hidden="true">BT<img class="logo" src="logo/beantherecoffee.com" data-d="beantherecoffee.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>SQ *BEAN THERE COFFEE<br>
+<span class="sub-s">Usually $82 by now</span>
+</span>
+</span>
+<span class="num down" style="text-align:right">▼ $43<span class="sub-s" style="display:block">$39 so far</span>
+</span>
+</a>
+</div>
+</section>
+<section class="panel">
+<h2>New payees</h2>
+<p class="lead">Paid this month and not in the year before</p>
+<div class="list">
+<a class="row" href="#/account/152">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:227" aria-hidden="true">DC<img class="logo" src="logo/dentalcareassociates.com" data-d="dentalcareassociates.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Dental Care Associates</span>
+</span>
+<span class="num">$420.00</span>
+</a>
+<a class="row" href="#/account/130">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:214" aria-hidden="true">OT<img class="logo" src="logo/transfer.com" data-d="transfer.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Online transfer</span>
+</span>
+<span class="num">$250.00</span>
+</a>
+<a class="row" href="#/account/153">
+<span class="name" style="display:flex;gap:12px;align-items:center">
+<span class="av sm" style="--h:207" aria-hidden="true">SB<img class="logo" src="logo/sunrisebakery.com" data-d="sunrisebakery.com" alt="" loading="lazy" decoding="async">
+</span>
+<span>Sunrise Bakery</span>
+</span>
+<span class="num">$9.75</span>
+</a>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<h2>Bills</h2>
+<a class="link" href="#/bills?view=calendar">Calendar</a>
+</div>
+<p class="lead">5 of 5 paid</p>
+<div class="list">
+<div class="row">
+<span class="name">Paid</span>
+<span class="num pos">$125</span>
+</div>
+<div class="row">
+<span class="name">Still due</span>
+<span class="num">$0</span>
 </div>
 </div>
 </section>
@@ -1237,7 +1461,8 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=12&amp;start=2026-10-01&amp;end=2026-10-31">Shopping</a>
-<span class="sub-s">$144</span>
+<span class="sub-s">$144 · <span class="down">$159 under</span>
+</span>
 </span>
 <span class="track">
 <span class="fill" style="width:100.0%;background:var(--muted)">
@@ -1252,7 +1477,8 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=5&amp;start=2026-10-01&amp;end=2026-10-31">Groceries</a>
-<span class="sub-s">$139</span>
+<span class="sub-s">$139 · <span class="down">$54 under</span>
+</span>
 </span>
 <span class="track">
 <span class="fill" style="width:96.1%;background:var(--muted)">
@@ -1267,7 +1493,8 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=7&amp;start=2026-10-01&amp;end=2026-10-31">Home</a>
-<span class="sub-s">$47</span>
+<span class="sub-s">$47 · <span class="up">$29 over</span>
+</span>
 </span>
 <span class="track">
 <span class="fill" style="width:32.5%;background:var(--muted)">
@@ -1282,7 +1509,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=18&amp;start=2026-10-01&amp;end=2026-10-31">Car</a>
-<span class="sub-s">$44</span>
+<span class="sub-s">$44 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:30.6%;background:var(--muted)">
@@ -1297,7 +1524,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=3&amp;start=2026-10-01&amp;end=2026-10-31">Gas</a>
-<span class="sub-s">$40</span>
+<span class="sub-s">$40 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:27.5%;background:var(--muted)">
@@ -1312,7 +1539,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=14&amp;start=2026-10-01&amp;end=2026-10-31">Transport</a>
-<span class="sub-s">$36</span>
+<span class="sub-s">$36 · new</span>
 </span>
 <span class="track">
 <span class="fill" style="width:25.3%;background:var(--muted)">
@@ -1327,7 +1554,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=13&amp;start=2026-10-01&amp;end=2026-10-31">Subscriptions</a>
-<span class="sub-s">$30</span>
+<span class="sub-s">$30 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:20.8%;background:var(--muted)">
@@ -1342,7 +1569,7 @@ Spent $4,215" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </i>
 <span class="name">
 <a href="#/transactions?category=2&amp;start=2026-10-01&amp;end=2026-10-31">Entertainment</a>
-<span class="sub-s">$16</span>
+<span class="sub-s">$16 · usual</span>
 </span>
 <span class="track">
 <span class="fill" style="width:11.3%;background:var(--muted)">

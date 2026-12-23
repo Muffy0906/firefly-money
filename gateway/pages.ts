@@ -1,7 +1,7 @@
 /* Most-used pages (port of app/pages.js): page names and counts only, kept in MONEY_DATA/pages.json. */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
-export const PAGES = ['overview', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'recurring', 'loans', 'recap', 'timeline'];
+export const PAGES = ['overview', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline'];
 const TOP = 3, SAVE_EVERY = 15, MAX_TOTAL = 5000;
 
 export class PageCounts {

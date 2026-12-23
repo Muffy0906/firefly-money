@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refreshes app/assets/stores/<chain>.json, the offline store lists the Map page uses (app/src/features/stores.ts).
+"""Refreshes app/assets/stores/<chain>.json, the offline store lists the map uses (app/src/features/stores.ts).
 
 Source: AllThePlaces (https://www.alltheplaces.xyz, CC0), the newest weekly run. Its zip is ~3 GB, so this reads only
 the files it needs with HTTP range requests. Each chain is trimmed to [store number, lat, lng, address].
