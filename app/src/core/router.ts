@@ -264,8 +264,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     if (tok !== S.tok) return;
     if (CAP.at >= startedAt && r.name !== 'cleanup' && markup && !String(markup).includes('cap-note')) markup = html`${markup}<p class="sub-s cap-note" role="note">${capNote()}</p>`;
     clearTimeout(S.skelT);
-    // rows ticked for bulk edit while a quiet redraw of this page was loading: keep them, the next refresh catches up
-    if (opts.quiet && key === S.pageKey && S.sel && S.sel.size) return;
+    // things ticked while a quiet redraw of this page was loading: keep them, the next refresh catches up
+    if (opts.quiet && key === S.pageKey && anyTicked()) return;
     if (S.vtRun && S.vtRun.kind !== 'page') { S.vtRun.finished.catch(() => {}).then(() => paint(markup)); return; }   // let a drawer animation finish first
     const fresh = key !== S.pageKey;
     const from = S.vtFrom && S.vtFrom.node.isConnected && Date.now() - S.vtFrom.t < 4000 ? S.vtFrom.node : null; S.vtFrom = null;
@@ -363,8 +363,10 @@ async function revalidate() {
 // like a what-if or a budget amount), so a quiet redraw would wipe it
 function busyHere() {
   const typed = [...el('view').querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=checkbox]):not([type=radio]), textarea')].some(i => i.value !== i.defaultValue);
-  return el('drawer').classList.contains('open') || !!(S.sel && S.sel.size) || !el('pickpop').hidden || typed;
+  return el('drawer').classList.contains('open') || anyTicked() || !el('pickpop').hidden || typed;
 }
+// Rows ticked for bulk edit, or items ticked in Clean up
+function anyTicked() { return !!(S.sel && S.sel.size) || !!el('view').querySelector('.cleanup input:checked'); }
 /* Fetch everything again. visible: show it right away (pull to refresh).
    Otherwise quietly re-fetch the current page and only redraw if something actually changed. */
 export async function refreshAll(opts: { visible?: boolean } = {}) {
