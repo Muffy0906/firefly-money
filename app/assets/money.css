@@ -1158,6 +1158,7 @@
   .tabbar .plus { margin: 0 auto; width: 48px; height: 48px; }
   .tab-pill { display: block; position: absolute; left: 0; top: 6px; bottom: 6px; border-radius: var(--r-pill); pointer-events: none; background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .tab-pill.off { opacity: 0; }
+  .tab-pill { will-change: transform; }
   .pill-ready .tab-pill { transition: transform var(--dur-base) var(--ease-glide), width var(--dur-base) var(--ease-glide), opacity .2s; }
   /* Folded while scrolling down (phone.ts): the bar shrinks away into the + button at the bottom right (#fab).
      Only transform and opacity move, so the phone never has to lay out or re-blur anything per frame. */
@@ -2845,7 +2846,8 @@ html[data-theme="glass"] .ag-c.l3, html[data-theme="glass"] .ag-c.l4 { box-shado
 
 /* Sliding pill under the active choice of segmented controls and tab rows (pill.ts); moves with transform only */
 .seg, .tabs { position: relative; }
-.opill { position: absolute; z-index: 0; pointer-events: none; border-radius: var(--r-pill); background: var(--accent); }
+/* (its own layer for good: a layer made only while it glides could leave its colour painted behind, lighting several tabs) */
+.opill { position: absolute; z-index: 0; pointer-events: none; border-radius: var(--r-pill); background: var(--accent); will-change: transform; }
 .seg > :is(button, a), .tabs > :is(button, a) { position: relative; z-index: 1; }
 .pilled > :is(button, a).on { background: none !important; box-shadow: none !important; border-color: transparent !important; }
 html[data-theme="carbon"] .opill { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); }
