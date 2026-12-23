@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseAmount } from '../app/src/core/base';
 import { normAccount } from '../app/src/core/lists';
-import { billDays, billDueDates, billEnds } from '../app/src/pages/bills';
+import { billDays, billDueDates, billEnds, billOnce } from '../app/src/pages/bills';
 import { limitTotal } from '../app/src/pages/budgets';
 import { cardDue } from '../app/src/features/insights';
 import { samePoint } from '../app/src/pages/overview';
@@ -43,6 +43,11 @@ describe('bills that end', () => {
     expect(billEnds({ end_date: '2099-03-01', extension_date: '2099-02-01' })).toContain('Renew or cancel by');
     expect(billEnds({ end_date: '2020-03-01' })).toContain('Ended');
     expect(billEnds({})).toBe('');
+  });
+  it('knows a bill that ends before it would come round again', () => {
+    expect(billOnce({ date: '2099-03-01', end_date: '2099-03-02', repeat_freq: 'yearly', skip: 31 })).toBe(true);
+    expect(billOnce({ date: '2099-03-01', end_date: '2099-04-01', repeat_freq: 'monthly' })).toBe(false);
+    expect(billOnce({ date: '2099-03-01', repeat_freq: 'yearly', skip: 31 })).toBe(false);
   });
 });
 
