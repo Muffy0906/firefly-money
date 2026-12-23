@@ -247,7 +247,8 @@ add_tx(TODAY - timedelta(days=5), 'withdrawal', 250, 'Online transfer to savings
 add_tx(TODAY - timedelta(days=4), 'deposit', 250, 'Transfer from Everyday Checking', '131', '2')
 for id, v in BAL.items(): ACC_BY[id]['attributes']['current_balance'] = '%.2f' % v
 ACC_BY['5']['attributes']['current_debt'] = '%.2f' % -BAL['5']
-def by_date(): TX.sort(key=lambda g: g['attributes']['transactions'][0]['date'][:10], reverse=True)      # newest first
+# newest first. Replaced in one step: sorting a list in place leaves it looking empty to other request threads
+def by_date(): TX[:] = sorted(TX, key=lambda g: g['attributes']['transactions'][0]['date'][:10], reverse=True)
 by_date()
 
 def jd(g): return g['attributes']['transactions'][0]
