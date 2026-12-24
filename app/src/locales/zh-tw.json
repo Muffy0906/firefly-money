@@ -3898,6 +3898,5 @@
   "Your message": "你的訊息",
   "Setup details sent with it": "隨附的設定資訊",
   "Open on GitHub": "在 GitHub 上開啟",
-  "Write an email": "寫電子郵件",
-  "Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.": "只有當你在 GitHub 或郵件 App 中送出後才會傳送。GitHub 上的回報是公開的，請勿包含私人內容。"
+  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "只有當你在 GitHub 中送出後才會傳送。GitHub 上的回報是公開的，請勿包含私人內容。"
 }

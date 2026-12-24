@@ -3898,6 +3898,5 @@
   "Your message": "你的留言",
   "Setup details sent with it": "随附的设置信息",
   "Open on GitHub": "在 GitHub 上打开",
-  "Write an email": "写邮件",
-  "Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.": "只有当你在 GitHub 或邮件应用中发送后才会发出。GitHub 上的报告是公开的，请勿包含私人内容。"
+  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "只有当你在 GitHub 中发送后才会发出。GitHub 上的报告是公开的，请勿包含私人内容。"
 }

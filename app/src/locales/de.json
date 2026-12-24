@@ -3898,6 +3898,5 @@
   "Your message": "Deine Nachricht",
   "Setup details sent with it": "Mitgesendete Angaben zur Einrichtung",
   "Open on GitHub": "Auf GitHub öffnen",
-  "Write an email": "E-Mail schreiben",
-  "Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.": "Gesendet wird erst, wenn du es in GitHub oder deiner Mail-App abschickst. GitHub-Meldungen sind öffentlich, lass also Privates weg."
+  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "Gesendet wird erst, wenn du es in GitHub abschickst. GitHub-Meldungen sind öffentlich, lass also Privates weg."
 }

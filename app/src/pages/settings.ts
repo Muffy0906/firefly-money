@@ -143,7 +143,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
 
   const feedback = group('feedback', 'Feedback', feedbackBody(ab),
-    'Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.');
+    'Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.');
 
   const devs = devices ? group('devices', 'Devices', deviceRows(devices), 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
 

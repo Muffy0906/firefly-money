@@ -6,11 +6,10 @@ import { THEMES } from '../core/themepick';
 import { currentTheme } from '../core/themevars';
 import { langPref } from '../core/spanish';
 
-/* Settings → Feedback: a bug report or an idea, sent from the person's own GitHub account or mail app with setup details
+/* Settings → Feedback: a bug report or an idea, sent from the person's own GitHub account with setup details
    filled in. Money sends nothing itself. The details are shown first and can be edited. They never hold addresses, keys
    or anything from Firefly's records. */
 const REPO = 'https://github.com/Muffy0906/firefly-money';
-export const FEEDBACK_EMAIL = 'feedback@example.com';   // placeholder until an address is chosen
 export type Kind = 'bug' | 'idea';
 export type Setup = { version: string, firefly: string, api: string, theme: string, language: string, format: string, currency: string,
   screen: string, window: string, touch: boolean, installed: boolean, browser: string, errors: number };
@@ -32,10 +31,6 @@ export function githubUrl(kind: Kind, message: string, details: string, s: Setup
       device: 'Screen ' + s.screen + ', window ' + s.window, browser: s.browser, currency: s.currency + ', ' + s.language }
     : { template: 'feature_request.yml', title: title(kind, msg), problem: msg, extra: details };
   return REPO + '/issues/new?' + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
-}
-export function mailUrl(kind: Kind, message: string, details: string): string {
-  const body = (message.trim() || (kind === 'bug' ? 'What happened:' : 'My idea:')) + '\n\n\nSetup\n' + details;
-  return 'mailto:' + FEEDBACK_EMAIL + '?subject=' + encodeURIComponent('Money ' + title(kind, message)) + '&body=' + encodeURIComponent(body.replace(/\r?\n/g, '\r\n'));
 }
 
 function setup(about: { version?: string, api_version?: string }): Setup {
@@ -60,16 +55,12 @@ export function feedbackBody(about: { version?: string, api_version?: string }) 
     <label>Kind<select data-onchange="App.feedbackSet('kind', this.value)"><option value="bug"${draft.kind === 'bug' ? ' selected' : ''}>Problem</option><option value="idea"${draft.kind === 'idea' ? ' selected' : ''}>Idea</option></select></label>
     <label>Your message<textarea rows="4" maxlength="2000" data-oninput="App.feedbackSet('message', this.value)">${draft.message}</textarea></label>
     <label>Setup details sent with it<textarea rows="9" data-oninput="App.feedbackSet('details', this.value)">${draft.details ?? setupText(now)}</textarea></label>
-    <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn primary" type="button" data-onclick="App.feedbackSend('github')">Open on GitHub</button><button class="btn" type="button" data-onclick="App.feedbackSend('email')">Write an email</button></div></div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn primary" type="button" data-onclick="App.feedbackSend()">Open on GitHub</button></div></div>`;
 }
 
 const methods = {
   feedbackSet: (k: 'kind' | 'message' | 'details', v: string) => { if (k === 'kind') draft.kind = v === 'idea' ? 'idea' : 'bug'; else draft[k] = v; },
-  feedbackSend: (to: 'github' | 'email') => {
-    const details = draft.details ?? setupText(now);
-    if (to === 'github') window.open(githubUrl(draft.kind, draft.message, details, now), '_blank', 'noopener');
-    else location.href = mailUrl(draft.kind, draft.message, details);
-  },
+  feedbackSend: () => { window.open(githubUrl(draft.kind, draft.message, draft.details ?? setupText(now), now), '_blank', 'noopener'); },
 };
 Object.assign(App, methods);
 type Methods = typeof methods;
