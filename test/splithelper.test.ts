@@ -4,11 +4,11 @@ import { problemRows, problemText, deviceRows, type Problem } from '../app/src/p
 
 describe('split sums', () => {
   it('works in whole cents', () => {
-    expect(toUnits('47.08', 2)).toBe(4708); expect(toUnits('', 2)).toBe(0); expect(toUnits('1200', 0)).toBe(1200); expect(fromUnits(1837, 2)).toBe('18.37');
-    expect(leftOver('47.08', ['28.71'], 2)).toBe(1837); expect(leftOver('0.3', ['0.1', '0.2'], 2)).toBe(0); expect(leftOver('5', ['6'], 2)).toBe(-100);
+    expect(toUnits('53.02', 2)).toBe(5302); expect(toUnits('', 2)).toBe(0); expect(toUnits('1200', 0)).toBe(1200); expect(fromUnits(2143, 2)).toBe('21.43');
+    expect(leftOver('53.02', ['31.59'], 2)).toBe(2143); expect(leftOver('0.3', ['0.1', '0.2'], 2)).toBe(0); expect(leftOver('5', ['6'], 2)).toBe(-100);
   });
   it('shares tax by what was taxed, to the cent', () => {
-    expect(shareTax(161, [250, 1697])).toEqual([21, 140]);      // a real receipt: 28.50 of food with 2.50 of it taxed, 16.97 of other things
+    expect(shareTax(192, [420, 1985])).toEqual([34, 158]);      // 31.25 of food with 4.20 of it taxed, 19.85 of other things
     expect(shareTax(10, [1, 1, 1])).toEqual([4, 3, 3]); expect(shareTax(5, [0, 100, 0])).toEqual([0, 5, 0]); expect(shareTax(5, [0, 0])).toEqual([0, 0]);
     for (let n = 1; n < 60; n++) expect(shareTax(n, [333, 0, 1234, 77]).reduce((a, b) => a + b, 0)).toBe(n);
   });
@@ -25,28 +25,28 @@ describe('the split form', () => {
     ({ App, S } = await import('../app/src/core/base') as any);
     S.lists = { own: [{ id: '1', name: 'Card', type: 'asset', currency: 'USD', active: true }], byId: { 1: { id: '1', currency: 'USD' } }, expense: [], revenue: [], budgets: [], bills: [], categories: [], tags: [], currencies: [], foreign: [] };
     const { newTx } = await import('../app/src/features/txform');
-    newTx({ account: '1', description: 'Walmart', amount: '47.08', counter: 'Walmart' });
+    newTx({ account: '1', description: 'Corner Market', amount: '53.02', counter: 'Corner Market' });
     App.addSplit();
   });
   afterEach(() => { S.form = null; S.lists = null; });
   it('keeps the charge as the total and gives the new part what is left', () => {
-    expect(inp('#f-total').value).toBe('47.08'); expect(S.form.title).toBe('Walmart'); expect(S.form.splits[1]).toMatchObject({ description: 'Walmart', counter: 'Walmart', amount: '' });
-    type(amt(0), '28.71', 0); expect(amt(1).value).toBe('18.37'); expect(left()).toBe('Adds up');
-    type(amt(1), '10', 1); expect(left()).toBe('$8.37 left to assign');
-    type(amt(0), '40', 0); expect(amt(1).value).toBe('10'); expect(left()).toBe('$2.92 over the total');      // typed by hand: left alone
+    expect(inp('#f-total').value).toBe('53.02'); expect(S.form.title).toBe('Corner Market'); expect(S.form.splits[1]).toMatchObject({ description: 'Corner Market', counter: 'Corner Market', amount: '' });
+    type(amt(0), '31.59', 0); expect(amt(1).value).toBe('21.43'); expect(left()).toBe('Adds up');
+    type(amt(1), '10', 1); expect(left()).toBe('$11.43 left to assign');
+    type(amt(0), '47', 0); expect(amt(1).value).toBe('10'); expect(left()).toBe('$3.98 over the total');      // typed by hand: left alone
   });
   it('gives a third part the rest', () => {
-    type(amt(0), '20', 0); type(amt(1), '20', 1); App.addSplit(); expect(amt(2).value).toBe('7.08');
-    type(amt(1), '22', 1); expect(amt(2).value).toBe('5.08');
+    type(amt(0), '20', 0); type(amt(1), '20', 1); App.addSplit(); expect(amt(2).value).toBe('13.02');
+    type(amt(1), '22', 1); expect(amt(2).value).toBe('11.02');
   });
   it('adds the tax to the parts it was paid on', () => {
-    type(amt(0), '28.50', 0); type(amt(1), '16.97', 1); type(inp('[data-tax="0"]'), '2.50');
-    expect(document.getElementById('taxText')!.textContent).toBe('$1.61 tax on $19.47 is 8.27%');
-    App.splitTax(); expect([amt(0).value, amt(1).value, left()]).toEqual(['28.71', '18.37', 'Adds up']);
+    type(amt(0), '31.25', 0); type(amt(1), '19.85', 1); type(inp('[data-tax="0"]'), '4.20');
+    expect(document.getElementById('taxText')!.textContent).toBe('$1.92 tax on $24.05 is 7.98%');
+    App.splitTax(); expect([amt(0).value, amt(1).value, left()]).toEqual(['31.59', '21.43', 'Adds up']);
   });
   it('puts the whole charge back when the other part is removed', () => {
-    type(amt(0), '28.71', 0); App.removeSplit(1);
-    expect(amt(0).value).toBe('47.08'); expect(document.getElementById('f-total')).toBeNull();
+    type(amt(0), '31.59', 0); App.removeSplit(1);
+    expect(amt(0).value).toBe('53.02'); expect(document.getElementById('f-total')).toBeNull();
   });
 });
 
