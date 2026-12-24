@@ -61,7 +61,7 @@
   html[data-theme="neumorph"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar, .side, .tabbar) { background: var(--panel); border-color: transparent; border-radius: calc(32px * var(--rs, 1)); box-shadow: var(--n-up); }
   html[data-theme="neumorph"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: #20242e; border-color: transparent; border-radius: calc(32px * var(--rs, 1)); box-shadow: 14px 14px 34px rgba(5, 6, 9, .7), -6px -6px 18px rgba(255, 255, 255, .03); }
   html[data-theme="neumorph"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--n-in); }
-  html[data-theme="neumorph"] textarea { border-radius: 20px; }
+  html[data-theme="neumorph"] textarea:not([type]) { border-radius: 20px; }
   html[data-theme="neumorph"] :is(input, select, textarea):focus { border-color: transparent; box-shadow: var(--n-in), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
   html[data-theme="neumorph"] :is(.btn, .round, .wctl button) { background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: 5px 5px 12px rgba(8, 10, 14, .55), -4px -4px 10px rgba(255, 255, 255, .035); }
   html[data-theme="neumorph"] :is(.btn, .round, .wctl button):active { box-shadow: var(--n-in); }
@@ -3352,7 +3352,7 @@ html[data-theme="soft"] :is(a, button, input, select, textarea, summary):focus-v
 
 /* fields are pressed wells */
 html[data-theme="soft"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], input[type=email], input[type=url], select, textarea) { background-color: var(--well); border-color: transparent; border-radius: 999px; box-shadow: var(--in-s); font-weight: 400; }
-html[data-theme="soft"] textarea { border-radius: 20px; }
+html[data-theme="soft"] textarea:not([type]) { border-radius: 20px; }
 html[data-theme="soft"] input[type=checkbox]:not([role=switch]) { -webkit-appearance: none; appearance: none; display: inline-grid; place-content: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--well); box-shadow: var(--in-s); }
 html[data-theme="soft"] input[type=checkbox]:not([role=switch]):checked { background: var(--accent); box-shadow: var(--up-s); }
 html[data-theme="soft"] input[type=checkbox]:not([role=switch]):checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--on-accent); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
