@@ -3,6 +3,7 @@ import { App } from '../core/base';
 import { icon, toast, vt } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { LS } from '../core/helpers';
+import { focusOn } from '../core/router';
 
 /* ---------- Privacy mode & density ---------- */
 function applyPrefs() {
@@ -41,18 +42,21 @@ addEventListener('blur', () => { if (matchMedia('(hover: none)').matches) snapPr
 addEventListener('focus', () => snapPrivacy(false));
 function togglePrivacyBg(on: boolean) { LS.set('privacyBg', !!on); buzz(8); toast(on ? 'Amounts hide when you leave the app' : 'Amounts stay as they are when you leave'); }
 // Fold the sidebar down to its icons for more room, or open it again. Kept per device: a laptop and a big screen differ.
+// Focus mode starts with it folded and keeps its own choice, so the usual layout's sidebar is as you left it when you go back.
+const sideKey = () => focusOn() ? 'focusSide' : 'sideMini';
+const sideMini = () => !!LS.get(sideKey(), focusOn());
 const sideLabels = (on: boolean) => document.querySelectorAll<HTMLElement>('.side-tg').forEach(b => { b.title = (on ? 'Expand' : 'Collapse') + ' the sidebar ([)'; b.setAttribute('aria-label', (on ? 'Expand' : 'Collapse') + ' the sidebar'); });
-sideLabels(!!LS.get('sideMini', false));
+sideLabels(sideMini());
 // The page beside the rail resizes with it, frame by frame: the grid column and the rail's own padding share one
 // duration and easing (money.css), so the page's left edge stays on the rail's edge. Charts and tiles follow through
 // their resize observers, one layout per frame. .side-glide only clips sideways overflow for the length of the slide.
 let glideT = 0;
-export function toggleSide() {
-  const on = !LS.get('sideMini', false); LS.set('sideMini', on);
+export function toggleSide() { const on = !sideMini(); LS.set(sideKey(), on); foldSide(on); buzz(8); }
+export function foldSide(on = sideMini()) {
   const root = document.documentElement;
   const glide = innerWidth > 900 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (glide) { clearTimeout(glideT); root.classList.add('side-glide'); }
-  root.classList.toggle('side-mini', on); sideLabels(on); buzz(8);
+  root.classList.toggle('side-mini', on); sideLabels(on);
   glideT = window.setTimeout(() => {                          // once it has slid (.34s)
     root.classList.remove('side-glide');
     dispatchEvent(new Event('resize'));

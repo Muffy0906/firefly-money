@@ -12,7 +12,7 @@ import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSo
 import { THEMES, setTheme, themeButtons } from '../core/login';
 import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
-import { VIEWS, route } from '../core/router';
+import { VIEWS, focusOn, route } from '../core/router';
 import { fxStatus } from '../core/fx';
 import { LANGS, langPref, t as tr } from '../core/spanish';
 import { habitsOn } from '../features/habits';
@@ -156,8 +156,10 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
   const menu = html`<div class="panel set-panel set-menu">${htmlList(cats.map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${hint}</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`))}</div>`;
   const back = html`<a class="set-back" href="#/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Settings</a>`;
   // The title is the page's top-level head like every other page; the back link (phones) and the category list sit under it
-  const title = at && !wide ? html`${head(at[1], String(at[2] || ''), '')}${back}` : head('Settings', 'Preferences, data and your Firefly link', '');
-  paint(html`${title}<div class="set-layout"><div class="set-side"><nav class="set-nav" id="setNav" aria-label="Settings categories">${nav}</nav></div><div class="settings">${at ? groups[at[0]] : menu}</div></div>`);
+  const title = at && !wide ? html`${head(at[1], String(at[2] || ''), '')}${back}` : head('Settings', html`<span class="fm-stay">Preferences, data and your Firefly link</span>`, '');
+  // One switch for the whole app, so it stays in reach: over every category on a wide screen, on the first screen on a phone
+  const focus = at && !wide ? '' : html`<div class="panel set-panel set-focus">${row('Focus mode', 'Every page pared down to its key numbers and trends', html`<input ${SWITCH} aria-label="Focus mode" data-focus${focusOn() ? ' checked' : ''} data-onchange="App.focusMode(this.checked)">`)}</div>`;
+  paint(html`${title}<div class="set-layout"><div class="set-side"><nav class="set-nav" id="setNav" aria-label="Settings categories">${nav}</nav></div><div class="settings">${focus}${at ? groups[at[0]] : menu}</div></div>`);
 };
 /* ---------- The categories, with what's in each (the phone's list shows it under the name) ---------- */
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)

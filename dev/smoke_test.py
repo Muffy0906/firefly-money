@@ -71,7 +71,7 @@ async def check(pw, width, height, mobile):
     # every data-on* handler in the source parses and calls an App method that exists
     if not mobile:
         await goto(page, '')
-        await page.evaluate('loadLazy()')      # the rarely used pages add their handlers to App when they load
+        await page.evaluate('Promise.all([loadLazy(), loadFocus()])')      # the rarely used pages and Focus mode's add their handlers to App when they load
         for h in HANDLERS:
             bad = await page.evaluate('''h => { try { const p = parseHandler(h); const miss = p.filter(s => s.fn && typeof App[s.fn] !== 'function');
               return miss.length ? 'no App.' + miss[0].fn : ''; } catch (e) { return e.message; } }''', h)

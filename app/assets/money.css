@@ -639,7 +639,7 @@
     :is(#view.anim, .pop) .draw { stroke-dasharray: 1; animation: drawIn 1.1s .2s cubic-bezier(.45, 0, .2, 1) both; }
     :is(#view.anim, .pop) .draw.late { animation-delay: .4s; }
     :is(#view.anim, .pop) .area { animation: fadeIn .9s .55s ease both; }
-    :is(#view.anim, .pop) :is(.flowchart, .barchart, .sbars, .pairbars) .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: growUp .7s var(--ease-out) both; animation-delay: calc(.15s + var(--j, 0) * 60ms); }
+    :is(#view.anim, .pop) :is(.flowchart, .barchart, .sbars, .pairbars, .fm-bars) .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: growUp .7s var(--ease-out) both; animation-delay: calc(.15s + var(--j, 0) * 60ms); }
     :is(#view.anim, .pop) .fill { transform-origin: left; animation: growRight .8s var(--dur-base) var(--ease-out) both; }
     :is(#view.anim, .pop) :is(.donut, .ring) .seg { animation: sweepIn .6s cubic-bezier(.3, 0, .2, 1) both; animation-delay: calc(.25s + var(--at, 0) * .9s); }
     :is(#view.anim, .pop) .chart .pt .dot { animation: fadeIn .4s 1.1s both; }
@@ -3164,7 +3164,7 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
   html.head-roll #view > .head :is(.sub-slot, .actions) > * { pointer-events: auto; }
   /* its box starts just under the bar's edge, where the controls fade out; the side room keeps their shadows */
   html.head-roll #view > .head > .actions { box-sizing: border-box; width: calc(100% + 48px); flex: none; max-width: none; margin: -32px -32px -20px -16px; padding: 32px 32px 20px 16px;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade, 16px)); mask-image: linear-gradient(to bottom, transparent, #000 var(--fade, 16px)); }
   html.head-roll #view > .head h1 { transform-origin: left center; }
   html.head-roll #view > .head :is(h1, .sub-slot, .actions > *) { animation: roll-title 1s linear both paused; animation-delay: calc(var(--hs, 0) / var(--roll) * -1s); }
   html.head-roll #view > .head h1 { --roll: 78; }
@@ -3494,6 +3494,179 @@ html[data-theme="soft"] input { text-overflow: ellipsis; }
 @media (prefers-contrast: more) {
   html[data-theme="soft"] :is(.panel, .kpi, .insight, .daycards tbody.day, .side, .tabbar, .btn:not(.link), .round, .seg, .tabs, .chip, input, select, textarea) { border: 2px solid #6f7d90; }
 }
+
+/* =====================================================================
+   Focus mode (Settings; features/focus.ts, focus/): every page pared down to its key numbers, their trend and a short list.
+   Only the layout lives here. Every colour, card, corner and shadow is the theme's own, so all of them work with it.
+   ===================================================================== */
+html.focus-mode { --fm-w: 1080px; --fm-h1: 34px; }
+@media (min-width: 901px) { html.focus-mode:not(.compact) { --card-pad: 32px; } }
+/* One centred column, the title row on the same edges as the cards */
+@media screen {
+  html.focus-mode #view > .head { width: 100%; max-width: var(--fm-w); margin-inline: auto; }
+  html.focus-mode #view > .pg { padding-inline: calc(var(--pg-side, 40px) + max(0px, (100% - var(--fm-w)) / 2)); }
+}
+@media screen and (min-width: 901px) { html.focus-mode #view :is(.head, .pg > .head) > .actions { margin-block: calc((var(--fm-h1) - var(--ctl)) / 2); } }      /* the controls on the title's own centre line, without making its row taller */
+/* The title row: the name, the month, one round button. The line under the name keeps its place but is only written on when
+   something can't wait (.fm-alert) or an exchange rate is missing; a phone gives that place back when it's empty. Settings
+   keeps its line as it is (.fm-stay), so the switch there doesn't move away from under your finger */
+html.focus-mode .head:not(:has(.fm-stay)) .sub-slot > :not(.sub:has(> .fm-alert), .fx-note:is(.warn, .bad)) { display: none; }
+@media (max-width: 900px) { html.focus-mode .head:not(:has(.fm-stay)) .sub-slot:not(:has(> .sub > .fm-alert, > .fx-note:is(.warn, .bad))) { display: none; } }
+.fm-alert { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; }
+.fm-alert::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--alarm, var(--spend)); }
+.fm-alert a { text-decoration: none; } .fm-alert a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fm-alert a + a::before { content: "·"; display: inline-block; margin-right: 8px; color: var(--muted); }
+html.focus-mode .month > .btn.small { order: -1; margin: 0 8px 0 0 !important; }      /* Today, left of the arrows, so they stay put at the right edge */
+html.focus-mode .month > .today-gap { display: none; }
+.fm-ic { display: inline-grid; place-items: center; box-sizing: border-box; width: var(--ctl); height: var(--ctl); padding: 0; color: inherit; text-decoration: none; } .fm-ic svg { width: 18px; height: 18px; }
+/* A phone puts it at the end of the month's row, under the search button (whose place the title row leaves free on its right) */
+@media (max-width: 900px) {
+  html.focus-mode .head > .actions > :is(.fm-ic, .fm-edit) { order: 1; margin-left: auto; }
+  html.focus-mode .head:not(:has(.fm-stay)) > .actions:empty { display: none; }
+}
+@media (max-width: 600px) {
+  html.focus-mode { --sb: 52px; } html.focus-mode.shell { --sb: 48px; } html.focus-mode.shell.ab-row { --sb: 0px; }
+  html.focus-mode #view > .head > .actions { width: calc(100% + var(--sb)); } html.focus-mode.head-roll #view > .head > .actions { width: calc(100% + 48px + var(--sb)); }
+  /* With nothing written under the title its controls stand closer to it: scrolling up, they fade out in the gap, not over its name */
+  html.focus-mode.head-roll #view > .head:not(:has(.fm-stay, .fm-alert, .fx-note:is(.warn, .bad))) > .actions { --fade: 8px; margin-top: -16px; padding-top: 16px; }
+}
+/* A page inside another (a category, an account) has its way back above the title */
+html.focus-mode .pg > .head { align-items: flex-start; }
+
+/* ---------- The numbers and the trend of the one you picked ---------- */
+.fm-top { margin-bottom: var(--card-gap); container-type: inline-size; }
+.fm-nums { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: end; }
+.fm-nums.fm-n2 { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } .fm-nums.fm-n1 { grid-template-columns: minmax(0, 1fr); }
+.fm-num { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.fm-num { cursor: pointer; position: relative; }
+button.fm-num::after { content: ""; position: absolute; inset: -12px; border-radius: var(--r-md); }      /* the whole block answers a tap, a little past its text */
+button.fm-num:focus-visible { outline: none; } button.fm-num:focus-visible::after { outline: 2px solid var(--accent); }
+.fm-k { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; line-height: 20px; transition: color var(--t-hover); }
+/* The short stroke before the name is the line in the chart: lit for the number it shows */
+button.fm-num > .fm-k::before { content: ""; flex: none; width: 12px; height: 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--muted) 35%, transparent); transition: background var(--dur-base), width var(--dur-base) var(--ease-out); }
+button.fm-num.on > .fm-k { color: var(--text); } button.fm-num.on > .fm-k::before { width: 20px; background: var(--accent); }
+@media (hover: hover) { button.fm-num:hover > .fm-k { color: var(--text); } }
+html.focus-mode .fm-nums .fm-num > .big.num { width: fit-content; max-width: 100%; margin: 8px 0 0; font-size: clamp(40px, 15cqi, 64px); line-height: 1.1; white-space: nowrap; }
+html.focus-mode .fm-nums .fm-num > .stat-v { margin: 8px 0 0; font-size: clamp(24px, 8cqi, 30px); line-height: 1.2; white-space: nowrap; }
+html.focus-mode .fm-nums .fm-num > .stat-v.negative { color: var(--spend-t); }
+.fm-num > .sub-s { margin: 4px 0 0; min-height: 20px; line-height: 20px; }
+/* A number you can type over (a budget's amount) */
+.fm-num input.inline { width: 128px; height: 40px; margin: 0; font-size: 20px; text-align: left; }
+.fm-ar { font-style: normal; font-weight: 600; margin-right: 4px; }
+.fm-chart { margin-top: 32px; }
+@media (max-width: 900px) {
+  .fm-nums, .fm-nums.fm-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+  .fm-nums > :first-child, .fm-nums.fm-n1 > * { grid-column: 1 / -1; }
+  .fm-chart { margin-top: 24px; }
+  .fm-nums { align-items: start; } .fm-num > .sub-s:empty { display: none; }
+  /* The first stands alone up there. The two under it keep their names, amounts and notes on the same lines, also when one of them takes two */
+  @supports (grid-template-rows: subgrid) {
+    .fm-top:not(.fm-tight) .fm-nums { row-gap: 0; }
+    .fm-top:not(.fm-tight) .fm-num:not(:first-child) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; justify-items: start; margin-top: 20px; }
+    .fm-top:not(.fm-tight) .fm-num:not(:first-child) > .fm-k { align-self: end; }
+  }
+}
+
+/* Over a list that matters more: all in one row, the chart half as tall */
+.fm-tight .fm-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; } .fm-tight .fm-nums > :first-child { grid-column: auto; }
+html.focus-mode .fm-tight .fm-num > .stat-v { margin-top: 4px; font-size: clamp(18px, 6.4cqi, 30px); } .fm-tight .fm-chart { margin-top: 24px; } .fm-tight .fm-sk { height: 180px; }
+/* Quiet controls under the chart (the forecast's range) */
+.fm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 20px; } html.focus-mode .fm-foot .seg { margin: 0; }
+@media (max-width: 600px) { html.focus-mode .fm-foot .seg { display: flex; flex: 1; } html.focus-mode .fm-foot .seg button { flex: 1 1 0; min-width: max-content; padding-inline: 0; font-size: var(--fs-xs); } }
+
+/* ---------- The trends: one line or one row of bars in the accent, two amounts for scale ---------- */
+.fm-line, .fm-bars { display: block; width: 100%; height: auto; overflow: visible; }
+.fm-grid line { stroke: var(--line); stroke-width: 1; } .fm-grid line.zero { stroke: color-mix(in srgb, var(--muted) 45%, transparent); }
+.fm-past { stroke: var(--muted); stroke-width: 1.8; stroke-dasharray: 1 5; stroke-linecap: round; opacity: .8; }
+.fm-lim { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.fm-mark { stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.fm-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.fm-low { fill: var(--panel); stroke: var(--accent); stroke-width: 2; } .lines text.fm-lowt { fill: var(--text); font-weight: 500; }
+.fm-at { opacity: 0; pointer-events: none; }
+.fm-at line { stroke: var(--muted); stroke-width: 1; opacity: .5; } .fm-at circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.fm-bars .bar { fill: var(--accent); opacity: .3; transition: opacity var(--t-hover); } .fm-bars.fm-even .bar { opacity: .6; } .fm-bars .on .bar { opacity: 1; }
+html.focus-mode .fm-bars rect.bar { rx: var(--r); ry: var(--r); } .fm-bars .bar.neg { fill: var(--spend); } .fm-bars .bar.cut { fill: url(#fm-cut); }
+.fm-bars text.now { fill: var(--text); font-weight: 600; }
+.fm-hit[data-go] { cursor: pointer; }
+@media (hover: hover) { .fm-hit:hover + .fm-at { opacity: 1; } .fm-bars .fm-col:not(.on):hover .bar { opacity: .55; } }
+.fm-key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; } .fm-key span { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.fm-key i { flex: none; margin: 0; width: 16px; height: 3px; border-radius: var(--r-pill); background: var(--accent); }
+.fm-key i.past { background: radial-gradient(circle at 1px 50%, var(--muted) 1px, transparent 1.4px) 0 50% / 5px 3px repeat-x; }
+.fm-key i.lim { background: linear-gradient(90deg, var(--muted) 60%, transparent 60%) 0 50% / 7px 2px repeat-x; }
+.fm-key i.mark { width: 14px; height: 2px; background: var(--text); opacity: .55; } .fm-key i.on { width: 8px; height: 8px; border-radius: 50%; }
+/* Read by screen readers and reachable with Tab, but not on show: the points answer the pointer */
+html.focus-mode .chart-data:not([open]):not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fm-sk { height: 236px; border-radius: var(--r-md); } .fm-skn { display: inline-block; width: 110px; height: 26px; border-radius: var(--r-xs); }
+@media (max-width: 900px) { .fm-sk { height: 188px; } }
+
+/* ---------- The short lists ---------- */
+.fm-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--card-gap); margin-bottom: var(--card-gap); } .fm-lists > .panel { margin: 0; }
+.fm-lists.fm-l1 { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) { .fm-lists { grid-template-columns: minmax(0, 1fr); } }
+.fm-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.fm-card .fm-h h2 { margin: 0; } .fm-h .link { text-decoration: none; } .fm-h .link:hover { text-decoration: underline; }
+.fm-rows { display: grid; } .fm-card > .fm-rows:last-child { margin-bottom: -8px; }
+.fm-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; margin: 0; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
+button.fm-row, button.fm-main { cursor: pointer; }
+.fm-main { display: flex; flex: 1 1 0; align-items: center; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; }
+.fm-tx { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.fm-tx > .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; line-height: 20px; }
+.fm-tx > .sub-s { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 20px; }
+.fm-row .num { flex: none; } .fm-note { flex: none; }
+.fm-row .track { flex: 1 0 100%; height: 4px; margin: 4px 0 8px; } .fm-row .fill { opacity: 1; } .fm-row .fill.fm-f { background: var(--accent); box-shadow: none; }
+.fm-today { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: var(--r-pill); background: var(--text); opacity: .55; }
+.fm-off { opacity: .6; }
+@media (hover: hover) { :is(a, button):is(.fm-row, .fm-main):hover .name { text-decoration: underline; text-underline-offset: 3px; } }
+.fm-none { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.fm-more { margin-top: 8px; } .fm-more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; }
+.fm-more > summary::after { content: ""; flex: none; width: 6px; height: 6px; margin-top: -4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform var(--t-hover); } .fm-more[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.fm-new { color: var(--muted); } .fm-new .name { font-weight: 500; line-height: 20px; }
+@media (min-width: 901px) { .fm-rows.fm-two > .fm-row { align-content: flex-start; } .fm-rows.fm-two { grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--n), auto); column-gap: 64px; } }
+
+/* ---------- Transactions: who, what for and how much. Swipes and edits are the usual ones ---------- */
+.fm-feed { padding-block: 4px 12px; }
+html.focus-mode #view .fm-feed .tbl.feed { --cols: minmax(0, 1fr) auto; }
+html.focus-mode #view .fm-feed :is(.fromto, .catcol, .meta > :not(.cat-s), .dayhead .num) { display: none; }
+html.focus-mode #view .fm-feed .cat-s { display: inline; margin: 0; font-size: var(--fs-sm); color: var(--muted); } html.focus-mode #view .fm-feed .cat-s::before { display: none; }
+html.focus-mode #view .fm-feed .txt { display: block; } html.focus-mode #view .fm-feed .txt > .meta { margin-top: 2px; }
+html.focus-mode .swipe-hint { display: none; }
+@media (max-width: 900px) { html.focus-mode #view .fm-feed :is(td:first-child, .dayhead div) { padding-left: var(--card-pad); } html.focus-mode #view .fm-feed :is(td:last-child, .dayhead div) { padding-right: var(--card-pad); } html.focus-mode #view .fm-feed .dayhead td { padding: 0; } }
+html.focus-mode #view .fm-feed td { border-color: transparent; } html.focus-mode #view .fm-feed tr:not(.dayhead) > td { padding-block: 8px; } html.focus-mode #view .fm-feed tr:not(:hover, .kfocus, :focus-visible) > td { background: none; }
+html.focus-mode #view .fm-feed tr.dayhead { position: static; }
+html.focus-mode #view .fm-feed tr.dayhead div { padding-block: 20px 4px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; }
+html.focus-mode .map-stack > #storeList { display: none; }      /* (To do has the same suggestions) */
+/* A box to type in beside its name (a loan's extra money), and the one to add a tag */
+.fm-in { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; } .fm-in input.inline { width: 96px; margin: 0; text-align: left; }
+.fm-add { display: flex; gap: 12px; max-width: 420px; margin: 4px 0 16px; } .fm-add input { flex: 1; min-width: 0; margin: 0; }
+/* The switch in Settings, over every category */
+.set-focus { margin-bottom: 28px; }
+
+/* ---------- The pages that do a job rather than show numbers (To do, Rules, Reconcile, Clean up) keep how they work, with less around it ---------- */
+html.focus-mode #view .av { display: none; }      /* names say enough */
+html.focus-mode .todo :is(.lead, .td-keys) { display: none; }
+html.focus-mode .todo :is(h2, .panel-head) { margin-bottom: 12px; } html.focus-mode .todo :is(.panel-head h2, .td-fold:not([open]) h2) { margin-bottom: 0; } html.focus-mode .todo .panel-head { align-items: center; }
+html.focus-mode :is(.td-row, .review-row) { border-top-color: transparent; }
+html.focus-mode .td-in { padding-left: 0; }
+@media (max-width: 900px) { html.focus-mode .td-act { padding-left: 0; } }
+@media (min-width: 601px) { html.focus-mode .rulegroup summary .btn:not(:hover, :focus-visible) { background: none; border-color: transparent; box-shadow: none; } }
+html.focus-mode #rc-kpis > .kpi { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } html.focus-mode #rc-kpis > .kpi::before, html.focus-mode #rc-kpis > .kpi::after { content: none; }
+
+/* ---------- Soft writes its line over the title, in type of its own, and puts changes in tinted pills: here the line stands under the name, like everywhere ---------- */
+html[data-theme="soft"].focus-mode { --fm-h1: 45px; }
+html[data-theme="soft"].focus-mode .head:not(:has(.fm-stay)) .sub-slot { order: 0; margin: 0; }
+@media (min-width: 901px) { html[data-theme="soft"].focus-mode .head:not(:has(.fm-stay)) .sub-slot { min-height: 28px; } }
+html[data-theme="soft"].focus-mode .head .sub:has(> .fm-alert) { padding: 4px 0; font-family: inherit; font-size: var(--fs-sm); line-height: 20px; letter-spacing: 0; } html[data-theme="soft"].focus-mode .head .sub:has(> .fm-alert)::before { content: none; }
+html[data-theme="soft"].focus-mode .sub-s .fm-ar { padding: 0; background: none; }
+html[data-theme="soft"].focus-mode .fm-nums .fm-num > .big.num { font-size: clamp(36px, 13cqi, 56px); }
+
+/* ---------- Loading is a thin bar and nothing more, unless Firefly is slow to answer ---------- */
+html.focus-mode .ld:not([data-k="retry"]) { width: 120px; padding: 8px; border-radius: var(--r-pill); }
+html.focus-mode .ld:not([data-k="retry"]) > .ld-row { display: none; } html.focus-mode .ld:not([data-k="retry"]) > .ld-track { margin-top: 0; }
+
+/* ---------- Hidden amounts: numbers this big need a wider blur, and the one written in a chart needs it too ---------- */
+html.privacy[data-theme].focus-mode .fm-num > :is(.big, .stat-v) { filter: blur(.3em); }
+@media (hover: hover) { html.privacy[data-theme].focus-mode .fm-num > :is(.big, .stat-v):hover { filter: none; } }
+html.privacy .fm-lowt { filter: blur(7px); }
 
 /* ---------- Wide colour (Display P3) ----------
    On screens that can show it, the accent, chart, glow and gradient colours get about 20% more chroma at the same lightness

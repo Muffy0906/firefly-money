@@ -52,7 +52,7 @@ async function check(mobile: boolean): Promise<string[]> {
     try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .btn.primary'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
     catch { errors.push("What's new did not open and close after an update"); }
     await goto(page, '');
-    await page.evaluate('loadLazy()');      // the rarely used pages add their handlers to App when they load
+    await page.evaluate('Promise.all([loadLazy(), loadFocus()])');      // the rarely used pages and Focus mode's add their handlers to App when they load
     for (const h of HANDLERS) {
       const bad = await page.evaluate((h: string) => {
         try { const miss = parseHandler(h).filter((x: { fn?: string }) => x.fn && typeof App[x.fn] !== 'function'); return miss.length ? 'no App.' + miss[0].fn : ''; } catch (e) { return (e as Error).message; }
@@ -89,6 +89,29 @@ async function check(mobile: boolean): Promise<string[]> {
       return Math.max(Math.abs(t.left + t.width / 2 - s.left - s.width / 2), Math.abs(t.top + t.height / 2 - s.top - s.height / 2)); }).reduce((a, b) => Math.max(a, b), 0)`) as number;
     if (off > 1) errors.push(`#${route}: the text in a donut or ring is ${off.toFixed(1)}px off its centre`);
   }
+  // Focus mode: one switch in Settings pares every page down to its key numbers, and brings the usual layout back as it was
+  const layout = () => page.evaluate(`['dash', 'pageOpts', 'sideMini', 'navHidden', 'navOrder', 'tabs'].map(k => localStorage.getItem('money.' + k)).join('|')`), was = await layout();
+  const flip = async (on: boolean) => {
+    await goto(page, 'settings'); await page.waitForTimeout(600); const top = async () => (await page.locator('#view .set-focus input').boundingBox())!.y, at = await top();
+    await page.locator('#view .set-focus input').click();
+    try { await page.waitForFunction(fn(`() => document.documentElement.classList.contains('focus-mode') === ${on}`), null, { timeout: 15000 }); } catch { errors.push(`the switch did not turn Focus mode ${on ? 'on' : 'off'}`); }
+    if (Math.abs(await top() - at) > 1) errors.push('the Focus mode switch moved away from under the finger that pressed it');
+  };
+  await flip(true);
+  for (const p of PAGES) {
+    await goto(page, p); await page.waitForTimeout(200);
+    if (await page.locator('#view .error').count()) errors.push(`#${p} (Focus mode): page showed an error: ${await page.innerText('#view .error')}`);
+    const off = await page.evaluate(`(() => { const all = s => [...document.querySelectorAll('#view ' + s)], out = [];
+      if (all('.head h1').length !== 1) out.push(all('.head h1').length + ' titles');
+      if (all('.fm-num').length > 3) out.push(all('.fm-num').length + ' numbers at the top');
+      if (all('.fm-chart:not([hidden])').length > 1) out.push('more than one chart at a time');
+      if (all('svg').some(s => /NaN|Infinity|undefined/.test(s.outerHTML))) out.push('a chart drawn from a broken number');
+      if (document.documentElement.scrollWidth > innerWidth + 1) out.push('wider than the screen');
+      return out.join(', '); })()`);
+    if (off) errors.push(`#${p} (Focus mode): ${off}`);
+  }
+  await flip(false); await goto(page, '');
+  if (!await page.locator('#dash').count() || await layout() !== was) errors.push('turning Focus mode off did not bring the usual layout back');
   await goto(page, '');
   if (mobile) await page.click('#searchBtn'); else await page.keyboard.press('Control+k');
   await page.waitForSelector('#palette:not([hidden])');

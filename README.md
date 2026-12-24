@@ -61,6 +61,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 ## Features
 
 **Everyday use**
+- **Focus mode:** one switch at the top of Settings (or `Focus mode` in the search) pares every page down to its key numbers, their trend and one or two short lists. It works with every theme, stays on this device, and switching it off brings your own layout back as it was.
 - **Right-click menus:** right-click (on a phone, touch and hold) a transaction, account, budget, bill, goal or card for its actions. Text fields keep the browser's menu, and Shift + right-click always shows it.
 - **Overview:** net worth, spending by category against last month, budgets, balances with 30-day sparklines, loans, upcoming bills, top payees, income sources, savings goals, cash flow, a daily-spending calendar and a money-flow chart.
 - **Money scorecard and Habits:** a personality card and six rating cards for how you handle money, plus a Habits page. Add them from Customize; the scorecard can be shared as an image.

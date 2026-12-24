@@ -106,6 +106,10 @@ export async function budgetHistory(y: number, m: number, n: number, L: Lists) {
   });
   return out;
 }
+// A budget (from /budgets for a period) as its page and form use it, with the period's amount
+export const normBudget = (b: ApiData, limits: Record<string, BudgetLimit>) => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false, notes: b.attributes.notes || '',
+  auto: b.attributes.auto_budget_type && b.attributes.auto_budget_type !== 'none' ? b.attributes.auto_budget_type : '', autoAmt: num(b.attributes.auto_budget_amount), autoPeriod: b.attributes.auto_budget_period || 'monthly',
+  spent: spentSum(b), lim: limits[String(b.id)] as BudgetLimit | undefined });
 VIEWS.budgets = async (r, paint) => {
   const L = await lists();
   const cur = viewPeriod(r), all = !!cur.all;   // All time shows what was spent; amounts are set per month
@@ -123,9 +127,7 @@ VIEWS.budgets = async (r, paint) => {
   if (r.at) return;     // loading a month ahead
   const available = arr(avail).reduce((s, x) => s + inPrimary(x.attributes.amount, x.attributes.currency_code), 0);
   const showInactive = r.q.inactive === '1';
-  const bs = arr(res).map(b => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false, notes: b.attributes.notes || '',
-    auto: b.attributes.auto_budget_type && b.attributes.auto_budget_type !== 'none' ? b.attributes.auto_budget_type : '', autoAmt: num(b.attributes.auto_budget_amount), autoPeriod: b.attributes.auto_budget_period || 'monthly',
-    spent: spentSum(b), lim: limits[String(b.id)] }));
+  const bs = arr(res).map(b => normBudget(b, limits));
   const visible = bs.filter(b => b.active || showInactive), t = todayIso(), alertPct = budgetAlert();
   // Customize: the order, the today marker, and a chart of the month above the list
   const sort = pageOpt('budgets', 'sort'), usedOf = (b: typeof bs[0]) => b.lim && b.lim.amount ? b.spent / b.lim.amount : -1, leftOf = (b: typeof bs[0]) => b.lim ? b.lim.amount - b.spent : -Infinity;

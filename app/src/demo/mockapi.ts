@@ -95,6 +95,9 @@ export function createMockApi(now = new Date()) {
       accounts: links.map(([a, c]) => ({ account_id: a, name: ACC_BY[a] ? ACC_BY[a].attributes.name : '', current_amount: String(c) })) } };
   };
   const PIGGIES = [piggy('1', 'Emergency fund', 10000, [['2', 6200]], null), piggy('2', 'Summer trip', 2400, [['2', 600], ['1', 350]], iso(TODAY + 200 * DAY)), piggy('3', 'College fund', 5000, [['1', 3]], null)];
+  // What was put into each of them on the 3rd of every month up to now, the latest first, as Firefly lists its history
+  const PIGGY_ADDS: Record<string, number[]> = { '1': [250, 250, 400, 250, 250, 250, 150, 250, 250, 300, 250, 250], '2': [200, 200, 150, 200, 200], '3': [3] };
+  const piggyEvents = (id: string) => (PIGGY_ADDS[id] || []).map((amt, i) => ({ id: id + '0' + i, attributes: { created_at: iso(utc(now.getFullYear(), now.getMonth() - i, 3)), currency_code: 'USD', amount: String(amt), transaction_journal_id: null } })).filter(e => e.attributes.created_at <= iso(TODAY));
   const savePiggy = (id: string, b: any) => {
     const at = (PIGGIES.find(p => p.id === id) || { attributes: {} as any }).attributes;
     const links: [string, number][] = (b.accounts || at.accounts || []).map((a: any) => [String(a.account_id), +a.current_amount]);
@@ -430,7 +433,7 @@ export function createMockApi(now = new Date()) {
     if (path === '/piggy-banks' && method === 'POST') return savePiggy('', body);
     if ((m = path.match(/^\/piggy-banks\/(\d+)$/)) && method === 'PUT') return savePiggy(m[1], body);
     if ((m = path.match(/^\/piggy-banks\/(\d+)$/)) && method === 'DELETE') { const k = PIGGIES.findIndex(p => p.id === m![1]); if (k >= 0) PIGGIES.splice(k, 1); return null; }
-    if (/^\/piggy-banks\/\d+\/events$/.test(path)) return page([], q);
+    if ((m = path.match(/^\/piggy-banks\/(\d+)\/events$/))) return page(piggyEvents(m[1]), q);
     if (path === '/piggy-banks') return page(PIGGIES, q);
     if (path === '/bills') return page(BILLS.map(b => billJson(b, q)), q);
     if ((m = path.match(/^\/bills\/(\d+)\/transactions$/))) return page(TX.filter(g => jd(g).bill_id === m![1] && inRange(g, q)), q);

@@ -9,7 +9,7 @@ import { insight, refundsIn } from '../features/refunds';
 import { draftsPanel } from '../features/txform';
 import { amountQuery } from '../features/amountquery';
 import { savedRow } from '../features/savedsearch';
-import { lists } from '../core/lists';
+import { type Lists, lists } from '../core/lists';
 import { VIEWS, hashWith, loadLazy } from '../core/router';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 
@@ -18,15 +18,9 @@ VIEWS.transactions = async (r, paint) => {
   const L = await lists();
   const q = r.q, page = Math.max(1, +q.page || 1), type = q.type || 'all', search = (q.search || '').trim();
   // ?start=&end=: the dates a chart's number covered (a week, a day, a report's range) in place of the month picked at the top
-  const range = !r.at && /^\d{4}-\d\d-\d\d$/.test(q.start || '') && /^\d{4}-\d\d-\d\d$/.test(q.end || '') ? { start: q.start, end: q.end } : null;
+  const range = r.at ? null : txRange(q);
   const cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r);
-  let endpoint = '/transactions', scope = '';
-  const id = (v: string) => /^\d+$/.test(v) ? v : '0';      // from the address bar: digits only, so it can't change the API path
-  const find = (list: { id: string, name: string }[], id: string) => (list.find(x => x.id === id) || {}).name || '#' + id;
-  if (q.budget) { endpoint = '/budgets/' + id(q.budget) + '/transactions'; scope = 'Budget: ' + find(L.budgets, q.budget); }
-  else if (q.category) { endpoint = '/categories/' + id(q.category) + '/transactions'; scope = 'Category: ' + find(L.categories, q.category); }
-  else if (q.tag) { endpoint = '/tags/' + encodeURIComponent(q.tag) + '/transactions'; scope = 'Tag: ' + find(L.tags, q.tag); }
-  else if (q.bill) { endpoint = '/bills/' + id(q.bill) + '/transactions'; scope = 'Bill: ' + find(L.bills, q.bill); }
+  const { endpoint, label: scope } = txScope(q, L);
   // The title row: which transactions these are, and a link between the list and the map of what was spent (a search is always a list)
   const onMap = q.view === 'map' && !search;
   const link = (label: string, href: string) => html` · <a class="link" href="${href}">${label}</a>`;
@@ -59,13 +53,31 @@ VIEWS.transactions = async (r, paint) => {
     if (every) net = every.reduce((t, g) => t + signed(g), 0);
   }
   if (paint.live) S.feed = { next: page + 1, pages: pg.total_pages || 1, opts: { select: true }, more: async n => arr(await load(n)).map(normGroup) };
-  const tab = (t: string, label: string) => html`<a href="${hashWith({ type: t === 'all' ? '' : t, page: '' })}" class="${type === t ? 'on' : ''}">${label}</a>`;
   paint(
-    html`${title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${net != null ? html`<strong class="num${net < 0 ? ' neg' : net > 0 ? ' pos' : ''}">Total ${net > 0 ? '+' : ''}${money(net)}</strong> · ` : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)}${strip}<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${icon('search')}<input type="search" name="q" placeholder="Search, e.g. amazon or over:100" title="Search all transactions — try: amazon, category:Gas, over:100, under:20, 53.02" value="${search}" aria-label="Search transactions"></form><div class="tabs">${tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : ''}</div>${page > 1 ? '' : savedRow(q, scope)}<div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, empty: search ? 'No match. Try a shorter search.' : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+    html`${title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${net != null ? html`<strong class="num${net < 0 ? ' neg' : net > 0 ? ' pos' : ''}">Total ${net > 0 ? '+' : ''}${money(net)}</strong> · ` : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)}${strip}${txBar(search, type, groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '')}${page > 1 ? '' : savedRow(q, scope)}<div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, empty: search ? 'No match. Try a shorter search.' : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { const box = el('txsum'); if (box && box.dataset.k === stripKey && !box.childElementCount) box.remove(); });
 };
+// Search and the four kinds of transaction, over the list. extra: what goes at its end
+export function txBar(search: string, type: string, extra: Html | '' = '') {
+  const tab = (t: string, label: string) => html`<a href="${hashWith({ type: t === 'all' ? '' : t, page: '' })}" class="${type === t ? 'on' : ''}">${label}</a>`;
+  return html`<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${icon('search')}<input type="search" name="q" placeholder="Search, e.g. amazon or over:100" title="Search all transactions — try: amazon, category:Gas, over:100, under:20, 53.02" value="${search}" aria-label="Search transactions"></form><div class="tabs">${tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${extra}</div>`;
+}
+// What the address narrows the list to (?budget=, ?category=, ?tag=, ?bill=): where its transactions are listed, and its name
+export type TxScope = { kind: '' | 'budget' | 'category' | 'tag' | 'bill', id: string, name: string, label: string, endpoint: string };
+export function txScope(q: Record<string, string>, L: Lists): TxScope {
+  const id = (v: string) => /^\d+$/.test(v) ? v : '0';      // from the address bar: digits only, so it can't change the API path
+  const of = (kind: Exclude<TxScope['kind'], ''>, label: string, list: { id: string, name: string }[], path: string): TxScope => {
+    const name = (list.find(x => x.id === q[kind]) || {} as { name?: string }).name || '#' + q[kind];
+    return { kind, id: q[kind], name, label: label + ': ' + name, endpoint: path + '/transactions' };
+  };
+  return q.budget ? of('budget', 'Budget', L.budgets, '/budgets/' + id(q.budget)) : q.category ? of('category', 'Category', L.categories, '/categories/' + id(q.category))
+    : q.tag ? of('tag', 'Tag', L.tags, '/tags/' + encodeURIComponent(q.tag)) : q.bill ? of('bill', 'Bill', L.bills, '/bills/' + id(q.bill))
+    : { kind: '', id: '', name: '', label: '', endpoint: '/transactions' };
+}
+// The dates in the address (?start=&end=), when both are there
+export const txRange = (q: Record<string, string>) => /^\d{4}-\d\d-\d\d$/.test(q.start || '') && /^\d{4}-\d\d-\d\d$/.test(q.end || '') ? { start: q.start, end: q.end } : null;
 // A period for some dates: named after its month when it is exactly one, else by its first and last day
-function rangePeriod(start: string, end: string): Period {
+export function rangePeriod(start: string, end: string): Period {
   const [y, m] = monthOf(parseIso(start)), mo = monthRange(y, m);
   if (mo.start === start && mo.end === end) return mo;
   const label = start === end ? fmtDate(start) : start.slice(0, 4) === end.slice(0, 4) ? fmtDay(start) + ' – ' + fmtDate(end) : fmtDate(start) + ' – ' + fmtDate(end);
@@ -158,8 +170,8 @@ document.addEventListener('pointerdown', e => { tapType = e.pointerType; }, true
 
 // Scrolls the feed to a day (from the bars above), loading older pages until it's there. A day with nothing on it
 // goes to the closest day before it.
-async function txDay(day: string) {
-  const touch = tapType && tapType !== 'mouse', tip = el('tip');
+async function txDay(day: string, now = false) {      // now: that second tap has already been made (a chart's data-go, polish.ts)
+  const touch = !now && tapType && tapType !== 'mouse', tip = el('tip');
   tapType = '';
   if (touch && (armed !== day || Date.now() - armedAt > 2500)) {
     armed = day; armedAt = Date.now();

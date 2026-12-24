@@ -16,14 +16,22 @@ const SKELETONS: Record<string, string> = {
   transactions: 'feed', account: 'feed', review: 'feed',
   budgets: 'table', categories: 'table', bills: 'table', accounts: 'table', rules: 'table', loans: 'table', piggy: 'cards',
 };
+// The pages Focus mode only tidies up (.focus-mode in money.css): they keep their own shape
+const FOCUS_PLAIN = new Set(['settings', 'rules', 'cleanup', 'reconcile', 'review']);
 function skeleton() {
   const bar = (w: string, h: number, extra = '') => html`<div class="sk" style="width:${w};height:${h}px${extra}"></div>`;
   const rows = (n: number) => htmlList(Array.from({ length: n }, () => html`<div class="sk-row">${bar('34px', 34, ';border-radius:50%')}<div class="sk-grow">${bar('55%', 12)}<div style="height:8px"></div>${bar('30%', 10)}</div>${bar('64px', 12)}</div>`));
   const kpis = (n: number) => html`<div class="kpis sk-kpis">${htmlList(Array.from({ length: n }, () => html`<div class="kpi">${bar('48%', 10)}<div style="height:12px"></div>${bar('72%', 22)}</div>`))}</div>`;
   const card = (n: number) => html`<section class="panel">${bar('40%', 14)}<div style="height:18px"></div>${htmlList(Array.from({ length: n }, () => html`${bar('100%', 12)}<div style="height:16px"></div>`))}</section>`;
   const chart = html`<section class="panel">${bar('34%', 14)}<div style="height:16px"></div>${bar('100%', 180, ';border-radius:14px')}</section>`;
-  const kind = SKELETONS[parseHash().name] || 'cards', tabs = hubTabs(parseHash().name);
-  const title = NAV.find(n => n[0] === parseHash().name)?.[1];
+  const name = parseHash().name, kind = SKELETONS[name] || 'cards', tabs = hubTabs(name);
+  const title = NAV.find(n => n[0] === name)?.[1];
+  // Focus mode: the big number with two beside it, its chart, and the short list under it
+  if (focusOn() && !FOCUS_PLAIN.has(name)) {
+    const num = (w: string, h: number) => html`<div class="fm-num">${bar('96px', 11)}<div style="height:12px"></div>${bar(w, h)}</div>`;
+    return html`<div class="head"><div class="head-text">${title ? html`<h1>${title}</h1>` : bar('160px', 26)}<div class="sub-slot"></div></div><div class="actions"></div></div>${tabs}
+      <section class="panel fm-top"><div class="fm-nums">${num('210px', 48)}${num('120px', 26)}${num('120px', 26)}</div>${bar('100%', 220, ';border-radius:14px')}</section><div class="fm-lists">${card(5)}${card(4)}</div>`;
+  }
   const head = html`<div class="head"><div class="head-text">${title ? html`<h1>${title}</h1>` : bar('200px', 26)}<div class="sub-slot">${bar('280px', 12)}</div></div><div class="actions"></div></div>`;
   if (kind === 'dash') return html`${head}${tabs}${kpis(4)}<div class="cards">${chart}${card(4)}</div>`;
   if (kind === 'feed') return html`${head}${tabs}${kpis(3)}<section class="panel flush sk-list">${rows(7)}</section>`;
@@ -53,12 +61,20 @@ export const VIEWS: Record<string, View> = {};
 const LAZY_PAGES = new Set(['settings', 'year', 'rules', 'cleanup', 'timeline', 'review', 'reconcile']);
 let lazyLoad: Promise<unknown> | null = null;       // one file for all of them: pages/lazy.ts
 // If the file is gone (an update replaced it while this tab was open), reload once to pick up the new build instead of showing an error
-export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => {
-  lazyLoad = null;
+const newBuild = (e: unknown) => {
   try { if (navigator.onLine && !sessionStorage.getItem('money-chunk-reload')) { sessionStorage.setItem('money-chunk-reload', '1'); location.reload(); return new Promise<never>(() => {}); } } catch { /* storage blocked: fall through to the error */ }
   throw e;
-});
-async function viewFor(name: string): Promise<View> {
+};
+export const loadLazy = () => lazyLoad ||= import('../pages/lazy').catch(e => { lazyLoad = null; return newBuild(e); });
+/* Focus mode (Settings, features/focus.ts): the same pages pared down to their key numbers and trends. Those views register
+   in FOCUS_VIEWS by the same route names, from a file of their own that is only fetched while the mode is on. A page
+   without one is drawn by its usual view. VIEWS itself is never touched, so switching back is only a redraw. */
+export const FOCUS_VIEWS: Record<string, View> = {};
+export const focusOn = () => document.documentElement.classList.contains('focus-mode');
+let focusLoad: Promise<unknown> | null = null;
+export const loadFocus = () => focusLoad ||= import('../focus/index').catch(e => { focusLoad = null; throw e; });
+export async function viewFor(name: string): Promise<View> {
+  if (focusOn()) { await loadFocus().catch(newBuild); if (FOCUS_VIEWS[name]) return FOCUS_VIEWS[name]; }
   if (!VIEWS[name] && LAZY_PAGES.has(name)) await loadLazy();
   return VIEWS[name] || VIEWS[''];
 }
@@ -168,6 +184,7 @@ const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'b
 export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: boolean, relayout?: boolean } = {}) {
   syncToday();
   settle();
+  if (focusOn()) S.all = false;      // its pages show one month (or a range a link asks for), never all time
   const r = parseHash(), tok = ++S.tok, v = el('view'), stepped = S.vtDir, startedAt = Date.now();
   // The same page with other options (a report's dates, an account's range, the forecast's horizon): its charts change
   // in place like a month change, when the layout stays the same (see paint below)
@@ -433,7 +450,7 @@ async function warmTabs() {
   for (const name of WARM_TABS) {
     if (name === cur || !VIEWS[name]) continue;
     if (!await quiet(() => !S.refreshing)) return;
-    try { await VIEWS[name]({ name, id: '', q: {}, at }, () => {}); } catch (e) { /* optional */ }
+    try { await (await viewFor(name))({ name, id: '', q: {}, at }, () => {}); } catch (e) { /* optional */ }
   }
 }
 // On a page that shows one month, load the month before and the one after, so stepping either way is instant.
@@ -449,7 +466,7 @@ async function warmMonths(r: RouteInfo, tok: number, stepped?: string) {
     if ((at[0] - ny) * 12 + at[1] - nm > 12) continue;      // the month picker stops a year ahead
     if (r.name === 'transactions' && (at[0] - ny) * 12 + at[1] - nm > 0) continue;      // a month that hasn't started has no transactions: nothing to load ahead
     if (!await quiet(() => tok === S.tok)) return;
-    try { await VIEWS[r.name]({ ...r, at }, () => {}); } catch (e) { /* optional */ }
+    try { await (await viewFor(r.name))({ ...r, at }, () => {}); } catch (e) { /* optional */ }
   }
 }
 document.addEventListener('visibilitychange', () => {

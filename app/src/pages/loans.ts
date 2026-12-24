@@ -6,7 +6,7 @@ import { convertFromPrimary } from '../core/fx';
 import { head, toast } from '../core/dom';
 import { acctAmt, normGroup } from '../core/feed';
 import { LS, daysBetween } from '../core/helpers';
-import { type Account, isCard, isLiab, lists, withPlan } from '../core/lists';
+import { type Account, type Lists, isCard, isLiab, lists, withPlan } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { INTEREST_RE, debtInsight, debtPanel, interestPaid } from '../features/moneyhealth';
 import { kpi } from '../core/ui';
@@ -85,15 +85,17 @@ export const rollsOnly = (l: { pay: number, rolled: number, paidOff: number | nu
 export const isFixed = (l: Account, h: { last?: { from: string } | null } | undefined, over: Record<string, boolean>, L: { byId: Record<string, Account> }) =>
   l.id in over ? over[l.id] : !!(h && h.last && L.byId[h.last.from] && isCard(L.byId[h.last.from]));
 const shortMonth = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2); };
-const monthLabel = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return fmtD(d, { month: 'short', year: 'numeric' }); };
-VIEWS.loans = async (r, paint) => {
-  const L = await lists();
-  const loans = L.own.filter(a => isLiab(a) && a.debt > 0);
-  const hist = await loanHistory(L.own.filter(isLiab));
+export const monthLabel = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return fmtD(d, { month: 'short', year: 'numeric' }); };
+// The loans still owed as the planner sees them, and what the plan kept on this device (extra money, whose turn is next) makes of them
+export async function loanPlan(L: Lists) {
+  const all = L.own.filter(isLiab), hist = await loanHistory(all);
   const plan = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', fixed: {} });
-  const model: LoanModel[] = loans.map(l => ({ id: l.id, name: l.name, debt: l.debt, rate: monthlyRate(l), interest: l.interest, period: l.interestPeriod, planned: !!(l.plan && l.plan.amount), pay: (hist[l.id] || {}).monthly || 0, fixed: isFixed(l, hist[l.id], plan.fixed || {}, L) }));
+  const model: LoanModel[] = all.filter(a => a.debt > 0).map(l => ({ id: l.id, name: l.name, debt: l.debt, rate: monthlyRate(l), interest: l.interest, period: l.interestPeriod, planned: !!(l.plan && l.plan.amount), pay: (hist[l.id] || {}).monthly || 0, fixed: isFixed(l, hist[l.id], plan.fixed || {}, L) }));
   S.loanModel = model;
-  const base = simulate(model, 0, 'now'), sim = simulate(model, +plan.extra || 0, plan.strategy, plan.target);
+  return { hist, plan, model, base: simulate(model, 0, 'now'), sim: simulate(model, +plan.extra || 0, plan.strategy, plan.target) };
+}
+VIEWS.loans = async (r, paint) => {
+  const L = await lists(), { hist, plan, model, base, sim } = await loanPlan(L);
   // Interest paid so far on every loan (paid-off ones too), and what a little more each month would do
   const paid = L.own.filter(isLiab).reduce((t, a) => t + ((hist[a.id] || {}).interest || 0), 0);
   const plus = simulate(model, (plan.strategy === 'now' ? 0 : +plan.extra || 0) + 100, plan.strategy === 'now' ? 'snowball' : plan.strategy, plan.target);

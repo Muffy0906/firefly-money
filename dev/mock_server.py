@@ -76,6 +76,14 @@ def piggy_json(pid, name, target, links, td, group=''):
             'currency_code': 'USD', 'object_group_title': group,
             'accounts': [{'account_id': a, 'name': names.get(a, ''), 'current_amount': str(c)} for a, c in links]}}
 PIGGIES[:] = [piggy_json(*r) for r in PIGGY_ROWS]
+# What was put into each of them on the 3rd of every month up to now, the latest first, as Firefly lists its history
+PIGGY_ADDS = {'1': [250, 250, 400, 250, 250, 250, 150, 250, 250, 300, 250, 250], '2': [200, 200, 150, 200, 200], '3': [3]}
+def piggy_events(pid):
+    out = []
+    for i, amt in enumerate(PIGGY_ADDS.get(pid, [])):
+        y, m = divmod(TODAY.year * 12 + TODAY.month - 1 - i, 12); d = date(y, m + 1, 3)
+        if d <= TODAY: out.append({'id': '%s0%d' % (pid, i), 'attributes': {'created_at': d.isoformat(), 'currency_code': 'USD', 'amount': str(amt), 'transaction_journal_id': None}})
+    return out
 def piggy_save(pid, body):
     # like Firefly: an account can't be asked for more than its balance minus what the other piggy banks hold on it
     cur = next((p for p in PIGGIES if p['id'] == pid), None)
@@ -391,7 +399,8 @@ def handle(path, q, method, body=None):
     m = re.match(r'/piggy-banks/(\d+)$', path)
     if m and method == 'PUT': return piggy_save(m.group(1), body)
     if m and method == 'DELETE': PIGGIES[:] = [p for p in PIGGIES if p['id'] != m.group(1)]; return None
-    if re.match(r'/piggy-banks/(\d+)/events$', path): return page([], q)
+    m = re.match(r'/piggy-banks/(\d+)/events$', path)
+    if m: return page(piggy_events(m.group(1)), q)
     if path == '/piggy-banks': return page(PIGGIES, q)
     if path == '/bills' and method == 'POST':
         bad = bill_check(body)

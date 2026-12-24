@@ -5,7 +5,7 @@ import { toast } from '../core/dom';
 import { normGroup, tidyDays } from '../core/feed';
 import { glideRows, rowTops } from '../core/morph';
 import { lists } from '../core/lists';
-import { type RouteInfo, VIEWS, parseHash, route } from '../core/router';
+import { type RouteInfo, VIEWS, hashWith, parseHash, route, viewFor } from '../core/router';
 import { openPalette } from './palette';
 import { bindSwipe } from './phone';
 import { newTx } from './txform';
@@ -19,7 +19,7 @@ const prefetched: any = {};
 function prefetch(name: string) {
   if (!VIEWS[name] || name === (parseHash().name) || Date.now() - (prefetched[name] || 0) < 30000) return;
   prefetched[name] = Date.now();
-  Promise.resolve().then(() => VIEWS[name]({ name, id: '', q: {} }, () => {})).catch(() => {});
+  viewFor(name).then(view => view({ name, id: '', q: {} }, () => {})).catch(() => {});
 }
 
 /* ---------- After every page paint ---------- */
@@ -152,7 +152,7 @@ document.addEventListener('pointerup', e => {
 
 /* ---------- Drill-down: numbers, labels and slices in charts that open what's behind them ---------- */
 // Any element with data-go opens it when clicked: a page (#/transactions?category=…), a month of the Overview
-// (month:y:m), a Reports range (report:start:end) or one transaction (tx:id). On a phone a chart point's first tap shows its tip, with a hint,
+// (month:y:m) or of the page you're on (at:y:m), a day in the list below (day:date), a Reports range (report:start:end) or one transaction (tx:id). On a phone a chart point's first tap shows its tip, with a hint,
 // and a second tap on it opens it (so a tip can be read without leaving the page); rows and amounts open at once.
 let goArm: { node: Element, at: number } | null = null, lastPointer = 'mouse';
 document.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; }, true);
@@ -160,6 +160,12 @@ export function drill(go: string) {
   const [kind, a, b] = go.split(':');
   el('tip').hidden = true;
   if (kind === 'month') { S.all = false; S.y = +a; S.m = +b; if (location.hash.replace(/^#\/?/, '') === '') route(); else location.hash = '#/'; return; }
+  if (kind === 'at') {      // (a page showing other dates than a month's drops them)
+    S.all = false; S.y = +a; S.m = +b;
+    const h = hashWith({ start: '', end: '', page: '' }); if (h === hashWith({})) route(); else location.hash = h;
+    return;
+  }
+  if (kind === 'day') { App.txDay(a, true); return; }
   if (kind === 'tx') { App.editTx(a); return; }
   if (kind === 'report') { location.hash = '#/reports?start=' + a + '&end=' + b; return; }
   if (go === location.hash) route(); else location.hash = go;

@@ -95,7 +95,7 @@ function thingItems(t: Element): Groups {
     return [first, [item('Delete', () => App.deleteThing('bills', billId, 'bill'), true)]];
   }
 
-  const card = t.closest('section.panel');
+  const card = t.closest('.fm-row, section.panel');      // (Focus mode lists them in one card, a row each)
   const piggy = card && card.querySelectorAll('[data-onclick^="App.piggyForm(\'"]').length === 1 ? ref(card, /App\.piggyForm\('([^']+)'\)/) : '';
   if (piggy && S.piggyCache?.[piggy]) return [
     [item('Add money', () => App.piggyMoney(piggy, 1)), item('Take out', () => App.piggyMoney(piggy, -1)), item('Edit', () => App.piggyForm(piggy))],
@@ -133,7 +133,7 @@ function menuFor(t: Element): Groups {
   if (things.length) return groups;
 
   // Empty space: what the page itself offers, then the app's everyday actions
-  const add = document.querySelector<HTMLElement>('#view > .head .actions .btn.primary:not(.new-tx)');
+  const add = document.querySelector<HTMLElement>('#view > .head .actions .btn.primary:not(.new-tx), #view .fm-new');
   const cust = tile ? null : document.querySelector<HTMLElement>('#view > .head .actions .dash-edit');
   groups.push([
     item('Add transaction', () => App.quickAdd()),

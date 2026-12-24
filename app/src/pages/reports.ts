@@ -29,7 +29,7 @@ async function balancesOn(own: Account[], date: string): Promise<(number | null)
 /* ================= Reports =================
    The month picked in the app, with what one month can say (features/monthreport.ts), or a longer range from the address:
    preset=last-3, this-year, last-year or last-12, or start and end dates */
-function reportRange(q: Record<string, string>): Range & { preset: string, month?: Month } {
+export function reportRange(q: Record<string, string>): Range & { preset: string, month?: Month } {
   const [y, m] = nowMonth();
   const P: Record<string, string[]> = {
     'this-month': [monthRange(y, m).start, monthRange(y, m).end], 'last-month': [monthRange(y, m - 1).start, monthRange(y, m - 1).end],

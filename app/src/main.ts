@@ -14,7 +14,7 @@ import './core/feed';
 import './core/lists';
 import './core/dom';
 import './core/auth';
-import { loadLazy, parseHash, refreshAll } from './core/router';
+import { loadFocus, loadLazy, parseHash, refreshAll } from './core/router';
 import './features/refunds';
 import './features/a11y';
 import './features/fxnote';
@@ -61,6 +61,7 @@ import './features/ffstatus';
 import './features/loadbar';
 import './features/insights';
 import './features/prefs';
+import './features/focus';
 import './features/sync';
 import './features/gestures';
 import './features/picker';
@@ -72,4 +73,4 @@ import './features/contextmenu';
 import './features/whatsnew';
 
 // For the smoke test (dev/smoke.ts) and the browser console
-Object.assign(window, { S, el, parseHash, refreshAll, loadLazy });
+Object.assign(window, { S, el, parseHash, refreshAll, loadLazy, loadFocus });
