@@ -5,6 +5,7 @@ import { t } from './spanish';
 
 /* ================= UI plumbing ================= */
 const ICONS: Record<string, Html> = {
+  spark: html`<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`,
   overview: html`<path class="p1" d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/>`,
   transactions: html`<path class="p1" d="M4 7h13M13 3l4 4-4 4"/><path class="p2" d="M20 17H7M11 13l-4 4 4 4"/>`,
   accounts: html`<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path class="p1" d="M7 15h3"/>`,

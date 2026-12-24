@@ -3313,6 +3313,147 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 /* No soft shadow haze under the floating tab bar, the + button or the phone's bottom edge */
 html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
 
+
+/* ================= Soft: light neumorphism lit from the top corner ================= */
+/* One surface colour, raised things cast a shadow down and to the right and catch light up and to the left; chosen and filled-in things are pressed in.
+   Everything is round. The shades are mixed from --bg, so a background you pick keeps the look. */
+/* Outfit, Atkinson Hyperlegible and JetBrains Mono (all SIL OFL, latin subsets) are bundled, and only fetched while this theme is on */
+/* The bold cuts stand in for 600, the heaviest weight the app asks for */
+@font-face { font-family: "Outfit"; font-weight: 600; font-display: swap; src: url("fonts/outfit-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 600; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("fonts/jetbrains-mono-latin-500.woff2") format("woff2"); }
+html[data-theme="soft"] { --bg: #dde2ea; --text: #141c27; --muted: #3a4758; --accent: #364f6a; --on-accent: #ffffff;
+  --panel: #e7ecf3; --deep: #d5dbe5; --well: #d3dae4;
+  --line: #c9d2de; --faint: #d3dae4; --hi: #ffffff; --lo: #9dabc0; --rim: rgba(255, 255, 255, .65);
+  --good: #3f6b5c; --spend: #5d7390; --income: #a9b7ca; --warn: #8a6a2c; --good-t: #0f4a36; --spend-t: #7a241a; --warn-t: #6e3507;
+  --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
+  --ts: 1.08; --card-pad: 28px; --card-gap: 28px; --display: "Outfit", var(--font); --mono: "JetBrains Mono", ui-monospace, monospace;
+  --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
+/* a background you pick: the other shades are mixed from it */
+html[data-theme="soft"][style*="--bg"] { --panel: color-mix(in srgb, var(--bg) 70%, #ffffff); --deep: color-mix(in srgb, var(--bg), #23324a 4%); --well: color-mix(in srgb, var(--bg), #23324a 5%); --line: color-mix(in srgb, var(--bg), #23324a 11%); --lo: color-mix(in srgb, var(--bg) 61%, #3b557f); }
+/* a dark background of your own: the lit side has to stay dim */
+html[data-theme="soft"][data-ink="light"] { --hi: color-mix(in srgb, var(--bg), #ffffff 8%); --lo: color-mix(in srgb, var(--bg), #000000 55%); --rim: rgba(255, 255, 255, .08); --deep: color-mix(in srgb, var(--bg), #000000 14%); --well: color-mix(in srgb, var(--bg), #000000 18%); --line: color-mix(in srgb, var(--bg), #ffffff 14%); }
+html[data-theme="soft"].compact { --card-pad: 20px; --card-gap: 18px; }
+@media (max-width: 900px) { html[data-theme="soft"] { --card-pad: 20px; --card-gap: 22px; } }
+
+/* surfaces */
+html[data-theme="soft"] :is(.panel, .kpi, .insight, .extra, .split, .login form, .dash-bar, .daycards tbody.day, .daycards > .center-empty, .side) { background: var(--panel); border: 1px solid var(--rim); border-radius: calc(28px * var(--rs, 1)); box-shadow: var(--up); }
+html[data-theme="soft"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: var(--panel); border-color: transparent; border-radius: 28px; box-shadow: 0 12px 40px rgba(20, 28, 39, .22); }
+html[data-theme="soft"] .tbl.feed td { background: var(--panel); }
+html[data-theme="soft"] :is(.row, .tbl th, .tbl td) { border-color: var(--line); }
+
+/* buttons stand out, and dent in when pressed */
+html[data-theme="soft"] :is(.btn:not(.link), .round, .wctl button, .search-btn, .fab, .tabbar .plus) { background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: var(--up-s); font-weight: 600; transition: box-shadow .18s, background-color .18s; }
+html[data-theme="soft"] :is(.btn.primary, .fab, .tabbar .plus) { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+html[data-theme="soft"] :is(.btn:not(.link), .round, .fab, .tabbar .plus, .side .nav a):active { box-shadow: var(--in-s); }
+html[data-theme="soft"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* fields are pressed wells */
+html[data-theme="soft"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], input[type=email], input[type=url], select, textarea) { background-color: var(--well); border-color: transparent; border-radius: 999px; box-shadow: var(--in-s); font-weight: 400; }
+html[data-theme="soft"] textarea { border-radius: 20px; }
+html[data-theme="soft"] input[type=checkbox]:not([role=switch]) { -webkit-appearance: none; appearance: none; display: inline-grid; place-content: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--well); box-shadow: var(--in-s); }
+html[data-theme="soft"] input[type=checkbox]:not([role=switch]):checked { background: var(--accent); box-shadow: var(--up-s); }
+html[data-theme="soft"] input[type=checkbox]:not([role=switch]):checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--on-accent); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+
+/* segmented controls: a pressed track, the chosen part raised out of it, labels and icons dead centre */
+html[data-theme="soft"] :is(.seg, .tabs) { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: auto; min-height: 54px; padding: 4px; background: var(--deep); border: 1px solid var(--rim); border-radius: 999px; box-shadow: var(--in-s); }
+html[data-theme="soft"] :is(.seg button, .tabs a) { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 4px; height: 44px; min-height: 44px; margin: 0; padding: 0 24px; line-height: 1; border-radius: 999px; }
+html[data-theme="soft"] :is(.seg button.on, .tabs a.on) { background: var(--panel); color: var(--text); font-weight: 600; box-shadow: var(--up-s); }
+html[data-theme="soft"] :is(.seg button, .tabs a)::before, html[data-theme="soft"] :is(.seg button, .tabs a)::after { content: none; }
+html[data-theme="soft"] :is(.seg button, .tabs a) svg { display: block; margin: 0; }
+/* the sliding pill (pill.ts) is the raised part, so it still glides */
+html[data-theme="soft"] .opill { background: var(--panel); box-shadow: var(--up-s); border-radius: 999px; }
+html[data-theme="soft"] .tab-pill { display: none; }
+
+/* side menu: search stands out, the page you're on is pressed in */
+html[data-theme="soft"] .side .side-search { flex: none; height: 46px; margin-bottom: 12px; background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: var(--up-s); }
+html[data-theme="soft"] .side .nav a { display: flex; align-items: center; min-height: 44px; margin-block: 0; padding-block: 12px; border-radius: 999px; }
+html[data-theme="soft"] .side .nav a.on { background: var(--deep); color: var(--text); font-weight: 600; box-shadow: var(--in-s); }
+html[data-theme="soft"] .side .nav a.on::before, html[data-theme="soft"] .side .nav a.on::after { content: none; }
+html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
+@media (min-width: 901px) {
+  html[data-theme="soft"].side-mini .side { padding-inline: 0; }
+  html[data-theme="soft"].side-mini .side > * { margin-inline: auto; padding-inline: 0; }
+  html[data-theme="soft"].side-mini .side .nav { align-items: center; }
+  html[data-theme="soft"].side-mini .side :is(.nav a > span, .side-search > span, .side-search kbd, .brand > span, .toggles > * > span) { display: none; }
+  html[data-theme="soft"].side-mini .side :is(.nav a, .side-search) { width: 46px; height: 46px; min-height: 46px; margin-inline: auto; padding: 0; gap: 0; justify-content: center; }
+  html[data-theme="soft"].side-mini .side .brand { display: flex; justify-content: center; width: 48px; margin: 0 auto 12px; padding: 0; }
+  html[data-theme="soft"].side-mini .side .side-tg { display: grid; place-items: center; position: static; width: 40px; height: 36px; margin: 0; opacity: 1; visibility: visible; }
+  html[data-theme="soft"].side-mini .side > .ff-pill { justify-content: center; width: 32px; height: 32px; min-height: 32px; margin: 0 auto 12px; padding: 0; border-radius: 50%; }
+  html[data-theme="soft"].side-mini .side :is(.foot, .toggles) { display: flex; flex-direction: column; align-items: center; gap: 0; padding-inline: 0; }
+  html[data-theme="soft"].side-mini .side .toggles { width: 48px; margin: 0 auto; padding: 0; }
+  html[data-theme="soft"].side-mini .side .toggles > * { justify-content: center; width: 48px; height: 38px; margin: 0; padding: 0; gap: 0; left: 0; transform: none; }
+  html[data-theme="soft"].side-mini .side .toggles svg { margin: 0 auto; }
+}
+
+/* phone bar: lighter than the page with a deep shadow, and the page fades out under it */
+html[data-theme="soft"] .tabbar { z-index: 40; background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); box-shadow: 0 14px 32px rgba(35, 50, 72, .34), 0 3px 8px rgba(35, 50, 72, .2); }
+html[data-theme="soft"] .tabbar :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; }
+html[data-theme="soft"] .tabbar :is(a, button.more).on { background: var(--deep); color: var(--text); font-weight: 600; box-shadow: var(--in-s); }
+@media (max-width: 900px) {
+  html[data-theme="soft"] body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 128px; z-index: 1; pointer-events: none; background: linear-gradient(to top, var(--bg) 38%, transparent); }
+  html[data-theme="soft"] .tabbar { left: 10px; right: 10px; padding: 8px 8px; }
+  html[data-theme="soft"] .tabbar :is(a, button.more) { min-width: 0; margin: 0 2px; padding: 8px 4px; }
+}
+
+/* page head */
+html[data-theme="soft"] :is(h1, h2, h3, .big, .kpi .val, .total, .stat-v, .brand) { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }
+html[data-theme="soft"] .head .head-text { display: flex; flex-direction: column; overflow: visible; }
+html[data-theme="soft"] .head .sub-slot { order: -1; margin-bottom: 8px; }
+html[data-theme="soft"] .head :is(.sub-slot, .sub) { display: block; height: auto; min-height: 0; max-height: none; overflow: visible; -webkit-line-clamp: unset; }
+html[data-theme="soft"] .head .sub { margin: 0; white-space: normal; line-height: 1.6; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .02em; }
+html[data-theme="soft"] .head .sub::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--line); }
+html[data-theme="soft"] h1 { font-size: 36px; line-height: 1.25; overflow: visible; }
+
+/* figures, titles and names lead; supporting text stays quiet */
+html[data-theme="soft"] :is(.panel h2, .panel-head h2) { font-size: 18px; line-height: 1.3; color: var(--text); }
+html[data-theme="soft"] :is(.eyebrow, .drawer label:not(.btn)) { font-size: 13px; font-weight: 600; color: var(--text); }
+html[data-theme="soft"] .panel :is(.stat-v, .stat-v *), html[data-theme="soft"] .stat-v { font-size: 36px; font-weight: 600; }
+html[data-theme="soft"] :is(.panel .big.num, .total.num) { font-size: 38px; font-weight: 600; letter-spacing: -.02em; }
+html[data-theme="soft"] .hero .big { font-weight: 600; }
+html[data-theme="soft"] .total.num.pos { color: var(--good-t); }
+html[data-theme="soft"] .kpi .val { font-size: 30px; }
+html[data-theme="soft"] :is(dd.num, .mid strong.num) { font-size: 24px; font-weight: 600; }
+html[data-theme="soft"] :is(.txmain .desc, .txt .desc, a.desc, .row .name, .rowmain .name, .bring .name) { font-weight: 600; color: var(--text); }
+html[data-theme="soft"] .row .name .sub-s { font-weight: 400; color: var(--muted); }
+html[data-theme="soft"] :is(.row .num, .tbl .amt, .row .amt, .bill-end .num) { font-weight: 600; }
+html[data-theme="soft"] td.amt .sub-s { font-weight: 400; color: var(--muted); }
+html[data-theme="soft"] :is(.tbl th, .tbl tr.bills-group td) { font-family: var(--mono); font-size: var(--fs-xs); }
+@media (max-width: 700px) {
+  html[data-theme="soft"] h1 { font-size: 32px; }
+  html[data-theme="soft"] .panel :is(.stat-v, .stat-v *), html[data-theme="soft"] .stat-v, html[data-theme="soft"] :is(.panel .big.num, .total.num) { font-size: 28px; }
+  html[data-theme="soft"] :is(.panel h2, .panel-head h2) { font-size: 16px; }
+  html[data-theme="soft"] td.amt { font-size: 14px; }
+}
+
+/* small things, all round */
+html[data-theme="soft"] .chip:not(.inl) { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 30px; padding: 4px 16px; line-height: 1.2; }
+html[data-theme="soft"] .chip { border-color: transparent; border-radius: 999px; background: var(--deep); box-shadow: var(--in-s); font-family: var(--mono); }
+html[data-theme="soft"] .track { background: var(--well); border-radius: 999px; box-shadow: var(--in-s); }
+html[data-theme="soft"] :is(.ag-c, .hm-cell, .legend i, .panel i) { border-radius: 999px; }
+html[data-theme="soft"] :is(rect.bar, rect.band, rect.sk-node) { rx: 12px; ry: 12px; }
+html[data-theme="soft"] .sbars rect.bar { rx: 5px; ry: 5px; }
+html[data-theme="soft"] :is(.side, .tabbar, .insight, .side-search) svg rect { rx: 5px; ry: 5px; }
+html[data-theme="soft"] .insight .ic { position: relative; width: 46px; height: 46px; color: var(--accent); background: var(--panel); border: 1px solid var(--rim); border-radius: 50%; box-shadow: var(--up-s); }
+html[data-theme="soft"] .insight .ic::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; box-shadow: var(--in-s); }
+
+/* Transactions: the search matches the switcher beside it */
+html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; height: 54px; }
+@media (max-width: 700px) {
+  html[data-theme="soft"] .cards .w[data-w="insights"] .insights { margin-top: -28px; padding-top: 28px; }    /* room for the shadows of the cards above */
+  html[data-theme="soft"] .txbar .search { flex: 0 0 54px; width: 54px; min-width: 54px; height: 54px; }
+  html[data-theme="soft"] .txbar .search input { width: 54px; min-width: 54px; }
+  html[data-theme="soft"] .txbar .search:not(:focus-within) > svg { left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
+  html[data-theme="soft"] .txbar .tabs { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0; }
+  html[data-theme="soft"] .txbar .tabs a { padding-inline: 12px; font-size: 14px; }
+}
+/* more contrast asked for: give every control and card a real edge */
+@media (prefers-contrast: more) {
+  html[data-theme="soft"] :is(.panel, .kpi, .insight, .daycards tbody.day, .side, .tabbar, .btn:not(.link), .round, .seg, .tabs, .chip, input, select, textarea) { border: 2px solid #6f7d90; }
+}
+
 /* ---------- Wide colour (Display P3) ----------
    On screens that can show it, the accent, chart, glow and gradient colours get about 20% more chroma at the same lightness
    (so contrast is unchanged); every other screen keeps the sRGB values above. Text and backgrounds are not touched.
