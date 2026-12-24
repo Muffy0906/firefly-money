@@ -273,8 +273,8 @@
      (Chrome and Edge); elsewhere they open at once, as before */
   @supports (interpolate-size: allow-keywords) { @media (prefers-reduced-motion: no-preference) {
     :root { interpolate-size: allow-keywords; }
-    :is(.set-more, .rulegroup)::details-content { height: 0; overflow: clip; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete; }
-    :is(.set-more, .rulegroup)[open]::details-content { height: auto; }
+    :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)::details-content { height: 0; overflow: clip; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete; }
+    :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)[open]::details-content { height: auto; }
   } }
   .set-more > summary > :first-child { flex: 1; }
   .set-body { padding: 0 0 16px; }
@@ -541,6 +541,7 @@
   .undo.held .bar { animation-play-state: paused; }
   .undo button { flex: none; background: var(--bg); color: var(--text); border: 0; border-radius: var(--r-pill); padding: 8px 16px; font-weight: 600; cursor: pointer; }
   .undo .quiet { background: none; color: inherit; padding-inline: 4px; }
+  .undo { transition: bottom var(--dur-base) var(--ease-glide); }     /* (it makes room for a toast, and gives it back, without jumping) */
   .undo.over { bottom: 96px; }
   .undo .bar { position: absolute; left: 18px; right: 18px; bottom: 3px; height: 2px; background: var(--bg); opacity: .4; transform-origin: left; animation: drain 10s linear forwards; border-radius: 2px; }
   @keyframes drain { to { transform: scaleX(0); } }
@@ -1799,10 +1800,12 @@
     #view .daycards .tbl.feed tr.dayhead div { padding: 12px 16px 2px; }
   }
 
-  .txsum:empty { min-height: 95px; }
+  .txsum:empty { min-height: 105px; }     /* the filled strip's height, so the rows under it don't step down when it comes */
   .txsum.wait { pointer-events: none; }
   .txsum.wait > * { opacity: .55; transition: opacity .2s ease var(--t-hover); }
-  @media (max-width: 900px) { .txsum:empty { min-height: 136px; } }
+  @media (max-width: 900px) { .txsum:empty { min-height: 146px; } }
+  html[data-theme="soft"] .txsum:empty { min-height: 118px; }
+  @media (max-width: 900px) { html[data-theme="soft"] .txsum:empty { min-height: 151px; } }
 
   /* ---------- Hours of work (core/worklens.ts): under money out in the feed ---------- */
   .tbl.feed tr[data-gid] td.amt:has(.hrs) { flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; }
@@ -3359,7 +3362,9 @@ html[data-theme="soft"] .tbl.feed td { background: var(--panel); }
 html[data-theme="soft"] :is(.row, .tbl th, .tbl td) { border-color: var(--line); }
 
 /* buttons stand out, and dent in when pressed */
-html[data-theme="soft"] :is(.btn:not(.link), .round, .wctl button, .search-btn, .fab, .tabbar .plus) { background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: var(--up-s); font-weight: 600; transition: box-shadow .18s, background-color .18s; }
+html[data-theme="soft"] :is(.btn:not(.link), .round, .wctl button, .search-btn, .fab, .tabbar .plus) { background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: var(--up-s); font-weight: 600; }
+/* (not the + button: a transition here replaces the one that moves it aside, and it jumped. Press and fade stay eased on the rest) */
+html[data-theme="soft"] :is(.btn:not(.link), .round, .wctl button, .search-btn, .tabbar .plus) { transition: box-shadow .18s, background-color .18s, transform var(--dur-fast) var(--ease-out), opacity var(--t-hover); }
 html[data-theme="soft"] :is(.btn.primary, .fab, .tabbar .plus) { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 html[data-theme="soft"] :is(.btn:not(.link), .round, .fab, .tabbar .plus, .side .nav a):active { box-shadow: var(--in-s); }
 html[data-theme="soft"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
