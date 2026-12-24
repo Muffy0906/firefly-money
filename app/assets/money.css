@@ -838,14 +838,14 @@
   .insights > .insight { pointer-events: auto; }
   .insights::-webkit-scrollbar { display: none; }
   .insight { --tone: var(--muted); position: relative; scroll-snap-align: start; display: flex; gap: 12px; align-items: flex-start; text-decoration: none;
-    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 36px 16px 16px; transition: border-color var(--t-hover), transform var(--t-hover); }
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 40px 16px 16px; transition: border-color var(--t-hover), transform var(--t-hover); }
   .insight:hover { border-color: color-mix(in srgb, var(--tone) 55%, var(--line)); transform: translateY(-1px); }
   .insight.t-up { --tone: var(--spend); } .insight.t-down { --tone: var(--good); } .insight.t-warn { --tone: var(--warn); }
   .insight .ic { flex: none; width: 34px; height: 34px; border-radius: var(--r-md); display: grid; place-items: center; color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent); }
   .insight .ic svg { width: 18px; height: 18px; }
   .insight .t { font-weight: 600; font-size: var(--fs-md); line-height: 1.35; }
   .insight .d { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; line-height: 1.45; }
-  .insight .x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; font-size: calc(16px * var(--ts)); line-height: 1; opacity: 0; transition: opacity var(--t-hover), background var(--t-hover); }
+  .insight .x { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; font-size: calc(16px * var(--ts)); line-height: 1; opacity: 0; transition: opacity var(--t-hover), background var(--t-hover); }
   .insight:hover .x, .insight .x:focus-visible { opacity: 1; }
   .insight .x:hover { background: var(--faint); color: var(--text); }
   @media (hover: none) { .insight .x { opacity: .7; } }
@@ -874,7 +874,9 @@
   /* The insight strip uses the same columns and gutters as the cards, so their edges line up (it still scrolls sideways
      when there are more insights than columns; on phones it keeps its peek-at-the-next-card width) */
   .dash-wrap:not([data-n="1"]) .insights { grid-auto-columns: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); gap: var(--gap); padding: 2px 0; margin-inline: 0; margin-bottom: calc(var(--gap) - 2px); }
-  .dash-wrap .insight { border-radius: var(--radius); }
+  /* A banner is short, so the themes' large card radius would turn it into a pill and crowd the close button */
+  .dash-wrap .insight { border-radius: var(--r-lg) !important; align-items: center; }
+  .dash-wrap .insight .t { text-wrap: pretty; }
   .cards.free .band { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--gap); align-items: start; margin-bottom: var(--gap); }
   .cards.free .w { display: block; margin-bottom: 0; }
   .cards.free > .w, .cards.free .dash-rest > .w { margin-bottom: var(--gap); }
