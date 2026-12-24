@@ -26,6 +26,15 @@ const ICONS: Record<string, Html> = {
 };
 type Notes = { lead: string, items: [string, string, string][] };
 const NOTES: Record<string, Notes> = {
+  '2.9.0': { lead: 'Make the app look your way, forecasts from your daily spending, and faster everyday entry.', items: [
+    ['glass', 'Your look', 'Text size, corner roundness, accent swatches, theme by time of day and a new Neumorphic coral theme. Try a theme across pages, then save or cancel.'],
+    ['sliders', 'Your menu', 'Put the menu left, right, top or bottom, reorder or hide pages, and choose the phone tab bar.'],
+    ['globe', 'Chinese translations', 'Simplified and Traditional Chinese join the interface languages.'],
+    ['pulse', 'Better forecasts', 'Budgets and Forecast predict the month from daily spending, set one-offs apart and detect income by its usual amount.'],
+    ['list', 'Faster to add', 'One-tap recent expenses, the usual amount for a payee, SMS paste, undo, and totals for filtered transactions.'],
+    ['phone', 'Lighter and smoother', 'The Overview makes far fewer requests, long lists load in pages, and the page title shrinks as you scroll on a phone.'],
+    ['lens', 'Fixes', 'New transactions get the current time, budget cards match in height and shared copies stay current.'],
+  ] },
   '2.8.1': { lead: 'Cleaner money amounts, a smarter spending map, and layout fixes on phones.', items: [
     ['globe', 'Spending map', 'Pins group by place with real counts and cluster when zoomed out. The card stack has more breathing room.'],
     ['sliders', 'Money formatting', 'Amounts use each currency\'s own decimals, so yen and other zero-decimal currencies no longer show .00.'],
