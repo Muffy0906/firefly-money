@@ -3384,7 +3384,7 @@ html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
   html[data-theme="soft"].side-mini .side > .ff-pill { justify-content: center; width: 32px; height: 32px; min-height: 32px; margin: 0 auto 12px; padding: 0; border-radius: 50%; }
   html[data-theme="soft"].side-mini .side :is(.foot, .toggles) { display: flex; flex-direction: column; align-items: center; gap: 0; padding-inline: 0; }
   html[data-theme="soft"].side-mini .side .toggles { width: 48px; margin: 0 auto; padding: 0; }
-  html[data-theme="soft"].side-mini .side .toggles > * { justify-content: center; width: 48px; height: 38px; margin: 0; padding: 0; gap: 0; left: 0; transform: none; }
+  html[data-theme="soft"].side-mini .side .foot .toggles :is(button, a) { justify-content: center; width: 48px; height: 38px; margin: 0; padding: 0; gap: 0; left: 0; transform: none; }
   html[data-theme="soft"].side-mini .side .toggles svg { margin: 0 auto; }
 }
 
