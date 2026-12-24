@@ -10,7 +10,7 @@ import { invalidate, lists } from '../core/lists';
 import { convertFromPrimary, convertToPrimary, inPrimary, isForeign } from '../core/fx';
 import { billCurrencies, billPayload } from '../features/billform';
 import { blankSplit, newTx, renderTxForm } from '../features/txform';
-import { type BillItem, billName, billPart, groupBills, splitName } from '../features/billparts';
+import { type BillItem, billPart, groupBills } from '../features/billparts';
 import { VIEWS, hashWith, parseHash, route } from '../core/router';
 import { billRises, type Charge, findRecurring } from '../features/subs';
 import { auditSubs } from '../features/subaudit';
@@ -159,7 +159,7 @@ VIEWS.bills = async (r, paint) => {
   const everyOf = (at: ApiData) => { if (billOnce(at)) return 'One time'; const f = FREQ[at.repeat_freq] || [at.repeat_freq, 1]; return at.skip ? 'Every ' + (at.skip + 1) + ' ' + f[0] + 's' : 'Every ' + f[0]; };
   const rowOf = (x: Info, part = false, key = '') => {
     const { b, at, paid } = x, status = statusOf(x);
-    return html`<tr${at.active === false ? html` style="opacity:.5"` : ''}${part ? html` class="bill-part" data-parts="${key}" hidden` : ''}><td><a class="desc" href="#/transactions?bill=${b.id}" style="text-decoration:none">${billName(at, bills, cur)}</a><div class="sub-s">${everyOf(at)}${billEnds(at)}</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${amtOf(at)}</td><td class="act">${at.active !== false && !paid ? html`<button class="btn small primary" data-onclick="App.billPay('${b.id}')">Pay now</button> ` : ''}<button class="btn small" data-onclick="App.billForm('${b.id}')">Edit</button></td></tr>`;
+    return html`<tr${at.active === false ? html` style="opacity:.5"` : ''}${part ? html` class="bill-part" data-parts="${key}" hidden` : ''}><td><a class="desc" href="#/transactions?bill=${b.id}" style="text-decoration:none">${at.name}</a><div class="sub-s">${everyOf(at)}${billEnds(at)}</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${amtOf(at)}</td><td class="act">${at.active !== false && !paid ? html`<button class="btn small primary" data-onclick="App.billPay('${b.id}')">Pay now</button> ` : ''}<button class="btn small" data-onclick="App.billForm('${b.id}')">Edit</button></td></tr>`;
   };
   // A bill split into parts is one row: the total, the earliest unpaid date and how many parts are paid. It opens in place to the parts, each with its own Pay now and Edit.
   const groupRow = (item: BillItem) => {
@@ -169,7 +169,7 @@ VIEWS.bills = async (r, paint) => {
       pending.length ? html`${pending[0].due < t ? html`<span class="chip bad">Overdue since ${fmtDay(pending[0].due)}</span>` : html`<span class="chip warn">Due ${fmtDay(pending[0].due)}</span>`} <span class="sub-s">${paidParts ? paidParts + ' of ' + n + ' paid' : n + ' parts'}</span>` : statusOf(lead, n);
     const pay = pending.map(x => x.b.id), same = new Set(xs.map(x => x.at.currency_code)).size === 1;
     const money$ = same && !isForeign(xs[0].at.currency_code) ? money(total) : approx(total);
-    const heading = html`<tr><td><button type="button" class="link desc bill-parts-toggle" aria-expanded="false" data-onclick="App.billParts('${item.key}', this)">${splitName(item, cur)}<span class="chev" aria-hidden="true"> ›</span></button><div class="sub-s">${xs.every(x => billOnce(x.at)) ? '' : everyOf(xs[0].at) + ' · '}${n} parts</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${money$}</td><td class="act">${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')">${pay.length > 1 ? 'Pay all' : 'Pay now'}</button> ` : ''}<button class="btn small" data-onclick="App.billParts('${item.key}', this)">Parts</button></td></tr>`;
+    const heading = html`<tr><td><button type="button" class="link desc bill-parts-toggle" aria-expanded="false" data-onclick="App.billParts('${item.key}', this)">${item.name}<span class="chev" aria-hidden="true"> ›</span></button><div class="sub-s">${xs.every(x => billOnce(x.at)) ? '' : everyOf(xs[0].at) + ' · '}${n} parts</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${money$}</td><td class="act">${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')">${pay.length > 1 ? 'Pay all' : 'Pay now'}</button> ` : ''}<button class="btn small" data-onclick="App.billParts('${item.key}', this)">Parts</button></td></tr>`;
     return html`${heading}${htmlList(xs.map(x => rowOf(x, true, item.key)))}`;
   };
   const rowsOf = (items: ApiData[]) => {
@@ -222,7 +222,7 @@ export function billDays(bills: ApiData[], t: string, range: { start: string, en
       const list = (days[d] = days[d] || []), same = list.find(y => y.state === x.state && y.key === (item ? item.key : String(b.id)));
       sum[x.state] += a;
       if (same) { same.amt += a; same.n = (same.n || 1) + (split ? 1 : 0); return; }
-      list.push({ id: String(b.id), name: split ? splitName(item, range) : billName(at, bills, range), amt: a, key: item ? item.key : String(b.id), n: 1, ...x });
+      list.push({ id: String(b.id), name: split ? item.name : at.name, amt: a, key: item ? item.key : String(b.id), n: 1, ...x });
     };
     paid.filter((p: ApiData) => { const d = String(p.date).slice(0, 10); return d >= range.start && d <= range.end; })
       .forEach((p: ApiData) => { const own = toP(billPayAmount(at, p)); put(String(p.date).slice(0, 10), { state: 'paid', gid: String(p.transaction_group_id || '') }, own != null ? own : share.has(p) ? share.get(p)! : amt); });
