@@ -1839,8 +1839,10 @@
   .nw-open { margin-left: 4px; font: inherit; font-weight: 600; }
 
   /* ---------- Year in Money (pages/year.ts): a full-screen story ---------- */
-  html.has-story { overflow: hidden; }
-  html.has-story .tabbar, html.has-story .fab { visibility: hidden; }
+  @media (max-width: 900px) {
+    html.has-story { overflow: hidden; }
+    html.has-story .tabbar, html.has-story .fab { visibility: hidden; }
+  }
   .story { --st-pad: max(28px, calc(50% - 240px)); position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); overflow: hidden; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* The bars, the × and every card's text share one column (--st-pad), so their edges line up */
@@ -1912,17 +1914,16 @@
     .st-in { opacity: 1; transform: none; }
     .st-day i { width: var(--p); } .st-bar::before { width: var(--w); } .st-months i { height: max(3px, var(--v)); }
   }
-  /* Desktop: every card at once, a page of tiles, instead of one narrow column in an empty window */
+  /* Desktop: every card at once, a page of tiles under the title row and tabs, instead of one narrow column in an empty window */
   @media (min-width: 901px) {
-    .story { --st-pad: max(32px, calc(50% - 680px)); touch-action: auto; }
-    .st-prog, .st-pp, .st-prev, .st-next, .st-hint, .st-end .st-kick, .st-end .st-big, .st-end .st-years, .st-none .st-years, .st-end .btn:not([data-onclick="App.yearShare()"]) { display: none; }
-    .st-deck { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-wrap: wrap; align-content: safe center; gap: 16px; padding: 24px var(--st-pad); outline: none; }
+    .story { position: static; z-index: auto; background: none; overflow: visible; touch-action: auto; -webkit-user-select: auto; user-select: auto; }
+    .story .st-x, .st-prog, .st-intro .st-kick, .st-intro .st-p, .st-end, .st-prev, .st-next, .st-hint, .st-none .st-years { display: none; }
+    .st-deck { position: static; display: flex; flex-wrap: wrap; gap: 16px; outline: none; }
     .st-card, .st-card.past { position: static; flex: 1 1 320px; min-width: 0; justify-content: flex-start; gap: 4px; transform: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--card-pad); }
     .st-intro, .st-none { flex-basis: 100%; }
-    .st-card.st-end { position: absolute; inset: 16px auto auto auto; right: calc(var(--st-pad) + 56px); }     /* Share sits by the close button */
-    .st-intro, .st-end { background: none; border: 0; padding: 0; }
+    .st-intro { background: none; border: 0; padding: 0; }
     /* the title and the other years share a line */
-    .st-intro { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; column-gap: 16px; padding-right: 180px; }
+    .st-intro { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; column-gap: 16px; }
     .st-month { flex: 2 1 560px; }
     .st-intro .st-years { margin: 0 0 0 auto; align-self: center; }
     .st-big { font-size: 56px; }
@@ -1934,7 +1935,6 @@
     .st-bar { padding: 4px 12px; }
     .st-row { padding: 4px 0; }
     .st-months { height: 140px; margin: 12px 0 0; }
-    .st-btns { margin-top: 0; }
   }
   @media (min-width: 1200px) {     /* four to a row: a whole year fits one screen */
     .st-card:not(.st-intro, .st-end, .st-none) { flex: 1 1 calc(25% - 12px); }
@@ -2401,7 +2401,7 @@
       margin-inline: calc(-1 * var(--pg-side, 40px)); padding: var(--head-gap) var(--pg-side, 40px) var(--pb);       /* the side room (main's 44px padding on desktop) keeps card shadows, up to Spatial's 40px blur, from being clipped */
       -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
     @media (max-width: 900px) { #view > .pg { --pg-side: 16px; } }
-    html.has-story :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; }     /* the full-screen story sits in the page */
+    @media (max-width: 900px) { html.has-story :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; } }     /* the full-screen story sits in the page */
     html .tbl.feed tr.dayhead { top: calc(0px - var(--head-gap)) !important; }     /* sticky offsets count from inside .pg's top padding (--head-gap) */
     html .bulkbar { top: calc(18px - var(--head-gap)) !important; }
     #view > .pg.pinned { -webkit-mask-image: none; mask-image: none; }
@@ -3208,7 +3208,7 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 @container (max-width: 260px) { .bill-end { flex-wrap: wrap; justify-content: flex-start; row-gap: 8px; } }
 .panel > .list > .row:last-child { padding-bottom: 0; }     /* the card's own padding is the bottom edge, not 12px more */
 @container (max-width: 240px) { .w[data-w="bills"] .panel-head { margin-bottom: 16px; } }     /* the lead is hidden in a narrow tile: keep the gap it left */
-html.has-story .search-btn { display: none; }     /* the full-screen story has its own pause and close at the top right; the search button sat over its progress bar */
+@media (max-width: 900px) { html.has-story .search-btn { display: none; } }     /* the full-screen story has its own pause and close at the top right; the search button sat over its progress bar */
 
 /* ---------- Heavy themes on a phone: lighter blur, a calmer sky, sky layers kept on their own compositor layers ---------- */
 html[data-theme="interstellar"] #sky { contain: paint; }

@@ -1,7 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
 import { absDiff, App, arr, fmtD, fmtDate, fmtDay, fmtNum, isoDate, money, money0, parseIso, sumDiff, todayIso } from '../core/base';
-import { toast } from '../core/dom';
+import { head, toast } from '../core/dom';
 import { nameAvatar, normGroup } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { addDays, daysBetween } from '../core/helpers';
@@ -110,9 +110,10 @@ VIEWS.year = async (r, paint) => {
   cards.push(card('end', html`${line(0, html`<div class="st-kick">${done ? 'That was' : 'So far'}</div>`)}${line(1, html`<h1 class="st-big">${y}</h1>`)}${line(2, html`<div class="st-btns"><button type="button" class="btn" data-onclick="App.yearShare()">Share</button><button type="button" class="btn" data-onclick="App.yearPlay(0)">Watch again</button><button type="button" class="btn primary" data-onclick="App.yearClose()">Done</button></div>`)}${line(3, nav)}`));
   SHARE = [y + ' in Money' + (done ? '' : ' (so far)'), earned ? 'Earned ' + money0(earned) + ', spent ' + money0(spent) + (earned > 0 ? ', kept ' + Math.round(kept / earned * 100) + '%' : '') : 'Spent ' + money0(spent),
     catRows[0] ? 'Top category: ' + catRows[0].name : '', st.often ? 'Most visited: ' + st.often.name + ' (' + st.often.n + ' times)' : '', st.count ? st.free + ' no-spend days' : ''].filter(Boolean).join('\n');
-  paint(html`<div class="story" id="story" role="dialog" aria-label="${y} in Money"><div class="st-prog">${htmlList(cards.map(() => html`<i><b></b></i>`))}</div><button type="button" class="st-x" aria-label="Close" data-onclick="App.yearClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><button type="button" class="st-x st-pp" aria-label="Pause" aria-pressed="false" data-onclick="App.yearPause(this)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg></button><div class="st-nav"><button type="button" class="st-x st-prev" aria-label="Previous card" data-onclick="App.yearStep(-1)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" class="st-x st-next" aria-label="Next card" data-onclick="App.yearStep(1)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div><div class="st-deck" tabindex="-1">${htmlList(cards)}</div></div>`);
+  // On desktop it is a page like its neighbours: title row and the Reports tab strip (the phone story covers both)
+  paint(html`${head('Year in Money', done ? 'Your whole year.' : 'Your year so far, ' + span + '.', html`<button type="button" class="btn" data-onclick="App.yearShare()">Share</button>`)}<div class="story" id="story" aria-label="${y} in Money"><div class="st-prog">${htmlList(cards.map(() => html`<i><b></b></i>`))}</div><button type="button" class="st-x" aria-label="Close" data-onclick="App.yearClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><button type="button" class="st-x st-pp" aria-label="Pause" aria-pressed="false" data-onclick="App.yearPause(this)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg></button><div class="st-nav"><button type="button" class="st-x st-prev" aria-label="Previous card" data-onclick="App.yearStep(-1)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" class="st-x st-next" aria-label="Next card" data-onclick="App.yearStep(1)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div><div class="st-deck" tabindex="-1">${htmlList(cards)}</div></div>`);
   play(0);
-  const sy = story(); if (sy) { sy.setAttribute('aria-modal', 'true'); sy.tabIndex = -1; (board() ? sy.querySelector<HTMLElement>('.st-deck')! : sy).focus({ preventScroll: true }); }     // a screen reader lands in the story
+  const sy = story(); if (sy && !board()) { sy.tabIndex = -1; sy.focus({ preventScroll: true }); }     // a screen reader lands in the story
 };
 
 /* ---------- Playing the story ---------- */
@@ -132,6 +133,9 @@ function yearPause(b: HTMLElement) {
 function play(i: number) {
   const s = story(); if (!s) return;
   const cs = s.querySelectorAll<HTMLElement>('.st-card'), bars = s.querySelectorAll<HTMLElement>('.st-prog i');
+  // only the phone story is a dialog over the app
+  s.setAttribute('role', board() ? 'region' : 'dialog');
+  if (board()) s.removeAttribute('aria-modal'); else s.setAttribute('aria-modal', 'true');
   if (board()) {
     clearTimeout(timer); s.classList.remove('paused');
     cs.forEach(c => { c.classList.add('on'); c.classList.remove('past'); });
@@ -180,9 +184,8 @@ document.addEventListener('pointerup', e => {
 });
 document.addEventListener('pointercancel', () => { if (down) { down = null; pause(false); } });
 document.addEventListener('keydown', e => {
-  if (!story()) return;
+  if (!story() || board()) return;                              // the desktop page has nothing to step through or close
   if (e.key === 'Escape') yearClose();
-  if (board()) return;                                          // nothing to step through: the arrows and Space scroll
   if (e.key === 'ArrowRight' || (e.key === ' ' && !(e.target as Element).closest('button, a, input'))) { e.preventDefault(); play(at + 1); }   // Space still presses Close and Share
   if (e.key === 'ArrowLeft') { e.preventDefault(); play(at - 1); }
 });
