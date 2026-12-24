@@ -23,9 +23,10 @@ describe('fixed title row, scrolling content', () => {
     expect(css).toMatch(/--head-gap: 16px/);        // content starts below the fade
     expect(css).not.toMatch(/backdrop-filter[^;]*;[^}]*#view > \.head/);
   });
-  it('the sticky day headings stop just under the fade', () => {
-    expect(css).toMatch(/html \.tbl\.feed tr\.dayhead \{ top: calc\(14px - var\(--head-gap\)\) !important; \}/);
+  it('the sticky day headings stop flush at the top, with the fade off', () => {
+    expect(css).toMatch(/html \.tbl\.feed tr\.dayhead \{ top: calc\(0px - var\(--head-gap\)\) !important; \}/);
     expect(css).toMatch(/html \.bulkbar \{ top: calc\(18px - var\(--head-gap\)\) !important; \}/);
+    expect(css).toMatch(/#view > \.pg\.pinned \{ -webkit-mask-image: none; mask-image: none; \}/);
   });
   it('the title row sits --head-top below the top, and the sidebar brand on the same centre line', () => {
     expect(css).toMatch(/--head-top: 32px; --band: calc\(var\(--head-top\) \* 2 \+ 34px\)/);

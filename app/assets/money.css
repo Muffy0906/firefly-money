@@ -260,7 +260,6 @@
   .set-more > summary::-webkit-details-marker { display: none; }
   .set-more > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 0 -8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-hover); }
   .set-more[open] > summary::after { transform: rotate(45deg); }
-  .tbl.bills-tbl tr.bills-group td { padding-top: 16px; padding-bottom: 12px; font-size: var(--fs-md); font-weight: 600; color: var(--text); background: var(--faint); box-shadow: inset 3px 0 0 var(--accent); }
   .bills-more td { padding: 0 12px; }
   .bills-more button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); text-align: left; }
   .bills-more button::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-hover, .15s); }
@@ -1893,6 +1892,33 @@
     .st-in { opacity: 1; transform: none; }
     .st-day i { width: var(--p); } .st-bar::before { width: var(--w); } .st-months i { height: max(3px, var(--v)); }
   }
+  /* Desktop: every card at once, a page of tiles, instead of one narrow column in an empty window */
+  @media (min-width: 901px) {
+    .story { --st-pad: max(32px, calc(50% - 680px)); touch-action: auto; }
+    .st-prog, .st-pp, .st-prev, .st-next, .st-hint, .st-end .st-kick, .st-end .st-big, .st-end .st-years, .st-none .st-years, .st-end .btn:not([data-onclick="App.yearShare()"]) { display: none; }
+    .st-deck { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-wrap: wrap; align-content: safe center; gap: 16px; padding: 24px var(--st-pad); outline: none; }
+    .st-card, .st-card.past { position: static; flex: 1 1 320px; min-width: 0; justify-content: flex-start; gap: 4px; transform: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--card-pad); }
+    .st-intro, .st-none { flex-basis: 100%; }
+    .st-card.st-end { position: absolute; inset: 16px auto auto auto; right: calc(var(--st-pad) + 56px); }     /* Share sits by the close button */
+    .st-intro, .st-end { background: none; border: 0; padding: 0; }
+    /* the title and the other years share a line */
+    .st-intro { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; column-gap: 16px; padding-right: 180px; }
+    .st-month { flex: 2 1 560px; }
+    .st-intro .st-years { margin: 0 0 0 auto; align-self: center; }
+    .st-big { font-size: 56px; }
+    .st-h { font-size: 28px; }
+    .st-num { font-size: 40px; margin-bottom: 4px; }
+    .st-p { font-size: calc(15px * var(--ts)); margin: 2px 0; }
+    .st-kick { margin-bottom: 4px; }
+    .st-bars, .st-list { margin-top: 8px; }
+    .st-bar { padding: 4px 12px; }
+    .st-row { padding: 4px 0; }
+    .st-months { height: 140px; margin: 12px 0 0; }
+    .st-btns { margin-top: 0; }
+  }
+  @media (min-width: 1200px) {     /* four to a row: a whole year fits one screen */
+    .st-card:not(.st-intro, .st-end, .st-none) { flex: 1 1 calc(25% - 12px); }
+  }
   /* ---------- Bento Overview (dashboard.ts): tiles small, medium or large; phones two small ones to a row ---------- */
   .cards .w { container-type: inline-size; }
   .cards.bento { display: grid; grid-template-columns: repeat(var(--cols, 12), minmax(0, 1fr)); gap: var(--gap); align-items: stretch; grid-auto-flow: row; margin-bottom: var(--gap); }
@@ -2338,7 +2364,8 @@
   /* ---------- Fixed page title, scrolling content (pagescroll.ts): the page's title row stays put and only what's below it scrolls,
      in #view > .pg. The content fades out under the title row's edge with a mask on that scroller (it's a box of its own,
      so the mask never moves with the content), and starts --head-gap below the row so nothing at rest sits in the fade.
-     The sticky day headings (Transactions) and the bulk bar stop just under the fade. ---------- */
+     Sticky day headings stop flush at the top of the scroller, with the fade off while one is there
+     (.pinned, pagescroll.ts) so no rows show around it. The bulk bar stops just under the fade. ---------- */
   @media screen {
     :root { --head-gap: 16px; --pb: 72px; }
     html.compact { --head-gap: 12px; }
@@ -2355,8 +2382,9 @@
       -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
     @media (max-width: 900px) { #view > .pg { --pg-side: 16px; } }
     html.has-story :is(#view, #view > .pg) { -webkit-mask-image: none; mask-image: none; overflow: visible; }     /* the full-screen story sits in the page */
-    html .tbl.feed tr.dayhead { top: calc(14px - var(--head-gap)) !important; }     /* sticky offsets count from inside .pg's top padding (--head-gap) */
+    html .tbl.feed tr.dayhead { top: calc(0px - var(--head-gap)) !important; }     /* sticky offsets count from inside .pg's top padding (--head-gap) */
     html .bulkbar { top: calc(18px - var(--head-gap)) !important; }
+    #view > .pg.pinned { -webkit-mask-image: none; mask-image: none; }
   }
   /* The title band: an explicit height with everything on it centred, and the sidebar's brand row on the same centre line */
   @media screen and (min-width: 901px) {
