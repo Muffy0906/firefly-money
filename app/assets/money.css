@@ -3327,7 +3327,7 @@ html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
 html[data-theme="soft"] { --bg: #dde2ea; --text: #141c27; --muted: #3a4758; --accent: #364f6a; --on-accent: #ffffff;
   --panel: #e7ecf3; --deep: #d5dbe5; --well: #d3dae4;
   --line: #c9d2de; --faint: #d3dae4; --hi: #ffffff; --lo: #9dabc0; --rim: rgba(255, 255, 255, .65);
-  --good: #3f6b5c; --spend: #5d7390; --income: #a9b7ca; --warn: #8a6a2c; --good-t: #0f4a36; --spend-t: #7a241a; --warn-t: #6e3507;
+  --good: #00a85a; --spend: #5d7390; --income: #a9b7ca; --warn: #ee8a00; --alarm: #e5203a; --good-t: #006b35; --spend-t: #b80020; --warn-t: #8a4500;
   --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
   --ts: 1.08; --card-pad: 28px; --card-gap: 28px; --display: "Outfit", var(--font); --mono: "JetBrains Mono", ui-monospace, monospace;
   --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
@@ -3438,6 +3438,15 @@ html[data-theme="soft"] .sbars rect.bar { rx: 5px; ry: 5px; }
 html[data-theme="soft"] :is(.side, .tabbar, .insight, .side-search) svg rect { rx: 5px; ry: 5px; }
 html[data-theme="soft"] .insight .ic { position: relative; width: 46px; height: 46px; color: var(--accent); background: var(--panel); border: 1px solid var(--rim); border-radius: 50%; box-shadow: var(--up-s); }
 html[data-theme="soft"] .insight .ic::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; box-shadow: var(--in-s); }
+
+/* trends pop: clear green, red and amber, with arrows and status pills on a tint of their own colour */
+html[data-theme="soft"] .fill { opacity: 1; }
+html[data-theme="soft"] .fill.over { background: var(--alarm); }
+html[data-theme="soft"] .sub-s :is(.up, .down) { -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 8px; border-radius: 999px; font-weight: 600; background: color-mix(in srgb, currentColor 14%, transparent); }
+html[data-theme="soft"] .chip:is(.good, .warn, .bad) { font-weight: 600; box-shadow: none; }
+html[data-theme="soft"] .chip.good { background: color-mix(in srgb, var(--good) 20%, var(--panel)); }
+html[data-theme="soft"] .chip.warn { background: color-mix(in srgb, var(--warn) 22%, var(--panel)); }
+html[data-theme="soft"] .chip.bad { background: color-mix(in srgb, var(--alarm) 16%, var(--panel)); }
 
 /* Transactions: the search matches the switcher beside it */
 html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; height: 54px; }
