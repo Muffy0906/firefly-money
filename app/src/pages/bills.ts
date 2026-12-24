@@ -120,12 +120,19 @@ export function nextBillDate(at: ApiData, from: string): string | null {
 export const billsFrom = (day: string) => addDays(day.slice(0, 8) + '01', -45);
 /* An unpaid due date from before the month that's already past: it is carried into the month's list as overdue */
 export const carriedDue = (at: ApiData, cur: { start: string }, t: string) => billDueDates(at).find(d => d < cur.start && d < t) || '';
+const oneTimeParts = (i: BillItem) => i.parts.length > 1 && i.parts.every(b => billOnce(b.attributes));
 /* A bill belongs in a month's list when it has a due date or a payment in it, or an earlier date still unpaid. The rest is "not due this month" */
 export function billScope(bills: ApiData[], cur: { start: string, end: string }, t: string) {
   const due: ApiData[] = [], rest: ApiData[] = [];
   const inMonth = (b: ApiData) => { const at = b.attributes; return at.active !== false && !!(billDueDates(at, cur).length || billPaidIn(at, cur).length || billSettled(at, cur).length || carriedDue(at, cur, t)); };
-  // The parts of a split bill stay together: all of them are in the month's list when any one is
-  groupBills(bills).forEach(i => (i.parts.some(inMonth) ? due : rest).push(...i.parts));
+  groupBills(bills).forEach(i => {
+    // The parts of a split bill stay together: all of them are in the month's list when any one is
+    if (!oneTimeParts(i)) { (i.parts.some(inMonth) ? due : rest).push(...i.parts); return; }
+    // Instalments (one-time parts) don't: the month lists its own, each under its own name, and the finished ones drop out while others are to come
+    const here = i.parts.filter(inMonth), other = i.parts.filter(b => !here.includes(b)), ahead = other.filter(b => String(b.attributes.end_date).slice(0, 10) >= cur.start);
+    due.push(...here);
+    rest.push(...(here.length || ahead.length ? ahead : other));
+  });
   return { due, rest };
 }
 VIEWS.bills = async (r, paint) => {
@@ -221,8 +228,9 @@ export function billDays(bills: ApiData[], t: string, range: { start: string, en
     const put = (d: string, x: { state: BillState, gid?: string }, a: number) => {
       const list = (days[d] = days[d] || []), same = list.find(y => y.state === x.state && y.key === (item ? item.key : String(b.id)));
       sum[x.state] += a;
-      if (same) { same.amt += a; same.n = (same.n || 1) + (split ? 1 : 0); return; }
-      list.push({ id: String(b.id), name: split ? item.name : at.name, amt: a, key: item ? item.key : String(b.id), n: 1, ...x });
+      // Two bills of a split bill on one day go under its name; a single instalment keeps its own
+      if (same) { same.amt += a; if (split && same.id !== String(b.id)) { same.n = (same.n || 1) + 1; same.name = item.name; } return; }
+      list.push({ id: String(b.id), name: split && !oneTimeParts(item) ? item.name : at.name, amt: a, key: item ? item.key : String(b.id), n: 1, ...x });
     };
     paid.filter((p: ApiData) => { const d = String(p.date).slice(0, 10); return d >= range.start && d <= range.end; })
       .forEach((p: ApiData) => { const own = toP(billPayAmount(at, p)); put(String(p.date).slice(0, 10), { state: 'paid', gid: String(p.transaction_group_id || '') }, own != null ? own : share.has(p) ? share.get(p)! : amt); });

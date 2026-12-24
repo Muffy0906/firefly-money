@@ -87,3 +87,16 @@ describe('early and split payments', () => {
     expect(sum.paid).toBeCloseTo(2100, 2);      // Nov 2 ($1,050, the Nov 1 date) and Nov 28 ($630.00 + the $420.00 left of $1,050)
   });
 });
+
+describe('instalments (one-time parts)', () => {
+  const part = (n: number, date: string, pay: string[] = [date], paid: Pay[] = []) =>
+    bill('p' + n, `Car loan (${n} of 4)`, pay, paid, { date, end_date: date.slice(0, 8) + '06', repeat_freq: 'yearly', skip: 31 });
+  const all = [part(1, '2026-11-05', [], [{ date: '2026-11-05', amount: '500' }]), part(2, '2026-12-05', [], [{ date: '2026-12-05', amount: '500' }]), part(3, '2027-01-05'), part(4, '2027-02-05')];
+  it('lists the month’s own part, and only the ones to come as not due', () => {
+    const { due, rest } = billScope(all, DEC, '2026-12-20');
+    expect([due.map(b => b.id), rest.map(b => b.id)]).toEqual([['p2'], ['p3', 'p4']]);
+  });
+  it('names it as typed in the calendar', () => {
+    expect(billDays(all, '2026-12-20', DEC).days['2026-12-05'].map(x => [x.name, x.n])).toEqual([['Car loan (2 of 4)', 1]]);
+  });
+});
