@@ -3888,5 +3888,15 @@
   "Your money, month by month": "你的財務，逐月檢視",
   "Preferences, data and your Firefly link": "偏好設定、資料和你的 Firefly 連線",
   "Skip to content": "跳至內容",
-  "Show {period}": "顯示 {period}"
+  "Show {period}": "顯示 {period}",
+  "Feedback": "意見回饋",
+  "Report a problem or share an idea": "回報問題或分享想法",
+  "Kind": "類型",
+  "Problem": "問題",
+  "Idea": "想法",
+  "Your message": "你的訊息",
+  "Setup details sent with it": "隨附的設定資訊",
+  "Open on GitHub": "在 GitHub 上開啟",
+  "Write an email": "寫電子郵件",
+  "Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.": "只有當你在 GitHub 或郵件 App 中送出後才會傳送。GitHub 上的回報是公開的，請勿包含私人內容。"
 }

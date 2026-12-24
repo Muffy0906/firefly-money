@@ -18,6 +18,7 @@ import { LANGS, langPref, t as tr } from '../core/spanish';
 import { habitsOn } from '../features/habits';
 import { scorecardOn, scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
+import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
@@ -141,11 +142,14 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
     'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
 
+  const feedback = group('feedback', 'Feedback', feedbackBody(ab),
+    'Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.');
+
   const devs = devices ? group('devices', 'Devices', deviceRows(devices), 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
-  const groups: Record<string, unknown> = { months, look, sync, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
+  const groups: Record<string, unknown> = { months, look, sync, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml, feedback };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
   const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === r.q.s) || (wide ? cats[0] : null);
   const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
@@ -159,7 +163,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)
 export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & budgets', 'Month start, budget warning'], ['look', 'Appearance', 'Theme, colors, logos, haptics'],
   ['sync', 'Sync', 'Settings on all your devices'], ['devices', 'Devices', 'Where you’re signed in'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
-  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems']];
+  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems'], ['feedback', 'Feedback', 'Report a problem or share an idea']];
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
 const themeName = () => { const t = THEMES.find(x => x[0] === currentTheme()); return t ? t[1] : ''; };
 // The colour the theme shows right now (yours, or its own), as #rrggbb for a colour well

@@ -3888,5 +3888,15 @@
   "Your money, month by month": "Tu dinero, mes a mes",
   "Preferences, data and your Firefly link": "Preferencias, datos y tu conexión con Firefly",
   "Skip to content": "Saltar al contenido",
-  "Show {period}": "Mostrar {period}"
+  "Show {period}": "Mostrar {period}",
+  "Feedback": "Comentarios",
+  "Report a problem or share an idea": "Informa de un problema o comparte una idea",
+  "Kind": "Tipo",
+  "Problem": "Problema",
+  "Idea": "Idea",
+  "Your message": "Tu mensaje",
+  "Setup details sent with it": "Datos de configuración que se envían",
+  "Open on GitHub": "Abrir en GitHub",
+  "Write an email": "Escribir un correo",
+  "Nothing is sent until you send it from GitHub or your mail app. GitHub reports are public, so leave out anything private.": "No se envía nada hasta que lo envíes desde GitHub o tu app de correo. Los informes de GitHub son públicos, así que no incluyas nada privado."
 }

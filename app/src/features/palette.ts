@@ -51,6 +51,7 @@ const SETTINGS: [string, string, string][] = [
   ['Recalculate everything', 'refresh reload cache wrong totals', '#set-data'],
   ['About and versions', 'version firefly api about', '#set-about'],
   ['What’s new', 'whats new release notes changelog update version highlights', '#set-about'],
+  ['Feedback', 'report bug problem idea feature request contact email github support help', '#set-feedback'],
 ];
 // The Settings category each folded section lives in (a #set-… target names its own), since Settings shows one at a time
 const FOLDED_IN: Record<string, string> = { 'theme-custom': 'look', logos: 'look', cards: 'applepay', 'applepay-how': 'applepay', 'cur-add': 'currencies', rates: 'currencies', export: 'data', hooks: 'data' };
