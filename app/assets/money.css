@@ -4,7 +4,7 @@
     --bg: #f6f5f1; --panel: #ffffff; --line: #e9e7e0; --text: #22221f; --muted: #6a665c;
     --s2: #4a7bd8; --s3: #9b6bdf; --s4: #e0607e; --s5: #3fa7c4;
     --faint: #efede7; --good: #4f7260; --spend: #a85a38; --income: #9fb8a8; --warn: #b8893a;
-    --field-edge: color-mix(in srgb, var(--muted) 80%, var(--panel)); --radius: calc(20px * var(--rs)); --r-xs: calc(6px * var(--rs)); --r-sm: calc(8px * var(--rs)); --r-md: calc(12px * var(--rs)); --r-lg: calc(16px * var(--rs)); --r-xl: calc(24px * var(--rs)); --r-pill: 999px; --shadow: 0 18px 50px rgba(34, 34, 31, .12);
+    --field-edge: color-mix(in srgb, var(--muted) 80%, var(--panel)); --radius: calc(32px * var(--rs)); --r-xs: calc(10px * var(--rs)); --r-sm: calc(12px * var(--rs)); --r-md: calc(16px * var(--rs)); --r-lg: calc(20px * var(--rs)); --r-xl: calc(28px * var(--rs)); --r-pill: 999px; --shadow: 0 18px 50px rgba(34, 34, 31, .12);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -58,8 +58,8 @@
     --good-t: #5fd6a4; --spend-t: #ff8f75; --warn-t: #f0c26b;
     --n-up: 8px 8px 18px rgba(8, 10, 14, .55), -6px -6px 16px rgba(255, 255, 255, .035); --n-in: inset 5px 5px 11px rgba(8, 10, 14, .6), inset -4px -4px 10px rgba(255, 255, 255, .03);
     --hero-grad: linear-gradient(90deg, #f4694a, #f89c7c); --shadow: var(--n-up); color-scheme: dark; }
-  html[data-theme="neumorph"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar, .side, .tabbar) { background: var(--panel); border-color: transparent; border-radius: calc(28px * var(--rs, 1)); box-shadow: var(--n-up); }
-  html[data-theme="neumorph"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: #20242e; border-color: transparent; border-radius: calc(28px * var(--rs, 1)); box-shadow: 14px 14px 34px rgba(5, 6, 9, .7), -6px -6px 18px rgba(255, 255, 255, .03); }
+  html[data-theme="neumorph"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar, .side, .tabbar) { background: var(--panel); border-color: transparent; border-radius: calc(32px * var(--rs, 1)); box-shadow: var(--n-up); }
+  html[data-theme="neumorph"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: #20242e; border-color: transparent; border-radius: calc(32px * var(--rs, 1)); box-shadow: 14px 14px 34px rgba(5, 6, 9, .7), -6px -6px 18px rgba(255, 255, 255, .03); }
   html[data-theme="neumorph"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--n-in); }
   html[data-theme="neumorph"] textarea { border-radius: 20px; }
   html[data-theme="neumorph"] :is(input, select, textarea):focus { border-color: transparent; box-shadow: var(--n-in), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
@@ -174,9 +174,9 @@
   label { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 16px; }
   label > input, label > select, label > textarea { display: block; width: 100%; margin-top: 4px; }
   input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea {
-    padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); font-size: var(--fs-md); outline: none; min-width: 0; max-width: 100%; }
+    padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); font-size: var(--fs-md); outline: none; min-width: 0; max-width: 100%; }
   input:focus, select:focus, textarea:focus { border-color: var(--muted); }
-  textarea { resize: vertical; }
+  textarea { resize: vertical; border-radius: var(--r-lg); }
   label.check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text); }
   label.check input { width: auto; margin: 0; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
@@ -328,7 +328,7 @@
   .bill-end .btn { flex: none; white-space: nowrap; }
   .list a.row { text-decoration: none; }
   .list a.row:hover .name { text-decoration: underline; text-underline-offset: 3px; }
-  .track { position: relative; height: 6px; background: var(--faint); border-radius: var(--r-pill); margin: 8px 0 4px; }
+  .track { position: relative; height: 8px; background: var(--faint); border-radius: var(--r-pill); margin: 8px 0 4px; }
   .fill { position: absolute; inset: 0 auto 0 0; background: var(--spend); border-radius: var(--r-pill); opacity: .85; max-width: 100%; }
   .fill.good { background: var(--good); } .fill.over { background: var(--spend); opacity: 1; }
   .fill.warn { background: var(--warn, #d9a13b); } .track.pace .today { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); opacity: .45; border-radius: 2px; }
@@ -337,7 +337,7 @@
   .cat { margin-bottom: 16px; } .cat:last-child { margin-bottom: 0; }
   .cat .sub { font-size: var(--fs-xs); color: var(--muted); }
   .legend { display: flex; gap: 16px; font-size: var(--fs-xs); color: var(--muted); margin-top: 20px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
   .chart svg { width: 100%; height: auto; display: block; }
   .chart text { fill: var(--muted); font-size: var(--fs-xs); }
   .empty { color: var(--muted); font-size: var(--fs-md); padding: 8px 0; margin: 16px 0; }
@@ -406,6 +406,9 @@
   .scrim.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--dur-base) var(--ease-out); }
   .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: var(--bg); box-shadow: var(--shadow); transform: translateX(105%); transition: transform var(--dur-slow) var(--ease-glide); z-index: 21; display: flex; flex-direction: column; }
   .drawer.open { transform: none; }
+  @media (min-width: 901px) {     /* a floating panel like the sidebar; phones have the bottom sheet */
+    .drawer { top: 16px; right: 16px; bottom: 16px; border: 1px solid var(--line); border-radius: var(--radius); overflow: clip; transform: translateX(calc(100% + 32px)); }
+  }
   .drawer header { display: flex; justify-content: space-between; align-items: center; padding: 24px 28px 8px; }
   .drawer header h2 { margin: 0; font-size: calc(18px * var(--ts)); font-weight: 600; }
   .drawer .body { padding: 16px 28px 28px; overflow-y: auto; flex: 1; }
@@ -738,11 +741,11 @@
   details.pal-flash { border-radius: var(--r-sm); }
   .pal-flash { animation: palFlash 1.6s ease-out; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 64px); }
   @keyframes palFlash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
-  .side-search { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 8px 12px 8px 12px; border: 1px solid var(--field-edge); border-radius: var(--r-md); background: var(--panel); color: var(--muted); font: inherit; font-size: var(--fs-md); cursor: pointer; text-align: left; }
+  .side-search { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 8px 12px 8px 12px; border: 1px solid var(--field-edge); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: inherit; font-size: var(--fs-md); cursor: pointer; text-align: left; }
   .side-search svg { width: 16px; height: 16px; flex: none; } .side-search span { flex: 1; } .side-search kbd { font-size: var(--fs-2xs); padding: 2px 8px; }
   .side-search:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 40%, var(--field-edge)); }
   .search-btn { display: none; }
-  .sheet-search { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 12px 12px; border: 1px solid var(--field-edge); border-radius: var(--r-md); background: color-mix(in srgb, var(--faint) 85%, var(--muted)); color: color-mix(in srgb, var(--muted) 60%, var(--text)); font: inherit; font-size: calc(16px * var(--ts)); text-align: left; cursor: pointer; }
+  .sheet-search { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 12px 16px; border: 1px solid var(--field-edge); border-radius: var(--r-pill); background: color-mix(in srgb, var(--faint) 85%, var(--muted)); color: color-mix(in srgb, var(--muted) 60%, var(--text)); font: inherit; font-size: calc(16px * var(--ts)); text-align: left; cursor: pointer; }
   .sheet-search svg { width: 18px; height: 18px; flex: none; }
   .pal-item.on { background: var(--faint); box-shadow: inset 3px 0 0 var(--accent); }
   .pal-foot { display: flex; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--muted); }
@@ -955,7 +958,7 @@
   .cc b.in { background: var(--good); } .cc b.out { background: var(--spend); }
   .cc-key { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: var(--fs-xs); color: var(--muted); }
   .cc-key span { display: inline-flex; align-items: center; gap: 8px; }
-  .cc-key .sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--faint); }
+  .cc-key .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--faint); }
   .cc-key .sw.risk { background: color-mix(in srgb, var(--spend) 70%, var(--faint)); }
   .cc-key .sw.tight { box-shadow: inset 0 0 0 2px var(--warn); }
   .hm-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: var(--fs-xs); color: var(--muted); flex-wrap: wrap; }
@@ -1016,7 +1019,7 @@
   .ptr.busy svg { animation: spin .8s linear infinite; color: var(--accent); }
   .nlq { position: relative; margin-bottom: 20px; }
   .nlq > svg { position: absolute; left: 13px; top: 13px; width: 17px; height: 17px; color: var(--accent); pointer-events: none; }
-  .nlq input { width: 100%; padding: 12px 16px 12px 40px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: var(--r-md); background: var(--panel); font-size: var(--fs-base); color: var(--text); }
+  .nlq input { width: 100%; padding: 12px 16px 12px 40px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: var(--r-pill); background: var(--panel); font-size: var(--fs-base); color: var(--text); }
   .nlchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .nlchips:empty { display: none; }
   .nlchip { font-size: var(--fs-xs); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); color: var(--text); border-radius: var(--r-pill); padding: 4px 12px; animation: fadeUp .15s ease both; }
@@ -1051,7 +1054,7 @@
   /* ---------- Theme: Liquid glass neon ---------- */
   html[data-theme="glass"] { --bg: #07060f; --panel: rgba(24, 20, 48, .52); --line: rgba(255, 255, 255, .13); --text: #f5f3ff; --muted: #c4bee3; --faint: rgba(255, 255, 255, .07);
     --good: #3dffb5; --spend: #ff4fd8; --income: #37f5ff; --warn: #ffd84d; --spend-t: #ffa3ee; --accent: #37f5ff; --on-accent: #04121a;
-    --hero-grad: linear-gradient(90deg, #37f5ff, #b86bff 50%, #ff4fd8); --shadow: 0 20px 60px rgba(0, 0, 0, .55); --radius: calc(22px * var(--rs)); color-scheme: dark;
+    --hero-grad: linear-gradient(90deg, #37f5ff, #b86bff 50%, #ff4fd8); --shadow: 0 20px 60px rgba(0, 0, 0, .55); --radius: calc(32px * var(--rs)); color-scheme: dark;
     --glass: linear-gradient(150deg, rgba(255,255,255,.11), rgba(255,255,255,.035) 42%, rgba(255,255,255,.06));
     --glass-edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), inset 1px 0 0 rgba(255,255,255,.06);
     /* what Settings → Appearance → Customize can change (themevars.ts sets these on <html>) */
@@ -1175,7 +1178,7 @@
   /* ---------- Theme: Frosted glass (warm light glass over a soft-focus room) ---------- */
   html[data-theme="frosted"] { --bg: #d9c7b3; --panel: rgba(255, 250, 244, .5); --line: rgba(255, 255, 255, .55); --text: #1d1915; --muted: #4b4037; --faint: rgba(255, 255, 255, .35);
     --good: #2a9163; --spend: #d94f27; --income: #2a9163; --warn: #c98a12; --good-t: #17593b; --spend-t: #8c2c13; --warn-t: #6b4700; --accent: #c9431d; --on-accent: #ffffff;
-    --shadow: 0 18px 50px rgba(60, 35, 15, .18); --radius: calc(22px * var(--rs)); color-scheme: light;
+    --shadow: 0 18px 50px rgba(60, 35, 15, .18); --radius: calc(32px * var(--rs)); color-scheme: light;
     --ink: #17130f; --frost-edge: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 0 1px rgba(255, 255, 255, .35);
     /* what Settings → Appearance → Customize can change (themevars.ts sets these on <html>): the room's colors and the glass */
     --glow1: #8a5a3c; --glow2: #f1e4d3; --glow3: #5f6b4a; --glass-base: #fffaf4; --glass-tint: 50%; --glass-blur: 28px;
@@ -1294,7 +1297,7 @@
   /* ---------- Theme: Spatial glass (visionOS-style: dark slate glass, 24px corners, one bright blue accent, over a soft-focus room; all CSS, works offline) ---------- */
   html[data-theme="spatial"] { --bg: #343c48; --panel: rgba(120, 134, 156, .3); --line: rgba(255, 255, 255, .16); --text: #f1f4f9; --muted: #d0d8e3; --faint: rgba(255, 255, 255, .09);
     --good: #74dcaa; --spend: #ffb39b; --income: #74dcaa; --warn: #f3c969; --accent: #9ac6ff; --on-accent: #06142b;
-    --shadow: 0 20px 60px rgba(8, 12, 20, .4); --radius: calc(24px * var(--rs)); color-scheme: dark;
+    --shadow: 0 20px 60px rgba(8, 12, 20, .4); --radius: calc(30px * var(--rs)); color-scheme: dark;
     --ink: #f1f4f9; --frost-edge: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 0 0 1px rgba(255, 255, 255, .06);
     --good-t: #9ff0c8; --spend-t: #ffcdbd; --warn-t: #f8dc90; --glow1: #4c5a6d; --glow2: #5d6879; --glow3: #232a35; --glass-base: #5d6a7e; --glass-tint: 30%; --glass-blur: 30px;
     background: var(--bg); }
@@ -1309,9 +1312,9 @@
       linear-gradient(180deg, #4b5666, var(--bg) 55%, #262d38); }
   html[data-theme="spatial"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar) {
     background: linear-gradient(165deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)), color-mix(in srgb, var(--glass-base) var(--glass-tint), transparent);
-    border: 1px solid rgba(255, 255, 255, .16); border-radius: calc(24px * var(--rs)); box-shadow: var(--frost-edge), 0 14px 40px rgba(8, 12, 20, .35); }
+    border: 1px solid rgba(255, 255, 255, .16); border-radius: calc(30px * var(--rs)); box-shadow: var(--frost-edge), 0 14px 40px rgba(8, 12, 20, .35); }
   html[data-theme="spatial"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) {
-    background: rgba(48, 56, 69, .86); border-color: rgba(255, 255, 255, .18); border-radius: calc(24px * var(--rs));
+    background: rgba(48, 56, 69, .86); border-color: rgba(255, 255, 255, .18); border-radius: calc(30px * var(--rs));
     -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%); }
   html[data-theme="spatial"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .14); }
   html[data-theme="spatial"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
@@ -1327,7 +1330,7 @@
   html[data-theme="spatial"] .appbar.scrolled { background: rgba(43, 51, 63, .6); }
   html[data-theme="spatial"] .scrim { background: rgba(6, 10, 18, .4); }
   /* slim glass rail on the left, a soft glass pill on the current page */
-  html[data-theme="spatial"] .side { background: rgba(120, 134, 156, .22); border: 1px solid rgba(255, 255, 255, .16); border-radius: calc(28px * var(--rs)); box-shadow: var(--frost-edge), 0 14px 40px rgba(8, 12, 20, .3);
+  html[data-theme="spatial"] .side { background: rgba(120, 134, 156, .22); border: 1px solid rgba(255, 255, 255, .16); border-radius: calc(32px * var(--rs)); box-shadow: var(--frost-edge), 0 14px 40px rgba(8, 12, 20, .3);
     -webkit-backdrop-filter: blur(30px) saturate(140%); backdrop-filter: blur(30px) saturate(140%); }
   html[data-theme="spatial"] .tabs a.on { color: var(--text); }
   html[data-theme="spatial"] :is(.tab-pill, .nav a.on) { background: rgba(255, 255, 255, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
@@ -1339,7 +1342,7 @@
   /* ---------- Theme: Matte glass (Storm Grey page 60%, Matte Black layered cards 30%, Safety Orange accent 10%; low-gloss, soft blur, stacked depth; all CSS, works offline) ---------- */
   html[data-theme="matte"] { --bg: #292c32; --panel: rgba(14, 15, 17, .72); --line: rgba(255, 255, 255, .08); --text: #eceef1; --muted: #b4bac4; --faint: rgba(255, 255, 255, .05);
     --good: #74d9a6; --spend: #ff9d80; --income: #74d9a6; --warn: #f0c96b; --accent: #ff5f00; --on-accent: #120a05;
-    --shadow: 0 18px 44px rgba(0, 0, 0, .38); --radius: calc(18px * var(--rs)); color-scheme: dark;
+    --shadow: 0 18px 44px rgba(0, 0, 0, .38); --radius: calc(24px * var(--rs)); color-scheme: dark;
     --ink: #eceef1; --frost-edge: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 0 0 1px rgba(255, 255, 255, .03);
     --glass-lift: inset 0 1px 0 rgba(255, 255, 255, .15), inset 0 -1px 0 rgba(0, 0, 0, .4), inset 0 0 28px rgba(255, 255, 255, .02), 0 1px 2px rgba(0, 0, 0, .45), 0 14px 30px -8px rgba(0, 0, 0, .55);
     --glow1: #2f3339; --glow2: #2d3036; --glow3: #1d1f23; --glass-base: #0e0f11; --glass-tint: 62%; --glass-blur: 14px;
@@ -1354,10 +1357,10 @@
       linear-gradient(180deg, #2a2d33, var(--bg) 50%, #24272c); }
   html[data-theme="matte"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar) {
     background: linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02) 38%, rgba(255, 255, 255, 0) 70%), color-mix(in srgb, var(--glass-base) var(--glass-tint), transparent);
-    border: 1px solid rgba(255, 255, 255, .07); border-radius: calc(18px * var(--rs)); box-shadow: var(--glass-lift); }
+    border: 1px solid rgba(255, 255, 255, .07); border-radius: calc(24px * var(--rs)); box-shadow: var(--glass-lift); }
   html[data-theme="matte"] .dash-wrap .insights { padding-bottom: 24px; margin-bottom: calc(var(--gap, 14px) - 24px); }
   html[data-theme="matte"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) {
-    background: rgba(20, 21, 24, .94); border-color: rgba(255, 255, 255, .1); border-radius: calc(18px * var(--rs));
+    background: rgba(20, 21, 24, .94); border-color: rgba(255, 255, 255, .1); border-radius: calc(24px * var(--rs));
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   html[data-theme="matte"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .08); }
   html[data-theme="matte"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
@@ -1372,7 +1375,7 @@
   html[data-theme="matte"] .big { color: var(--text); }
   html[data-theme="matte"] .appbar.scrolled { background: rgba(26, 28, 32, .78); }
   html[data-theme="matte"] .scrim { background: rgba(4, 5, 7, .5); }
-  html[data-theme="matte"] .side { background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 50%), rgba(14, 15, 17, .62); border: 1px solid rgba(255, 255, 255, .07); border-radius: calc(22px * var(--rs)); box-shadow: var(--glass-lift);
+  html[data-theme="matte"] .side { background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 50%), rgba(14, 15, 17, .62); border: 1px solid rgba(255, 255, 255, .07); border-radius: calc(28px * var(--rs)); box-shadow: var(--glass-lift);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   html[data-theme="matte"] :is(.tab-pill, .nav a.on) { background: rgba(255, 95, 0, .16); box-shadow: inset 0 0 0 1px rgba(255, 95, 0, .35); }
   html[data-theme="matte"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
@@ -1739,7 +1742,7 @@
   .txsum .ts-k strong.pos { text-shadow: none; }
   .dbars { flex: 1 1 280px; display: flex; align-items: flex-end; gap: 2px; height: 48px; min-width: 0; }
   .dbars .db { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; cursor: pointer; }
-  .dbars .db i { display: block; width: 100%; height: max(3px, calc(var(--v) * 100%)); border-radius: 4px; background: color-mix(in srgb, var(--spend) 50%, var(--faint)); transform-origin: bottom; transition: background var(--t-hover); }
+  .dbars .db i { display: block; width: 100%; height: max(3px, calc(var(--v) * 100%)); border-radius: var(--r-pill); background: color-mix(in srgb, var(--spend) 50%, var(--faint)); transform-origin: bottom; transition: background var(--t-hover); }
   .dbars .db:hover i, .dbars .db:active i { background: var(--spend); }
   .dbars .db.now i { background: var(--accent); }
   .dbars .db.fut { cursor: default; }
@@ -2644,7 +2647,7 @@ html[data-theme="butter"] { --bg: #FBFAEE; --panel: #ffffff; --line: #E9E8CE; --
 /* ---------- Theme: Polar glass (Polar White page 60%, Glacier Blue frosted cards 30%, Racing Red accent 10%; light, low-gloss, soft depth; all CSS) ---------- */
 html[data-theme="polar"] { --bg: #f5f8fb; --panel: #ffffff; --line: #d3e3f0; --text: #1c2733; --muted: #4a5a6b; --faint: #e8f1f8;
   --good: #2f9e6e; --spend: #c0392b; --income: #b3d3e8; --warn: #d9a441; --good-t: #177a4d; --spend-t: #b3261e; --warn-t: #8a5a00;
-  --accent: #e4002b; --on-accent: #ffffff; --ag: #e4002b; --shadow: 0 16px 40px rgba(60, 100, 140, .14); --radius: calc(20px * var(--rs)); color-scheme: light;
+  --accent: #e4002b; --on-accent: #ffffff; --ag: #e4002b; --shadow: 0 16px 40px rgba(60, 100, 140, .14); --radius: calc(32px * var(--rs)); color-scheme: light;
   --glass-base: #ffffff; --glass-tint: 78%; --glass-blur: 16px; background: var(--bg);
   --glow1: #b9d4e8; --glow2: #c8deee; --glow3: #b9d4e8;
   /* the light shapes; a dark background you pick flips them (themevars.ts sets data-ink="light") */
@@ -2657,9 +2660,9 @@ html[data-theme="polar"] body::after { content: ''; position: fixed; inset: 0; z
   background: radial-gradient(50vmax 28vmax at 80% 0%, color-mix(in srgb, var(--glow1) 70%, transparent), transparent 70%), radial-gradient(40vmax 30vmax at 0% 30%, color-mix(in srgb, var(--glow2) 60%, transparent), transparent 70%),
     radial-gradient(60vmax 26vmax at 50% 106%, color-mix(in srgb, var(--glow3) 55%, transparent), transparent 72%), linear-gradient(180deg, var(--p-top), var(--bg)); }
 html[data-theme="polar"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar) {
-  background: color-mix(in srgb, var(--glass-base) var(--glass-tint), transparent); border: 1px solid var(--p-edge); border-radius: calc(20px * var(--rs));
+  background: color-mix(in srgb, var(--glass-base) var(--glass-tint), transparent); border: 1px solid var(--p-edge); border-radius: calc(28px * var(--rs));
   box-shadow: 0 0 0 1px var(--p-ring), 0 12px 32px var(--p-sh); }
-html[data-theme="polar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: var(--p-pop); border-color: var(--line); border-radius: calc(20px * var(--rs));
+html[data-theme="polar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: var(--p-pop); border-color: var(--line); border-radius: calc(28px * var(--rs));
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 html[data-theme="polar"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--p-ctl); border-color: var(--p-ctl-line); }
 html[data-theme="polar"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
@@ -2669,7 +2672,7 @@ html[data-theme="polar"] .tbl.feed tr.dayhead div { background: var(--p-head); }
 html[data-theme="polar"] .track { background: var(--p-track); }
 html[data-theme="polar"] .appbar.scrolled { background: var(--p-bar); }
 html[data-theme="polar"] .scrim { background: var(--p-scrim); }
-html[data-theme="polar"] .side { background: var(--p-side); border: 1px solid var(--p-edge); border-radius: calc(24px * var(--rs)); box-shadow: 0 0 0 1px var(--p-ring), 0 12px 32px var(--p-sh);
+html[data-theme="polar"] .side { background: var(--p-side); border: 1px solid var(--p-edge); border-radius: calc(34px * var(--rs)); box-shadow: 0 0 0 1px var(--p-ring), 0 12px 32px var(--p-sh);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 html[data-theme="polar"] :is(.tab-pill, .nav a.on) { background: rgba(228, 0, 43, .1); box-shadow: inset 0 0 0 1px rgba(228, 0, 43, .3); }
 html[data-theme="polar"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
@@ -2686,7 +2689,7 @@ html[data-theme="sakura"] .panel,html[data-theme="mint"] .panel,html[data-theme=
 /* ---------- Theme: Interstellar (black page, warm amber accent, muted blue-grey; a live scene behind everything: sun and moon on their arcs by your time and place, twinkling stars, drifting clouds, birds by day, and real or previewed weather). src/core/sky.ts sets the --sky-* / --sun-* / --moon-* / --cloud-* variables once a minute and builds #sky; CSS draws it. Cards are see-through dark glass, so the scene shows around and through them. Reduced motion turns every animation off (the global rule) and leaves the scene still. ---------- */
 html[data-theme="interstellar"] { --bg: #05070b; --panel: rgba(8, 12, 20, .7); --line: rgba(190, 204, 224, .14); --text: #efe8da; --muted: #d0d7e0; --faint: rgba(190, 204, 224, .07);
   --good: #8fd1a9; --spend: #f0a07c; --income: #9ab8d8; --warn: #e8bd6a; --good-t: #8fd1a9; --spend-t: #f0a07c; --warn-t: #e8bd6a;
-  --accent: #e8a23c; --on-accent: #1a1105; --ag: #e8a23c; --hero-grad: linear-gradient(90deg, #f3c777, #e8a23c); --shadow: 0 18px 44px rgba(0, 0, 0, .55); --radius: calc(14px * var(--rs)); color-scheme: dark;
+  --accent: #e8a23c; --on-accent: #1a1105; --ag: #e8a23c; --hero-grad: linear-gradient(90deg, #f3c777, #e8a23c); --shadow: 0 18px 44px rgba(0, 0, 0, .55); --radius: calc(32px * var(--rs)); color-scheme: dark;
   --sky-top: #04060a; --sky-mid: #080c14; --sky-bot: #0e131c; --sun-x: 94; --sun-y: 36; --sun-o: 0; --sun-c: #ffe9a8; --moon-x: 50; --moon-y: 11; --moon-o: 1; --star-o: 1; --bird-o: 0; --cloud-o: .16; --cloud-c: #55627a;
   background: var(--sky-bot); }
 html[data-theme="interstellar"] body { background: transparent; }
@@ -2765,8 +2768,8 @@ html[data-theme="interstellar"][data-wx="fog"] #sky .sk-fog, html[data-theme="in
 html[data-theme="interstellar"][data-wx="rain"] #sky .sk-rain.near { display: none; }
 @media print { html[data-theme="interstellar"] #sky { display: none; } }
 html[data-theme="interstellar"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar) {
-  background: var(--panel); border: 1px solid var(--line); border-radius: calc(14px * var(--rs)); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-theme="interstellar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: rgba(9, 12, 18, .97); border-color: var(--line); border-radius: calc(14px * var(--rs)); }
+  background: var(--panel); border: 1px solid var(--line); border-radius: calc(28px * var(--rs)); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="interstellar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: rgba(9, 12, 18, .97); border-color: var(--line); border-radius: calc(28px * var(--rs)); }
 html[data-theme="interstellar"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--panel); border-color: rgba(190, 204, 224, .2); }
 html[data-theme="interstellar"] select option { background: #0b0f16; }
 html[data-theme="interstellar"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
@@ -2776,7 +2779,7 @@ html[data-theme="interstellar"] .tbl.feed tr.dayhead div { background: rgba(9, 1
 html[data-theme="interstellar"] .track { background: rgba(190, 204, 224, .14); }
 html[data-theme="interstellar"] .appbar.scrolled { background: rgba(9, 12, 18, .88); }
 html[data-theme="interstellar"] .scrim { background: rgba(2, 3, 6, .6); }
-html[data-theme="interstellar"] .side { background: rgba(9, 12, 18, .82); border: 1px solid var(--line); border-radius: calc(18px * var(--rs)); }
+html[data-theme="interstellar"] .side { background: rgba(9, 12, 18, .82); border: 1px solid var(--line); border-radius: calc(30px * var(--rs)); }
 html[data-theme="interstellar"] :is(.tab-pill, .nav a.on) { background: rgba(232, 162, 60, .14); box-shadow: inset 0 0 0 1px rgba(232, 162, 60, .35); }
 html[data-theme="interstellar"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
 html[data-theme="interstellar"] .tabbar { background: rgba(9, 12, 18, .94); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -2807,7 +2810,7 @@ html { --ag: var(--spend); }
 .ag-months { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: var(--agm); gap: 4px; height: 12px; line-height: 12px; font-size: var(--fs-2xs); color: var(--muted); }
 .ag-months span { white-space: nowrap; overflow: visible; }
 .ag-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: var(--agm); gap: 4px; }
-.ag-c { aspect-ratio: 1; border-radius: 4px; background: var(--faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent); }
+.ag-c { aspect-ratio: 1; border-radius: 50%; background: var(--faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent); }
 .ag-c[data-go] { cursor: pointer; }
 .ag-c.l1 { background: color-mix(in srgb, var(--ag) 28%, var(--panel)); }
 .ag-c.l2 { background: color-mix(in srgb, var(--ag) 52%, var(--panel)); }
