@@ -30,7 +30,6 @@ export const THEME_INK: Record<string, [string, string, string]> = {
   glass: ['#f5f3ff', '#c4bee3', '#37f5ff'], frosted: ['#1d1915', '#4b4037', '#c9431d'], spatial: ['#f1f4f9', '#d0d8e3', '#9ac6ff'], matte: ['#eceef1', '#b4bac4', '#ff5f00'], sakura: ['#4A2030', '#7A5565', '#A04B67'],
   mint: ['#1D3F2F', '#4F6F5F', '#2F7A57'], lavender: ['#2E2650', '#675F85', '#6A55B5'], peach: ['#4D2A18', '#7D5A47', '#A44E27'], sky: ['#1B3550', '#4F6A85', '#2F6DA6'], butter: ['#33402B', '#5F6B52', '#4E7044'],
   polar: ['#1c2733', '#4a5a6b', '#e4002b'], neumorph: ['#f5f6f8', '#9aa1b2', '#f4694a'],
-  studio: ['#22211e', '#55524a', '#0b57b8'], studionight: ['#e9edf5', '#a2abbd', '#6ea8ff'],
 };
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const hexOf = (c: number[]) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');

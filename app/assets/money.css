@@ -52,25 +52,6 @@
   html[data-theme="rose"] { --bg: #fdf6f7; --panel: #ffffff; --line: #f1dfe3; --text: #2a1b20; --muted: #72525b; --faint: #f9e8ec;
     --good: #2f9e72; --spend: #d6456e; --income: #6b7fe0; --warn: #c98a1b; --accent: #c93e64; --on-accent: #ffffff;
     --hero-grad: linear-gradient(90deg, #d6456e, #9b6bdf); --shadow: 0 18px 50px rgba(214,69,110,.12); color-scheme: light; }
-  /* Studio light and night: one lamp above the page. Cards and keys stand proud of it, fields and tracks are carved into it */
-  html[data-theme="studio"] { --bg: #e3e0d9; --panel: #eae7e1; --line: #d3cfc6; --text: #22211e; --muted: #55524a; --faint: #dbd8d0;
-    --good: #2f7a57; --spend: #a84a26; --income: #7fa890; --warn: #a2731a; --accent: #0b57b8; --on-accent: #ffffff;
-    --good-t: #285f44; --spend-t: #93401f; --warn-t: #6f4e0c;
-    --n-rim: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(70, 58, 40, .06);
-    --n-up: var(--n-rim), 0 1px 2px rgba(70, 58, 40, .16), 0 10px 20px -8px rgba(70, 58, 40, .36), 0 -6px 16px -4px rgba(255, 255, 255, .75);
-    --n-key: var(--n-rim), 0 1px 2px rgba(70, 58, 40, .22), 0 5px 10px -3px rgba(70, 58, 40, .34);
-    --n-in: inset 0 2px 5px rgba(70, 58, 40, .25), inset 0 0 2px rgba(70, 58, 40, .14), 0 1px 0 rgba(255, 255, 255, .85);
-    --n-face: linear-gradient(180deg, #f3f1ec, #e6e3dc); --n-lamp: rgba(255, 255, 255, .75); --n-dusk: rgba(92, 82, 64, .14);
-    --hero-grad: linear-gradient(180deg, #22211e, #3a3833); --shadow: var(--n-up); color-scheme: light; }
-  html[data-theme="studionight"] { --bg: #181c25; --panel: #1d222d; --line: #2b3140; --text: #e9edf5; --muted: #a2abbd; --faint: #141820;
-    --good: #5fd6a4; --spend: #ff8f75; --income: #6ea8ff; --warn: #f0c26b; --accent: #6ea8ff; --on-accent: #0b1220;
-    --good-t: #5fd6a4; --spend-t: #ff9c85; --warn-t: #f0c26b;
-    --n-rim: inset 0 1px 0 rgba(255, 255, 255, .11), inset 0 -1px 0 rgba(0, 0, 0, .3);
-    --n-up: var(--n-rim), 0 2px 3px rgba(0, 0, 0, .35), 0 14px 26px -10px rgba(0, 0, 0, .75), 0 -8px 20px -10px rgba(150, 175, 225, .18);
-    --n-key: var(--n-rim), 0 2px 3px rgba(0, 0, 0, .4), 0 6px 12px -4px rgba(0, 0, 0, .65);
-    --n-in: inset 0 3px 7px rgba(0, 0, 0, .6), inset 0 0 2px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .07);
-    --n-face: linear-gradient(180deg, #272d3a, #1d222d); --n-lamp: rgba(120, 145, 195, .16); --n-dusk: rgba(0, 0, 0, .35);
-    --hero-grad: linear-gradient(180deg, #e9edf5, #b7c0d2); --shadow: var(--n-up); color-scheme: dark; }
   /* Neumorphic coral: deep navy-charcoal, raised soft-shadow surfaces, pressed wells for tracks and inputs, coral gradient accent */
   html[data-theme="neumorph"] { --bg: #1c1f27; --panel: #1f232c; --line: #2a2e39; --text: #f5f6f8; --muted: #9aa1b2; --faint: #181b22;
     --good: #5fd6a4; --spend: #f4694a; --income: #f89c7c; --warn: #f0c26b; --accent: #f4694a; --on-accent: #1c1f27;
@@ -93,32 +74,6 @@
   html[data-theme="neumorph"] :is(.tab-pill, .nav a.on) { background: var(--bg); box-shadow: var(--n-in); border-radius: 999px; }
   html[data-theme="neumorph"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
   html[data-theme="neumorph"] .opill { background: var(--accent); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) body { background: transparent; }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(120% 75% at 45% -5%, var(--n-lamp), transparent 62%), radial-gradient(140% 110% at 50% 20%, transparent 55%, var(--n-dusk)); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar, .side, .tabbar) { background: var(--n-face); border-color: transparent; box-shadow: var(--n-up); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: var(--panel); border-color: transparent; box-shadow: var(--n-rim), 0 4px 10px rgba(0, 0, 0, .14), 0 28px 60px -18px rgba(0, 0, 0, .45); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--faint); border-color: transparent; box-shadow: var(--n-in); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(input, select, textarea):focus { border-color: transparent; box-shadow: var(--n-in), 0 0 0 2px var(--accent); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.btn, .round, .wctl button) { background: var(--n-face); border-color: transparent; box-shadow: var(--n-key); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.btn, .round, .wctl button):active { background: var(--faint); box-shadow: var(--n-in); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.btn.primary, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 16px -6px color-mix(in srgb, var(--accent) 65%, transparent); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.btn.primary, .tabbar .plus, .fab):active { background: var(--accent); box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.seg button.on, .tabs a.on, .tab-pill) { background: var(--n-face); color: var(--accent); box-shadow: var(--n-key); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) .nav a.on { background: var(--faint); box-shadow: var(--n-in); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) .track { background: var(--faint); box-shadow: var(--n-in); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) .fill { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent)); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) .fill.good { background: var(--good); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input.switch { background: var(--faint); box-shadow: var(--n-in); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input.switch:checked { background: var(--accent); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input.switch::after { background: linear-gradient(180deg, #ffffff, #e9e6df); box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 7px -2px rgba(0, 0, 0, .35); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input[type=checkbox]:not(.switch) { -webkit-appearance: none; appearance: none; display: inline-grid; place-content: center; border: 0; border-radius: var(--r-xs); background: var(--faint); box-shadow: var(--n-in); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input[type=checkbox]:not(.switch):not([width]) { min-width: 18px; min-height: 18px; }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input[type=checkbox]:not(.switch):checked { background: var(--n-face); box-shadow: var(--n-key); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) input[type=checkbox]:not(.switch):checked::before { content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid var(--accent); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) .tbl.feed td { background: var(--panel); border-color: transparent; }
-  :is(html[data-theme="studio"], html[data-theme="studionight"]) .opill { background: var(--n-face); box-shadow: var(--n-key); }
   html[data-theme="carbon"] { --bg: #161618; --panel: #1f1f23; --line: #2f2f36; --text: #f3f3f5; --muted: #9b9ba6; --faint: #2a2a30;
     --good: #39ff9f; --spend: #ff5c95; --income: #19e3ff; --warn: #ffe14d; --accent: #39ff9f; --on-accent: #0b0b0c;
     --hero-grad: linear-gradient(90deg, #39ff9f, #19e3ff); --shadow: 0 18px 50px rgba(0,0,0,.6); color-scheme: dark; }
