@@ -68,6 +68,21 @@ export const hubTabs = (on: string) => { const t = HUBS[hubOf(on)]; return t ? h
 // Its own buttons are viewBtn()s (the markup keeps a literal App.x() handler).
 export const viewSwitch = (label: string, buttons: Html) => html`<div class="seg vsw" role="group" aria-label="${label}">${buttons}</div>`;
 export const viewBtn = (on: boolean, ic: string, label: string, click: Html) => html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${label}" title="${label}" ${click}>${icon(ic)}</button>`;
+// Lights one choice of a tab row or segmented control
+export function light(c: Element, at: number) {
+  c.querySelectorAll(':scope > :is(button, a)').forEach((x, i) => {
+    x.classList.toggle('on', i === at);
+    for (const a of ['aria-selected', 'aria-pressed']) if (x.hasAttribute(a)) x.setAttribute(a, String(i === at));
+  });
+}
+// A choice lit ahead of its page (features/pill.ts) goes back before that page is put away, so the copy kept is true
+export function unpick(root: Element) {
+  [root, ...root.querySelectorAll('[data-picked]')].forEach(c => {
+    const at = (c as HTMLElement).dataset?.picked;
+    if (at === undefined) return;
+    light(c, +at); delete (c as HTMLElement).dataset.picked;
+  });
+}
 // The way back from a page that sits under another: one button, in the same place above the title on every page
 export const backLink = (href: string, label: string) => html`<p class="back-row"><a class="back" href="${href}">${ICON_PREV}<span>${label}</span></a></p>`;
 export function drawNav(active: string) {

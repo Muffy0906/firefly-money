@@ -1,3 +1,4 @@
+import { light } from '../core/dom';
 import { reduceMotion } from './polish';
 
 /* Segmented controls and tab rows slide a pill from the old choice to the new one instead of jumping. Pages redraw these
@@ -6,11 +7,14 @@ import { reduceMotion } from './polish';
 type R = { x: number; y: number; w: number; h: number };
 const mem = new Map<string, R>();
 
-const SEGS = '#view .seg, #view .tabs';
+const SEGS = '#view .seg, #view .tabs, #drawer .seg';
 function key(c: HTMLElement, all: Element[], n: number) {
   // a hub's tab strip stays the same strip on every page of the hub: its pill glides from tab to tab across them
   if (c.classList.contains('tabs') && c.getAttribute('aria-label')) return 'tabs|' + c.getAttribute('aria-label') + '|' + n;
-  return location.hash.split('?')[0] + '|' + all.indexOf(c) + '|' + c.className + '|' + n;
+  // (a sheet's switch is redrawn whole when you change it: it keeps its key until the sheet closes)
+  if (c.closest('#drawer')) return 'drawer|' + c.className.replace(' pilled', '') + '|' + n;
+  // ('pilled' is put on by the first draw, so it can't be part of the name the next one looks up)
+  return location.hash.split('?')[0] + '|' + all.indexOf(c) + '|' + c.className.replace(' pilled', '') + '|' + n;
 }
 // Fractional pixels, so the pill lines up with the button exactly (offsetLeft and friends are rounded)
 // An ancestor that is mid-scale (a page or sheet easing in) would bake a shrunk pill into the layout: divide it out
@@ -47,6 +51,8 @@ function scan() {
     if (to !== null) { c.scrollLeft = to; shown.set(c, on); }
     let p = c.querySelector<HTMLElement>(':scope > .opill');
     if (!p) { p = document.createElement('i'); p.className = 'opill'; p.setAttribute('aria-hidden', 'true'); c.prepend(p); c.classList.add('pilled'); }
+    // Already gliding to this very spot (the page redrew, or the theme's classes changed, mid-glide): let it land
+    if (v && ['left', 'top', 'width', 'height'].every((side, i) => Math.abs(parseFloat(p.style.getPropertyValue(side)) - [r.x, r.y, r.w, r.h][i]) <= .25)) { mem.set(k, r); return; }
     // Pressed again mid-glide: start from where the pill is drawn right now, not from where it was heading
     let prev = mem.get(k);
     if (!fresh && v) {
@@ -103,5 +109,23 @@ if (view) {
     const ro = new ResizeObserver(later), watch = () => document.querySelectorAll(SEGS).forEach(c => ro.observe(c));
     watch(); new MutationObserver(watch).observe(view, { childList: true, subtree: true });
   }
+  // A press lights the choice and sends the pill off at once; the page follows when its numbers come
+  view.addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+    const b = (e.target as Element).closest<HTMLElement>(':is(.tabs, .seg) > :is(button, a)');
+    const c = b?.parentElement;
+    if (!b || !c || b.classList.contains('on') || (b as HTMLButtonElement).disabled) return;
+    const all = [...c.querySelectorAll(':scope > :is(button, a)')], was = all.findIndex(x => x.classList.contains('on'));
+    if (was < 0) return;
+    c.dataset.picked ??= String(was);
+    light(c, all.indexOf(b));
+  });
   later();
+}
+const drawer = document.getElementById('drawer');
+if (drawer) {
+  new MutationObserver(ms => {
+    if (!drawer.classList.contains('open')) { mem.forEach((_, k) => { if (k.startsWith('drawer|')) mem.delete(k); }); return; }
+    if (ms.some(m => m.type === 'childList')) scan();
+  }).observe(drawer, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 }

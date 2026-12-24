@@ -2,7 +2,7 @@ import { type Html, html, htmlList } from './html';
 import { type ApiError, AuthError, CACHE, CAP, capNote, INFLIGHT, PAGES, dropSavedCopies, netBusy, sleep } from './api';
 import { showLogin } from './auth';
 import { App, S, type State, el, monthOf, nowMonth, setToday, today } from './base';
-import { FOLDED, NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, vt, vtName } from './dom';
+import { FOLDED, NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, unpick, vt, vtName } from './dom';
 import { lists } from './lists';
 import { loadBegin } from './progress';
 import { pagedHtml } from './pagescroll';
@@ -71,7 +71,7 @@ export function preloadLazyPages() {
 const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline']);
 function stashPage(feed: State['feed']) {
   const v = el('view');
-  unstepLabel(v);
+  unstepLabel(v); unpick(v);
   if (!S.pageLive || !S.pageKey || !S.pageCacheable || !v.firstChild) return;
   const scroll = scrollY, frag = document.createDocumentFragment();
   while (v.firstChild) frag.appendChild(v.firstChild);
@@ -130,6 +130,7 @@ function carryTabs(v: HTMLElement, next: ParentNode) {
   const links = [...was.children].filter(a => !a.matches('.opill')), fresh = [...now.children].filter(a => !a.matches('.opill'));
   if (links.length !== fresh.length || links.some((a, i) => a.getAttribute('href') !== fresh[i].getAttribute('href'))) return;
   const stub = was.cloneNode(true), had = was.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
+  unpick(stub as Element); delete was.dataset.picked;
   was.replaceWith(stub);
   links.forEach((a, i) => { a.className = fresh[i].className; a.setAttribute('aria-selected', fresh[i].getAttribute('aria-selected') || 'false'); });
   now.replaceWith(was);
