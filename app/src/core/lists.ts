@@ -36,7 +36,7 @@ export function normAccount(a: ApiData): Account {
   };
 }
 // A loan's planned monthly payment lives in its Firefly notes as one line, e.g.
-// "Monthly payment: $500.00 on day 30 from Chase Checking", so every device sees it.
+// "Monthly payment: $250.00 on day 15 from Everyday Checking", so every device sees it.
 const PLAN_RE = /^[ \t]*Monthly payment:[ \t]*\p{Sc}?[ \t]*(\d[\d,. ]*?)[ \t]*\p{Sc}?(?:[ \t]+on day[ \t]+(\d{1,2}))?(?:[ \t]+from[ \t]+(.+?))?[ \t]*$/imu;
 export type Plan = { amount: number, day: number | null, from: string };
 export function parsePlan(notes: string | null | undefined): Plan | null { const m = PLAN_RE.exec(notes || ''); return m ? { amount: parseAmount(m[1]) ?? num(m[1].replace(/,/g, '')), day: m[2] ? +m[2] : null, from: m[3] ? m[3].trim() : '' } : null; }
