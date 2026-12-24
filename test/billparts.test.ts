@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { billDays, billDueDates, billDues, billScope, billSettled } from '../app/src/pages/bills';
-import { billPart, groupBills } from '../app/src/features/billparts';
+import { billName, billPart, groupBills, splitName } from '../app/src/features/billparts';
 
 type Pay = { date: string, amount: string, cur?: string, fa?: string, fc?: string };
 const bill = (id: string, name: string, pay: string[], paid: Pay[] = [], more: Record<string, unknown> = {}) => ({
@@ -85,5 +85,27 @@ describe('early and split payments', () => {
     expect(days['2026-11-28']).toHaveLength(1);
     expect(days['2026-11-28'][0].amt).toBeCloseTo(1050, 2);
     expect(sum.paid).toBeCloseTo(2100, 2);      // Nov 2 ($1,050, the Nov 1 date) and Nov 28 ($630.00 + the $420.00 left of $1,050)
+  });
+});
+
+describe('instalment number of a past-payments bill', () => {
+  const part = (n: number, date: string) => bill('p' + n, `Car loan (${n} of 12)`, [], [], { date, repeat_freq: 'yearly' });
+  const old = bill('1', 'Car loan: past payments', [], [], { date: '2026-10-05' });
+  const all = [old, part(4, '2027-01-05'), part(5, '2027-02-05')];
+  const name = (start: string, bills = all) => billName(old.attributes, bills, { start });
+  it('counts back from the parts to the month shown', () => {
+    expect(name('2026-12-01')).toBe('Car loan (3 of 12)');
+    expect(name('2026-10-01')).toBe('Car loan (1 of 12)');
+    expect(name('2026-11-10')).toBe('Car loan (3 of 12)');      // a month that starts on the 10th holds 5 December
+  });
+  it('names a split bill after the one part due in the month', () => {
+    const item = groupBills(all.slice(1))[0];
+    expect(splitName(item, { start: '2027-02-01' })).toBe('Car loan (5 of 12)');
+    expect(splitName(item, { start: '2026-12-01' })).toBe('Car loan');
+  });
+  it('keeps its own name when there is no number to give', () => {
+    for (const start of ['2026-09-01', '2027-01-01']) expect(name(start)).toBe('Car loan: past payments');
+    expect(name('2026-12-01', [old])).toBe('Car loan: past payments');
+    expect(name('2026-12-01', [old, part(4, '2027-01-05'), part(5, '2027-04-05')])).toBe('Car loan: past payments');
   });
 });
