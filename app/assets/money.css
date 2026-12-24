@@ -1875,7 +1875,7 @@
   @keyframes stGrowW { to { width: var(--w); } }
   .st-bar > * { position: relative; }
   .st-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .st-list { display: grid; gap: 4px; margin-top: 16px; }
+  .st-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 16px; }
   .st-row { display: flex; align-items: center; gap: 12px; font-size: var(--fs-base); padding: 8px 0; border-top: 1px solid var(--line); }
   .st-row span:not(.av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 170px; margin: 20px 0 8px; }
@@ -3389,7 +3389,7 @@ html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
 }
 
 /* phone bar: lighter than the page with a deep shadow, and the page fades out under it */
-html[data-theme="soft"] .tabbar { z-index: 40; background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); box-shadow: 0 14px 32px rgba(35, 50, 72, .34), 0 3px 8px rgba(35, 50, 72, .2); }
+html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); box-shadow: 0 14px 32px rgba(35, 50, 72, .34), 0 3px 8px rgba(35, 50, 72, .2); }
 html[data-theme="soft"] .tabbar :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; }
 html[data-theme="soft"] .tabbar :is(a, button.more).on { background: var(--deep); color: var(--text); font-weight: 600; box-shadow: var(--in-s); }
 @media (max-width: 900px) {
@@ -3458,6 +3458,19 @@ html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; heig
   html[data-theme="soft"] .txbar .tabs { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0; }
   html[data-theme="soft"] .txbar .tabs a { padding-inline: 12px; font-size: 14px; }
 }
+/* nothing clipped or off centre */
+html[data-theme="soft"] .head h1 { white-space: normal; overflow-wrap: anywhere; }
+html[data-theme="soft"] :is(.side > .ff-pill, .ff-pill.wide) { padding-right: 16px; }
+html[data-theme="soft"] .ff-pill.wide { padding-left: 16px; }
+html[data-theme="soft"] .side .nav a { padding-right: 4px; white-space: nowrap; }
+html[data-theme="soft"]:not(.side-mini) .side .nav a { gap: 8px; }
+html[data-theme="soft"] .side .nav a.on { letter-spacing: -.01em; }
+html[data-theme="soft"] input { text-overflow: ellipsis; }
+@media (max-width: 573px) {
+  html[data-theme="soft"] :is(.seg button, .tabs a) { padding-inline: 16px; }
+  html[data-theme="soft"] input[type=number] { padding-inline: 12px; }
+}
+
 /* more contrast asked for: give every control and card a real edge */
 @media (prefers-contrast: more) {
   html[data-theme="soft"] :is(.panel, .kpi, .insight, .daycards tbody.day, .side, .tabbar, .btn:not(.link), .round, .seg, .tabs, .chip, input, select, textarea) { border: 2px solid #6f7d90; }
