@@ -22,19 +22,22 @@ FOCUS_VIEWS[''] = async (r, paint) => {
   const live = cur.start <= t && t <= cur.end, then = live ? lastMonthSoFar(cur, prev, t) : prev, rs = refundsIn(prev.start, cur.end);
   const coreP = Promise.all([
     spentIn(cur, rs), spentIn(then, rs).catch(() => 0), earnedIn(cur, rs), sharesIn(cur, [then], rs), getAll('/bills', billsWindow()),
-    live ? Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)).catch(() => []) : [], live ? budgetLimits(cur, L).catch(() => ({})) : {},
+    live ? Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)).catch(() => []) : [],
   ]);
+  // Only the "over budget" line needs the amounts, and Firefly can be slow to give them: they come with the charts
+  const limitsP = live ? budgetLimits(cur, L).catch(() => ({})) : Promise.resolve({});
   const slowP = Promise.all([
     Promise.all([spentDays(cur), spentDays(prev)]).catch(() => null),
     live ? forecastModel(LS.get('fcAccount', ''), fcHorizon()).catch(() => null) : null,
     coreP.then(() => App.netWorthHistory()).catch(() => null),
+    limitsP,
   ]);
   if (r.at) { await Promise.all([coreP, slowP]); return; }
-  const [spent, before, earned, cats, bills, budgets, limits] = await coreP;
+  const [spent, before, earned, cats, bills, budgets] = await coreP;
   const worthNow = L.own.filter(a => isAsset(a) && a.netWorth).reduce((s, a) => s + a.balance, 0) - L.own.filter(a => isLiab(a) && a.netWorth).reduce((s, a) => s + a.debt, 0);
 
   const build = (slow: Awaited<typeof slowP> | null) => {
-    const [days, safe, worthAll] = slow || [], wait = (v: unknown) => (slow ? v || '' : html`<div class="sk fm-sk"></div>`) as Num['chart'];
+    const [days, safe, worthAll, limits = {}] = slow || [], wait = (v: unknown) => (slow ? v || '' : html`<div class="sk fm-sk"></div>`) as Num['chart'];
     // Spent: this month's running total against last month's
     const len = days ? days[0].length : 0, now = days ? running(days[0]).slice(0, live ? daysBetween(cur.start, t) + 1 : len) : [], was = days ? running(days[1]) : [];
     const nums: Num[] = [{ key: 'spent', label: live ? 'Spent so far' : 'Spent', value: money0(spent), count: spent,

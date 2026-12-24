@@ -72,6 +72,10 @@ VIEWS[''] = async (r, paint) => {
   refundsIn(wide.reduce((a, x) => x.start < a ? x.start : a, span.start), wide.reduce((a, x) => x.end > a ? x.end : a, span.end)).catch(() => {});     // the later asks are cut out of this one (features/refunds.ts)
   const monthsRs = refundsIn(span.start, span.end);
   const rsFor = (x: { start: string, end: string }) => x.start >= span.start && x.end <= span.end ? monthsRs : undefined;
+  // Firefly can take seconds to list the budget amounts (it adds up the spending against each one), so they are
+  // not one of the numbers the page waits for
+  const limitsP: Promise<Record<string, BudgetLimit>> = all ? Promise.resolve({}) : budgetLimits(cur, L);
+  limitsP.catch(() => {});
   const coreP = Promise.all([
     api('/summary/basic', { params: p(cur) }).catch(() => ({})),
     insight('/insight/expense/category', p(cur), rsFor(cur)), all ? [] : insight('/insight/expense/category', p(prev), rsFor(prev)),
@@ -79,7 +83,7 @@ VIEWS[''] = async (r, paint) => {
     Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', p(mo), monthsRs), insight('/insight/expense/total', p(mo), monthsRs)])
       .then(([i, e]) => ({ label: mo.short, income: sumDiff(i), spend: sumDiff(e), go: 'month:' + mo.y + ':' + mo.m, start: mo.start, end: mo.end })))),
     api('/transactions', { params: { limit: tileOpt('recent', 'count'), page: 1 } }),
-    Promise.all([api('/budgets', { params: p(cur) }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([b, rs]) => budgetsLessRefunds(arr(b), rs)), all ? {} : budgetLimits(cur, L),
+    Promise.all([api('/budgets', { params: p(cur) }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([b, rs]) => budgetsLessRefunds(arr(b), rs)),
     // From the 1st, so bills still unpaid from earlier this month show as overdue; as far ahead as the safe-to-spend card looks, so it's the same request
     getAll('/bills', billsWindow()),
     future ? null : api('/search/transactions', { params: { query: uncatQ, search: uncatQ, limit: 1, page: 1 } }).catch(() => null),
@@ -91,7 +95,7 @@ VIEWS[''] = async (r, paint) => {
   // Only what the cards on the page need: a card that's off (Customize → Add cards) costs no requests
   const none = Promise.resolve([] as any);
   const slowP = Promise.all([on('loans') ? loanHistory(loansShown).catch(() => ({})) : {}, on('safe') ? App.safeCard() : '',
-    coreP.then(c => App.insightCards({ cur, future: monthOnly, budgets: arr(c[7]), limits: c[8], cards, trend: c[5], max: 3 })).catch(() => ''),
+    Promise.all([coreP, limitsP]).then(([c, limits]) => App.insightCards({ cur, future: monthOnly, budgets: arr(c[7]), limits, cards, trend: c[5], max: 3 })).catch(() => ''),
     on('cash', 'cards') ? App.balanceSparks([...cashShown, ...cardsShown]).catch(() => ({})) : {},
     monthOnly || !on('heatmap', 'pace') ? none : Promise.all([getAll('/transactions', { start: cur.start, end: cur.end, type: 'withdrawal' }).catch(() => []), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([tx, rs]) => lessRefundTx(tx, rs)),
     on('flow', 'income') ? insight('/insight/income/revenue', p(cur), rsFor(cur)).catch(() => []) : none,
@@ -112,8 +116,10 @@ VIEWS[''] = async (r, paint) => {
       ...(sumDiff(c[3]) ? [{ name: 'Uncategorized', v: sumDiff(c[3]) }] : []),
     ])).catch(() => new Map<string, Map<string, number>>()) : Promise.resolve(new Map<string, Map<string, number>>())]);
   slowP.catch(() => {});
-  if (r.at) { await Promise.all([coreP, slowP]).catch(() => {}); return; }     // loading a month ahead: the data is all it needs
-  const [summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, filed] = await coreP;
+  if (r.at) { await Promise.all([coreP, limitsP, slowP]).catch(() => {}); return; }     // loading a month ahead: the data is all it needs
+  const [summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, bills, uncat, allTot, prevSoFar, filed] = await coreP;
+  // The amounts, if they are in by now; else the cards that need them wait in their places
+  let limits: Record<string, BudgetLimit> | null = paint.live ? await Promise.race([limitsP, sleep(paint.month || paint.relayout ? 2500 : 250).then(() => null)]) : await limitsP;
   const nwKey = Object.keys(summary || {}).find(k => k.startsWith('net-worth-in'));
   const computedNW = own.filter(a => isAsset(a) && a.netWorth).reduce((s, a) => s + a.balance, 0) - loans.filter(l => l.netWorth).reduce((s, l) => s + l.debt, 0);
   // Firefly's own net worth figure only counts the main currency (or converts with its stored rates), so with accounts
@@ -143,9 +149,9 @@ VIEWS[''] = async (r, paint) => {
       ['earned', earnedTile(last.income, last.spend, !!soFar)],
       ['insights', monthOnly ? idle('insights') : wait('insights') ?? (insights || quietPanel('insights', 'Nothing unusual this month.'))],
       ['safe', future ? idle('safe') : wait('safe') ?? (safe || idle('safe'))],
-      ['attention', attentionPanel({ uncat, uncatQ, filed, bills: arr(bills), budgets: arr(budgets), limits, future, unusual })],
+      ['attention', limits ? attentionPanel({ uncat, uncatQ, filed, bills: arr(bills), budgets: arr(budgets), limits, future, unusual }) : skeletonPanel('attention')],
       ['spending', spendingPanel([...cats.values()], future, all, tileOpt('spending', 'count'), tileOpt('spending', 'compare'), noneHref('category', cur), tagTotals)],
-      ['budgets', budgetsMini(arr(budgets), limits, all, tileOpt('budgets', 'unset'), all || future ? null : cur)],
+      ['budgets', limits ? budgetsMini(arr(budgets), limits, all, tileOpt('budgets', 'unset'), all || future ? null : cur) : skeletonPanel('budgets')],
       ['cash', balancesPanel('Cash & savings', 'Bank account balances', cashShown.filter(a => !INVEST_RE.test(a.name)), a => a.balance, false, tileOpt('cash', 'sparks') ? sparks : {}, cashShown.filter(a => INVEST_RE.test(a.name)))],
       ['cards', balancesPanel('Credit cards', 'Current balances owed', cardsShown, a => Math.max(0, -a.balance), true, tileOpt('cards', 'sparks') ? sparks : {})],
       ['loans', loansShown.length ? wait('loans') ?? loansPanel(loansShown, prog) : loansPanel(loansShown, {})], ['bills', billsMini(arr(bills), tileOpt('bills', 'days'), 4)],
@@ -160,7 +166,7 @@ VIEWS[''] = async (r, paint) => {
       ['pace', monthOnly ? idle('pace') : wait('pace') ?? pacePanel(cur, prev, arr(dayTx).map(normGroup), arr(prevTx).map(normGroup))],
       ['savings', html`<section class="panel chart">${savingsRate(trend)}</section>`],
       ['subs', !tileOn('subs') ? 'off' : wait('subs') ?? subAuditTile(subAudit && !Array.isArray(subAudit) ? subAudit : null)],
-      ['habits', !habitsShown() ? (!tileOn('habits') && habitsOn() ? 'off' : '') : wait('habits') ?? habitsTile(habTx, arr(bills), arr(budgets), limits, future, nw, piggies, t0)],
+      ['habits', !habitsShown() ? (!tileOn('habits') && habitsOn() ? 'off' : '') : wait('habits') ?? habitsTile(habTx, arr(bills), arr(budgets), limits || {}, future, nw, piggies, t0)],
       ['scorecard', scoreCard('scorecard', slow, () => scorecardTile(scoreData as Score | null))],
       ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, slow, () => scoreTile(g, scoreData as Score | null))]),
       ['trends', wait('trends') ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months)],
@@ -181,12 +187,18 @@ VIEWS[''] = async (r, paint) => {
       unusual = u; unusualKept = { key: S.pageKey || '', u }; fillIn(build(lastSlow)); setTimeout(rememberHeights, 600);
     }).catch(() => {});
   };
-  if (quick || !paint.live) { paint(build(quick || await slowP)); watch(); setTimeout(rememberHeights, 600); return; }
-  const first = build(null), tok = S.tok;
-  paint(first);
-  const full = build(await slowP);
+  if (quick || !paint.live) { limits = await limitsP; paint(build(quick || await slowP)); watch(); setTimeout(rememberHeights, 600); return; }
+  let drawn = build(null);
+  const tok = S.tok, update = (next: Html) => { if (S.pageHtml !== drawn || !fillIn(next)) paint(next); drawn = next; };
+  paint(drawn);
+  if (!limits) {
+    limits = await limitsP;
+    if (tok !== S.tok) return;
+    update(build(null));
+  }
+  const slow = await slowP;
   if (tok !== S.tok) return;
-  if (S.pageHtml !== first || !fillIn(full)) paint(full);
+  update(build(slow));
   watch();
   setTimeout(rememberHeights, 600);
 };

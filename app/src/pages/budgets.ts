@@ -1,5 +1,5 @@
 import { html, htmlList } from '../core/html';
-import { AuthError, api, getAll } from '../core/api';
+import { AuthError, api, getAll, sleep } from '../core/api';
 import { busy, showLogin } from '../core/auth';
 import { App, S, arr, el, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type ApiData, type Period, viewPeriod, spentSum } from '../core/base';
 import { inPrimary, isForeign } from '../core/fx';
@@ -118,16 +118,20 @@ VIEWS.budgets = async (r, paint) => {
   // The rows' pace needs the history too, even with the insights hidden
   const live = !all && t0 >= cur.start && t0 <= cur.end, needHist = showHist || (live && !r.at && !!pageOpt('budgets', 'pace'));
   const hist = needHist ? budgetHistory(cur.y!, cur.m!, pageOpt('budgets', 'months'), L).catch(e => { if (e instanceof AuthError) throw e; return null; }) : Promise.resolve(null);
-  const [res, limits, noBudget, avail, history] = await Promise.all([
+  hist.catch(() => {});     // (awaited further down)
+  const [res, limits, noBudget, avail] = await Promise.all([
     Promise.all([api('/budgets', { params: { start: cur.start, end: cur.end } }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)), all ? {} as Record<string, BudgetLimit> : budgetLimits(cur, L),
     insight('/insight/expense/no-budget', { start: cur.start, end: cur.end }, rs).catch(() => []),
     all ? { data: [] } : api('/available-budgets', { params: { start: cur.start, end: cur.end } }).catch(() => ({ data: [] })),
-    hist,
   ]);
+  // The history is the slow one (Firefly adds up what was spent against every amount in those months), so the page
+  // doesn't wait for it: the pace and the insights fill in when it is here
+  const early = paint.live && !r.at ? await Promise.race([hist, sleep(paint.month || paint.relayout ? 2500 : 250).then(() => undefined)]) : await hist;
   if (r.at) return;     // loading a month ahead
   const available = arr(avail).reduce((s, x) => s + inPrimary(x.attributes.amount, x.attributes.currency_code), 0);
   const showInactive = r.q.inactive === '1';
   const bs = arr(res).map(b => normBudget(b, limits));
+  const draw = (history: typeof early) => {
   const visible = bs.filter(b => b.active || showInactive), t = todayIso(), alertPct = budgetAlert();
   // Customize: the order, the today marker, and a chart of the month above the list
   const sort = pageOpt('budgets', 'sort'), usedOf = (b: typeof bs[0]) => b.lim && b.lim.amount ? b.spent / b.lim.amount : -1, leftOf = (b: typeof bs[0]) => b.lim ? b.lim.amount - b.spent : -Infinity;
@@ -151,10 +155,16 @@ VIEWS.budgets = async (r, paint) => {
   // The earlier months predictions learn from: tap to leave one out
   const months = history ? (Object.values(history)[0] || []).slice(0, -1) : [], on = pickMonths(months, picked);
   const picks = !live || months.length < 2 ? '' : html`<p class="sub-s" style="margin:0 0 8px">Months used to predict this one. Tap to leave one out.</p><div class="picks" role="group" aria-label="Months used">${htmlList(months.map(m => html`<button type="button" class="${on.includes(m) ? 'on' : ''}" aria-pressed="${on.includes(m)}" data-month="${m.start.slice(0, 7)}" data-all="${months.map(x => x.start.slice(0, 7)).join()}" data-onclick="App.budgetMonth(this.dataset.month, this.dataset.all)">${m.label}</button>`))}</div>`;
-  const insights = !showHist ? '' : html`<section class="bi-wrap"><div class="panel-head"><h2>Budget insights</h2></div><p class="lead">${history ? 'Each budget over the last ' + nHist + ' months, to ' + cur.label + ' · average, pace and where this month is heading' : 'Budget history'}</p>${picks}${!history ? html`${emptyNote('Couldn’t load the budget history. Try again in a moment.')}` : cards.length ? html`<div class="binsights">${htmlList(cards)}</div>` : html`${emptyNote(html`Nothing spent in a budget over the last ${nHist} months yet.`)}`}</section>`;
+  const insights = !showHist ? '' : html`<section class="bi-wrap"><div class="panel-head"><h2>Budget insights</h2></div><p class="lead">${history ? 'Each budget over the last ' + nHist + ' months, to ' + cur.label + ' · average, pace and where this month is heading' : 'Budget history'}</p>${picks}${history === undefined ? html`<div class="sk" style="height:220px" aria-busy="true"></div>` : !history ? html`${emptyNote('Couldn’t load the budget history. Try again in a moment.')}` : cards.length ? html`<div class="binsights">${htmlList(cards)}</div>` : html`${emptyNote(html`Nothing spent in a budget over the last ${nHist} months yet.`)}`}</section>`;
   paint(html`${head('Budgets', 'What you planned against what you spent', html`${monthNav()}${customizeButton('budgets')}<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>`)}${pageCard('budgets', 'kpis') ? html`<div class="kpis">${available ? html`<div class="kpi"><div class="eyebrow">Available to budget</div><div class="val num">${money0(available)}</div><div class="sub-s">${available - totLim >= 0 ? money0(available - totLim) + ' not yet assigned' : html`<span class="up">${money0(totLim - available)} more assigned than available</span>`}</div></div>` : ''}${all ? '' : html`${kpi('Budgeted', money0(totLim), null)}`}${kpi('Spent in budgets', money0(totSpent), null)}${all ? '' : html`${kpi('Left', money0(left), null, left < 0 ? 'neg' : '')}`}${kpi('Spent outside budgets', money0(unb), null)}</div>` : ''}${chart}<section class="panel flush">${rows ? html`<table class="tbl"><thead><tr><th>Budget</th><th class="r hide-s">Spent</th>${all ? '' : html`<th class="r"><span class="hide-s">Budget for ${cur.short}</span><span class="show-s">Amount</span></th>`}<th></th></tr></thead><tbody>${rows}</tbody></table>`
       : emptyState('budgets', 'No budgets yet', 'Give a category a monthly limit and see how fast you are using it, with a warning before you go over.', html`<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>`)}</section>${insights}${inactiveCount ? html`<p style="margin-top:16px"><a class="link" href="${hashWith({ inactive: showInactive ? '' : '1' })}">${showInactive ? 'Hide' : 'Show'} ${inactiveCount} inactive</a></p>` : ''}<p class="sub-s" style="margin-top:16px">${all ? 'Budget amounts are set per month. Pick a month to set them.' : 'Type an amount in the right column and press Enter to set that month’s budget. Clear it to remove it.'}</p>`);
+  };
+  const tok = S.tok;
+  draw(early);
   S.budgetLimits = limits; S.budgetCache = Object.fromEntries(bs.map(b => [b.id, b]));
+  if (early !== undefined) return;
+  const late = await hist;
+  if (tok === S.tok) draw(late);
 };
 async function setLimit(bid: string, input: HTMLInputElement) {
   const cur = monthRange(S.y, S.m), lim = (S.budgetLimits || {})[bid], val = input.value.trim(), clear = val === '' || num(val) <= 0, parts: LimitPart[] = lim ? lim.parts : [];

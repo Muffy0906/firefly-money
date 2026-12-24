@@ -1,5 +1,5 @@
 import { type Html, html } from '../core/html';
-import { api } from '../core/api';
+import { api, sleep } from '../core/api';
 import { S, arr, money0, sumDiff, todayIso, viewPeriod, viewYM } from '../core/base';
 import { emptyState } from '../core/dom';
 import { FOCUS_VIEWS } from '../core/router';
@@ -16,10 +16,13 @@ import { dayPoints, dayTicks, monthBars, perDay, running, span } from './data';
 FOCUS_VIEWS.budgets = async (r, paint) => {
   const L = await lists(), cur = viewPeriod(r), [vy, vm] = viewYM(r), t = todayIso(), rs = refundsIn(cur.start, cur.end);
   const live = cur.start <= t && t <= cur.end, future = cur.start > t;
-  const [res, limits, outside, history] = await Promise.all([
+  const hist = budgetHistory(vy, vm, 6, L).catch(() => null);
+  const [res, limits, outside] = await Promise.all([
     Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)), budgetLimits(cur, L),
-    insight('/insight/expense/no-budget', span(cur), rs).then(sumDiff).catch(() => 0), budgetHistory(vy, vm, 6, L).catch(() => null),
+    insight('/insight/expense/no-budget', span(cur), rs).then(sumDiff).catch(() => 0),
   ]);
+  // The history is the slow one, so the page doesn't wait for it: the charts and the pace fill in when it is here
+  const early = paint.live && !r.at ? await Promise.race([hist, sleep(paint.month || paint.relayout ? 2500 : 250).then(() => undefined)]) : await hist;
   if (r.at) return;
   const all = arr(res).map(b => normBudget(b, limits)), on = all.filter(b => b.active), set = on.filter(b => b.lim && b.lim.amount), unset = on.filter(b => !b.lim || !b.lim.amount);
   if (paint.live) { S.budgetLimits = limits; S.budgetCache = Object.fromEntries(all.map(b => [b.id, b])); }
@@ -27,15 +30,17 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
   if (!on.length) return paint(html`${head('Budgets', month())}<section class="panel">${emptyState('budgets', 'No budgets yet', 'Give a category a monthly limit and see how fast you are using it, with a warning before you go over.', html`<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>`)}</section>`);
 
   const total = set.reduce((s, b) => s + b.lim!.amount, 0), spent = set.reduce((s, b) => s + b.spent, 0), left = total - spent;
+  const draw = (history: typeof early) => {
+  const wait = (chart: Num['chart']) => history === undefined ? html`<div class="sk fm-sk"></div>` as Num['chart'] : chart;
   // The month so far adding up toward the total, and the last six months next to theirs
   const mine = history ? set.map(b => history[b.id]).filter(Boolean) : [], n = daysBetween(cur.start, cur.end) + 1, upTo = live ? daysBetween(cur.start, t) + 1 : n;
   const sum = running(Array.from({ length: n }, (_, d) => mine.reduce((s, ms) => s + (ms[ms.length - 1].daily[d] || 0), 0))).slice(0, upTo);
   const past = mine.length ? mine[0].map((m, i) => ({ short: m.short, label: m.label, y: +m.start.slice(0, 4), m: +m.start.slice(5, 7) - 1, v: mine.reduce((s, ms) => s + ms[i].spent, 0), limit: mine.reduce((s, ms) => s + ms[i].limit, 0) })) : [];
   const nums: Num[] = !set.length ? [] : [
     { key: 'left', label: left < 0 ? 'Over budget' : live || future ? 'Left to spend' : 'Left over', value: money0(Math.abs(left)), count: Math.abs(left), bad: left < 0, sub: live && left > 0 ? perDay(left, daysBetween(t, cur.end) + 1) : 'of ' + money0(total),
-      chart: !future && sum.length ? line('left', dayPoints(sum, cur), { label: 'Spent', zero: true, limit: { v: total, name: 'Budgeted' }, len: n, ticks: dayTicks(cur.start, n) }) : '' },
+      chart: future ? '' : wait(sum.length ? line('left', dayPoints(sum, cur), { label: 'Spent', zero: true, limit: { v: total, name: 'Budgeted' }, len: n, ticks: dayTicks(cur.start, n) }) : '') },
     { key: 'spent', label: 'Spent', value: money0(spent), count: spent, sub: 'of ' + money0(total),
-      chart: past.some(p => p.v) ? monthBars(past, v => 'Spent ' + money0(v), 'Spent each month', { limit: past.map(p => p.limit || null), limitName: 'Budgeted', name: 'Spent', tip: i => 'Spent ' + money0(past[i].v) + (past[i].limit ? ' of ' + money0(past[i].limit) : '') }) : '' },
+      chart: wait(past.some(p => p.v) ? monthBars(past, v => 'Spent ' + money0(v), 'Spent each month', { limit: past.map(p => p.limit || null), limitName: 'Budgeted', name: 'Spent', tip: i => 'Spent ' + money0(past[i].v) + (past[i].limit ? ' of ' + money0(past[i].limit) : '') }) : '') },
     ...(outside >= 1 ? [{ key: 'out', label: 'Outside budgets', value: money0(outside), count: outside }] : []),
   ];
   // Over first, then the ones likely to go over, then by how much is used
@@ -53,4 +58,10 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
     act: html`<input class="inline num" type="number" min="0" step="1" placeholder="Set…" data-onchange="App.setLimit('${b.id}', this)" aria-label="Budget for ${b.name}">` });
   const unsetRows: Html | string = !unset.length ? '' : set.length ? more('No amount set · ' + unset.length, rows(unset.map(blank), { two: true })) : rows(unset.map(blank), { two: true });
   paint(html`${head('Budgets', month())}${nums.length ? numbers('budgets', nums) : ''}${card('Your budgets', html`${set.length ? rows(list.map(rowOf), { two: true, add }) : ''}${unsetRows}${set.length ? '' : rows([], { add })}`, { cls: 'fm-wide' })}`);
+  };
+  const tok = S.tok;
+  draw(early);
+  if (early !== undefined) return;
+  const late = await hist;
+  if (tok === S.tok) draw(late);
 };
