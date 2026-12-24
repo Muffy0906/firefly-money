@@ -68,6 +68,7 @@ import './features/keyboard';
 import './features/nldate';
 import './features/nlparse';
 import './features/shell';
+import './features/contextmenu';
 import './features/whatsnew';
 
 // For the smoke test (dev/smoke.ts) and the browser console

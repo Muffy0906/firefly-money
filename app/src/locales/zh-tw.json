@@ -3898,5 +3898,14 @@
   "Your message": "你的訊息",
   "Setup details sent with it": "隨附的設定資訊",
   "Open on GitHub": "在 GitHub 上開啟",
-  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "只有當你在 GitHub 中送出後才會傳送。GitHub 上的回報是公開的，請勿包含私人內容。"
+  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "只有當你在 GitHub 中送出後才會傳送。GitHub 上的回報是公開的，請勿包含私人內容。",
+  "Again": "再記一筆",
+  "Open income source": "開啟收入來源",
+  "Open payee": "開啟收款方",
+  "Unselect": "取消選取",
+  "Copy amount": "複製金額",
+  "Couldn’t copy": "無法複製",
+  "Show transactions": "查看交易",
+  "Open in new tab": "在新分頁開啟",
+  "Card settings": "卡片設定"
 }

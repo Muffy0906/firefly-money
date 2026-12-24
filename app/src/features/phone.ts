@@ -107,6 +107,12 @@ function closeRow(tr = openRow) {
 const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
 const BIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 const COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+// A new expense filled in like this one; anything else (a split, a transfer) just opens
+function againTx(gid: string) {
+  const m = S.txMeta && S.txMeta[gid], sp = m && m.g.type === 'withdrawal' && m.g.splits.length === 1 ? m.g.splits[0] : null;
+  if (!sp) return App.editTx(gid);
+  void newTx({ description: sp.description, amount: String(sp.native), counter: sp.destination_name, category: sp.category, budget: sp.budget_id });
+}
 // The buttons behind a row, added the first time it's swiped
 function swipeActions(tr: HTMLElement) {
   if (tr.querySelector('.swacts')) return;
@@ -124,12 +130,7 @@ function swipeActions(tr: HTMLElement) {
     const c = tr.querySelector<HTMLElement>('.cat-s.inl');      // a split transaction has no one category: open it instead
     if (c) App.pick(c); else App.editTx(gid);
   });
-  btn('sw-copy', COPY_SVG, 'Again', () => {
-    closeRow(tr);
-    const m = S.txMeta && S.txMeta[gid], sp = m && m.g.type === 'withdrawal' && m.g.splits.length === 1 ? m.g.splits[0] : null;
-    if (!sp) return App.editTx(gid);
-    void newTx({ description: sp.description, amount: String(sp.native), counter: sp.destination_name, category: sp.category, budget: sp.budget_id });
-  });
+  btn('sw-copy', COPY_SVG, 'Again', () => { closeRow(tr); againTx(gid); });
   btn('sw-del', BIN_SVG, 'Delete', () => { buzz(BUZZ_DELETE); closeRow(tr); tr.removeAttribute('data-onclick'); App.softDeleteTx([gid]); });
   tr.appendChild(td);
 }
@@ -190,6 +191,7 @@ export function bindSwipe() {
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
   refreshPage() { closeDrawer(); refreshAll({ visible: true }).catch(() => {}); },
+  againTx,
   drawTabbar,
   moreSheet,
 };

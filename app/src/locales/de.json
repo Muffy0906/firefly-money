@@ -3898,5 +3898,14 @@
   "Your message": "Deine Nachricht",
   "Setup details sent with it": "Mitgesendete Angaben zur Einrichtung",
   "Open on GitHub": "Auf GitHub öffnen",
-  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "Gesendet wird erst, wenn du es in GitHub abschickst. GitHub-Meldungen sind öffentlich, lass also Privates weg."
+  "Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.": "Gesendet wird erst, wenn du es in GitHub abschickst. GitHub-Meldungen sind öffentlich, lass also Privates weg.",
+  "Again": "Nochmal",
+  "Open income source": "Einnahmequelle öffnen",
+  "Open payee": "Empfänger öffnen",
+  "Unselect": "Abwählen",
+  "Copy amount": "Betrag kopieren",
+  "Couldn’t copy": "Kopieren fehlgeschlagen",
+  "Show transactions": "Buchungen anzeigen",
+  "Open in new tab": "In neuem Tab öffnen",
+  "Card settings": "Karteneinstellungen"
 }
