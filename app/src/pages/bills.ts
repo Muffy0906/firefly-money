@@ -254,7 +254,7 @@ function billCalendar(bills: ApiData[], cur: Period) {
     return x.gid ? html`<button type="button" class="${cls}" title="${tip}" data-onclick="App.editTx('${x.gid}')">${inner}</button>` : html`<button type="button" class="${cls}" title="${tip}" data-onclick="App.billForm('${x.id}')">${inner}</button>`;
   };
   const row = (x: BillDay) => {
-    const inner = html`<span class="name">${x.name}${x.n! > 1 ? ' · ' + x.n + ' parts' : ''} <span class="chip ${CAL_STATE[x.state][0]}">${CAL_STATE[x.state][1]}</span></span><span class="num">${amtOf(x, money)}</span>`;
+    const inner = html`<span class="name">${x.name}${x.n! > 1 ? ' · ' + x.n + ' parts' : ''} <span class="chip ${CAL_STATE[x.state][0]}" data-ui>${CAL_STATE[x.state][1]}</span></span><span class="num">${amtOf(x, money)}</span>`;
     return x.gid ? html`<button type="button" class="row" data-onclick="App.editTx('${x.gid}')">${inner}</button>` : html`<button type="button" class="row" data-onclick="App.billForm('${x.id}')">${inner}</button>`;
   };
   // The month's own days, from where it starts (a month can start on any day, see cycleDay) to where it ends
@@ -297,9 +297,9 @@ async function subsPanel(bills: ApiData[]) {
   S.subs = found; S.billRises = rises;
   const riseRows = htmlList(Object.entries(rises).map(([id, r]) => {
     const at = (S.billCache || {})[id] || {};
-    return html`<div class="row"><span class="name">${at.name}<br><span class="sub-s">Last charge ${money(r.last)} on ${fmtDay(r.date)}, above the bill’s ${money(num(at.amount_max))}</span></span><button class="btn small" data-onclick="App.billRaise('${id}')">Update to ${money(r.last)}</button></div>`;
+    return html`<div class="row"><span class="name">${at.name}<br><span class="sub-s" data-ui>Last charge ${money(r.last)} on ${fmtDay(r.date)}, above the bill’s ${money(num(at.amount_max))}</span></span><button class="btn small" data-onclick="App.billRaise('${id}')">Update to ${money(r.last)}</button></div>`;
   }));
-  const subRows = htmlList(found.map((r, i) => html`<div class="row"><span class="name">${r.payee}${r.rose ? html` <span class="chip warn">Up from ${money(r.rose.from)}</span>` : ''}<br><span class="sub-s">${r.min === r.max ? money(r.amount) : 'About ' + money(r.amount)} every ${r.every} · ${r.count} charges · last ${fmtDay(r.last)}, next around ${fmtDay(r.next)}</span></span><span style="display:flex;gap:8px;flex:none"><button class="btn small" data-onclick="App.subIgnore(${i})">Not a bill</button><button class="btn small primary" data-onclick="App.subAdd(${i})">Add as bill</button></span></div>`));
+  const subRows = htmlList(found.map((r, i) => html`<div class="row"><span class="name">${r.payee}${r.rose ? html` <span class="chip warn" data-ui>Up from ${money(r.rose.from)}</span>` : ''}<br><span class="sub-s" data-ui>${r.min === r.max ? money(r.amount) : 'About ' + money(r.amount)} every ${r.every} · ${r.count} charges · last ${fmtDay(r.last)}, next around ${fmtDay(r.next)}</span></span><span style="display:flex;gap:8px;flex:none"><button class="btn small" data-onclick="App.subIgnore(${i})">Not a bill</button><button class="btn small primary" data-onclick="App.subAdd(${i})">Add as bill</button></span></div>`));
   return html`${subAuditPanel(auditSubs(charges, todayIso()))}${riseRows ? html`<section class="panel" style="margin-top:var(--card-gap)">${panelHead('Prices that went up', 'These bills were charged more than their highest amount')}<div class="list">${riseRows}</div></section>` : ''}${subRows ? html`<section class="panel" style="margin-top:var(--card-gap)">${panelHead('Looks like a bill', 'Charges that repeat on a schedule but aren’t bills yet. As bills they show up in Coming up and in the safe-to-spend forecast.')}<div class="list">${subRows}</div></section>` : ''}`;
 }
 function subAdd(i: number) {
