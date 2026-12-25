@@ -3154,6 +3154,10 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 .toast-x { flex: none; background: var(--bg); color: var(--text); border: 0; border-radius: var(--r-pill); padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
 /* Timeline Overview / Recap links and the Transactions day bars reach 44px with an invisible hit area */
 @media (pointer: coarse) {
+  /* Settings: the way back and the accent dots take a finger's worth of room around them */
+  .set-back, .set-ctl .themes button { position: relative; }
+  .set-back::after { content: ''; position: absolute; inset: -8px 0; }
+  .set-ctl .themes button::after { content: ''; position: absolute; inset: -11px -6px; }
   .tl-go { padding-block: 12px; margin-block: -12px; }
   .dbars .db { min-height: 44px; }
 }
