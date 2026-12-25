@@ -897,7 +897,8 @@
   .cards.grid .rsz { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; cursor: nwse-resize; z-index: 2; touch-action: none; border-radius: var(--r-xs);
     background: linear-gradient(135deg, transparent 0 45%, var(--accent) 45% 55%, transparent 55% 65%, var(--accent) 65% 75%, transparent 75%); }
   .cards.grid.editing .w > .rsz { pointer-events: auto; }
-  .cards.editing .w { position: relative; border-radius: var(--radius); outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; cursor: grab; }
+  /* a small radius: the outline passes the handle and buttons in the corners, which the card's own radius would cross */
+  .cards.editing .w { position: relative; border-radius: var(--r-xs); outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 6px; cursor: grab; }
   .cards.editing .w > :not(.wctl):not(.rsz):not(.wopts) { pointer-events: none; }
   .cards.editing .w.off > :not(.wctl):not(.rsz):not(.wopts) { opacity: .35; filter: grayscale(1); }
   .cards.editing .w { user-select: none; -webkit-user-select: none; }
@@ -2104,7 +2105,7 @@
   #dash.bento .w.s .wctl { gap: 4px; }
   #dash.bento .w.s .wctl button { padding: 4px 8px; font-size: var(--fs-xs); }
   #dash.bento .w.s .wctl .grip { padding-right: 0; }
-  @container (max-width: 200px) { #dash.bento .wctl strong { display: none; } }     /* (the tile shows its own title just below) */
+  @container (max-width: 200px) { #dash.bento .wctl { flex-wrap: wrap; } #dash.bento .wctl strong { display: none; } }     /* (the tile shows its own title just below) */
   /* Add cards: a sketch of each card (tilepreview.ts), popping up on hover, or a thumbnail on a touch screen */
   .add-card { position: relative; }
   .add-card > span:nth-child(2) { flex: 1; min-width: 0; }
