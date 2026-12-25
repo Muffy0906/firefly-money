@@ -21,6 +21,7 @@ function drawTabbar(active: string) {
   const t = (r: string, label: string, ic: string) => html`<a href="#/${r}" class="${r === active ? 'on' : ''}"${r === active ? raw(' aria-current="page"') : ''}>${icon(ic)}<span>${label}</span></a>`;
   tb.innerHTML = String(html`<i class="tab-pill" aria-hidden="true"></i>${t(tabs[0], tabLabel(tabs[0]), navItem(tabs[0])[2])}${t(tabs[1], tabLabel(tabs[1]), navItem(tabs[1])[2])}<button type="button" class="plus" data-onclick="App.quickAdd()" aria-label="Add transaction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>${t(tabs[2], tabLabel(tabs[2]), navItem(tabs[2])[2])}<button type="button" class="more${moreOn ? ' on' : ''}"${moreOn ? raw(' aria-current="page"') : ''} data-onclick="App.moreSheet()">${icon('more')}<span>More</span></button>`);
   movePill();
+  barSize?.observe(tb);
   tapThrough(tb); tapThrough(el('fab'));
   requestAnimationFrame(() => tb.classList.add('pill-ready'));     // no slide in from the edge the first time
 }
@@ -43,6 +44,8 @@ function movePill() {
   if (on && on.offsetWidth) { pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
 }
 addEventListener('resize', movePill);
+// A theme can change the bar's padding (Soft), which moves the tabs under the highlight
+const barSize = typeof ResizeObserver === 'function' ? new ResizeObserver(movePill) : null;
 /* Scrolling down the page folds the tab bar away into the + button at the bottom right (#fab) and slides the title bar
    and search button up out of sight (html.scroll-down, phones only in CSS); scrolling back up, or reaching the top, brings them back */
 (function foldOnScroll() {

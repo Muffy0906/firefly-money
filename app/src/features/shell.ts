@@ -42,14 +42,11 @@ if (SHELL) {
   new MutationObserver(updateAppbar).observe(el('view'), { childList: true });
 }
 
-/* ---------- Sheet open: page steps back; native tab bar hides ---------- */
+/* ---------- Sheet open: heavy-theme motion pauses (money.css); native tab bar hides ---------- */
 let lastChrome = '';
 function nativeChrome() {
   const open = el('drawer').classList.contains('open');
-  if (SHELL && open !== document.documentElement.classList.contains('sheet-open')) {
-    if (open) document.documentElement.style.setProperty('--sy', (innerHeight / 2) + 'px');
-    document.documentElement.classList.toggle('sheet-open', open);
-  }
+  if (SHELL) document.documentElement.classList.toggle('sheet-open', open);
   if (!window.MONEY_NATIVE) return;
   const r = parseHash();
   const tab = r.name === '' ? 'home' : ['transactions', 'budgets'].includes(r.name) ? r.name : '';
