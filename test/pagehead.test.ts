@@ -37,8 +37,9 @@ describe('one page head', () => {
     const phone = readFileSync('app/src/features/phone.ts', 'utf8');
     expect(phone.match(/class="toggles sheet"/g)).toHaveLength(1);
     expect(phone).not.toContain('style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"');
-    expect(css).toContain('.drawer .menu-h { margin: 16px 0 8px; }');
-    expect(css).toMatch(/\.drawer \.toggles\.sheet \{ margin: 24px 0 0; \}/);
+    expect(css).toContain('.drawer .menu-h { margin: 12px 0 0; }');
+    expect(css).toContain('.drawer .list.menu .row:first-child { padding-top: 12px; }');
+    expect(css).toMatch(/\.drawer \.toggles\.sheet \{ margin: 12px 0 0; \}/);
   });
   it('on a phone the title shrinks in step with the scroll, without layout work or a trigger point', () => {
     const phone = readFileSync('app/src/features/phone.ts', 'utf8');
