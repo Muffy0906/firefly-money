@@ -27,6 +27,15 @@ const ICONS: Record<string, Html> = {
 };
 type Notes = { lead: string, items: [string, string, string][] };
 const NOTES: Record<string, Notes> = {
+  '3.0.0': { lead: 'A new Soft look, Focus mode, Italian, and a new server inside the container.', items: [
+    ['glass', 'Soft theme', 'A light, rounded look with raised cards and pressed-in fields, found under Settings, Appearance.'],
+    ['lens', 'Focus mode', 'One switch in Settings pares every page down to its key numbers and trends.'],
+    ['globe', 'Italian translation', 'Italian joins the interface languages. Thanks to Timmy93.'],
+    ['phone', 'Better on a phone', 'A new tab bar around the add button, page controls in one row, and smoother moves between pages, sheets and lists.'],
+    ['list', 'Clearer pages', 'One name per thing, shorter Reports and Budgets, a right-click or touch-and-hold menu, and one list of repeating charges.'],
+    ['pulse', 'Numbers you can trust', 'Many fixes to totals, bills, loans, refunds and quick add. A figure that cannot be read says so instead of showing zero.'],
+    ['sliders', 'New server', 'A small Node server replaces nginx, with the same settings. Logos, maps, weather and exchange rates now need you to be signed in.'],
+  ] },
   '2.9.0': { lead: 'Make the app look your way, forecasts from your daily spending, and faster everyday entry.', items: [
     ['glass', 'Your look', 'Text size, corner roundness, accent swatches, theme by time of day and a new Neumorphic coral theme. Try a theme across pages, then save or cancel.'],
     ['sliders', 'Your menu', 'Put the menu left, right, top or bottom, reorder or hide pages, and choose the phone tab bar.'],
