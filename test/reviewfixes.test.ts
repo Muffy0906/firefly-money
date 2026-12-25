@@ -218,7 +218,7 @@ describe('what couldn’t be read isn’t shown as $0', () => {
     const { changeRows, shareRows, sharesIn } = await import('../app/src/focus/data');
     const was = { start: '2026-09-01', end: '2026-09-20' }, now = { start: '2026-10-01', end: '2026-10-20' }, moves = async () => changeRows(await sharesIn(now, [was]), () => '', 'Before ');
     expect((await moves()).length).toBeGreaterThan(0); later(); only('/insight/expense/category', q => q.start < '2026-10-01');
-    expect(await moves()).toEqual([]); expect(shareRows(await sharesIn(now, [was]), () => '').map(r => r.note + r.value).join()).toMatch(/^\$[\d,]+,\$/);
+    expect(await moves()).toEqual([]); expect(shareRows(await sharesIn(now, [was]), () => '').map(r => String(r.note) + r.value).join()).toMatch(/^\$[\d,]+,\$/);
   });
   it('in Budgets, Accounts, the days above Transactions and Year in Money', async () => {
     on('GET /insight/expense/no-budget', () => fail(500)); await open('budgets'); expect(kpi('Spent outside budgets')).toContain('—'); expect(kpi('Spent outside budgets')).not.toContain('$');
