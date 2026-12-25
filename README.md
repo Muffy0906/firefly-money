@@ -100,7 +100,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Covers most of Firefly:** accounts and reconciliation, budgets and available budget, categories, tags, bills, recurring transactions, piggy banks, the rules editor (with test and run), reports (compare with the period before or last year, save a report, download it as CSV), currencies and exchange rates, CSV exports and webhooks.
 
 **Feel**
-- Animated page and edit-panel transitions (View Transitions API), with instant fallback in other browsers and when reduced motion is on.
+- Pages, sheets, menus and lists open, close and make room for each other smoothly in every browser, and simply appear when reduced motion is on.
 - Changes show right away and roll back if Firefly refuses them. Deleting has an undo option.
 - **Phone:** bottom tab bar, bottom sheets you can drag down to close, swipe a transaction left to categorize or delete it, pull to refresh, and light vibration on supported devices.
 - **Keyboard:**
@@ -258,7 +258,7 @@ The online demo has the same data (`app/src/demo/mockapi.ts`), answered in the b
   - **`app/index.html`**: the page itself (the gateway fills in the version stamp at startup).
   - **`app/assets/money.css`**: all styles and themes.
   - **`app/src/`**: the TypeScript, as ES modules. `boot.ts` runs in `<head>` (shell and theme before first paint) and becomes `boot.js`. `main.ts` imports everything else, in the order it runs, and becomes `app.js`:
-    - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts, view transitions), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).
+    - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts), `motion` (the moves everything shares: opening, closing, making room), `turn` (from one page to the next), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).
     - `pages/`: one module per page (overview, transactions, accounts, budgets, rules, forecast, review, …).
     - `features/`: things used across pages (transaction form, bulk edit, dashboard, charts, quick add, palette, gestures, the iPhone app shell, …).
     - `locales/`: Spanish, German, Italian and Chinese translation catalogs, loaded on demand.

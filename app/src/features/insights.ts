@@ -1,8 +1,9 @@
 import { type Html, html, htmlList } from '../core/html';
 import { App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
-import { ICON_X, vt, vtName } from '../core/dom';
+import { ICON_X } from '../core/dom';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, ordinal } from '../core/lists';
+import { rearrange } from '../core/motion';
 import { insight, refundsIn } from './refunds';
 import type { FFBudget } from '../core/firefly';
 import type { BudgetLimit } from '../pages/budgets';
@@ -136,8 +137,8 @@ function hideInsight(btn: HTMLElement) {
   const hidden = LS.get('insightsHidden', {}); hidden[id] = Date.now();
   Object.keys(hidden).forEach(k => { if (Date.now() - hidden[k] > 100 * 864e5) delete hidden[k]; });
   LS.set('insightsHidden', hidden);
-  const rest = [...box.children].filter(c => c !== card);
-  vt('ins', () => { card.remove(); if (!rest.length) (box.closest('#dash > .w') || box).remove(); }, () => rest.forEach((c, i) => vtName(c, 'ins' + i)));
+  // (the other insights take its place, and the cards under them its height; the last one takes the whole strip along)
+  rearrange(document.querySelectorAll<HTMLElement>('#dash .w[data-w], #insights > .insight'), () => { card.remove(); if (!box.children.length) (box.closest('#dash > .w') || box).remove(); });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

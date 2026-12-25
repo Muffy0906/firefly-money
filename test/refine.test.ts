@@ -33,8 +33,9 @@ describe('elevation scale', () => {
 
 describe('spring sheets', () => {
   it('settles the drawer without overshoot and nothing overshoots', () => {
-    expect(block).toMatch(/--ease-settle: linear\(0, [^)]*1\)/);
-    expect(block).not.toMatch(/--ease-settle: linear\([^)]*1\.0\d/);
+    // (a plain curve: Safari runs linear() off the fast path; no point of it past 1, so nothing overshoots)
+    const [, x1, y1, x2, y2] = /--ease-settle: cubic-bezier\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\)/.exec(block)!.map(Number);
+    for (const v of [x1, y1, x2, y2]) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
     expect(block).toMatch(/@media \(max-width: 700px\) \{ \.drawer \{ transition-timing-function: var\(--ease-spring\)/);
     expect(block).toMatch(/\.drawer \{ transition-duration: \.3s/);
   });

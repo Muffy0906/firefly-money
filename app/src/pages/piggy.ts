@@ -5,6 +5,7 @@ import { App, S, el, fmtDate, money0, moneyIn, num, todayIso, type Field } from 
 import { inPrimary, isForeign } from '../core/fx';
 import { closeDrawer, formError, head, openDrawer, opt, toast, emptyState } from '../core/dom';
 import { isAsset, isCard, lists } from '../core/lists';
+import { reveal } from '../core/motion';
 import { VIEWS, route } from '../core/router';
 import { goalPace } from '../features/pace';
 import { SERIES, ring } from '../features/charts';
@@ -217,7 +218,7 @@ function piggyMoney(id: string, dir: number) {
 function piggySplit() {
   const sel = el<HTMLSelectElement>('pm-acc'), box = el('pm-split'), sum = el('pm-sum'); if (!sel || !box || !sum) return;
   const split = sel.value === '__split', p: Piggy = S.piggyCache![S.form.id], fmt = fmtFor(p);
-  box.hidden = sum.hidden = !split;
+  reveal(box, split); reveal(sum, split);
   if (!split) return;
   const total = amtIn('pm-amt'), parts = cents(p.accounts.reduce((s, a) => s + amtIn('pm-s-' + a.id), 0)), diff = cents(total - parts);
   sum.textContent = 'Placed ' + fmt(parts) + ' of ' + fmt(total) + '.' + (Math.abs(diff) < 0.005 ? ' All set.' : diff > 0 ? ' ' + fmt(diff) + ' left to place.' : ' ' + fmt(-diff) + ' over.');

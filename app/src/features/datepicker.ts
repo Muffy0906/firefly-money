@@ -1,6 +1,7 @@
 import { Html, html, htmlList } from '../core/html';
 import { el, fmtD, isoDate, leadDays, parseIso, todayIso, weekOrder } from '../core/base';
 import { ICON_NEXT, ICON_PREV } from '../core/dom';
+import { growFrom } from '../core/motion';
 
 /* ---------- Date picker ---------- */
 let calInput: HTMLInputElement | null = null, calView = { y: 0, m: 0 };
@@ -13,6 +14,7 @@ function openCal(input: HTMLInputElement) {
   box.hidden = false;
   const top = r.bottom + 6 + box.offsetHeight > innerHeight ? r.top - box.offsetHeight - 6 : r.bottom + 6;
   box.style.top = Math.max(8, top) + 'px'; box.style.left = Math.min(innerWidth - box.offsetWidth - 8, Math.max(8, r.left)) + 'px';
+  growFrom(box, r);
 }
 function drawCal() {
   const { y, m } = calView, first = new Date(y, m, 1), startDow = leadDays(first);

@@ -6,20 +6,24 @@
    - What the person is doing in is left alone: a focused or edited field keeps its value, an opened <details> stays
      open, a month label that is sliding keeps sliding, a map keeps its tiles. */
 
-const KEEP_CLASS = ['msliding', 'pin', 'pilled', 'hasamt'];
+const KEEP_CLASS = ['msliding', 'pin', 'pilled', 'hasamt', 'enter', 'anim', 'calm', 'sizing'];       // (the last three: a page still coming in, core/turn.ts)
 // Attributes the page's own code puts on an element after it is drawn (a swipe bound to a row): never taken off
 const KEEP_ATTR = new Set(['data-sw']);
 const keyOf = (n: Node) => {
   if (n.nodeType !== 1) return '';
   const e = n as HTMLElement, d = e.dataset || {};
+  if (e.tagName === 'TBODY') { const day = (e.firstElementChild as HTMLElement | null)?.dataset.day; return day ? 'D' + day : ''; }       // a day's card in a list
   return e.id ? '#' + e.id : d.gid ? 'g' + d.gid : d.w ? 'w' + d.w : d.day && e.tagName === 'TR' ? 'd' + d.day : d.id ? 'i' + d.id : '';
 };
-const compatible = (a: Node, b: Node) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a as Element).tagName === (b as Element).tagName) && keyOf(a) === keyOf(b);
+// (a placeholder never turns into what it stood for: that is a new element, which fades in)
+const waits = (n: Node) => (n as Element).classList?.contains('sk');
+const compatible = (a: Node, b: Node) => a.nodeType === b.nodeType && (a.nodeType !== 1 || ((a as Element).tagName === (b as Element).tagName && waits(a) === waits(b))) && keyOf(a) === keyOf(b);
 const isField = (e: Element): e is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement => /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
 // What the page can be told to leave be
-const FROZEN = '.mghost, .opill, .leaflet-container, [data-nopatch]';     // (.opill: the pill behind a tab or segment, put there by features/pill.ts)
+const FROZEN = '.mghost, .opill, .swipe-hint, .leaflet-container, [data-nopatch]';     // (.opill: the pill behind a tab or segment, put there by features/pill.ts; .swipe-hint: features/phone.ts)
 
 function patchAttrs(a: Element, b: Element) {
+  const turn = a instanceof HTMLElement && a.hasAttribute('style') ? a.style.getPropertyValue('--i') : '';       // its turn in the page's entrance
   for (const n of a.getAttributeNames()) {
     if (b.hasAttribute(n) || KEEP_ATTR.has(n)) continue;
     if (n === 'class') { const keep = KEEP_CLASS.filter(c => a.classList.contains(c)); a.setAttribute('class', keep.join(' ')); if (!keep.length) a.removeAttribute('class'); continue; }
@@ -34,6 +38,7 @@ function patchAttrs(a: Element, b: Element) {
     if (n === 'open' && a.tagName === 'DETAILS') continue;
     a.setAttribute(n, v);
   }
+  if (turn) (a as HTMLElement).style.setProperty('--i', turn);
 }
 // A field the person is in, or has changed, keeps what they typed; an untouched one follows the new drawing
 function patchField(a: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, b: Element) {
@@ -68,18 +73,24 @@ export function patchChildren(live: Node, next: Node, marks?: Marks) {
   old.forEach(n => { const k = keyOf(n); if (k && !byKey.has(k)) byKey.set(k, n); });
   const used = new Set<Node>(), out: Node[] = [];
   let at = 0;
-  for (const b of want) {
+  const free = (n: Node) => !used.has(n) && !keyOf(n) && !(n.nodeType === 1 && (n as Element).matches(FROZEN));
+  for (const [i, b] of want.entries()) {
     const k = keyOf(b);
     let a: Node | undefined;
     if (k) { a = byKey.get(k); if (a && (used.has(a) || !compatible(a, b))) a = undefined; }
     else {
-      while (at < old.length && (used.has(old[at]) || keyOf(old[at]) || (old[at].nodeType === 1 && (old[at] as Element).matches(FROZEN)))) at++;
+      // (one that nothing still to come could take the place of is on its way out: what is behind it stays what it is)
+      const going = (n: Node) => !compatible(n, b) && !want.slice(i + 1).some(w => compatible(n, w));
+      while (at < old.length && (!free(old[at]) || going(old[at]))) at++;
       if (at < old.length && compatible(old[at], b)) a = old[at++];
     }
     if (a) { used.add(a); patchNode(a, b, marks); out.push(a); }
     else { out.push(b); if (marks && b.nodeType === 1) marks.added.push(b as Element); }
   }
-  old.forEach(n => { if (!used.has(n)) { if (n.nodeType === 1 && (n as Element).matches(FROZEN)) { out.push(n); return; } live.removeChild(n); } });
+  old.forEach((n, i) => {
+    if (used.has(n)) return;
+    if (n.nodeType === 1 && (n as Element).matches(FROZEN)) out.splice(i ? out.indexOf(old[i - 1]) + 1 : 0, 0, n); else live.removeChild(n);       // (it stays behind what it came after)
+  });
   // put the parts in order, moving only the ones that aren't already in place
   let ref: Node | null = live.firstChild;
   for (const n of out) {

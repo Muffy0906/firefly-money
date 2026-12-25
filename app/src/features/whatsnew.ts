@@ -2,6 +2,7 @@ import { type Html, html, htmlList } from '../core/html';
 import { App, S, el } from '../core/base';
 import { LS } from '../core/helpers';
 import { buzz } from '../core/haptics';
+import { closeDialog } from '../core/motion';
 
 /* ================= What's new: shown once after each update to a new version ================= */
 // The version comes from the build stamp (meta money-version), e.g. "v2.1.0 (c78fd51 · 2026-11-02)" for a release image.
@@ -148,12 +149,13 @@ ${notes ? html`<ul class="wn-list">${htmlList(notes.items.map(([ic, t, s]) => ht
 <div class="btns"><a class="btn" href="https://github.com/Muffy0906/firefly-money/releases/tag/v${ver}" target="_blank" rel="noopener">All the changes</a><button type="button" class="btn primary" data-onclick="App.whatsNewClose()">Got it</button></div>`);
     d.setAttribute('aria-labelledby', 'wnTitle');
     d.onclose = () => LS.set('seenVersion', ver);
+    d.oncancel = e => { e.preventDefault(); whatsNewClose(); };
     d.onclick = e => { if (e.target === d) whatsNewClose(); };   // a tap on the backdrop
     d.showModal();
     d.querySelector<HTMLElement>('.btn.primary')!.focus({ preventScroll: true });
   }, force ? 0 : 900);
 }
-function whatsNewClose() { buzz(); el<HTMLDialogElement>('whatsNew').close(); }
+function whatsNewClose() { buzz(); closeDialog(el<HTMLDialogElement>('whatsNew')); }
 
 const methods = { whatsNew, whatsNewClose };
 Object.assign(App, methods);

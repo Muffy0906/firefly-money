@@ -13,6 +13,7 @@ import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSo
 import { THEMES, setTheme, themeButtons } from '../core/login';
 import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
+import { reveal } from '../core/motion';
 import { VIEWS, focusOn, route } from '../core/router';
 import { fxStatus } from '../core/fx';
 import { LANGS, langPref, t as tr } from '../core/spanish';
@@ -384,7 +385,7 @@ function saveCustom(k: keyof Custom, v: string | number | boolean) {
 }
 function themeVar(k: keyof Custom, v: string | boolean) {
   saveCustom(k, v);
-  if (k === 'bg' || k === 'accent') document.querySelectorAll<HTMLElement>('.tc-warn').forEach(e => { e.hidden = !lowContrast(); });
+  if (k === 'bg' || k === 'accent') document.querySelectorAll<HTMLElement>('.tc-warn').forEach(e => reveal(e, lowContrast()));
 }
 function themeRange(k: 'frost' | 'blur', input: HTMLInputElement) {
   const v = +input.value, out = input.nextElementSibling;

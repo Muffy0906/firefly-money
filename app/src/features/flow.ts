@@ -4,6 +4,8 @@
    so a tall card doesn't leave holes beside it. A card with the class `full` spans every column and starts a new band.
    With room for only one column (a phone) nothing is set and the box is a plain stack (see .flow in money.css).
    The box is a grid of 1px rows: each card gets its column and a row span of its height plus the gap. */
+import { page } from '../core/turn';
+
 const seen = new WeakSet<Element>();
 const ro = 'ResizeObserver' in window ? new ResizeObserver(es => { const bs = new Set<HTMLElement>(); es.forEach(e => { const b = (e.target as HTMLElement).classList.contains('flow') ? e.target : e.target.parentElement; if (b) bs.add(b as HTMLElement); }); bs.forEach(queue); }) : null;
 const pending = new Set<HTMLElement>();
@@ -86,11 +88,12 @@ function flow1(b: HTMLElement) {
   // the cards come out wider than they will be, and a ring card can measure in its wide layout (shorter) and then be placed
   // in the narrow one once the scrollbar is back (taller than its row), so the next card lands on top of it.
   b.style.minHeight = b.offsetHeight + 'px';
-  // Measure each card at the width it will have: one column, or all of them for a `full` one
+  // Measure each card at the width it will have: one column, or all of them for a `full` one (and one on its way to another
+  // height, core/motion.ts, as tall as it is now)
   const measure = (cols: number) => {
     b.classList.add('on'); b.style.setProperty('--fc', String(cols));
     kids.forEach(k => { k.style.gridColumn = k.classList.contains('full') ? '1 / -1' : ''; k.style.gridRow = ''; });
-    return kids.map(k => { const m = getComputedStyle(k); return { h: Math.max(k.getBoundingClientRect().height, k.scrollHeight) + (parseFloat(m.marginTop) || 0) + (parseFloat(m.marginBottom) || 0), full: k.classList.contains('full') }; });
+    return kids.map(k => { const m = getComputedStyle(k); return { h: Math.max(k.getBoundingClientRect().height, m.overflowY === 'clip' ? 0 : k.scrollHeight) + (parseFloat(m.marginTop) || 0) + (parseFloat(m.marginBottom) || 0), full: k.classList.contains('full') }; });
   };
   let ps: { c: number, y: number, span: number }[];
   if (same && held.hold && held.n <= n) { n = held.n; ps = stacked(measure(n), held.cols, n, gap); }
@@ -110,7 +113,7 @@ function flow1(b: HTMLElement) {
 }
 // After each paint: lay out every .flow on the page and keep it laid out as the page or a card changes size
 export function bindFlow() {
-  document.querySelectorAll<HTMLElement>('#view .flow').forEach(b => {
+  page()?.querySelectorAll<HTMLElement>('.flow').forEach(b => {
     flow1(b);
     if (!ro) return;
     if (!seen.has(b)) { seen.add(b); ro.observe(b); }

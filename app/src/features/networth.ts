@@ -5,6 +5,7 @@ import { toast } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { type Account, isAsset, isLiab, lists, normAccount } from '../core/lists';
 import { LS, monthEnds } from '../core/helpers';
+import { reveal } from '../core/motion';
 import { route } from '../core/router';
 import { miniLine } from './charts';
 
@@ -172,7 +173,7 @@ function nwSet(years: string) {
 // Open or shut the options row under the card's header
 function nwOpts(b: HTMLElement) {
   const f = b.closest('.nw')?.querySelector<HTMLElement>('.nwcust'); if (!f) return;
-  f.hidden = !f.hidden; b.setAttribute('aria-expanded', String(!f.hidden));
+  reveal(f); b.setAttribute('aria-expanded', String(!f.hidden));
   if (!f.hidden) f.querySelector<HTMLInputElement>('input')?.focus();
 }
 

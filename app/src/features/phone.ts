@@ -3,7 +3,9 @@ import { App, S, el } from '../core/base';
 import { LS } from '../core/helpers';
 import { BUZZ_DELETE, buzz } from '../core/haptics';
 import { closeDrawer, icon, navGroups, navItem, openDrawer, tabPages } from '../core/dom';
+import { dismiss } from '../core/motion';
 import { refreshAll } from '../core/router';
+import { page, titleRow } from '../core/turn';
 import { newTx } from './txform';
 
 /* ---------- Phone: tab bar, More sheet, swipe to delete ---------- */
@@ -97,7 +99,7 @@ const barSize = typeof ResizeObserver === 'function' ? new ResizeObserver(movePi
   };
   const ro = new ResizeObserver(measure);
   const watch = () => {
-    const h = view.querySelector<HTMLElement>(':scope > .head');
+    const h = titleRow();
     if (h !== head) { ro.disconnect(); head = h; if (h) ro.observe(h); }
     measure();
   };
@@ -138,7 +140,7 @@ function againTx(gid: string) {
 // The buttons behind a row, added the first time it's swiped
 function swipeActions(tr: HTMLElement) {
   if (tr.querySelector('.swacts')) return;
-  LS.set('swipeHint', true); document.querySelector('.swipe-hint')?.remove();
+  LS.set('swipeHint', true);
   const td = document.createElement('td'), gid = tr.dataset.gid!;
   td.className = 'swacts';
   const btn = (cls: string, svg: string, label: string, go: () => void) => {
@@ -171,14 +173,15 @@ export function bindSwipe() {
     }, true);
   }
   // Nothing on a row shows that it slides, so say so once, until it is dismissed or the first swipe
-  const feed = document.querySelector('#view table.feed');
-  if (feed && !LS.get('swipeHint', false) && !document.querySelector('.swipe-hint')) {
+  const pg = page(), feed = pg?.querySelector('table.feed');
+  if (!feed) pg?.querySelector('.swipe-hint')?.remove();
+  else if (!LS.get('swipeHint', false) && !pg!.querySelector('.swipe-hint')) {
     const p = document.createElement('p'); p.className = 'sub-s swipe-hint'; p.textContent = 'Shortcut: swipe a row left for Categorize, Again and Delete (or tap the row). ';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.textContent = 'Got it';
-    b.onclick = () => { LS.set('swipeHint', true); p.remove(); };
+    b.onclick = () => { LS.set('swipeHint', true); dismiss(p); };
     p.appendChild(b); feed.before(p);
   }
-  document.querySelectorAll<HTMLElement>('#view tr[data-gid]:not([data-sw])').forEach(tr => {
+  pg?.querySelectorAll<HTMLElement>('tr[data-gid]:not([data-sw])').forEach(tr => {
     tr.dataset.sw = '1';
     let x0 = 0, y0 = 0, dx = 0, from = 0, dir = 0;      // dir: 0 not yet known, 1 sideways, 2 scrolling
     tr.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; dir = 0; from = tr.classList.contains('swopen') ? -ACTS : 0; }, { passive: true });
@@ -196,12 +199,14 @@ export function bindSwipe() {
       else if (x < -ACTS) x = -ACTS - Math.sqrt(-ACTS - x) * 4;     // past the buttons it gives a little, then resists
       tr.style.setProperty('--sx', x.toFixed(1) + 'px');
     }, { passive: true });
-    tr.addEventListener('touchend', () => {
+    const end = () => {
       if (dir !== 1) return;
-      tr.classList.remove('swiping');
+      dir = 0; tr.classList.remove('swiping');
+      const hint = tr.closest('.pg')?.querySelector<HTMLElement>('.swipe-hint'); if (hint) dismiss(hint);       // (now that no finger is on the list it moves)
       if (from + dx < (from ? -ACTS + 40 : -60)) { if (!from) buzz(6); tr.classList.add('swopen'); tr.style.setProperty('--sx', -ACTS + 'px'); openRow = tr; }
       else closeRow(tr);
-    });
+    };
+    tr.addEventListener('touchend', end); tr.addEventListener('touchcancel', end);
     // A tap on an open row closes it instead of opening the transaction
     tr.addEventListener('click', e => {
       if (!tr.classList.contains('swopen') || (e.target as Element).closest('.swacts')) return;

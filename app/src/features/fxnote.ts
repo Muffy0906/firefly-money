@@ -5,6 +5,7 @@ import { App, S, fmtD, fmtNum } from '../core/base';
 import { toast } from '../core/dom';
 import { FX, fxEnsure, fxStatus } from '../core/fx';
 import { LS } from '../core/helpers';
+import { growFrom } from '../core/motion';
 import { route } from '../core/router';
 
 /* ---------- Foreign currencies: the line under a page's title, and what it opens ----------
@@ -49,6 +50,7 @@ function placePop() {
   const r = popFor.getBoundingClientRect(), m = 12;
   p.style.left = Math.max(m, Math.min(r.left, innerWidth - p.offsetWidth - m)) + 'px';
   p.style.top = Math.max(m, Math.min(r.bottom + 8, innerHeight - p.offsetHeight - m)) + 'px';
+  growFrom(p, r);
 }
 function closePop() {
   const p = document.getElementById('fxPop');

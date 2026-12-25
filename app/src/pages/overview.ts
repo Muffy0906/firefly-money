@@ -9,6 +9,7 @@ import { head, monthNav, toast } from '../core/dom';
 import { type Group, acctAmt, catColor, normGroup, txRows } from '../core/feed';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, billsWindow, isAsset, isCard, isLiab } from '../core/lists';
+import { finish, places, resettle, revealRows } from '../core/motion';
 import { VIEWS, quiet } from '../core/router';
 import { type Flag, loadUnusual, stillOdd } from '../features/unusual';
 import { gettingStarted } from '../features/started';
@@ -76,6 +77,7 @@ VIEWS[''] = async (r, paint) => {
   const rsFor = (x: { start: string, end: string }) => x.start >= span.start && x.end <= span.end ? monthsRs : undefined;
   // Every card is drawn as soon as what it needs is in (core/arrive.ts); the ones still waiting show placeholders
   // Only what the cards on the page need: a card that's off (Customize → Add cards) costs no requests
+  const asked = new Set(Object.keys(DASH_NAMES).filter(tileOn));
   const none = Promise.resolve([] as never[]), noTags = () => new Map<string, Map<string, number>>();
   const core = {
     summary: api<FFSummary>('/summary/basic', { params: p(cur) }).catch((): FFSummary => ({})),
@@ -185,7 +187,8 @@ VIEWS[''] = async (r, paint) => {
       ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, scoreData !== undefined, () => scoreTile(g, scoreData as Score | null))]),
       ['trends', wait('trends', monthCats, monthCatsBy) ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months, underWay ? monthCatsBy! : null)],
     ];
-    W.forEach(w => { if (w[1] && !tileOn(w[0])) w[1] = 'off'; });     // off: not drawn, only offered under Add cards
+    // off: not drawn, only offered under Add cards; a card that was off when the data was asked for waits for its own
+    W.forEach(w => { if (w[1]) { if (!tileOn(w[0])) w[1] = 'off'; else if (!asked.has(w[0])) w[1] = skeletonPanel(w[0]); } });
     return html`${head('Overview', 'Your money at a glance', html`${monthNav()}${App.dashButton()}`)}${gettingStarted()}${App.dashboard(W)}`;
   };
   // Saved data (or a fast server): everything is here already, drawn once. A redraw only to fit a new column count and
@@ -199,6 +202,12 @@ VIEWS[''] = async (r, paint) => {
     drawn = next;
   };
   const tok = S.tok;
+  // Customize changed which cards show, where and how big: drawn at once from what is here. False: something on it has yet to be asked for
+  if (paint.live) again = () => {
+    if (tok !== S.tok || !drawn) return false;
+    paint(drawn = build(lastGot));
+    return Object.keys(DASH_NAMES).every(k => !tileOn(k) || asked.has(k));
+  };
   await arrive(r, paint, parts as unknown as { [K in keyof typeof parts]: Promise<Awaited<(typeof parts)[K]>> }, [], put, paint.month || paint.relayout ? 2500 : paint.same ? 60 : 250);
   await each.settle();
   if (r.at || (paint.live && tok !== S.tok)) return;
@@ -212,6 +221,8 @@ VIEWS[''] = async (r, paint) => {
   }).catch(() => {});
 };
 let unusualKept: { key: string, u: Flag[] } | null = null;
+let again: (() => boolean) | null = null;
+const overviewAgain = () => !!again && again();
 // Whether a card on screen already shows what its next drawing would: not counting what the page fits to the window itself
 // (features/chartfit.ts scales charts with --sx, --sy and max-height; the Sankey redraws to its card's width), which the
 // markup never has, so a refresh or a new column count doesn't swap the card and replay its chart in
@@ -236,18 +247,22 @@ function fillIn(markup: Html, keep = false) {
   const v = el('view'), t = document.createElement('template'); t.innerHTML = String(markup);
   if (v.querySelector('#dash.moving')) return true;      // a card is being dragged: keep what's on screen until the next refresh
   const olds = [...v.querySelectorAll('#dash .w')] as HTMLElement[], news = [...t.content.querySelectorAll<HTMLElement>('#dash .w')];
-  if (olds.map(w => w.dataset.w).join() !== news.map(w => w.dataset.w).join()) return false;      // a card came or went: redraw it all
+  if (olds.map(w => w.dataset.w).join() !== news.map(w => w.dataset.w).join() || !!v.querySelector('.dash-bar') !== !!t.content.querySelector('.dash-bar')) return false;      // a card came or went, or Customize did: redraw it all
+  const was = places(olds);
+  finish();
   // a card arriving plays its chart in
   olds.forEach((o, i) => {
     if (keep && news[i].querySelector('.sk') && !o.querySelector('.sk')) return;
     if (!sameTile(o, news[i])) {
       if (o.querySelector('.sk')) { const n = news[i]; n.classList.add('pop'); setTimeout(() => n.classList.remove('pop'), 2600); }
       o.replaceWith(news[i]);
+      const p = was.get(o); was.delete(o); if (p) was.set(news[i], p);      // (it goes on from there)
     }
   });
   S.pageHtml = markup;
   bindSwipe();
   if (App.fitSankey) App.fitSankey();
+  resettle(was);
   return true;
 }
 function activityTile(tx: FFGroup[] | null, range: string, today: string) {
@@ -661,7 +676,7 @@ function billsMini(bills: FFBill[], days = 45, max = 0) {
 
 function attMore(b: HTMLElement) {
   const m = b.closest('.attention')!.querySelector<HTMLElement>('.att-more'); if (!m) return;
-  m.hidden = !m.hidden; b.textContent = m.hidden ? m.children.length + ' more' : 'Fewer';
+  revealRows([m], undefined, [...m.children] as HTMLElement[]); b.textContent = m.hidden ? m.children.length + ' more' : 'Fewer';
 }
 // The Activity range chips: redraw only that card from its own data (the page, scroll and other cards stay as they are)
 let actTok = 0;
@@ -698,7 +713,7 @@ async function nwRedraw(): Promise<boolean> {
   now.replaceWith(next);
   return true;
 }
-const methods = { attMore, activityRedraw, nwRedraw };
+const methods = { attMore, activityRedraw, nwRedraw, overviewAgain };
 Object.assign(App, methods);
 type Methods = typeof methods;
 declare module '../core/base' { interface AppApi extends Methods {} }

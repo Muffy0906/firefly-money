@@ -11,6 +11,7 @@ import { convertFromPrimary, convertToPrimary, inPrimary, isForeign } from '../c
 import { billCurrencies, billPayload } from '../features/billform';
 import { blankSplit, doneBar, newTx, renderTxForm } from '../features/txform';
 import { type BillItem, billPart, groupBills } from '../features/billparts';
+import { revealRows } from '../core/motion';
 import { VIEWS, hashWith, parseHash, route } from '../core/router';
 import { billRises, type Charge, findRecurring, payeeKey } from '../features/subs';
 import { auditSubs } from '../features/subaudit';
@@ -332,7 +333,7 @@ function billCalendar(bills: FFBill[], cur: Period) {
     }</section><p class="sub-s" style="margin-top:12px">Amounts are each bill’s expected amount. Tap a paid bill to open the charge that paid it.</p>${
     left.length ? html`<p class="sub-s">Leaves out ${left.join(', ')} (not converted)</p>` : ''}`;
 }
-function billsRest(b: HTMLElement) { const open = b.getAttribute('aria-expanded') !== 'true', body = b.closest('table')!.querySelector('.bills-rest'); b.setAttribute('aria-expanded', String(open)); if (body) (body as HTMLElement).hidden = !open; }
+function billsRest(b: HTMLElement) { const open = b.getAttribute('aria-expanded') !== 'true', body = b.closest('table')!.querySelector<HTMLElement>('.bills-rest'); b.setAttribute('aria-expanded', String(open)); if (body) revealRows([body], open); }
 function billsAll(on: boolean) { LS.set('billsAll', !!on); route(); }
 function billsView(v: string) { LS.set('billsView', v); location.hash = hashWith({ view: v }); }
 
@@ -534,8 +535,8 @@ async function billPayAll(ids: string) {
 // Opens or closes the parts of a split bill in place: the rows are already on the page, so nothing is redrawn
 function billParts(key: string, from?: HTMLElement) {
   const rows = [...document.querySelectorAll<HTMLElement>('tr.bill-part')].filter(r => r.dataset.parts === key);
-  const open = !!rows.length && rows[0].hidden;
-  rows.forEach(r => { r.hidden = !open; });
+  const open = !!rows.length && !!rows[0].hidden;
+  revealRows(rows, open);
   const tr = from && from.closest('tr');
   const btn = tr && tr.querySelector<HTMLElement>('.bill-parts-toggle');
   if (btn) btn.setAttribute('aria-expanded', String(open));

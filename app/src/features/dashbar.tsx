@@ -13,7 +13,7 @@ const Cols = ({ cols, choices }: { cols: string, choices: (number | string)[] })
 );
 const Adds = ({ adds }: { adds: AddCard[] }) => (
   <div class="dash-add"><div class="eyebrow">Add cards</div><div class="add-list">
-    {adds.map(a => <button type="button" class="add-card" data-onclick={`App.dashHide('${a.key}')`}><span class="plus-i" aria-hidden="true">+</span><span><strong>{a.name}</strong><span class="sub-s">{a.about}</span></span><span class="pv"><Raw html={a.preview} /></span></button>)}
+    {adds.map(a => <button type="button" class="add-card" data-id={a.key} data-onclick={`App.dashHide('${a.key}')`}><span class="plus-i" aria-hidden="true">+</span><span><strong>{a.name}</strong><span class="sub-s">{a.about}</span></span><span class="pv"><Raw html={a.preview} /></span></button>)}
   </div></div>
 );
 export const DashBar = (p: DashBarProps) => (

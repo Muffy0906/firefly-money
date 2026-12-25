@@ -255,7 +255,7 @@ function jumpTo(target: string, wait: number) {
   };
   setTimeout(look, wait ? 150 : 0);
 }
-// Closing plays the short out-motion first (desktop, motion allowed: the phone's full-screen search has none, see money.css)
+// Closing plays the short out-motion first (money.css), if motion is allowed
 let palOut: ReturnType<typeof setTimeout> | undefined;
 function closePalette() {
   const p = el('palette'); if (p.hidden) return;

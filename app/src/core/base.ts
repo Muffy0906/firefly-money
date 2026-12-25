@@ -43,13 +43,14 @@ export interface State {
   feed?: Feed | null, txMeta: Record<string, TxMeta>, txPage?: Group[], sel?: Set<string>, pendingDel: Set<string>,
   undoCommit?: ((leaving?: boolean) => void) | null, undoT?: ReturnType<typeof setTimeout>, chartData?: { label: string, income: number, spend: number, go?: string }[],
   // The drawer
-  drawerHero?: { id: string, av: Html, name: string | undefined, date: string, kicker: string, amount: string } | null, drawerReturn?: HTMLElement | null, drawerTok?: number,
+  drawerHero?: { id: string, av: Html, name: string | undefined, date: string, kicker: string, amount: string } | null, drawerReturn?: HTMLElement | null,
   extrasCtx?: { gid: string, jids: string[] }, linkTypes?: FFLinkType[] | null,
   // Data kept by pages
   billCache?: Record<string, At<FFBill>>, billRises?: ReturnType<typeof billRises>, subs?: Recurring[], budgetCache?: Record<string, BudgetRow>, budgetLimits?: Record<string, BudgetLimit>,
   piggyCache?: Record<string, Piggy>, recCache?: Record<string, At<FFRecurrence>>, rules?: Record<string, At<FFRule>>, ruleGroups?: FFRuleGroup[], rates?: FFRate[],
   formBase?: string, rec?: Rec, loanModel?: LoanModel[],
   dashEdit?: boolean, dashOptsOpen?: string | null, dashMore?: boolean, syncError?: string,
+  hold?: HTMLElement | 'top' | null,       // what stays where it is on screen when the page is next drawn again (or its top is shown)
 }
 export const S: State = { y: 0, m: 0, signedIn: false, lists: null, tok: 0, form: null, currency: 'USD',
   freshAfter: 0, dirtyAt: 0, txMeta: {}, pendingDel: new Set() };

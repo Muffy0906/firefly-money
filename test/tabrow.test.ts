@@ -28,7 +28,7 @@ describe('the tab strip and a page’s view switch', () => {
     expect(css).toMatch(/max-width: 600px\) \{ \.vsw button \{ min-width: 44px; \}/);
   });
   it('the tab strip does not animate in again, and is carried between the pages of a hub', () => {
-    expect(css).toContain('> .pg > :not(.tabs)');
+    expect(css).toContain('#view > .pg.enter > :not(.tabs) { animation: fadeUp');
     expect(router).toContain("':scope > .pg > .tabs'");
     expect(router).toContain("filter(a => !a.matches('.opill'))");
   });

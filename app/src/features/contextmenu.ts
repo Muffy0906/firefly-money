@@ -7,6 +7,7 @@ import { toast } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab } from '../core/lists';
+import { still } from '../core/motion';
 
 type Item = { label: string, run: () => unknown, danger?: boolean };
 type Groups = Item[][];
@@ -154,7 +155,8 @@ let layer: HTMLElement | null = null, items: Item[] = [], openedAt = 0, back: HT
 
 export function closeMenu(refocus = false) {
   if (!layer) return;
-  layer.remove(); layer = null;
+  const gone = layer; layer = null;
+  if (still() || !gone.offsetWidth) gone.remove(); else { gone.classList.add('out'); setTimeout(() => gone.remove(), 160); }      // (it fades: money.css)
   if (refocus && back?.isConnected) back.focus({ preventScroll: true });
 }
 
@@ -178,6 +180,7 @@ function openMenu(t: Element, x: number, y: number) {
   // and clear of the phone's status bar and home bar (the layer's padding is the safe area)
   const safe = getComputedStyle(layer), top = parseFloat(safe.paddingTop) || 0, bottom = parseFloat(safe.paddingBottom) || 0;
   menu.style.top = Math.max(8 + top, Math.min(innerHeight - h - 8 - bottom, y)) + 'px';
+  menu.style.transformOrigin = x - menu.offsetLeft + 'px ' + (y - menu.offsetTop) + 'px';      // it opens out of the pointer
   openedAt = Date.now();
   // A keyboard or mouse starts on the first action; a finger shouldn't find one already lit
   if (matchMedia('(pointer: coarse)').matches) { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }

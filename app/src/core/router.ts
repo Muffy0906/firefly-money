@@ -2,13 +2,17 @@ import { type Html, html, htmlList } from './html';
 import { type ApiError, AuthError, CACHE, CAP, capNote, INFLIGHT, PAGES, dropSavedCopies, netBusy, sleep } from './api';
 import { showLogin } from './auth';
 import { App, S, type State, el, monthOf, nowMonth, setToday, today } from './base';
-import { FOLDED, NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, unpick, vt, vtName } from './dom';
+import { FOLDED, NAV, drawNav, errText, hubTabs, monthNav, toast, unpick } from './dom';
+import { waitNum } from './arrive';
 import { aimBack, noteVisit } from './back';
 import { lists } from './lists';
 import { loadBegin } from './progress';
 import { pagedHtml } from './pagescroll';
+import { finish, home } from './motion';
 import { labelHtml, monthLabel, morph, morphOk, sameLayout, slideLabel, snapshot } from './morph';
 import { patchInto, patchView, pinAdded } from './patch';
+import { PLAYING, type Way, endTurns, isLeaving, isShape, leaver, nameAt, page, playIn, titleRow, turned } from './turn';
+import { kpi } from './ui';
 
 /* ================= Router ================= */
 // The placeholder shows the shape of the page that's coming (KPI row, chart, list rows, table), so nothing jumps when it arrives
@@ -19,13 +23,14 @@ const SKELETONS: Record<string, string> = {
 };
 // The pages Focus mode only tidies up (.focus-mode in money.css): they keep their own shape
 const FOCUS_PLAIN = new Set(['settings', 'rules', 'cleanup', 'reconcile', 'review']);
-function skeleton() {
+// (open: the name pressed to get there, which is its title)
+function skeleton(open = '') {
   const bar = (w: string, h: number, extra = '') => html`<div class="sk" style="width:${w};height:${h}px${extra}"></div>`;
   const rows = (n: number) => htmlList(Array.from({ length: n }, () => html`<div class="sk-row">${bar('34px', 34, ';border-radius:50%')}<div class="sk-grow">${bar('55%', 12)}<div style="height:8px"></div>${bar('30%', 10)}</div>${bar('64px', 12)}</div>`));
-  const kpis = (n: number) => html`<div class="kpis sk-kpis">${htmlList(Array.from({ length: n }, () => html`<div class="kpi">${bar('48%', 10)}<div style="height:12px"></div>${bar('72%', 22)}</div>`))}</div>`;
+  const kpis = (n: number) => html`<div class="kpis sk-kpis">${htmlList(Array.from({ length: n }, () => kpi(waitNum(64), waitNum(96))))}</div>`;
   const card = (n: number) => html`<section class="panel">${bar('40%', 14)}<div style="height:18px"></div>${htmlList(Array.from({ length: n }, () => html`${bar('100%', 12)}<div style="height:16px"></div>`))}</section>`;
   const chart = html`<section class="panel">${bar('34%', 14)}<div style="height:16px"></div>${bar('100%', 180, ';border-radius:14px')}</section>`;
-  const name = parseHash().name, kind = SKELETONS[name] || 'cards', tabs = hubTabs(name);
+  const { name, q } = parseHash(), kind = SKELETONS[name] || 'cards', tabs = hubTabs(name);
   const title = NAV.find(n => n[0] === name)?.[1];
   // Focus mode: the big number with two beside it, its chart, and the short list under it
   if (focusOn() && !FOCUS_PLAIN.has(name)) {
@@ -35,6 +40,9 @@ function skeleton() {
   }
   const head = html`<div class="head"><div class="head-text">${title ? html`<h1>${title}</h1>` : bar('200px', 26)}<div class="sub-slot">${bar('280px', 12)}</div></div><div class="actions"></div></div>`;
   if (kind === 'dash') return html`${head}${tabs}${kpis(4)}<div class="cards">${chart}${card(4)}</div>`;
+  // (an account's title row is part of the page, so it slips in with its name; see pages/accounts.ts)
+  if (name === 'account') return html`<p class="back-row"><span class="back">${waitNum(72)}</span></p><div class="head"><div class="head-text"><h1>${open || waitNum(180)}</h1><div class="sub-slot"><div class="sub">${waitNum(72)}</div></div></div><div class="actions">${
+    q.range || q.start ? '' : html`${monthNav(false)}<i data-fold hidden></i>`}</div></div>${bar('260px', 38, ';border-radius:99px;margin-bottom:28px')}${kpis(4)}${chart}<section class="panel flush sk-list">${rows(4)}</section>`;
   if (kind === 'feed') return html`${head}${tabs}${kpis(3)}<section class="panel flush sk-list">${rows(7)}</section>`;
   if (kind === 'table') return html`${head}${tabs}${kpis(3)}<section class="panel flush sk-list">${rows(6)}</section>`;
   if (kind === 'chart') return html`${head}${tabs}${chart}`;
@@ -86,17 +94,42 @@ export function preloadLazyPages() {
 
 /* ---------- Page cache: tabs you've opened come back exactly as you left them ---------- */
 const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline']);
-function stashPage(feed: State['feed']) {
+// Returns where the nodes of the page on screen are to be kept, or null if it isn't kept
+function stashPage(feed: State['feed'], scroll: number) {
   const v = el('view');
   unstepLabel(v); unpick(v);
-  if (!S.pageLive || !S.pageKey || !S.pageCacheable || !v.firstChild) return;
-  const scroll = scrollY, frag = document.createDocumentFragment();
-  v.querySelectorAll<HTMLDetailsElement>('details[data-shut][open]').forEach(d => { d.open = false; });
-  while (v.firstChild) frag.appendChild(v.firstChild);
+  if (!S.pageLive || !S.pageKey || !S.pageCacheable || !v.firstChild) return null;
+  const frag = document.createDocumentFragment();
   PAGES.delete(S.pageKey);
   PAGES.set(S.pageKey, { frag, scroll, feed, html: S.pageHtml, chart: S.chartData });
   while (PAGES.size > 12) PAGES.delete(PAGES.keys().next().value);
   S.pageLive = false;
+  return frag;
+}
+// The next page takes the place of the one on screen, which stays a moment longer to fade out (core/turn.ts) and is kept for when you
+// come back to it. way: which way it goes, null: at once. play: the new page's cards rise in. from: the name pressed to open it
+function turnPage(v: HTMLElement, next: DocumentFragment, feed: State['feed'], way: Way | null, play = true, from: Element | null = null) {
+  const old = page(), row = titleRow(), strip = old?.querySelector<HTMLElement>(':scope > .tabs'), bare = !row?.querySelector<HTMLElement>('.actions')?.offsetHeight, y = scrollY, own = [...next.children].some(n => n.classList.contains('head'));
+  const name = way === 'push' ? nameAt(from) : way === 'pop' ? nameAt((row || old)?.querySelector('h1')) : null;
+  // (the title row leaves too when the next page brings its own further down)
+  const off = way === null ? [] : [leaver(old, way), own ? null : leaver(row, way)].filter(l => l !== null);
+  if (way === null) endTurns();
+  carryTabs(v, next); carryHead(v, next);
+  const frag = stashPage(feed, y), put = (n: ChildNode) => {
+    if (!frag) return n.remove();
+    if (n instanceof Element) n.querySelectorAll<HTMLDetailsElement>('details[data-shut][open]').forEach(d => { d.open = false; });
+    if (n === row) frag.prepend(n); else frag.append(n);
+  };
+  [...v.childNodes].forEach(n => { if (!isLeaving(n) && !off.some(l => l.n === n)) put(n); });
+  const pg = [...next.children].find((n): n is HTMLElement => n.classList.contains('pg')) || null, tabs = pg?.querySelector<HTMLElement>(':scope > .tabs') || null;
+  if (play) playIn(pg, way, isShape(old));
+  v.prepend(next);
+  if (!off.length) return;
+  // (a tab strip that went along to the new page: the copy left behind isn't shown)
+  const stub = strip && tabs === strip ? old!.querySelector<HTMLElement>(':scope > .tabs') : null;
+  if (stub) stub.style.visibility = 'hidden';
+  off.forEach(l => l.send(n => { if (stub && n === old) stub.style.visibility = ''; put(n); }));
+  queueMicrotask(() => turned(v, way!, y, name, own && !row, bare, tabs === strip ? null : tabs, isShape(old) ? off[0].x : null));       // (after the title row's own observers: how far it can shrink)
 }
 // Keep "today" current when the app stays open past midnight; if you were on the current month, follow it.
 function syncToday() {
@@ -157,8 +190,8 @@ function carryTabs(v: HTMLElement, next: ParentNode) {
 // The title row is the same row on every page: the next page's title, subtitle and buttons are patched into it, so
 // it never flashes between pages (the page put away keeps a copy as it was)
 function carryHead(v: HTMLElement, next: ParentNode) {
-  const was = v.querySelector<HTMLElement>(':scope > .head'), now = [...next.children].find(c => c.classList.contains('head')) as HTMLElement | undefined;
-  if (!was || !now || !v.querySelector(':scope > .pg')) return;
+  const was = titleRow(), now = [...next.children].find(c => c.classList.contains('head')) as HTMLElement | undefined;
+  if (!was || !now || !page()) return;
   const stub = was.cloneNode(true), had = was.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
   was.replaceWith(stub);
   patchInto(was, now);
@@ -183,6 +216,14 @@ function settle() {
   if (to !== undefined) history.replaceState(history.state, '', to);
 }
 const IN_PLACE = new Set(['', 'reports', 'forecast', 'budgets', 'categories', 'bills']);
+// Only moves with a direction (into an account, back out) slip sideways
+const slip = (dir: string | undefined): Way => dir === 'push' || dir === 'pop' ? dir : '';
+// The name that was pressed to get here (login.ts notes it)
+const pressed = () => { const f = S.vtFrom; S.vtFrom = null; return f && f.node.isConnected && Date.now() - f.t < 4000 ? f.node : null; };
+const broken = () => !!page()?.querySelector(':scope > .error');      // the page on screen says it couldn't be loaded
+const SETTLED = 450;       // (ms) a page brought back has finished coming in: work that can wait does, so it takes no frame from that
+let swipedBack = false;
+addEventListener('popstate', e => { swipedBack = !!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition; });
 export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: boolean, relayout?: boolean } = {}) {
   syncToday();
   settle();
@@ -208,7 +249,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   const depth = ({ account: 1, reconcile: 2 })[r.name] || (r.name === 'settings' && r.q.s && innerWidth < 1100 ? 1 : 0);
   if (opts.nav && S.pageDepth != null && !S.vtDir && depth !== S.pageDepth) S.vtDir = depth > S.pageDepth ? 'push' : 'pop';
   S.pageDepth = depth;
-  const instant = opts.instant || (traversal && !!window.MONEY_NATIVE);
+  // (a swipe back that the browser itself showed, the page sliding under the finger, isn't shown a second time either: popstate says so)
+  const swiped = traversal && swipedBack, instant = opts.instant || swiped || (traversal && !!window.MONEY_NATIVE);
   if (instant) S.vtDir = '';
   drawNav(r.name);
   clearTimeout(S.skelT);
@@ -217,52 +259,49 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   if (saved) {
     PAGES.delete(key);
     const dir = S.vtDir; S.vtDir = '';
+    if (samePath || dir === 'next' || dir === 'prev' || !saved.frag.querySelector('.pg')) endTurns();
     // another month of a page that keeps its layout: redraw in place from what's on screen (see paint below)
     const snap = (dir === 'next' || dir === 'prev' || (!dir && sameRoute)) && !instant && morphOk() && S.pageLive && v.firstElementChild ? snapshot(v) : null;
     const inPlace = !!snap && sameLayout(snap, saved.frag, dir);
     // Another query of the page on screen (an account's other tab, a report's other dates) is patched into it like a month change
     const patched = !instant && (inPlace || (samePath && !dir)) && S.pageLive && !!v.firstElementChild;
     const swap = () => {
+      finish();
       const at = scrollY, lab = monthLabel(v);
       if (patched) {
         const marks = { added: [] as Element[] };
+        page()?.classList.remove(...PLAYING);     // (what a patch adds must not replay the page's entrance)
         patchView(v, saved.frag, marks); dropStep(); if (!inPlace) pinAdded(marks);
-        v.classList.remove('enter', 'anim');
         if (dir) slideLabel(v, lab, dir);
       } else {
-        carryTabs(v, saved.frag); carryHead(v, saved.frag);
-        stashPage(S.feed);
-        v.replaceChildren(saved.frag); keepLabel(v); if (!instant) slideLabel(v, lab, dir); if (inPlace) v.classList.remove('anim');
-        v.classList.toggle('enter', !instant && !inPlace && (!dir || !VT_OK));     // the same entrance as a first visit (the elements are new here, so it plays by itself)
+        turnPage(v, saved.frag, S.feed, instant ? null : slip(dir), !swiped, pressed());     // the same entrance as a first visit (the elements are new here, so it plays by itself)
+        keepLabel(v); if (!instant) slideLabel(v, lab, dir);
       }
       S.pageKey = key; S.pageHtml = saved.html; S.pageCacheable = true; S.pageLive = true;
       S.feed = saved.feed; S.kIdx = -1; if (saved.chart) S.chartData = saved.chart;
       aimBack(v);
       scrollTo(0, inPlace ? at : saved.scroll);
       if (inPlace) morph(v, snap!, dir);
-      else if (!patched && window.App && App.replayIn) App.replayIn();
+      else if (!patched && !swiped && window.App && App.replayIn) App.replayIn();
       else if (patched && window.App && App.afterPaint) App.afterPaint(r, { quiet: true });
       if (window.App && App.fillStrip) App.fillStrip();     // put away before its month strip came: fill it in now
       if (v.querySelector('input[data-sel]:checked')) App.selChanged();
-      if (saved.stale) setTimeout(revalidate, 50);
+      if (saved.stale) setTimeout(revalidate, SETTLED);
       warmMonths(r, tok, stepped);
     };
-    // a tab you've seen comes straight back, like a native tab bar; another month never slides (only its name does)
-    if (instant || !dir || inPlace || dir === 'next' || dir === 'prev') return swap();
-    const t = vt('page', swap, () => { document.documentElement.dataset.vtdir = dir || ''; });
-    if (t) t.kind = 'page';
-    return;
+    return swap();
   }
   S.feed = null; S.kIdx = -1;
   const endLoad = opts.quiet ? () => {} : loadBegin();      // the loading bar (features/loadbar.ts) follows the requests until the view is done
   // Opening a deeper page (an account) keeps the list on screen a little longer, so a quick answer slides straight
   // in; a slow one slides in its placeholder right away and fills it when the data comes.
   const pushing = S.vtDir === 'push' && !instant;
+  if (samePath || S.vtDir === 'next' || S.vtDir === 'prev') endTurns();
   // Another month: keep this one up (dimmed) a little longer, so the page can redraw in place when the data comes
   const month = (S.vtDir === 'next' || S.vtDir === 'prev') && !instant && morphOk();
   // The same page again (an account's other tab, a filter, a refresh after an edit): it stays up as it is, and changes
   // in place when the data comes; no placeholder (and no dimming) in between
-  const hold = !month && !instant && !opts.quiet && samePath && S.pageLive && S.painted && !!v.firstElementChild && !S.vtDir && !v.querySelector(':scope > .pg > .error');
+  const hold = !month && !instant && !opts.quiet && samePath && S.pageLive && S.painted && !!v.firstElementChild && !S.vtDir && !broken();
   let painted = false;
   // The month's name changes as soon as you press, so the picker answers at once even when the data takes a moment
   if (month && !opts.quiet) stepLabel(v, S.vtDir || '');
@@ -275,12 +314,11 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     const show = () => {
       if (painted || tok !== S.tok) return;
       // the title row and the hub's tab strip stay where they are while the page's shape shows in its place
-      const sk = pagedHtml(skeleton()); carryTabs(v, sk); carryHead(v, sk); stashPage(prevFeed); v.replaceChildren(sk);
+      const way = pushing && S.vtDir === 'push' ? 'push' : '', from = way ? pressed() : null, shape = pagedHtml(skeleton(from?.textContent?.trim())); if (way) S.vtDir = '';
+      shape.querySelector('.pg')!.classList.add('shape');
+      turnPage(v, shape, prevFeed, instant ? null : way, true, from);
     };
-    if (!pushing || S.vtDir !== 'push') return show();
-    S.vtDir = '';
-    const t = vt('page', show, () => { document.documentElement.dataset.vtdir = 'push'; });
-    if (t) t.kind = 'page';
+    show();
   }, pushing ? 350 : month ? 900 : 140);
   const paint: Paint = markup => {
     if (tok !== S.tok) return;
@@ -288,10 +326,11 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     clearTimeout(S.skelT);
     // things ticked while a quiet redraw of this page was loading: keep them, the next refresh catches up
     if (opts.quiet && key === S.pageKey && anyTicked()) return;
-    if (S.vtRun && S.vtRun.kind !== 'page') { S.vtRun.finished.catch(() => {}).then(() => paint(markup)); return; }   // let a drawer animation finish first
+    if (S.vtRun) { S.vtRun.finished.catch(() => {}).then(() => paint(markup)); return; }   // let a change of theme or layout finish first
     const fresh = key !== S.pageKey;
-    const from = S.vtFrom && S.vtFrom.node.isConnected && Date.now() - S.vtFrom.t < 4000 ? S.vtFrom.node : null; S.vtFrom = null;
+    const from = pressed();
     const dir = S.vtDir; S.vtDir = '';
+    if (!fresh) endTurns();
     // What's on screen now, so a redraw in the same layout can move from it: a refresh or edit of this page, or a
     // month change on a page whose cards don't depend on the month (Overview, Budgets…), which then redraws in place
     // instead of sliding (Transactions too: the title, strip and filters stay, and the new rows fill in from the arrow)
@@ -304,42 +343,38 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     // What's on screen becomes the next drawing by patching only what differs (core/patch.ts): the same page redrawn
     // (a refresh, an edit), another month or range in the same layout, or another query of this page. The title row, tab
     // strip, filters and the cards that didn't change stay the very same elements.
-    const live = S.painted && S.pageLive && !instant && !!v.firstElementChild && !v.querySelector(':scope > .pg > .error, :scope > .error');
+    const live = S.painted && S.pageLive && !instant && !!v.firstElementChild && !broken();
     const sameQuery = fresh && !inPlace && live && !dir && samePath && !S.dashEdit;
     const patched = live && (inPlace || !fresh || sameQuery) && !String(markup).includes('class="error"');
     const swap = () => {
-      painted = true; clearTimeout(S.dimT); v.classList.remove('stale');
-      const keep = fresh && !inPlace ? 0 : scrollY;
+      painted = true; clearTimeout(S.dimT); v.classList.remove('stale'); finish();
+      const keep = fresh && !inPlace ? 0 : scrollY, hold = S.hold, eye = hold instanceof HTMLElement ? home(hold).top : 0; S.hold = null;
       const lab = monthLabel(v);           // (before the page is put away)
       const next = frag || pagedHtml(markup);
       if (patched && v.firstElementChild) {
         const marks = { added: [] as Element[] };
-        patchView(v, next, marks); dropStep();
-        if (sameQuery) pinAdded(marks);
+        if (fresh) page()?.classList.remove(...PLAYING);     // (the same page as its data comes in goes on playing in)
+        patchView(v, next, marks); dropStep(); if (window.App && App.layDash) App.layDash();
+        if (!inPlace) pinAdded(marks);
       } else {
-        if (fresh) { carryTabs(v, next); carryHead(v, next); stashPage(prevFeed); }
-        v.replaceChildren(next);
+        const quiet = instant || opts.quiet;
+        if (fresh) turnPage(v, next, prevFeed, quiet ? null : slip(dir), !opts.quiet && !swiped, from); else { endTurns(); v.replaceChildren(next); }
         keepLabel(v);
       }
       if (!instant) slideLabel(v, lab, dir);
       aimBack(v);
       S.sel = new Set();          // the new rows start unticked
-      S.pageKey = key; S.pageHtml = markup; S.pageCacheable = cacheable && !v.querySelector(':scope > .pg > .error'); S.pageLive = true;
-      if (from) vtName(v.querySelector('.head h1'), 'ptitle');
-      if (patched || inPlace || sameQuery) v.classList.remove('enter', 'anim');     // (nodes a patch adds must not replay the page's entrance)
-      else if (!fresh || !VT_OK || opts.quiet || instant || !dir) v.classList.toggle('enter', fresh && !opts.quiet && !instant);
-      scrollTo(0, keep);          // new pages start at the top; a refresh (or a month redrawn in place) keeps your place
+      S.pageKey = key; S.pageHtml = markup; S.pageCacheable = cacheable && !broken(); S.pageLive = true;
+      // new pages start at the top; a refresh (or a month redrawn in place) keeps your place, or what you just moved in its place
+      scrollTo(0, hold === 'top' ? 0 : keep);
+      if (hold instanceof HTMLElement && hold.isConnected) { const by = home(hold).top - eye; if (by) scrollBy(0, by); }
       if (snap && (inPlace || !fresh)) morph(v, snap, inPlace ? dir : '');
-      if (window.App && App.afterPaint) App.afterPaint(r, { quiet: opts.quiet || !fresh || inPlace || sameQuery });
+      if (window.App && App.afterPaint) App.afterPaint(r, { quiet: opts.quiet || swiped || !fresh || inPlace || sameQuery });
       if (S.bootStale) { S.bootStale = false; S.warmed = true; setTimeout(() => refreshAll(), 60); }     // opened from saved data: update quietly (and then warm the tabs)
       else if (!S.warmed) { S.warmed = true; warmTabs(); }    // first page after signing in: get the other tabs ready too
     };
-    // Only moves with a direction (into an account, back out) slide the page. A plain switch to
-    // another page lets its cards rise in instead: snapshotting the whole page for a fade costs the phone a frame or
-    // more right as you tap, and the two motions on top of each other look like a stutter.
-    if (!fresh || !S.painted || opts.quiet || instant || !dir || inPlace || dir === 'next' || dir === 'prev') { S.painted = true; return swap(); }
-    const t = vt('page', swap, () => { document.documentElement.dataset.vtdir = dir || ''; vtName(from, 'ptitle'); });
-    if (t) t.kind = 'page';
+    S.painted = true;
+    swap();
   };
   paint.live = true; paint.month = month; paint.relayout = !!opts.relayout; paint.same = key === S.pageKey && !!S.pageLive;
   // What is on screen stays up until its next drawing is whole (a quiet refresh) or nearly so (another month, a redraw after an edit)
@@ -347,11 +382,11 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   try {
     await (await viewFor(r.name))(r, paint);
     netFails = 0;
-    if (S.staleTok === tok && tok === S.tok) setTimeout(revalidate, 50);
+    if (S.staleTok === tok && tok === S.tok) setTimeout(revalidate, SETTLED);
     warmMonths(r, tok, stepped);
   } catch (e) {
     if (e instanceof AuthError) return showLogin(e.message);
-    const onError = !!v.querySelector(':scope > .pg > .error');
+    const onError = broken();
     if (opts.quiet && S.pageLive && !onError) { toast('Couldn’t refresh: ' + errText(e)); return; }
     if ((e as ApiError).network) {
       paint(html`<div class="error" role="alert"><strong>Couldn’t load this page.</strong><br>${errText(e)}<br>Trying again by itself…<br><br><button class="btn small" data-onclick="App.reload()">Try again now</button></div>`);
@@ -387,7 +422,7 @@ async function revalidate() {
 // Something on the page is in use (an open drawer or picker, ticked rows, or something typed into the page itself,
 // like a what-if or a budget amount), so a quiet redraw would wipe it
 function busyHere() {
-  const typed = [...el('view').querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=checkbox]):not([type=radio]), textarea')].some(i => i.value !== i.defaultValue);
+  const typed = [...(page() || el('view')).querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=checkbox]):not([type=radio]), textarea')].some(i => i.value !== i.defaultValue);
   return el('drawer').classList.contains('open') || anyTicked() || !el('pickpop').hidden || typed;
 }
 // Rows ticked for bulk edit, or items ticked in Clean up

@@ -57,6 +57,11 @@ import { bindSwipe } from './phone';
     const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
     return (y1 - y0) / Math.max(1, t1 - t0);
   };
+  // Caught on its way up (or back), it stays under the finger where it is
+  const take = (y: number) => {
+    const t = getComputedStyle(d).transform; sd = t && t !== 'none' ? Math.max(0, new DOMMatrixReadOnly(t).m42) : 0; sy = y - sd;
+    d.classList.add('dragging'); d.style.transition = ''; if (sd) draw();
+  };
   d.addEventListener('touchstart', e => {
     const t = e.target as HTMLElement;
     if (innerWidth > 900 || !d.classList.contains('open') || t.closest('header button, input[type=range], [data-noswipe]')) return;
@@ -64,7 +69,7 @@ import { bindSwipe } from './phone';
     if (!t.closest('.grab, header') && !(body && body.scrollTop <= 0)) return;
     fromBody = !!body; armed = !fromBody; sy = e.touches[0].clientY; sd = 0; h = d.offsetHeight; crossed = false;
     pts = [[performance.now(), sy]];
-    if (armed) d.classList.add('dragging');
+    if (armed) take(sy);
   }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (sy === null) return;
@@ -72,7 +77,7 @@ import { bindSwipe } from './phone';
     if (!armed) {                        // from the body: only a pull down at the top drags the sheet; anything else scrolls
       if (Math.abs(dy) < 6) return;
       if (dy < 0) { sy = null; return; }
-      armed = true; sy = y; d.classList.add('dragging');
+      armed = true; take(y);
     }
     if (e.cancelable) e.preventDefault();
     sd = y - sy; pts.push([performance.now(), y]); if (pts.length > 12) pts.shift();
@@ -85,7 +90,7 @@ import { bindSwipe } from './phone';
     sy = null; cancelAnimationFrame(frame); frame = 0;
     if (!armed) return;
     armed = false;
-    const v = speed(), reach = sd + Math.max(0, v) * 160;            // where a flick would carry it
+    const v = speed(), reach = sd + v * 160;            // where a flick would carry it (up as well: that opens it again)
     d.classList.remove('dragging'); el('scrim').style.opacity = '';
     if (sd > 10 && (reach > h * .35 || (v > .5 && sd > 30))) {
       // close at the speed of the flick: the time the rest of the way would take at that speed, within reason

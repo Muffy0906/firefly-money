@@ -9,7 +9,7 @@ describe('card chips redraw only their card', () => {
     const f = body(nw, 'nwRange');
     expect(f).toMatch(/PAGES\.clear\(\)/);
     expect(f).toMatch(/App\.nwRedraw\(\)\.then\(ok => \{ if \(!ok\) route\(\); \}\)/);
-    expect(ov).toMatch(/const methods = \{ attMore, activityRedraw, nwRedraw \}/);
+    expect(ov).toMatch(/const methods = \{ attMore, activityRedraw, nwRedraw, overviewAgain \}/);
   });
   it('the tile keeps its size while loading and never shows cached history', () => {
     const f = body(ov, 'nwRedraw');

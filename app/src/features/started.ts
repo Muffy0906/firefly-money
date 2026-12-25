@@ -2,6 +2,7 @@ import { html, htmlList } from '../core/html';
 import { App, S } from '../core/base';
 import { LS } from '../core/helpers';
 import { ICON_X } from '../core/dom';
+import { dismiss } from '../core/motion';
 
 /* ================= Getting started: a checklist on Overview for a brand-new install =================
    Not a modal, so it never blocks anything. It only appears on a device that had never used Money (boot.ts sets
@@ -51,7 +52,7 @@ function startedInit() {
 }
 function startedDone(id: string) { const d = done(); if (!d.includes(id)) LS.set('gsDone', [...d, id]); }
 function startedAdd() { startedDone('tx'); App.quickAdd(); }
-function startedHide() { LS.set('gsHide', true); document.getElementById('started')?.remove(); }
+function startedHide() { LS.set('gsHide', true); const card = document.getElementById('started'); if (card) dismiss(card); }
 const methods = { startedInit, startedDone, startedAdd, startedHide };
 Object.assign(App, methods);
 type Methods = typeof methods;

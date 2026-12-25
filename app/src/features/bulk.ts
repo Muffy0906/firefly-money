@@ -5,19 +5,21 @@ import { App, S, el, sameName } from '../core/base';
 import { doneBar } from './txform';
 import { confirmBox, opt, toast } from '../core/dom';
 import { invalidate } from '../core/lists';
+import { reveal } from '../core/motion';
 import { route } from '../core/router';
 import { saveParts } from '../core/save';
+import { page } from '../core/turn';
 
 /* ================= Bulk edit ================= */
 export function selChanged() {
-  S.sel = new Set([...document.querySelectorAll<HTMLInputElement>('input[data-sel]:checked')].map(i => i.dataset.sel!));
+  S.sel = new Set([...(page() || document).querySelectorAll<HTMLInputElement>('input[data-sel]:checked')].map(i => i.dataset.sel!));
   renderBulk();
 }
 export function selAll(on: boolean) { document.querySelectorAll<HTMLInputElement>('input[data-sel], .selall input').forEach(i => { i.checked = on; }); selChanged(); }
 function renderBulk(progress?: string) {
   const bar = el('bulkbar'); if (!bar) return;
   const n = S.sel ? S.sel.size : 0;
-  if (!n) { slideBar(bar, false); return; }
+  if (!n) { reveal(bar, false); return; }
   const L = S.lists!, phone = matchMedia('(max-width: 600px)').matches;     // on a phone the three edits fold under one button so the bar stays short
   const fields = html`<input type="text" id="bk-cat" list="bk-dlcat" placeholder="Category" style="width:170px"><datalist id="bk-dlcat">${
     htmlList(L.categories.map(c => html`<option value="${c.name}">`))
@@ -30,22 +32,7 @@ function renderBulk(progress?: string) {
     html`<strong>${n} selected</strong>${
       phone ? html`<details class="bk-set"><summary class="btn small">Change…</summary><div class="bk-fields">${fields}</div></details>` : fields
       }<button class="btn small danger" data-onclick="App.bulk('delete')">Delete</button><button class="link" data-onclick="App.selAll(false)">Clear</button>`);
-  slideBar(bar, true);
-}
-// The bar sits above the rows, so it opens and closes by its height: the rows glide down and back instead of jumping
-function slideBar(bar: HTMLElement, show: boolean) {
-  const closing = bar.dataset.closing !== undefined;
-  if (show ? !bar.hidden && !closing : bar.hidden || closing) return;
-  bar.getAnimations?.().forEach(a => a.cancel());
-  delete bar.dataset.closing;
-  if (show) bar.hidden = false;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !bar.animate || !bar.offsetHeight) { bar.hidden = !show; return; }
-  const open = { height: bar.offsetHeight + 'px', overflow: 'hidden', opacity: 1 };
-  const shut = { height: '0px', overflow: 'hidden', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginTop: '0px', marginBottom: '0px' };
-  const a = bar.animate(show ? [shut, open] : [open, shut], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: show ? 'none' : 'forwards' });
-  if (show) return;
-  bar.dataset.closing = '';
-  a.finished.then(() => { delete bar.dataset.closing; bar.hidden = true; a.cancel(); }).catch(() => {});
+  reveal(bar, true);      // (it sits above the rows, which move down for it)
 }
 async function bulk(kind: string) {
   const groups = [...(S.sel || [])].map(id => S.txMeta[id] && S.txMeta[id].g).filter(Boolean);

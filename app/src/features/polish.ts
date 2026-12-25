@@ -3,9 +3,10 @@ import { api, eachLimited } from '../core/api';
 import { withAuth } from '../core/auth';
 import { App, S, arr, el, money0, sameName } from '../core/base';
 import { toast } from '../core/dom';
-import { normGroup, tidyDays } from '../core/feed';
-import { glideRows, rowTops } from '../core/morph';
+import { dropTx, normGroup } from '../core/feed';
 import { lists } from '../core/lists';
+import { fold, reveal } from '../core/motion';
+import { page } from '../core/turn';
 import { type RouteInfo, VIEWS, hashWith, parseHash, route, viewFor } from '../core/router';
 import { openPalette } from './palette';
 import { bindSwipe } from './phone';
@@ -26,39 +27,24 @@ function prefetch(name: string) {
 
 /* ---------- After every page paint ---------- */
 function afterPaint(r: RouteInfo, o: { quiet?: boolean } = {}) {
-  if (!o.quiet) { countUp(); playIn(); }
+  if (!o.quiet) countUp();
   bindChart();
   bindSwipe();
   if (App.fillStrip) App.fillStrip();       // Transactions: a month strip that came before its page was on screen
   if (App.afterPaint2) App.afterPaint2(r);
 }
-// A tab you've seen before comes back from memory without a paint: play its entrance all the same
-function replayIn() { countUp(); playIn(); }
-// Every page you open eases in, first visit or not: cards rise one after another, lines draw, bars grow, donuts and
-// rings sweep round (the animations are in money.css under .anim). Refreshes of the page you're on don't replay it.
-let animT = 0;
-function playIn() {
-  if (reduceMotion) return;
-  const v = el('view');
-  v.querySelectorAll<HTMLElement>(':scope :is(.hero, .kpi, .panel, .insight)').forEach((n, i) => n.style.setProperty('--i', String(Math.min(i, 10))));
-  // Inside a page slide the whole page is already moving: cards rising on top of that reads as a stutter, so then only
-  // the charts draw in
-  v.classList.toggle('calm', document.documentElement.classList.contains('vt-page'));
-  // The page's elements were just put in, so their entrance starts by itself, even with .anim still on from the last page:
-  // no need to take it off and force a restyle of the whole page first
-  v.classList.add('anim');
-  // Take .enter off with it: without .anim the page's own fade-in rules apply again and would play a second time (a flicker)
-  clearTimeout(animT); animT = window.setTimeout(() => v.classList.remove('anim', 'enter'), 2600);
-}
+// A tab you've seen before comes back from memory without a paint: its numbers count up all the same
+function replayIn() { countUp(); }
+// Every page you open eases in, first visit or not (playIn, core/turn.ts), and its big numbers count up. Refreshes of the page you're on don't.
 function countUp() {
   if (reduceMotion) return;
-  document.querySelectorAll<HTMLElement>('#view [data-count]').forEach(node => {
+  page()?.querySelectorAll<HTMLElement>('[data-count]').forEach(node => {
     const target = parseFloat(node.dataset.count!); if (!isFinite(target) || Math.abs(target) < 1) return;
     const t0 = performance.now(), dur = 520;
     node.dataset.cu = String(t0);        // a newer count on this number takes over: two loops never fight
     const step = (now: number) => {
       if (node.dataset.cu !== String(t0)) return;
-      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      const p = Math.min(1, Math.max(0, now - t0) / dur), e = 1 - Math.pow(1 - p, 3);       // (a frame's time can be from before the count began)
       node.textContent = money0(target * e);
       if (p < 1 && node.isConnected) requestAnimationFrame(step);
     };
@@ -250,7 +236,7 @@ async function fillFromPayee(i: number, name: string) {
       if (s.native && (!s.cur || s.cur === S.currency) && !s.unconv) set('amount', String(s.native));   // the usual amount for this payee; type over it to change
     }
     if (tagged && set('tags', tagged.tags.join(', '))) {
-      const more = card.querySelector<HTMLDetailsElement>('.tx-more'); if (more) more.open = true;
+      const more = card.querySelector<HTMLDetailsElement>('.tx-more'); if (more) fold(more, true);
     }
   } catch (e) { /* suggestions are optional */ }
 }
@@ -269,11 +255,8 @@ let undoArm: (() => void) | null = null;
 // more: what the bar says instead, and what else Undo has to take back (a transfer made of the two that are going, pages/review.ts)
 function softDeleteTx(ids: string[], more: { said?: string, undo?: () => Promise<unknown> } = {}) {
   ids.forEach(id => S.pendingDel.add(id));
-  const before = rowTops(el('view'));               // the rows below close the gap, gliding up
-  document.querySelectorAll<HTMLElement>('#view tr[data-gid]').forEach(tr => { if (ids.includes(tr.dataset.gid!)) tr.remove(); });
-  tidyDays();
-  glideRows(el('view'), before);
-  S.sel = new Set(); if (el('bulkbar')) el('bulkbar').hidden = true;
+  dropTx(ids);
+  S.sel = new Set(); if (el('bulkbar')) reveal(el('bulkbar'), false);
   const box = el('undo'); clearTimeout(S.undoT);
   let undone = false;
   const commit = async (leaving = false) => {

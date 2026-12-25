@@ -5,6 +5,7 @@ import { busy, withAuth } from '../core/auth';
 import { App, el, type Field, fmtDate, fmtDay, moneyIn, num, parseIso, S, sameName, todayIso } from '../core/base';
 import { closeDrawer, confirmBox, formError, openDrawer, opt, toast } from '../core/dom';
 import { invalidate, isLiab, lists } from '../core/lists';
+import { swap } from '../core/motion';
 import { route } from '../core/router';
 import { accountOptions } from './txform';
 import type { At, FFRecurrence, FFSplit } from '../core/firefly';
@@ -103,7 +104,10 @@ function recurType(t: string) {
   recurForm(S.form.id, t);
   keep.forEach(([k, v]) => { if (el(k)) el<Field>(k).value = v; });
 }
-function recurEnds() { const m = el<HTMLSelectElement>('rc-endmode').value; el('rc-until-l').hidden = m !== 'date'; el('rc-count-l').hidden = m !== 'count'; }
+function recurEnds() {
+  const m = el<HTMLSelectElement>('rc-endmode').value, all = { date: el('rc-until-l'), count: el('rc-count-l') };
+  swap(Object.values(all).find(n => !n.hidden), all[m as keyof typeof all]);
+}
 async function accountIdFor(name: string, kind: string) {
   const L = S.lists!, pool = kind === 'withdrawal' ? [...L.expense, ...L.own.filter(isLiab)] : [...L.revenue, ...L.own.filter(isLiab)];
   const hit = pool.find(a => sameName(a.name, name));

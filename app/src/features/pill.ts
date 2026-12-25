@@ -7,7 +7,7 @@ import { reduceMotion } from './polish';
 type R = { x: number; y: number; w: number; h: number };
 const mem = new Map<string, R>();
 
-const SEGS = '#view .seg, #view .tabs, #drawer .seg';
+const SEGS = '#view :is(.seg, .tabs):not(.leaving *), #drawer .seg';
 function key(c: HTMLElement, all: Element[], n: number) {
   // a hub's tab strip stays the same strip on every page of the hub: its pill glides from tab to tab across them
   if (c.classList.contains('tabs') && c.getAttribute('aria-label')) return 'tabs|' + c.getAttribute('aria-label') + '|' + n;

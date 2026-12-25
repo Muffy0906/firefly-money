@@ -1,7 +1,9 @@
 import { type Html, html, htmlList, raw } from './html';
 import { App, S, type State, el, fmtDate, fmtDay, monthRange, nowMonth } from './base';
 import { BUZZ_DELETE, buzz } from './haptics';
+import { closeDialog, fly, landed, sheetFrom, sheetTop, still } from './motion';
 import { t } from './spanish';
+import { inSight, titleRow } from './turn';
 
 /* ================= UI plumbing ================= */
 const ICONS: Record<string, Html> = {
@@ -140,8 +142,8 @@ export function confirmBox(title: string, text: string, okLabel = 'Delete') {
   return new Promise<boolean>(res => {
     const d = el<HTMLDialogElement>('confirm');
     d.innerHTML = String(html`<h3>${title}</h3><p>${text}</p><div class="btns"><button class="btn" value="no">Cancel</button><button class="btn primary${/^(Delete|Remove|Unlink|Discard)$/.test(okLabel) ? ' danger' : ''}" value="yes">${okLabel}</button></div>`);
-    d.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.value === 'yes') buzz(BUZZ_DELETE); d.close(); res(b.value === 'yes'); });
-    d.oncancel = () => res(false);
+    d.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.value === 'yes') buzz(BUZZ_DELETE); closeDialog(d); res(b.value === 'yes'); });
+    d.oncancel = e => { e.preventDefault(); closeDialog(d); res(false); };
     d.showModal();
   });
 }
@@ -149,12 +151,11 @@ export function confirmBox(title: string, text: string, okLabel = 'Delete') {
 /* ---------- View Transitions (animated morphs between states) ---------- */
 export const VT_OK = !!document.startViewTransition && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 // Run a DOM update inside a view transition. kind sets a class on <html> so CSS can pick the animation.
-export function vt(kind: string, update: () => void, setup?: () => void) {
+export function vt(kind: string, update: () => void) {
   if (!VT_OK || document.hidden) { update(); return null; }
   const root = document.documentElement;
   if (S.vtRun) { try { S.vtRun.skipTransition(); } catch (e) { /* already done */ } }
   root.classList.add('vt-' + kind);
-  if (setup) setup();
   let t: ViewTransition & { kind?: string };
   try { t = document.startViewTransition(update); } catch (e) { root.classList.remove('vt-' + kind); update(); return null; }
   S.vtRun = t;
@@ -163,27 +164,16 @@ export function vt(kind: string, update: () => void, setup?: () => void) {
   const quiet = () => {};
   t.ready.catch(quiet);
   t.updateCallbackDone.catch(e => { if (!(e instanceof DOMException)) setTimeout(() => { throw e; }); });
-  t.finished.catch(quiet).then(() => { root.classList.remove('vt-' + kind); if (S.vtRun === t) S.vtRun = null; document.querySelectorAll<HTMLElement>('[data-vtn]').forEach(n => { n.style.viewTransitionName = ''; delete n.dataset.vtn; }); });
+  t.finished.catch(quiet).then(() => { root.classList.remove('vt-' + kind); if (S.vtRun === t) S.vtRun = null; });
   return t;
 }
-// Parts of a transaction row that read the same in the sheet's header (payee, amount), so each can grow into its
-// place there and back. A part whose text differs (a description vs. the payee's name) just goes with the row.
-const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
-export function heroParts(row: Element | null | undefined, h: State['drawerHero'] | null | undefined) {
-  if (!row || !h) return [];
-  const name = row.querySelector<HTMLElement>('.desc'), amt = row.querySelector<HTMLElement>('.amt > span:first-child') || row.querySelector<HTMLElement>('.amt');
-  return [[name, 'txname', '.dhero h2', h.name], [amt, 'txamt', '.dhero .dh-amt', h.amount]]
-    .filter(([e, , , t]) => e && same((e as HTMLElement).textContent, t as string))
-    .map(([e, vtn, sel]) => ({ el: e as HTMLElement, vtn: vtn as string, sel: sel as string }));
-}
-export const vtName = (node: Element | null | undefined, name: string) => { if (node) { const n = node as HTMLElement; n.style.viewTransitionName = name; n.dataset.vtn = '1'; } };
-// Drawer header "hero": the transaction's avatar, payee and amount, so the row can morph into it
+// Drawer header "hero": the transaction's avatar, payee and amount. The avatar travels there from its row, and back (fly, motion.ts)
 function drawerHeroHtml(h: NonNullable<State['drawerHero']>) {
   return html`<div class="dhero" data-id="${h.id}">${h.av}<div class="dh-txt"><div class="eyebrow">${h.kicker}</div><h2>${h.name}</h2><div class="sub-s num"><span class="dh-amt">${h.amount}</span> · ${fmtDate(h.date)}</div></div></div>`;
 }
 export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Html | string) {
   const d = el('drawer'), wasOpen = d.classList.contains('open');
-  S.drawerTok = (S.drawerTok || 0) + 1;
+  const top = sheetTop(d), up = wasOpen || top !== null, form = d.querySelector('form')?.id, y = el('drawerBody')?.scrollTop || 0;      // what is there now, and how far up it is
   let h = S.drawerHero;
   if (h && !(title === 'Loading…' || title === 'Transaction' || (S.form && S.form.id === h.id))) h = S.drawerHero = null;
   const keep = h && wasOpen && d.querySelector('.dhero[data-id="' + h.id + '"]');
@@ -191,6 +181,7 @@ export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Ht
     if (title !== 'Loading…') keep.querySelector('.eyebrow')!.textContent = title;
     d.querySelectorAll(':scope > .body, :scope > footer').forEach(n => n.remove());
     d.insertAdjacentHTML('beforeend', String(html`<div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`));
+    settleIn(d, top, form, y);
     return;
   }
   d.innerHTML = String(html`<div class="grab" aria-hidden="true"></div><header>${
@@ -200,6 +191,7 @@ export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Ht
   if (!wasOpen) { S.drawerReturn = document.activeElement as HTMLElement | null; d.removeAttribute('data-dirty'); }
   d.setAttribute('aria-label', String(title === 'Loading…' && h ? h.name : title));
   d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); d.inert = false; el('app').inert = true; el('scrim').classList.add('open');      // the page behind can't be tabbed into while the drawer is up
+  if (up) settleIn(d, top, form, y);
   if (!wasOpen) setTimeout(() => {
     const f = d.querySelector<HTMLElement>('input:not([type=hidden]):not([type=checkbox]):not([type=date]), select');
     if (f && innerWidth > 900) { f.focus(); return; }
@@ -211,28 +203,26 @@ export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Ht
 // Typing in any drawer form other than the transaction form marks it, so Esc or a backdrop tap can ask before throwing the edits away
 document.addEventListener('input', e => { const t = e.target as HTMLElement; if (t.closest && t.closest('#drawer form') && !t.closest('#txForm')) el('drawer').setAttribute('data-dirty', '1'); });
 export const drawerDirty = () => el('drawer').getAttribute('data-dirty') === '1';
+// The sheet has new content: it goes on to its new height from where it was, and the content fades in (the same form drawn again,
+// for another type or one more part, is still the same form and just changes)
+function settleIn(d: HTMLElement, top: number | null, form: string | undefined, y: number) {
+  const same = !!form && d.querySelector('form')?.id === form;
+  if (same) el('drawerBody').scrollTop = y;
+  sheetFrom(d, top);
+  if (still() || same) return;
+  d.querySelectorAll(':scope > .body, :scope > footer').forEach(n => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }));
+}
 export function closeDrawer() {
-  const d = el('drawer'), h = S.drawerHero;
+  const d = el('drawer'), h = S.drawerHero, open = d.classList.contains('open');
   S.form = null; S.drawerHero = null; d.removeAttribute('data-dirty');
-  const row = h && d.classList.contains('open') && VT_OK && document.querySelector<HTMLElement>('#view tr[data-gid="' + h.id + '"] .av');
-  const my = S.drawerTok = (S.drawerTok || 0) + 1;
-  const shut = () => {
-    if (S.drawerTok !== my) return;
-    d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); el('scrim').classList.remove('open'); el('app').inert = false;
-    // Back to where it was opened from, or to its row in the list if a tap on that opened it or the list was drawn again since
-    let back = S.drawerReturn; S.drawerReturn = null;
-    if (h && (!back?.isConnected || back === document.body)) back = document.querySelector<HTMLElement>('#view tr[data-gid="' + h.id + '"] .open-row');
-    if (back && back.isConnected && back.focus && d.contains(document.activeElement)) back.focus({ preventScroll: true });
-    d.inert = true;   // off screen, so Tab skips its buttons
-  };
-  if (!row) return shut();
-  // Morph the drawer's avatar back into its row while the drawer slides away
-  const parts = heroParts(row.closest('tr'), h).map(p => ({ ...p, hero: d.querySelector<HTMLElement>(p.sel) }));
-  vt('drawer-close', () => {
-    const dav = d.querySelector<HTMLElement>('.dhero .av'); if (dav) dav.style.viewTransitionName = '';
-    parts.forEach(p => { if (p.hero) p.hero.style.viewTransitionName = ''; });
-    shut(); vtName(row, 'txav'); parts.forEach(p => { if (p.hero) vtName(p.el, p.vtn); });
-  }, () => { vtName(d.querySelector('.dhero .av'), 'txav'); parts.forEach(p => vtName(p.hero, p.vtn)); });
+  const row = h && document.querySelector<HTMLElement>('#view tr[data-gid="' + h.id + '"]'), from = open && row && d.querySelector<HTMLElement>('.dhero .av'), to = from && row.querySelector<HTMLElement>('.av');
+  if (from && to && inSight(to)) fly(from, from.getBoundingClientRect(), to.getBoundingClientRect(), d, [from, to]); else landed();      // its picture goes back to its row
+  d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); el('scrim').classList.remove('open'); el('app').inert = false;
+  // Back to where it was opened from, or to its row in the list if a tap on that opened it or the list was drawn again since
+  let back = S.drawerReturn; S.drawerReturn = null;
+  if (h && (!back?.isConnected || back === document.body)) back = row && row.querySelector<HTMLElement>('.open-row');
+  if (back && back.isConnected && back.focus && d.contains(document.activeElement)) back.focus({ preventScroll: true });
+  d.inert = true;   // off screen, so Tab skips its buttons
 }
 export function formError(msg: string) {
   const b = el('drawerBody'); if (!b) return toast(msg);
@@ -293,7 +283,7 @@ export function openMenu(title: string, groups: { head?: string, items: Pick[] }
 function menuPick(i: number) { const p = picks[i]; closeDrawer(); if (p) p.run(); }
 const headActions = () => [...document.querySelectorAll<HTMLElement>('#view .head .actions [data-fold]')].filter(b => b.matches('a, button:not(:disabled)'));
 function headMore() {
-  openMenu(document.querySelector('#view > .head h1')?.textContent || '', [{ items: headActions().map(b => ({ label: b.getAttribute('aria-label') || b.textContent!.trim(), run: () => b.click() })) }]);
+  openMenu(titleRow()?.querySelector('h1')?.textContent || '', [{ items: headActions().map(b => ({ label: b.getAttribute('aria-label') || b.textContent!.trim(), run: () => b.click() })) }]);
 }
 function headAdd() { document.querySelector<HTMLElement>('#view .head .actions [data-add]')?.click(); }
 export const onPhone = () => !!window.matchMedia?.('(max-width: 600px)').matches;

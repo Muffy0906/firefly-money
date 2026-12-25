@@ -6,6 +6,7 @@ import { toast } from '../core/dom';
 import { type Group, type TxMeta, type TxRowsOpts, txRows } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { invalidate } from '../core/lists';
+import { growFrom } from '../core/motion';
 import { saveParts } from '../core/save';
 import { bindSwipe } from './phone';
 
@@ -38,6 +39,7 @@ function openPick(node: HTMLElement, ctx: PickCtx) {
   pickFilter('');
   const h = box.offsetHeight;
   box.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(12, r.top - h - 6) : r.bottom + 6) + 'px';
+  growFrom(box, r);
   el('pkq').focus();
 }
 function pickList(): PickItem[] {

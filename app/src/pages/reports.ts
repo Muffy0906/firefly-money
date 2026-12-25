@@ -6,6 +6,7 @@ import { absDiff, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRa
 import { head, ICON_DOWN, ICON_X, light, monthNav, openMenu, opt, toast } from '../core/dom';
 import { LS, addDays, daysBetween, saveBlob } from '../core/helpers';
 import { type Account, isAsset, isLiab, normAccount } from '../core/lists';
+import { reveal, swap } from '../core/motion';
 import { SETTLE, VIEWS, hashWith, parseHash, route } from '../core/router';
 import { cashFlow } from './overview';
 import { catColors } from '../features/catcolors';
@@ -207,7 +208,7 @@ function splitCard(id: 'went' | 'came', title: string, good: boolean, splits: Sp
 function reportBy(id: string, card: string) {
   picked[id] = card;
   const box = el(id), seg = box.querySelector<HTMLElement>('.seg')!, all = [...box.querySelectorAll<HTMLElement>('.split-by')];
-  all.forEach(w => { w.hidden = w.id !== id + '-' + card; });
+  swap(all.find(w => !w.hidden), all.find(w => w.id === id + '-' + card));
   box.querySelectorAll<HTMLDetailsElement>('[hidden] details[open]').forEach(d => { d.open = false; });
   light(seg, all.findIndex(w => !w.hidden)); delete seg.dataset.picked;      // (features/pill.ts would put a press back when the page is left)
 }
@@ -413,8 +414,8 @@ function reportPeriod() {
 }
 function reportCompare(v: string) { location.hash = hashWith({ cmp: v }); }
 // Custom dates and Save… open their forms only when asked
-function reportCustom() { const f = el<HTMLFormElement>('reportRange'); f.hidden = !f.hidden; if (!f.hidden) (f.elements.namedItem('s') as HTMLInputElement).focus(); }
-function reportSaveOpen() { el('savedReports').hidden = false; const f = el<HTMLFormElement>('saveReport'); f.hidden = false; (f.elements.namedItem('n') as HTMLInputElement).focus(); }
+function reportCustom() { const f = el<HTMLFormElement>('reportRange'); reveal(f); if (!f.hidden) (f.elements.namedItem('s') as HTMLInputElement).focus(); }
+function reportSaveOpen() { const f = el<HTMLFormElement>('saveReport'), box = el('savedReports'); if (box.hidden) { f.hidden = false; reveal(box, true); } else reveal(f, true); (f.elements.namedItem('n') as HTMLInputElement).focus(); }
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {

@@ -18,8 +18,8 @@ const walk = (d: string): string[] => readdirSync(d).flatMap(f => { const p = jo
 const src = readFileSync(join(root, 'index.html'), 'utf8') + walk(join(root, 'src')).map(f => readFileSync(f, 'utf8')).join('');
 const HANDLERS = [...new Set([...src.matchAll(/data-on[a-z]+=(?:"(.*?)"|\{`(.*?)`\})/gs)].map(m => (m[1] ?? m[2])
   .replace(/' \+ .*? \+ '/g, '1').replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, '1').replaceAll("\\'", "'")))].sort();
-// the page for the current hash has painted and no animation is running
-const PAINTED = `() => { const r = parseHash(); return !S.vtRun && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
+// the page for the current hash has painted, the one before it is gone and no animation is running
+const PAINTED = `() => { const r = parseHash(); return !S.vtRun && !document.querySelector('#view > .leaving') && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
   && document.querySelector('#view .head .actions, #view .error, #story'); }`;
 const DRAWER_READY = `() => el('drawer').classList.contains('open') && el('drawer').getAttribute('aria-label') !== 'Loading…'`;
 const DRAWER_SHUT = `() => !el('drawer').classList.contains('open') && !el('app').inert`;

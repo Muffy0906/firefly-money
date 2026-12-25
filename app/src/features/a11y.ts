@@ -1,6 +1,7 @@
 import { App, el } from '../core/base';
 import { closeDrawer, drawerDirty } from '../core/dom';
 import { escape } from '../core/html';
+import { closeDialog } from '../core/motion';
 
 /* ---------- Accessibility glue: current page/tab marked for screen readers, keys on the pills in a row, skip link, Menu sheet ---------- */
 
@@ -68,7 +69,7 @@ addEventListener('hashchange', () => {
 addEventListener('popstate', e => {
   if (!e.state?.n) return;
   App.closePalette?.(); document.querySelector<HTMLElement>('#confirm[open] .btn[value="no"]')?.click();
-  document.querySelector<HTMLDialogElement>('#whatsNew[open]')?.close();
+  const news = document.querySelector<HTMLDialogElement>('#whatsNew[open]'); if (news) closeDialog(news);
   if (el('drawer').classList.contains('open') && !document.getElementById('txForm') && !drawerDirty()) closeDrawer();
 });
 

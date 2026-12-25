@@ -113,10 +113,10 @@ function cancelTheme() { const k = tryBase; tryBase = null; tryBar(false); if (k
 function autoTick() { const k = autoThemeNow(); if (k && tryBase === null && k !== currentTheme()) setTheme(k, false); }
 setInterval(autoTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoTick(); }); setTimeout(autoTick, 0);
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
-// Remember which account name was clicked so it can morph into the next page's title
+// Remember which account name was clicked: it grows into the next page's title (core/turn.ts)
 document.addEventListener('click', e => {
   const src = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest('a[href^="#/account/"], tr[data-onclick*="#/account/"]');
-  const node = src && src.querySelector('.name, .nm');
+  const node = src && (src.matches('.name, .nm, a.desc') ? src : src.querySelector('.name, .nm, a.desc'));
   S.vtFrom = node ? { node, t: Date.now() } : null;
 }, true);
 window.addEventListener('hashchange', () => { const instant = S.tabNav; S.tabNav = false; if (!el('app').hidden) route({ nav: true, instant }); });

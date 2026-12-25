@@ -31,7 +31,7 @@ export async function arrive<T extends object, K extends keyof T = never>(r: Rou
     if (done) return;
     await Promise.race([all, new Promise<void>(go => { wake = go; if (landed) go(); })]);
     await Promise.race([all, sleep(TOGETHER)]);
-    if (S.vtRun) await S.vtRun.finished.catch(() => {});      // (a page still sliding in is drawn over once it has landed)
+    if (S.vtRun) await S.vtRun.finished.catch(() => {});      // (a new theme or layout is let in first)
   }
 }
 // What stands in for something that isn't in yet: a block, a whole card, or a figure in a line of text

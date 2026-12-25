@@ -4,11 +4,12 @@ import { showLogin } from '../core/auth';
 import { App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
 import { LS, fmtSize, lookedAt } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
-import { closeDrawer, confirmBox, drawerDirty, emptyState, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
+import { closeDrawer, confirmBox, drawerDirty, emptyState, formError, icon, openDrawer, opt, toast } from '../core/dom';
 import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative } from '../core/feed';
 import { hoursText, lensOn } from '../core/worklens';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
+import { arrive, fly, restRect, still } from '../core/motion';
 import { route } from '../core/router';
 import { countAdded } from './quirks';
 import { decimalsOf } from '../core/fx';
@@ -136,18 +137,15 @@ export async function editTx(id: string) {
   // from Firefly III replaces it only if it differs and you haven't started editing.
   const known = meta && S.lists && !S.lists.partial && EDITABLE.includes(meta.g.type) ? meta.g : null;
   const loading = html`<div style="padding:8px 0">${htmlList(['60%', '100%', '100%', '80%'].map(w => html`<div class="sk" style="width:${w};height:38px;margin-bottom:16px"></div>`))}</div>`;
-  const rowAv = row && row.querySelector('.av') as HTMLElement, parts = heroParts(row, S.drawerHero);
+  const rowAv = row?.querySelector<HTMLElement>('.av'), from = rowAv?.getBoundingClientRect(), d = el('drawer');
   let shown = null as TxForm | null, shownJson = '', typed = '';
-  const opening = vt('drawer-open', () => {
-    if (rowAv) rowAv.style.viewTransitionName = '';
-    parts.forEach(p => { p.el.style.viewTransitionName = ''; vtName(el('drawer').querySelector(p.sel), p.vtn); });
-    if (known) { shown = S.form = formOf(known); shownJson = JSON.stringify(shown); renderTxForm(); collectTx(); typed = JSON.stringify(S.form); }
-    else openDrawer('Loading…', loading);
-    vtName(el('drawer').querySelector('.dhero .av'), 'txav');
-  }, () => { vtName(rowAv, 'txav'); parts.forEach(p => vtName(p.el, p.vtn)); });
+  if (known) { shown = S.form = formOf(known); shownJson = JSON.stringify(shown); renderTxForm(); collectTx(); typed = JSON.stringify(S.form); }
+  else openDrawer('Loading…', loading);
+  // The row's picture goes up into the sheet's header while the sheet comes in
+  const av = d.querySelector<HTMLElement>('.dhero .av');
+  if (av && rowAv && from?.width) fly(av, from, restRect(av, d), d, [av, rowAv]);
   try {
     const [res] = await Promise.all([api<One<FFGroup>>('/transactions/' + id), lists()]);
-    if (opening) await opening.updateCallbackDone.catch(() => {});   // the drawer shell must be in place before the form goes in
     const g = normGroup(res.data);
     if (shown) {
       if (S.form !== shown || !el('drawer').classList.contains('open')) return;      // closed, or moved on to another form
@@ -381,8 +379,8 @@ function addSplit() {
   // One receipt: the same shop and tags, so only the category and the amounts are left to fill in
   f.splits.push({ ...blankSplit(), description: first.description, counter: first.counter, tags: first.tags, amount: f.total && left ? fromUnits(left, splitDec(f)) : '', auto: true });
   renderTxForm();
-  const card = document.querySelector<HTMLElement>('#txForm .split[data-i="' + (f.splits.length === 2 ? 0 : f.splits.length - 1) + '"]');
-  setTimeout(() => card?.scrollIntoView({ block: 'nearest' }), 60);
+  const cards = [...document.querySelectorAll<HTMLElement>('#txForm .split')].slice(f.splits.length === 2 ? 0 : -1); cards.forEach(n => arrive(n, 0));
+  setTimeout(() => cards[0]?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), 60);
 }
 function removeSplit(i: number) {
   collectTx(); const f: TxForm = S.form; f.splits.splice(i, 1);

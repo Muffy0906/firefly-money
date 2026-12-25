@@ -25,7 +25,7 @@ HANDLERS = sorted({re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", '1', re.sub(r"' \+ .*?
 SHOTS = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
 # The page for the current hash has painted (not the previous page or the loading skeleton) and no animation is running
 # (a function, not an expression: Playwright evals expressions, which the Content-Security-Policy refuses)
-PAINTED = """() => { const r = parseHash(); return !S.vtRun && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
+PAINTED = """() => { const r = parseHash(); return !S.vtRun && !document.querySelector('#view > .leaving') && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
   && document.querySelector('#view .head .actions, #view .error, #story'); }"""
 # A form is open and has finished loading / the form is closed and the page behind it can be used again
 DRAWER_READY = """() => el('drawer').classList.contains('open') && el('drawer').getAttribute('aria-label') !== 'Loading…'"""

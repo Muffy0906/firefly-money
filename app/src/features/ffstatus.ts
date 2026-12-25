@@ -1,6 +1,7 @@
 import { App, S, el, fmtD } from '../core/base';
 import { showLogin } from '../core/auth';
 import { FF, type FfState, api, ffSeen, ffSeenResponse, sleep } from '../core/api';
+import { growFrom } from '../core/motion';
 import { refreshAll } from '../core/router';
 import { html, htmlList, raw } from '../core/html';
 import type { FFAbout } from '../core/firefly';
@@ -90,7 +91,7 @@ function placePop() {
   const folded = document.documentElement.classList.contains('side-mini') && !!popFor.closest('.side');
   let x = folded ? r.right + 10 : r.left, y = folded ? r.top - 14 : r.bottom + 8;
   x = Math.max(m, Math.min(x, innerWidth - w - m)); y = Math.max(m, Math.min(y, innerHeight - h - m));
-  p.style.left = x + 'px'; p.style.top = y + 'px';
+  p.style.left = x + 'px'; p.style.top = y + 'px'; growFrom(p, r);
 }
 function paintPop() {
   const p = document.getElementById('ffPop');

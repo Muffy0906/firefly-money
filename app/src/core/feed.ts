@@ -3,6 +3,7 @@ import { approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from
 import { convertToPrimary, isForeign } from './fx';
 import { LS, daysBetween } from './helpers';
 import { logoImg } from './logo';
+import { dropRows } from './motion';
 import { t as tr } from './spanish';
 import { hoursText, learnRate, lensOn } from './worklens';
 import type { FFGroup } from './firefly';
@@ -222,7 +223,10 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   }));
   return html`<table class="tbl feed${opts.select ? ' has-sel' : ''}">${rows}</tbody></table>`;
 }
-// After rows are removed (undo-delete, swipe), drop day headers left with nothing under them
-export function tidyDays() {
-  document.querySelectorAll<HTMLElement>('#view tbody.day').forEach(b => { if (!b.querySelector('tr[data-gid]')) b.remove(); });
+// Takes deleted transactions off the list. A day with nothing left under it goes as a whole
+export function dropTx(ids: string[]) {
+  const rows = [...document.querySelectorAll<HTMLElement>('#view tr[data-gid]')].filter(tr => ids.includes(tr.dataset.gid!));
+  const days = [...new Set(rows.map(tr => tr.closest<HTMLElement>('tbody.day')))].filter(d => d && ![...d.querySelectorAll<HTMLElement>('tr[data-gid]')].some(tr => !rows.includes(tr))) as HTMLElement[];
+  dropRows([...days, ...rows.filter(tr => !days.some(d => d.contains(tr)))]);
+  rows.forEach(tr => { tr.dataset.gid = ''; tr.removeAttribute('data-onclick'); });       // (gone, as far as anything but the eye goes)
 }
