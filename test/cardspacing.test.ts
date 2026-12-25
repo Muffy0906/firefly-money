@@ -25,11 +25,14 @@ describe('card spacing scale', () => {
     expect(css).not.toMatch(/\.dash-wrap \{ --gap: 1[24]px; \}/);
     expect(css).not.toMatch(/html\.compact \.panel:not\(\.flush\) \{ padding/);
   });
+  it('never puts a margin back on Overview tiles in compact density, which would add to the grid gap', () => {
+    expect(css).not.toMatch(/html\.compact \.cards[^{]*\.w \{/);
+  });
   it('stops stacked cards gaining a line-height gap', () => {
     expect(rule('.cards > .panel')).toContain('vertical-align: top');
   });
-  it('spaces stacked panels in pages by the same 20px, not 14 or 28', () => {
-    expect(pageSrc).not.toMatch(/class="panel[^"]*"[^>]*style="margin-(bottom|top):(14|16|26|28)px/);
+  it('spaces stacked panels in pages by the card gap, not a fixed number', () => {
+    expect(pageSrc).not.toMatch(/class="panel[^"]*"[^>]*style="margin-(bottom|top):\d+px/);
   });
 });
 

@@ -209,8 +209,8 @@
   .panel.flush { padding: 0; overflow: hidden; }
   .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .eyebrow { color: var(--muted); margin-bottom: 4px; }   /* its size, weight and tracking are set once, at the end of the file */
-  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }
-  .stack { display: grid; gap: 20px; align-content: start; }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--card-gap); }
+  .stack { display: grid; gap: var(--card-gap); align-content: start; }
   .full { grid-column: 1 / -1; }
   /* Overview cards: flow into as many ~380px columns as fit, balanced automatically */
   .cards { columns: 3 380px; column-gap: var(--card-gap); margin-bottom: var(--card-gap); }
@@ -1057,7 +1057,6 @@
   html.compact body { font-size: var(--fs-sm); }
   html.compact main { padding-top: 24px; }
     html.compact .rulegroup summary { padding-block: 12px; }
-  html.compact .cards { column-gap: var(--card-gap); } html.compact .cards:not(.free) .w { margin-bottom: var(--card-gap); } html.compact .dash-wrap { --gap: var(--card-gap); }
   html.compact .flow { column-gap: var(--card-gap); } html.compact .flow:not(.on) { row-gap: var(--card-gap); }
   html.compact .tbl.feed td { padding-top: 8px; padding-bottom: 8px; }
   html.compact .tbl.feed tr.dayhead div { padding-top: 4px; padding-bottom: 4px; }
