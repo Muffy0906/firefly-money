@@ -8,18 +8,22 @@ import { Invalid, NotFound, createMockApi } from './mockapi';
 // visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
 // (this runs before boot.js reads the theme), and the data is made up in memory, so a reload always shows the same starting point.
 window.MONEY_DEMO = true;
+// The phone preview is this same page in a phone-sized frame. It shares the visitor's storage, so it leaves it as it is and opens with their theme and language
+const framed = window.self !== window.top && window.name === 'money-phone';
 let lang: string | null = null, skh: string | null = null;
-try { skh = localStorage.getItem('money.skh'); } catch (e) { /* storage blocked */ }      // card heights (no data) survive too, so placeholders are true to size on a revisit
-try { lang = localStorage.getItem('money.lang'); } catch (e) { /* storage blocked */ }   // the language pick survives the wipe, or the switcher's reload would undo it
-try { localStorage.clear(); sessionStorage.clear(); } catch (e) { /* storage blocked */ }
-try { indexedDB.databases?.().then(dbs => dbs.forEach(d => d.name && indexedDB.deleteDatabase(d.name))).catch(() => {}); } catch (e) { /* no IndexedDB */ }
-try { caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); } catch (e) { /* no Cache Storage */ }
-try { navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); } catch (e) { /* no service workers */ }
-try {
-  if (lang) localStorage.setItem('money.lang', lang);
-  if (skh) localStorage.setItem('money.skh', skh);
-  localStorage.setItem('moneyTheme', 'soft');   // the demo opens in Soft; an install still follows your system
-} catch (e) { /* storage blocked */ }
+if (!framed) {
+  try { skh = localStorage.getItem('money.skh'); } catch (e) { /* storage blocked */ }      // card heights (no data) survive too, so placeholders are true to size on a revisit
+  try { lang = localStorage.getItem('money.lang'); } catch (e) { /* storage blocked */ }   // the language pick survives the wipe, or the switcher's reload would undo it
+  try { localStorage.clear(); sessionStorage.clear(); } catch (e) { /* storage blocked */ }
+  try { indexedDB.databases?.().then(dbs => dbs.forEach(d => d.name && indexedDB.deleteDatabase(d.name))).catch(() => {}); } catch (e) { /* no IndexedDB */ }
+  try { caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); } catch (e) { /* no Cache Storage */ }
+  try { navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); } catch (e) { /* no service workers */ }
+  try {
+    if (lang) localStorage.setItem('money.lang', lang);
+    if (skh) localStorage.setItem('money.skh', skh);
+    localStorage.setItem('moneyTheme', 'soft');   // the demo opens in Soft; an install still follows your system
+  } catch (e) { /* storage blocked */ }
+}
 
 const handle = createMockApi();
 // What the bank brought in over the past few days, still without a category, so there is something to do in To do: at payees it knows and at new ones
@@ -76,6 +80,8 @@ const gc: GoatCounter = ((window as unknown as { goatcounter?: GoatCounter }).go
 addEventListener('hashchange', () => gc.count?.());
 
 addEventListener('DOMContentLoaded', () => {
+  if (framed) return void document.documentElement.classList.add('phone-framed');
+  phonePreview();
   const a = document.createElement('a');
   a.className = 'demo-badge';
   a.href = 'https://github.com/Muffy0906/firefly-money';
@@ -92,3 +98,29 @@ addEventListener('DOMContentLoaded', () => {
   new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   setInterval(place, 1000);
 });
+
+// Wider screens get a switch that shows the phone layout on the spot: the page you're on, in a phone-sized frame
+function phonePreview() {
+  const open = document.createElement('button'), box = document.createElement('dialog');
+  open.type = 'button';
+  open.className = 'phone-try';
+  open.textContent = 'Try phone view';
+  box.className = 'phone-demo';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'Back to desktop view';
+  box.append(close);
+  document.body.append(open, box);
+  open.addEventListener('click', () => {
+    const phone = document.createElement('iframe');
+    phone.name = 'money-phone';
+    phone.title = 'Phone view';
+    phone.src = location.pathname + location.hash;
+    box.append(phone);
+    box.showModal();
+  });
+  close.addEventListener('click', () => box.close());
+  box.addEventListener('close', () => box.querySelector('iframe')?.remove());
+  box.addEventListener('keydown', e => e.stopPropagation());      // the page behind has its own shortcuts
+  matchMedia('(max-width: 900px)').addEventListener('change', e => { if (e.matches) box.close(); });
+}
