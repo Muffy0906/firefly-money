@@ -3575,6 +3575,8 @@ html[data-theme="soft"] :is(.seg button, .tabs a)::before, html[data-theme="soft
 html[data-theme="soft"] :is(.seg button, .tabs a) svg { display: block; margin: 0; }
 /* the sliding pill (pill.ts) is the raised part, so it still glides */
 html[data-theme="soft"] .opill { background: var(--panel); box-shadow: var(--up-s); border-radius: 999px; }
+/* the phone bar's highlight is pressed in, and glides too */
+html[data-theme="soft"] .tab-pill { background: var(--deep); box-shadow: var(--in-s); }
 
 /* side menu: search stands out, the page you're on is pressed in */
 html[data-theme="soft"] .side .side-search { flex: none; height: 46px; margin-bottom: 12px; background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: var(--up-s); }
@@ -3598,14 +3600,15 @@ html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
   html[data-theme="soft"].side-mini .side .toggles svg { margin: 0 auto; }
 }
 
-/* phone bar: filled with the accent, the reverse of the cards behind it, so it can't be taken for one of them (the #id wins over picked colours) */
-html[data-theme="soft"] :is(#tabbar, .tabbar) { background: var(--accent); border: 1px solid var(--accent); }
-html[data-theme="soft"] :is(#tabbar, .tabbar) :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; color: color-mix(in srgb, var(--on-accent) 85%, var(--accent)); }
-html[data-theme="soft"] :is(#tabbar, .tabbar) :is(a, button.more).on { color: var(--on-accent); font-weight: 600; }
-html[data-theme="soft"] :is(#tabbar, .tabbar) :is(a, button):focus-visible { outline-color: var(--on-accent); }
-html[data-theme="soft"] :is(#tabbar, .tabbar) .tab-pill { background: color-mix(in srgb, var(--on-accent) 18%, transparent); box-shadow: none; }
-/* the + is the other way round, ringed so it holds its edge over a card */
-html[data-theme="soft"] :is(#tabbar, .tabbar) .plus { background: var(--panel); color: var(--accent); border: 3px solid var(--accent); }
+/* phone bar: lighter than the page with a deep shadow */
+html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); }
+html[data-theme="soft"] .tabbar :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; }
+html[data-theme="soft"] .tabbar :is(a, button.more).on { color: var(--text); font-weight: 600; }
+/* Its shadow is on the box around it: the bar's mask would cut off its own. The box is only as tall as the bar, so the filter stays cheap */
+@media (max-width: 900px) {
+  html[data-theme="soft"] .tabwrap { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tb) + 74px); z-index: 16; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(25, 38, 60, .65)) drop-shadow(0 0 8px rgba(25, 38, 60, .4)); }
+  html[data-theme="soft"] .tabwrap > .tabbar:not(.mini) { pointer-events: auto; }
+}
 
 /* page head */
 html[data-theme="soft"] :is(h1, h2, h3, .big, .kpi .val, .total, .stat-v, .brand) { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }

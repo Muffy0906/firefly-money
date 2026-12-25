@@ -58,7 +58,7 @@
 </div>
 
 <button id="fab" class="fab" type="button" data-onclick="App.quickAdd()" aria-label="Add transaction (N)" title="Add transaction (N)" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-<nav id="tabbar" class="tabbar" aria-label="Main" hidden></nav>
+<div class="tabwrap"><nav id="tabbar" class="tabbar" aria-label="Main" hidden></nav></div>
 <button id="searchBtn" class="search-btn" type="button" data-onclick="App.openPalette()" aria-label="Search everything" title="Search everything (⌘K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 <div id="palette" class="palette" hidden data-onclick="App.palBackdrop(event,this)">
   <div class="palette-box" role="dialog" aria-modal="true" aria-label="Search everything"><div class="pal-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="palQ" type="search" enterkeyhint="go" placeholder="Search, or ask a question…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-label="Search everything" aria-controls="palList"
