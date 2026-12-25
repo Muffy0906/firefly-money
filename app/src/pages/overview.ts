@@ -82,7 +82,7 @@ VIEWS[''] = async (r, paint) => {
     trend: read(Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', p(mo), monthsRs), insight('/insight/expense/total', p(mo), monthsRs)])
       .then(([i, e]) => ({ label: mo.short, income: sumDiff(i), spend: sumDiff(e), go: 'month:' + mo.y + ':' + mo.m, start: mo.start, end: mo.end }))))),
     recent: read(api('/transactions', { params: { limit: +tileOpt('recent', 'count') + 1, page: 1 } })),     // (one more than is shown, to know if its last day is all there)
-    budgets: read(Promise.all([api('/budgets', { params: p(cur) }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([b, rs]) => budgetsLessRefunds(arr(b), rs))),
+    budgets: read(Promise.all([api('/budgets', { params: p(cur) }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([b, rs]) => budgetsLessRefunds(arr(b), rs, cur))),
     // From the 1st, so bills still unpaid from earlier this month show as overdue; as far ahead as the safe-to-spend card looks, so it's the same request
     bills: read(getAll('/bills', billsWindow())),
     uncat: future ? null : read(api('/search/transactions', { params: { query: uncatQ, search: uncatQ, limit: 1, page: 1 } })),
@@ -108,7 +108,7 @@ VIEWS[''] = async (r, paint) => {
     monthCats: on('trends') ? Promise.all(months.map(mo => insight('/insight/expense/category', p(mo), monthsRs).catch(() => null))) : none,
     monthCatsBy: on('trends') && underWay ? Promise.all(months.slice(0, -1).map(mo => insight('/insight/expense/category', samePoint(latest, mo, t0), monthsRs).catch(() => null))) : none,     // the earlier ones up to the same day
     // The activity grid ignores the month at the top: it covers its own range up to today (from Firefly only, nothing when it is down)
-    actTx: on('activity') ? (() => { const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start; return Promise.all([getAll('/transactions', { start: a0, end: t0, type: 'withdrawal' }), refundsIn(a0, t0).catch(() => [])]).then(([tx, rs]) => lessRefundTx(tx, rs)).catch(() => null); })() : none,
+    actTx: on('activity') ? (() => { const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start; return Promise.all([getAll('/transactions', { start: a0, end: t0, type: 'withdrawal' }), refundsIn(a0, t0)]).then(([tx, rs]) => lessRefundTx(tx, rs)).catch(() => null); })() : none,
     // The subscription audit works from the past year's charges (from Firefly only, a note when it can't be reached)
     subAudit: on('subs') ? subCharges().then(cs => auditSubs(cs, t0)).catch(() => null) : none,
     // The scorecard works from the last 12 months and shows nothing when Firefly is down
@@ -377,7 +377,7 @@ function loansPanel(loans: Account[], prog: any = {}) {
 }
 // How wide the Cash flow chart is drawn: a tile that isn't the full width gets a narrower drawing, so its bars fill the card
 const cashWidth = (tile = false) => window.innerWidth < 600 ? 420 : tile && tileSize('cashflow') !== 'l' ? 560 : window.innerWidth >= 1700 ? 1500 : 960;
-export function cashFlow(trend: CashMonth[], W = cashWidth()) {
+export function cashFlow(trend: CashMonth[], W = cashWidth(), lead?: string) {
   const H = 210, top = 10, bottom = 28, n = trend.length;
   const max = Math.max(1, ...trend.flatMap(t => [t.income, t.spend])), slot = W / n, bw = Math.min(34, slot / 4);
   const yy = (v: number) => top + (H - top - bottom) * (1 - v / max);
@@ -387,7 +387,7 @@ export function cashFlow(trend: CashMonth[], W = cashWidth()) {
   }));
   const full = fullMonths(trend), avgS = full.reduce((s, t) => s + t.spend, 0) / full.length, avgK = full.reduce((s, t) => s + t.income - t.spend, 0) / full.length;
   S.chartData = trend;
-  return html`${panelHead('Cash flow', html`Earned vs. spent over the last ${n === 6 ? 'six' : n} months · click a month to open it`)}<svg class="flowchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and spending by month"><line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg><div style="display:flex;gap:40px;margin-top:20px"><div><div class="eyebrow">Avg. spent / month</div><div class="num" style="font-size:21px">${money0(avgS)}</div></div><div><div class="eyebrow">Avg. kept / month</div><div class="num" style="font-size:21px">${money0(avgK)}</div></div></div><div class="legend"><span><i style="background:var(--income)"></i>Earned</span><span><i style="background:var(--spend)"></i>Spent</span></div>`;
+  return html`${panelHead('Cash flow', lead ?? html`Earned vs. spent over the last ${n === 6 ? 'six' : n} months · click a month to open it`)}<svg class="flowchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and spending by month"><line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg><div style="display:flex;gap:40px;margin-top:20px"><div><div class="eyebrow">Avg. spent / month</div><div class="num" style="font-size:21px">${money0(avgS)}</div></div><div><div class="eyebrow">Avg. kept / month</div><div class="num" style="font-size:21px">${money0(avgK)}</div></div></div><div class="legend"><span><i style="background:var(--income)"></i>Earned</span><span><i style="background:var(--spend)"></i>Spent</span></div>`;
 }
 // The Cash flow tile drawn as its ⚙ says: bars (cashFlow above), smooth lines, or what was kept each month
 function cashFlowAs(trend: CashMonth[], style: string) {
@@ -522,7 +522,7 @@ async function activityRedraw(): Promise<boolean> {
   const sec = document.querySelector<HTMLElement>('#dash .w[data-w="activity"] > section.panel'); if (!sec) return false;
   const tok = ++actTok, range = String(tileOpt('activity', 'range') || 'year'), t0 = todayIso();
   const a0 = range === 'all' ? ALL_START : activityRange(range, t0, '').start;
-  const tx = await Promise.all([getAll('/transactions', { start: a0, end: t0, type: 'withdrawal' }), refundsIn(a0, t0).catch(() => [])]).then(([x, rs]) => lessRefundTx(x, rs)).catch(() => null);
+  const tx = await Promise.all([getAll('/transactions', { start: a0, end: t0, type: 'withdrawal' }), refundsIn(a0, t0)]).then(([x, rs]) => lessRefundTx(x, rs)).catch(() => null);
   if (tok !== actTok) return true;      // a newer chip press owns the card now
   if (!sec.isConnected) return false;
   const tpl = document.createElement('template'); tpl.innerHTML = String(activityTile(tx, range, t0));

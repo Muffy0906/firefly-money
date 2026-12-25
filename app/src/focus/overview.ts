@@ -25,7 +25,7 @@ FOCUS_VIEWS[''] = async (r, paint) => {
   const spentP = read(spentIn(cur, rs));
   const parts = {
     spent: spentP, before: spentIn(then, rs).catch(() => 0), earned: read(earnedIn(cur, rs)), cats: read(sharesIn(cur, [then], rs)), bills: read(getAll('/bills', billsWindow())),
-    budgets: (live ? read(Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x))) : []) as Promise<ApiData[]>,
+    budgets: (live ? read(Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur))) : []) as Promise<ApiData[]>,
     limits: (live ? read(budgetLimits(cur, L)) : {}) as Promise<Record<string, BudgetLimit>>,
     days: Promise.all([spentDays(cur), spentDays(prev)]).catch(() => null),
     safe: (live ? forecastModel(LS.get('fcAccount', ''), fcHorizon()).catch(() => null) : null) as Promise<Awaited<ReturnType<typeof forecastModel>> | null>,

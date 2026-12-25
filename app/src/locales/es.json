@@ -4109,5 +4109,6 @@
   "It corrects the balance on {day}. It doesn’t count as spending or income.": "Corrige el saldo del {day}. No cuenta como gasto ni como ingreso.",
   "Select {name}, {date}": "Seleccionar {name}, {date}",
   "Short": "Corta",
-  "It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.": "Tiene menos de 12 caracteres, así que alguien podría adivinarla. Pon una DASH_PASSWORD más larga en tu servidor; después habrá que volver a entrar en todos los dispositivos."
+  "It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.": "Tiene menos de 12 caracteres, así que alguien podría adivinarla. Pon una DASH_PASSWORD más larga en tu servidor; después habrá que volver a entrar en todos los dispositivos.",
+  "Earned vs. spent by month · click a month to report on it": "Ingresos y gastos por mes · pulsa un mes para ver su informe"
 }

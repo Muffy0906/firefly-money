@@ -1,6 +1,6 @@
 import { Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
-import { arrive, waitBox, waitNum, waitPanel } from '../core/arrive';
+import { arrive, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
 import { absDiff, type ApiData, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, backLink } from '../core/dom';
@@ -44,7 +44,7 @@ VIEWS.accounts = async (r, paint) => {
   const parts = {
     hist: (tab === 'liabilities' ? loanHistory(L.accounts.filter(isLiab)) : {}) as Promise<Record<string, any>>,
     runwayHtml: (tab === 'assets' ? runwayCard(L.accounts) : '') as Promise<Html | string>,
-    flows: (flow ? insight(tab === 'expense' ? '/insight/expense/expense' : '/insight/income/revenue', { start: cur.start, end: cur.end }).catch(() => []) : []) as Promise<ApiData>,
+    flows: (flow ? insight(tab === 'expense' ? '/insight/expense/expense' : '/insight/income/revenue', { start: cur.start, end: cur.end }).catch(() => null) : []) as Promise<ApiData>,      // (null: the names still show, without amounts)
   };
   await arrive(r, paint, parts, [], ({ hist, runwayHtml, flows }) => {
   const prog = hist || {}, sums: Record<string, number> = {};
@@ -80,7 +80,7 @@ VIEWS.accounts = async (r, paint) => {
   // A real Firefly grows one payee per merchant: past 50 the biggest are listed and the rest are one tap away
   const ranked = [...items].sort((a, b) => (sums[b.id] || 0) - (sums[a.id] || 0) || a.name.localeCompare(b.name));
   const capped = flow && ranked.length > 50 && r.q.all !== '1', listed = capped ? ranked.slice(0, 50) : ranked;
-  const body = flow && !flows && items.length ? html`<div style="padding:16px">${waitBox(320)}</div>` : items.length ? html`<table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${htmlList(listed.map(a => html`<tr class="click" data-onclick="App.go('#/account/${a.id}')"${a.active ? '' : html` style="opacity:.5"`}>${row(a)}</tr>`))}</tbody></table>${capped ? html`<p class="sub-s" style="padding:12px 16px 4px">Showing the biggest 50. <a class="link" href="#/accounts?tab=${tab}&all=1">Show all ${ranked.length}</a></p>` : ''}` : html`<div class="center-empty">Nothing here yet.</div>`;
+  const body = flow && flows === undefined && items.length ? html`<div style="padding:16px">${waitBox(320)}</div>` : items.length ? html`${flows === null ? html`<div style="padding:var(--card-pad) var(--card-pad) 8px">${sorry()}</div>` : ''}<table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${htmlList(listed.map(a => html`<tr class="click" data-onclick="App.go('#/account/${a.id}')"${a.active ? '' : html` style="opacity:.5"`}>${row(a)}</tr>`))}</tbody></table>${capped ? html`<p class="sub-s" style="padding:12px 16px 4px">Showing the biggest 50. <a class="link" href="#/accounts?tab=${tab}&all=1">Show all ${ranked.length}</a></p>` : ''}` : html`<div class="center-empty">Nothing here yet.</div>`;
   paint(html`${head('Accounts', total, html`${flow ? monthNav(true, undefined, true) : ''}<button class="btn primary" data-add="New account" data-onclick="App.accountForm(null,'${tab === 'assets' ? 'asset' : tab === 'cards' ? 'card' : tab === 'liabilities' ? 'liability' : tab}')">+ New account</button>`)}<div class="tabs">${tabLink('assets', 'Bank accounts')}${tabLink('cards', 'Credit cards')}${tabLink('liabilities', 'Loans & debts')}${tabLink('expense', 'Payees')}${tabLink('revenue', 'Income sources')}</div>${runwayHtml ?? waitPanel(110)}<section class="panel flush">${body}</section>${inactiveCount ? html`<p style="margin-top:16px"><a class="link" href="${hashWith({ inactive: show ? '' : '1' })}">${show ? 'Hide' : 'Show'} ${inactiveCount} inactive</a></p>` : ''}`);
   });
 };

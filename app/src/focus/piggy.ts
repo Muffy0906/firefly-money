@@ -17,7 +17,7 @@ FOCUS_VIEWS.piggy = async (r, paint) => {
   S.piggyCache = Object.fromEntries(all.map(p => [p.id, p]));
   if (!all.length) return paint(html`${head('Piggy banks')}<section class="panel">${emptyState('goals', 'No piggy banks yet', 'Set money aside for a goal, like a trip, tuition or an emergency fund, and track how close you are.', html`<button class="btn primary" data-onclick="App.piggyForm()">+ New piggy bank</button>`)}</section>`);
   // What was put in and taken out: the total on an earlier day is today's, less what has come since
-  const movesP = Promise.all(all.map(p => getAll('/piggy-banks/' + p.id + '/events').then(ev => ev.map(e => ({ d: String(e.attributes.created_at || e.attributes.date || '').slice(0, 10), v: p.cur ? inPrimary(e.attributes.amount, p.cur) : num(e.attributes.amount) }))).catch(() => []))).then(x => x.flat());
+  const movesP = Promise.all(all.map(p => getAll('/piggy-banks/' + p.id + '/events').then(ev => ev.map(e => ({ d: String(e.attributes.created_at || e.attributes.date || '').slice(0, 10), v: p.cur ? inPrimary(e.attributes.amount, p.cur) : num(e.attributes.amount) }))))).then(x => x.flat()).catch(() => []);
   await arrive(r, paint, { put: movesP }, [], ({ put }) => {
   const moves = put || [];
   const t = todayIso(), saved = all.reduce((s, p) => s + p.current, 0), goal = all.reduce((s, p) => s + p.target, 0), on = (d: string) => Math.max(0, saved - moves.filter(m => m.d > d).reduce((s, m) => s + m.v, 0));

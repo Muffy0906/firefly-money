@@ -192,8 +192,8 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const t = todayIso(), cmp = compareRange(r.start, r.end, 'prev')!, sofar = r.start <= t && r.end > t;
     if (sofar) { const gone = daysBetween(r.start, t); p.end = t; cmp.end = addDays(cmp.start, gone) < cmp.end ? addDays(cmp.start, gone) : cmp.end; }
     const before = cmp, n = daysBetween(p.start, p.end) + 1, againstLabel = monthSpan(r.start, r.end) ? (sofar ? 'the same days last month' : 'the month before') : 'the ' + n + ' days before';
-    const [cNow, cWas, tNow, tWas] = await Promise.all([insight('/insight/expense/category', p), insight('/insight/expense/category', before).catch(() => []),
-      insight('/insight/expense/total', p), insight('/insight/expense/total', before).catch(() => [])]);
+    const why = q.intent === 'why', [cNow, cWas, tNow, tWas] = await Promise.all([insight('/insight/expense/category', p), why ? insight('/insight/expense/category', before) : [],
+      insight('/insight/expense/total', p), why ? insight('/insight/expense/total', before) : []]);
     const now = sumDiff(tNow), was = sumDiff(tWas), names = new Map<string, { id: string, now: number, was: number }>();
     arr(cNow).forEach(x => names.set(x.name, { id: x.id, now: absDiff(x), was: 0 }));
     arr(cWas).forEach(x => { const e = names.get(x.name) || { id: x.id, now: 0, was: 0 }; e.was = absDiff(x); names.set(x.name, e); });

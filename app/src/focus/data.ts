@@ -15,7 +15,7 @@ export const span = (x: Span): Span => ({ start: x.start, end: x.end });
 
 // What was spent on each day of a period, the first day first
 export async function spentDays(x: Span): Promise<number[]> {
-  const [tx, rs] = await Promise.all([getAll('/transactions', { ...span(x), type: 'withdrawal' }), refundsIn(x.start, x.end).catch(() => [] as Refund[])]);
+  const [tx, rs] = await Promise.all([getAll('/transactions', { ...span(x), type: 'withdrawal' }), refundsIn(x.start, x.end)]);
   return byDay((lessRefundTx(tx, rs) || []).map(normGroup).map(g => ({ date: String(g.date), v: g.total })), x);
 }
 export function byDay(xs: { date: string, v: number }[], x: Span): number[] {
@@ -32,7 +32,7 @@ export const earnedIn = (x: Span, rs?: Promise<Refund[]>) => insight('/insight/i
 export async function sumsOf(xs: Span[], type: 'withdrawal' | 'deposit'): Promise<number[]> {
   if (!xs.length) return [];
   const all = { start: xs[0].start, end: xs[xs.length - 1].end }, out = xs.map(() => 0);
-  const [tx, rs] = await Promise.all([getAll('/transactions', { ...all, type }), refundsIn(all.start, all.end).catch(() => [] as Refund[])]);
+  const [tx, rs] = await Promise.all([getAll('/transactions', { ...all, type }), refundsIn(all.start, all.end)]);
   const add = (d: string, v: number) => { const i = xs.findIndex(x => d >= x.start && d <= x.end); if (i >= 0) out[i] += v; };
   tx.map(normGroup).forEach(g => add(String(g.date).slice(0, 10), g.total));
   rs.forEach(r => { if (type === 'withdrawal' || !r.oneOff) add(r.date, -r.amount); });      // (a refund is a deposit too: it comes off both)
@@ -55,15 +55,15 @@ export type Share = { name: string, id: string, v: number, was: number };
 // Which names to add it up by, and where what has none is counted
 export type By = { path: string, none?: string };
 export const BY_CAT: By = { path: '/insight/expense/category', none: '/insight/expense/no-category' }, BY_PAYEE: By = { path: '/insight/expense/expense' }, BY_SOURCE: By = { path: '/insight/income/revenue' };
-// Each name's part of a period, and of the ones it is compared with (their average, when there are several); what has no
-// category is a row of its own
+// Each name's part of a period, and of the ones it is compared with (their average, when there are several; NaN when none
+// of them could be read, which compares with nothing); what has no category is a row of its own
 export async function sharesIn(x: Span, was: Span[], rs?: Promise<Refund[]>, by: By = BY_CAT): Promise<Share[]> {
-  const of = (r: Span) => Promise.all([insight(by.path, span(r), rs), by.none ? insight(by.none, span(r), rs).catch(() => []) : []]);
-  const [now, ...then] = await Promise.all([of(x), ...was.map(w => of(w).catch(() => [[], []] as [ApiData, ApiData]))]), m = new Map<string, Share>();
+  const of = (r: Span) => Promise.all([insight(by.path, span(r), rs), by.none ? insight(by.none, span(r), rs) : []]);
+  const [now, ...got] = await Promise.all([of(x), ...was.map(w => of(w).catch(() => null))]), then = got.filter(p => p !== null), m = new Map<string, Share>(), none = was.length && !then.length ? NaN : 0;
   const used = then.filter(([xs, none]) => arr(xs).length || sumDiff(none)).length || 1;      // (a month before there was anything doesn't pull the average down)
-  const put = (rows: ApiData, k: 'v' | 'was', part = 1) => arr(rows).forEach(c => { const id = String(c.id), e = m.get(id) || { name: String(c.name), id, v: 0, was: 0 }; e[k] += absDiff(c) / part; m.set(id, e); });
+  const put = (rows: ApiData, k: 'v' | 'was', part = 1) => arr(rows).forEach(c => { const id = String(c.id), e = m.get(id) || { name: String(c.name), id, v: 0, was: none }; e[k] += absDiff(c) / part; m.set(id, e); });
   put(now[0], 'v'); then.forEach(p => put(p[0], 'was', used));
-  const un = sumDiff(now[1]), unWas = then.reduce((s, p) => s + sumDiff(p[1]), 0) / used;
+  const un = sumDiff(now[1]), unWas = then.reduce((s, p) => s + sumDiff(p[1]), none) / used;
   if (un || unWas) m.set('', { name: t('Uncategorized'), id: '', v: un, was: unWas });
   return [...m.values()].sort((a, b) => b.v - a.v);
 }

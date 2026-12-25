@@ -147,12 +147,12 @@ async function monthStrip(cur: Period, key: string, rank = true) {
   const p = { start: cur.start, end: cur.end }, rs = refundsIn(cur.start, cur.end), days = daysBetween(cur.start, cur.end) + 1;
   const [inc, exp, cats, noCat, spends] = await Promise.all([insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
     insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs).catch(() => []),
-    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => []) : []]);
+    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => null) : null]);      // (null: no bars, rather than days with nothing spent)
   if (rank) rankCats([...arr(cats).map(x => ({ name: String(x.name), v: absDiff(x) })), { name: 'Uncategorized', v: sumDiff(noCat) }]);
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const byDay: Record<string, number> = {}, nDay: Record<string, number> = {};
   arr(spends).map(normGroup).forEach(g => { const d = String(g.date).slice(0, 10); byDay[d] = (byDay[d] || 0) + g.total; nDay[d] = (nDay[d] || 0) + 1; });
-  const today = todayIso(), list = days <= 45 ? Array.from({ length: days }, (_, i) => addDays(cur.start, i)) : [];
+  const today = todayIso(), list = spends ? Array.from({ length: days }, (_, i) => addDays(cur.start, i)) : [];
   // Customize: each day's spending, or the month adding up day by day
   const running = pageOpt('transactions', 'bars') === 'running', cum: Record<string, number> = {};
   list.reduce((t, d) => (cum[d] = t + (byDay[d] || 0)), 0);

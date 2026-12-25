@@ -63,18 +63,18 @@ VIEWS.year = async (r, paint) => {
     .map(m => ({ ...m, end: m.end > end ? end : m.end })).filter(m => m.start <= end);
   const rs = refundsIn(start, end), p = { start, end };
   const [inc, exp, cats, noCat, spends, perMonth, nwStart, nwEnd] = await Promise.all([
-    insight('/insight/income/total', p, rs).catch(() => []), insight('/insight/expense/total', p, rs).catch(() => []),
-    insight('/insight/expense/category', p, rs).catch(() => []), insight('/insight/expense/no-category', p, rs).catch(() => []),
-    getAll('/transactions', { start, end, type: 'withdrawal' }).catch(() => []),
-    Promise.all(months.map(m => insight('/insight/expense/total', m, rs).then(sumDiff).catch(() => 0))),
-    netOn(addDays(start, -1)).catch(() => null), netOn(end).catch(() => null),
+    insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
+    insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs),
+    getAll('/transactions', { start, end, type: 'withdrawal' }),
+    Promise.all(months.map(m => insight('/insight/expense/total', m, rs).then(sumDiff))),
+    netOn(addDays(start, -1)).catch(() => null), netOn(end).catch(() => null),      // (without these there is no net worth card)
   ]);
   const earned = sumDiff(inc), spent = sumDiff(exp), kept = earned - spent;
   // Purchases only: cash taken out still counts in what you spent, but isn't a purchase, a place or a day you bought something
   const out = spends.map(normGroup).flatMap(g => g.splits.filter(s => s.type === 'withdrawal'));
   const cashOut = out.filter(isCashOut).reduce((a, s) => a + s.amount, 0);
   const splits: YearSplit[] = out.filter(s => !isCashOut(s)).map(s => ({ date: s.date, amount: s.amount, payee: s.destination_name || s.description, description: s.description }));
-  const st = yearStats(splits, start, end, await rs.catch(() => []));
+  const st = yearStats(splits, start, end, await rs);
   const catRows = arr(cats).map(x => ({ name: x.name as string, v: absDiff(x) })).concat(sumDiff(noCat) ? [{ name: 'Uncategorized', v: sumDiff(noCat) }] : [])
     .filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const span = done ? 'the whole year' : fmtDay(start) + ' – ' + fmtDay(end);

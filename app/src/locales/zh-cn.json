@@ -4109,5 +4109,6 @@
   "It corrects the balance on {day}. It doesn’t count as spending or income.": "它会更正 {day} 的余额，不计为支出或收入。",
   "Select {name}, {date}": "选择{name}，{date}",
   "Short": "太短",
-  "It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.": "它少于 12 个字符，可能会被猜到。请在服务器上设置更长的 DASH_PASSWORD；之后每台设备都需要重新登录。"
+  "It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.": "它少于 12 个字符，可能会被猜到。请在服务器上设置更长的 DASH_PASSWORD；之后每台设备都需要重新登录。",
+  "Earned vs. spent by month · click a month to report on it": "按月收支 · 点击某个月查看其报告"
 }

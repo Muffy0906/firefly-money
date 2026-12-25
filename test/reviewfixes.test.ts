@@ -1,6 +1,7 @@
 // What the December 2026 review found that saved wrong data, lost it or showed it. All on made-up demo data.
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CACHE } from '../app/src/core/api';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CACHE, PAGES } from '../app/src/core/api';
+import { createMockApi } from '../app/src/demo/mockapi';
 import { App, S } from '../app/src/core/base';
 import { txRows } from '../app/src/core/feed';
 import { FX } from '../app/src/core/fx';
@@ -173,6 +174,57 @@ describe('flows that trip you up', () => {
   it('still fails as a whole when nothing can be read', async () => {
     await open(''); CACHE.clear(); on(/GET /, () => fail(500));
     await route(); expect(text(view())).toContain('Couldn’t load this page.');
+  });
+});
+
+describe('what couldn’t be read isn’t shown as $0', () => {
+  const demo = createMockApi(NOW), all = (q: string) => [...view().querySelectorAll<HTMLElement>(q)];
+  const kpi = (label: string) => text(all('.kpi').find(k => text(k.querySelector('.eyebrow')) === label) || null), panel = (title: string) => text(all('.panel').find(p => text(p.querySelector('h2')) === title) || null);
+  // An answer that fails only for some dates
+  const only = (path: string, when: (q: Record<string, string>) => boolean) => on('GET ' + path, x => when(x.q) ? fail(500) : demo(path, x.q));
+  // What was read before no longer counts
+  let clock = 0; const later = () => { clock += 60e3; vi.setSystemTime(+NOW + clock); S.freshAfter = +NOW + clock; CACHE.clear(); PAGES.clear(); }; beforeEach(later); afterEach(() => { S.freshAfter = 0; });
+  const csv = async () => { let b: Blob | undefined; URL.createObjectURL = x => { b = x as Blob; return 'blob:x'; }; URL.revokeObjectURL = () => {}; HTMLAnchorElement.prototype.click = () => {}; App.reportCsv(); return new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsText(b!); }); };
+  it('in a report, on its cards and in its CSV', async () => {
+    on('GET /insight/expense/total', () => fail(500)); on('GET /insight/expense/tag', () => fail(500)); on('GET /accounts', x => x.q.date ? fail(500) : demo('/accounts', x.q));
+    await open('reports'); expect(kpi('Earned')).toMatch(/\$\d/);
+    for (const k of ['Spent', 'Net', 'Balance change']) expect(kpi(k)).toBe(k + '—can’t be loaded right now');
+    expect(panel('Earned vs. spent')).toContain('Couldn’t load this.'); expect(panel('Where it went')).toContain('Couldn’t load this.'); expect(panel('Account balances')).toContain('Couldn’t load this.');
+    const out = await csv(); expect(out).toContain('Totals,Spent,Not loaded'); expect(out).toContain('Totals,Net,Not loaded'); expect(out).toContain('Spending by tag,Not loaded'); expect(out).toMatch(/Totals,Earned,\d/); expect(out).not.toMatch(/Spent,0\.00/);
+  });
+  it('in a month’s recap: nobody is a new payee, and no category is new, when the months before are missing', async () => {
+    const before = (q: Record<string, string>) => q.start < '2026-10-01';
+    only('/insight/expense/expense', before); only('/insight/expense/category', before); on('GET /bills', () => fail(500));
+    await open('reports'); expect(panel('New payees')).toContain('Couldn’t load this.'); expect(panel('Bills')).toContain('Couldn’t load this.'); expect(text(view())).not.toMatch(/\d+ new payees?,/);
+    expect(panel('Where it went')).toContain('Dining'); expect(panel('Where it went')).not.toContain('new');
+  });
+  it('in a comparison: there is none, and the report says so', async () => {
+    only('/insight/expense/total', q => q.start < '2026-10-01');
+    await open('reports?cmp=prev'); expect(kpi('Spent')).toMatch(/^Spent\$[\d,]+$/); expect(kpi('Earned')).toContain('vs $'); expect(view().querySelector('.sorry')).not.toBeNull();
+  });
+  it('refunds that can’t be read: what was spent isn’t known then (no Refund tag is another matter)', async () => {
+    on('GET /tags/Refund/transactions', () => fail(404)); await open('budgets'); expect(kpi('Spent in budgets')).toContain('$');
+    later(); on('GET /tags/Refund/transactions', () => fail(500)); await route(); expect(text(view())).toContain('Couldn’t load this page.');
+  });
+  it('a refund comes off the month it was made in, not off other months’ budgets', async () => {
+    const back = (date: string) => ({ data: [{ id: '9001', attributes: { transactions: [{ transaction_journal_id: '9001', type: 'deposit', date, amount: '60', description: 'Refund', source_name: 'Shoe Barn', category_name: 'Shopping', tags: ['Refund'], currency_code: 'USD' }] } }] });
+    on('GET /transaction-journals/9001/links', () => ({ data: [{ id: '1', attributes: { link_type_id: '2', inward_id: '9002', outward_id: '9001' } }] }));
+    on('GET /transaction-journals/9002', () => ({ data: { id: '9002', attributes: { transactions: [{ transaction_journal_id: '9002', type: 'withdrawal', date: '2026-09-02', amount: '60', budget_id: '1', budget_name: 'Food', tags: [] }] } } }));
+    const spent = async () => { await open(''); return tile('budgets'); };
+    on('GET /tags/Refund/transactions', () => ({ data: [] })); const plain = await spent(); expect(plain).toContain('Food$170 left');
+    later(); on('GET /tags/Refund/transactions', x => x.q.start <= '2026-09-10' && x.q.end >= '2026-09-10' ? back('2026-09-10') : { data: [] }); expect(await spent()).toBe(plain);
+  });
+  it('in Focus mode: no category is called new, or unchanged, when the time before is missing', async () => {
+    const { changeRows, shareRows, sharesIn } = await import('../app/src/focus/data');
+    const was = { start: '2026-09-01', end: '2026-09-20' }, now = { start: '2026-10-01', end: '2026-10-20' }, moves = async () => changeRows(await sharesIn(now, [was]), () => '', 'Before ');
+    expect((await moves()).length).toBeGreaterThan(0); later(); only('/insight/expense/category', q => q.start < '2026-10-01');
+    expect(await moves()).toEqual([]); expect(shareRows(await sharesIn(now, [was]), () => '').map(r => r.note + r.value).join()).toMatch(/^\$[\d,]+,\$/);
+  });
+  it('in Budgets, Accounts, the days above Transactions and Year in Money', async () => {
+    on('GET /insight/expense/no-budget', () => fail(500)); await open('budgets'); expect(kpi('Spent outside budgets')).toContain('—'); expect(kpi('Spent outside budgets')).not.toContain('$');
+    on('GET /insight/expense/expense', () => fail(500)); await open('accounts?tab=expense'); expect(text(view())).toContain('Couldn’t load this.'); expect(text(view())).not.toContain('$0');
+    only('/transactions', q => q.type === 'withdrawal'); await open('transactions'); await until(() => !all('.dbars').length && /Spent\$\d/.test(text($('txsum'))), 'the month without its days');
+    history.replaceState(null, '', '#/year'); S.pageKey = ''; on('GET /insight/income/total', () => fail(500)); await route(); expect(text(view())).toContain('Couldn’t load this page.');
   });
 });
 

@@ -19,7 +19,7 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
   const live = cur.start <= t && t <= cur.end, future = cur.start > t;
   // The amounts and the history are the slow ones (Firefly adds up what was spent against each amount)
   const parts = {
-    res: Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)), limits: budgetLimits(cur, L),
+    res: Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur)), limits: budgetLimits(cur, L),
     outside: insight('/insight/expense/no-budget', span(cur), rs).then(sumDiff).catch(() => 0), history: budgetHistory(vy, vm, 6, L).catch(() => null),
   };
   await arrive(r, paint, parts, ['res'], ({ res, limits, outside = 0, history }) => {

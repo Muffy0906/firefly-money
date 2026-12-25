@@ -22,7 +22,7 @@ VIEWS.categories = async (r, paint) => {
   const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: ApiData) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
   const parts = {
     spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<ApiData>,
-    inNow: insight('/insight/income/category', p(cur)).catch(() => []) as Promise<ApiData>,
+    inNow: insight('/insight/income/category', p(cur)).catch(() => null) as Promise<ApiData>,
     // (the donut's outer ring: loading a month ahead leaves it out)
     tags: (kind === 'donut' && !r.at ? spNowP.then(x => categoryTagBreakdown(cur.start, cur.end, named(x))).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
   };
@@ -31,7 +31,7 @@ VIEWS.categories = async (r, paint) => {
   const a = by(spNow), b = by(spPrev), c = by(inNow);
   const cats = L.categories.map(x => ({ ...x, now: a[x.id] || 0, prev: b[x.id] || 0, inc: c[x.id] || 0 })).sort((x, y) => y.now - x.now || x.name.localeCompare(y.name));
   // Customize: the order, whether empty ones are listed, which columns, and a chart above the table
-  const sort = pageOpt('categories', 'sort'), cmp = !all && pageCard('categories', 'cmp'), earned = pageCard('categories', 'earned');
+  const sort = pageOpt('categories', 'sort'), cmp = !all && pageCard('categories', 'cmp'), earned = pageCard('categories', 'earned') && inNow !== null;
   const listed = cats.filter(x => pageOpt('categories', 'empty') || x.now || x.inc);
   if (sort === 'name') listed.sort((x, y) => x.name.localeCompare(y.name));
   if (sort === 'change' && !all && spPrev) listed.sort((x, y) => Math.abs(y.now - y.prev) - Math.abs(x.now - x.prev) || y.now - x.now);

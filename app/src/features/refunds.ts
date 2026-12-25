@@ -1,4 +1,4 @@
-import { DATA, api, getAll, hideClosed } from '../core/api';
+import { type ApiError, DATA, api, getAll, hideClosed } from '../core/api';
 import { S, arr, type ApiData } from '../core/base';
 import { inPrimary } from '../core/fx';
 import { normGroup } from '../core/feed';
@@ -9,10 +9,10 @@ import { LS } from '../core/helpers';
    purchase's category. When it's made from the purchase, it's also linked to it with Firefly's "Refund" link type.
    Firefly counts it as income and leaves budgets alone (only expenses have a budget), so Reports, Budgets and the
    overview take refunds off spending instead: by category and payee from the refund itself, by budget from the
-   purchase it's linked to. */
+   purchase it's linked to. When they can't be read, neither can what was spent: a figure without them would be too high. */
 export const REFUND_TAG = 'Refund';
 export const isRefundTag = (t: string) => t.trim().toLowerCase() === REFUND_TAG.toLowerCase();
-export type Refund = { jid: string, date: string, amount: number, category: string, payee: string, budgetId: string, budget: string, known: boolean, oneOff?: boolean };
+export type Refund = { jid: string, date: string, amount: number, category: string, payee: string, budgetId: string, budget: string, known: boolean, lost?: boolean, oneOff?: boolean };      // lost: which budget it belongs to couldn't be read
 
 // Firefly's "Refund" link type (it comes with Firefly; it can be renamed or deleted)
 export async function refundLinkType(): Promise<ApiData | null> {
@@ -21,7 +21,7 @@ export async function refundLinkType(): Promise<ApiData | null> {
 }
 // The purchase a refund is linked to: its budget, and whether one was found at all
 // (kept until something is changed here, since links and budgets can change)
-const ORIGINAL = new Map<string, Promise<{ budgetId: string, budget: string, known: boolean }>>();
+const ORIGINAL = new Map<string, Promise<{ budgetId: string, budget: string, known: boolean, lost?: boolean }>>();
 let originalAt = 0, originalRev = 0;
 function originalOf(jid: string) {
   if (originalAt < S.dirtyAt || originalRev !== DATA.rev) { ORIGINAL.clear(); originalAt = Date.now(); originalRev = DATA.rev; }
@@ -34,15 +34,17 @@ function originalOf(jid: string) {
     const other = String(String(l.attributes.outward_id) === jid ? l.attributes.inward_id : l.attributes.outward_id);
     const g = normGroup((await api('/transaction-journals/' + other)).data), s = g.splits.find(x => x.jid === other) || g.splits[0];
     return s && s.type === 'withdrawal' ? { budgetId: s.budget_id, budget: s.budget_name, known: true } : { budgetId: '', budget: '', known: false };
-  })().catch(() => { ORIGINAL.delete(jid); return { budgetId: '', budget: '', known: false }; }));
+  })().catch(e => { ORIGINAL.delete(jid); return { budgetId: '', budget: '', known: false, lost: e.status !== 404 }; }));
   return ORIGINAL.get(jid)!;
 }
 // Big one-off purchases (a laptop, a flight) can be left out of Spent, the trends and the pace: tag them "One-off" and
 // switch "Leave out one-offs" on in Settings. They come off spending the way refunds do, but never off income.
 export const ONEOFF_TAG = 'One-off';
 export const skipOneOffs = () => !!LS.get('skipOneOffs', false);
+// A tag that doesn't exist has nothing on it; any other failure is one
+const noTag = (e: ApiError): ApiData[] => { if (e.status === 404) return []; throw e; };
 async function oneOffsIn(start: string, end: string): Promise<Refund[]> {
-  const gs = await getAll('/tags/' + encodeURIComponent(ONEOFF_TAG) + '/transactions', { start, end, type: 'withdrawal' }).catch(() => []);
+  const gs = await getAll('/tags/' + encodeURIComponent(ONEOFF_TAG) + '/transactions', { start, end, type: 'withdrawal' }).catch(noTag);
   return gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'withdrawal' && s.tags.some(t => t.trim().toLowerCase() === ONEOFF_TAG.toLowerCase()))
     .map(s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.destination_name, budgetId: s.budget_id, budget: s.budget_name, known: true, oneOff: true }));
 }
@@ -59,7 +61,11 @@ export function refundsIn(start: string, end: string): Promise<Refund[]> {
   const key = askKey();
   ASKS = ASKS.filter(a => a.at >= S.freshAfter && a.at > S.dirtyAt && Date.now() - a.at < REFUND_TTL);
   const hit = ASKS.find(a => a.key === key && a.start <= start && a.end >= end);
-  if (hit) return hit.p.then(rs => hit.start === start && hit.end === end ? rs : rs.filter(r => r.date >= start && r.date <= end));
+  if (hit) {
+    const p = hit.p.then(rs => hit.start === start && hit.end === end ? rs : rs.filter(r => r.date >= start && r.date <= end));
+    p.catch(() => {});      // (whoever waits for it hears of a failure; a page that no longer needs it isn't a problem to report)
+    return p;
+  }
   const ask: RefundAsk = { start, end, key, at: Date.now(), p: refundsFetch(start, end) };
   ask.p.catch(() => { ASKS = ASKS.filter(a => a !== ask); });
   ASKS.push(ask);
@@ -70,7 +76,7 @@ async function refundsFetch(start: string, end: string): Promise<Refund[]> {
   return [...rs, ...one];
 }
 async function refundsOnly(start: string, end: string): Promise<Refund[]> {
-  const gs = await getAll('/tags/' + encodeURIComponent(REFUND_TAG) + '/transactions', { start, end, type: 'deposit' }).catch(() => []);
+  const gs = await getAll('/tags/' + encodeURIComponent(REFUND_TAG) + '/transactions', { start, end, type: 'deposit' }).catch(noTag);
   const splits = gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'deposit' && s.tags.some(isRefundTag));
   return Promise.all(splits.map(async s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.source_name, ...await originalOf(s.jid) })));
 }
@@ -95,9 +101,11 @@ export function lessTotal(res: ApiData, amount: number): ApiData[] {
   const v = inPrimary(xs[0].difference ?? xs[0].difference_float, xs[0].currency_code), left = Math.sign(v) * Math.max(0, Math.abs(v) - amount);
   return [{ ...xs[0], difference: left.toFixed(2), difference_float: left, currency_code: S.currency }, ...xs.slice(1)];
 }
-// Budgets (from /budgets) with refunds of their purchases taken off what they spent
-export function budgetsLessRefunds(budgets: ApiData[], rs: Refund[]): ApiData[] {
-  const by = refundsBy(rs, r => r.budgetId);
+// What a budget spent needs to know which one each refund belongs to
+const placed = (rs: Refund[]) => { if (rs.some(r => r.lost)) throw new Error('Couldn’t load which budget a refund belongs to.'); return rs; };
+// Budgets (from /budgets for these dates) with refunds of their purchases taken off what they spent. rs may cover a longer range.
+export function budgetsLessRefunds(budgets: ApiData[], rs: Refund[], range: { start: string, end: string }): ApiData[] {
+  const by = refundsBy(placed(rs.filter(r => r.date >= range.start && r.date <= range.end)), r => r.budgetId);
   if (!by.size) return budgets;
   return budgets.map(b => {
     const r = by.get(String(b.id)); if (!r) return b;
@@ -117,8 +125,8 @@ export function netted(path: string, range: { start: string, end: string }, res:
     case '/insight/expense/category': return lessRefunds(res, refundsBy(rs, r => r.category));
     case '/insight/income/category': return lessRefunds(res, refundsBy(rs.filter(r => !r.oneOff), r => r.category));
     case '/insight/expense/no-category': return lessTotal(res, refundTotal(rs.filter(r => !r.category)));
-    case '/insight/expense/budget': return lessRefunds(res, refundsBy(rs, r => r.budget));
-    case '/insight/expense/no-budget': return lessTotal(res, refundTotal(rs.filter(r => r.known && !r.budgetId)));
+    case '/insight/expense/budget': return lessRefunds(res, refundsBy(placed(rs), r => r.budget));
+    case '/insight/expense/no-budget': return lessTotal(res, refundTotal(placed(rs).filter(r => r.known && !r.budgetId)));
     case '/insight/expense/expense': return lessRefunds(res, refundsBy(rs, r => r.payee));
     case '/insight/income/revenue': return lessRefunds(res, refundsBy(rs.filter(r => !r.oneOff), r => r.payee));
     default: return res;
