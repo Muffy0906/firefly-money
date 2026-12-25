@@ -819,10 +819,10 @@
     display: none; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .tabbar :is(a, button.more), .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-2xs); color: var(--muted); text-decoration: none; background: none; border: 0; padding: 8px 0; cursor: pointer; }
   .tabbar :is(a, button.more).on { color: var(--accent); }
-  /* Two tabs on each side of the +, which stays in the middle: each tab is as wide as its label, plus its share of what is left.
+  /* Two tabs on each side of the +, which stays in the middle. The two share their side equally, unless a label needs more.
      The labels are 12px, 11px where they wouldn't fit (.snug), and past that only the icons show (.icons, fitTabs in phone.ts) */
   .tabbar .half { display: flex; min-width: 0; }
-  .tabbar .half > * { flex: 1 1 auto; }
+  .tabbar .half > * { flex: 1 1 0; }
   .tabbar :is(a, button.more) { font-size: var(--fs-xs); }
   .tabbar.snug :is(a, button.more) { font-size: var(--fs-2xs); }
   .tabbar.icons .half span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* still read out */
@@ -1238,12 +1238,13 @@
   .nav a { border-radius: var(--r-pill); }
   .nav a.on { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: none; }
   html[data-theme="carbon"] .nav a.on::before { display: none; }
-  .tabbar { left: 8px; right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 12px; border: 1px solid var(--line); border-radius: var(--r-pill); align-items: center;
+  .tabbar { left: 8px; right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 12px 4px; border: 1px solid var(--line); border-radius: var(--r-pill); align-items: center;
     background: color-mix(in srgb, var(--panel) 84%, transparent); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); }
   .tabbar :is(a, button) { position: relative; z-index: 1; }
-  .tabbar :is(a, button.more) { border-radius: var(--r-pill); padding: 4px 2px; margin: 0; }
-  /* The highlight keeps the same distance from the bar's edges all round, and stays off the hollow ends beside the + */
-  .tabbar .half:first-of-type { margin-right: 4px; } .tabbar .half:last-of-type { margin-left: 4px; }
+  .tabbar :is(a, button.more) { border-radius: var(--r-pill); justify-content: center; gap: 4px; padding: 0; margin: 0; line-height: 14px; }
+  /* The highlight sits behind the icon alone, the same size on every tab, so it never crowds a label or the bar's edges */
+  .tabbar :is(a, button.more) svg { margin: 4px 0; }
+  .tabbar.icons :is(a, button.more) svg { margin: 12px 0; }
   /* The bar is two halves with hollow ends around a round + as tall as the bar. The mask is an SVG of the two ends (tips rounded)
      and the disc the + sits in, with plain fills out to the sides; ::before is a block of the theme's border colour, cut down to
      the lines along the two curves. The SVGs are drawn for this height. */
@@ -1254,11 +1255,12 @@
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='74'%3E%3Cpath fill='none' stroke='black' d='M8.05,.5A7.5,7.5 0 0 1 14.22,12.26A43.5,43.5 0 0 0 14.22,61.74A7.5,7.5 0 0 1 8.05,73.5M91.95,.5A7.5,7.5 0 0 0 85.78,12.26A43.5,43.5 0 0 1 85.78,61.74A7.5,7.5 0 0 0 91.95,73.5'/%3E%3C/svg%3E") center / 100px 74px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='74'%3E%3Cpath fill='none' stroke='black' d='M8.05,.5A7.5,7.5 0 0 1 14.22,12.26A43.5,43.5 0 0 0 14.22,61.74A7.5,7.5 0 0 1 8.05,73.5M91.95,.5A7.5,7.5 0 0 0 85.78,12.26A43.5,43.5 0 0 1 85.78,61.74A7.5,7.5 0 0 0 91.95,73.5'/%3E%3C/svg%3E") center / 100px 74px; }
   .tabbar .plus { margin: -13px auto; width: 74px; height: 74px; }
   .tabbar .plus svg { width: 28px; height: 28px; }
-  .tab-pill { display: block; position: absolute; left: 0; top: 12px; bottom: 12px; border-radius: var(--r-pill); pointer-events: none; background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .tab-pill { display: block; position: absolute; left: 0; top: 12px; width: 52px; height: 30px; border-radius: var(--r-pill); pointer-events: none; background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .tabbar.icons .tab-pill { width: 48px; height: 48px; }
   .tab-pill.off { opacity: 0; }
   @media (max-width: 389px) { .tabbar { left: 6px; right: 6px; } .tabbar.snug :is(a, button.more) { letter-spacing: -.02em; } }
   .tab-pill { will-change: transform; }
-  .pill-ready .tab-pill { transition: transform var(--dur-base) var(--ease-glide), width var(--dur-base) var(--ease-glide), opacity .2s; }
+  .pill-ready .tab-pill { transition: transform var(--dur-base) var(--ease-glide), opacity .2s; }
   /* Folded while scrolling down (phone.ts): the bar shrinks away into the + button at the bottom right (#fab).
      Only transform and opacity move, so the phone never has to lay out or re-blur anything per frame. */
   .tabbar { transform-origin: calc(100% - 30px) 50%; transition: transform var(--dur-base) var(--ease-glide), opacity .22s ease, visibility 0s; }

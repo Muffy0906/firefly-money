@@ -53,7 +53,7 @@ function movePill() {
   if (!pill) return;
   fitTabs(tb);
   pill.classList.toggle('off', !on || !on.offsetWidth);
-  if (on && on.offsetWidth) { pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
+  if (on && on.offsetWidth) pill.style.transform = 'translateX(' + (on.offsetLeft + (on.offsetWidth - pill.offsetWidth) / 2) + 'px)';
 }
 addEventListener('resize', movePill);
 // A theme can change the bar's padding (Soft), which moves the tabs under the highlight
