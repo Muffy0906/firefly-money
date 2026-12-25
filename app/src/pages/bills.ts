@@ -124,6 +124,10 @@ export function nextBillDate(at: At<FFBill>, from: string): string | null {
   }
   return next && (!end || next <= end) ? next : null;
 }
+/* The part of a split bill that comes round next on or after `from`, with its date; null once every part is over */
+export function nextPart(parts: FFBill[], from: string): { part: FFBill, date: string } | null {
+  return parts.map(part => ({ part, date: nextBillDate(part.attributes, from) || '' })).filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+}
 // Bills are asked for from 45 days before the month starts: a payment made just before it then still comes back (as paid_dates) and
 // settles the due date it was for, and one due earlier and not paid yet is still listed as overdue
 export const billsFrom = (day: string) => addDays(day.slice(0, 8) + '01', -45);
@@ -196,14 +200,17 @@ VIEWS.bills = async (r, paint) => {
   // A bill split into parts is one row: the total, the earliest unpaid date and how many parts are paid. It opens in place to the parts, each with its own Record payment and Edit.
   const groupRow = (item: BillItem) => {
     const xs = item.parts.map(info), live = xs.filter(x => x.at.active !== false), open = live.filter(x => !x.paid), pending = open.filter(x => x.due).sort((a, c) => a.due.localeCompare(c.due)), n = xs.length;
-    const total = xs.reduce((s, x) => s + billAmount(x.at), 0), paidParts = live.filter(x => x.paid).length, lead = pending[0] || open[0] || xs[0];
+    const total = xs.reduce((s, x) => s + billAmount(x.at), 0), paidParts = live.filter(x => x.paid).length;
+    // With nothing left to pay this month, the row speaks for the part paid in it, else the next one to come (the first part may be long over)
+    const ahead = nextPart(open.map(x => x.b), cur.start > t ? cur.start : t);
+    const lead = live.find(x => x.paid) || open.find(x => x.b === ahead?.part) || open[0] || xs[0];
     const status = !live.length ? html`<span class="chip">Inactive</span>` : !open.length ? html`<span class="chip good">${xs.every(x => x.early) ? 'Paid early' : 'Paid'}</span> <span class="sub-s">· ${n} parts</span>` :
       pending.length ? html`${
         pending[0].due < t ? html`<span class="chip bad">Overdue since ${fmtDay(pending[0].due)}</span>`
           : html`<span class="chip warn">Due ${fmtDay(pending[0].due)}</span>`
         } <span class="sub-s">${
         paidParts ? paidParts + ' of ' + n + ' paid' : n + ' parts'}</span>`
-      : statusOf(lead, n);
+      : statusOf(lead);
     const pay = pending.map(x => x.b.id), same = new Set(xs.map(x => x.at.currency_code)).size === 1;
     const fc = same && isForeign(xs[0].at.currency_code) ? String(xs[0].at.currency_code) : '';
     const money$ = same && !fc ? money(total) : fc && convertToPrimary(1, fc) == null ? unconverted(moneyIn(xs.reduce((s, x) => s + (num(x.at.amount_min) + num(x.at.amount_max)) / 2, 0), fc)) : approx(total);

@@ -9,7 +9,7 @@ import { lists } from '../core/lists';
 import { FOCUS_VIEWS } from '../core/router';
 import { type BillItem, groupBills } from '../features/billparts';
 import { billRises } from '../features/subs';
-import { billAmount, billDays, billDueDates, billMoney, billPaidIn, billScope, billSettled, billsFrom, billsMonthly, carriedDue, nextBillDate, subCharges } from '../pages/bills';
+import { billAmount, billDays, billDueDates, billMoney, billPaidIn, billScope, billSettled, billsFrom, billsMonthly, carriedDue, nextPart, subCharges } from '../pages/bills';
 import { arrow, bars, card, cards, head, month, monthsTo, more, none, type Num, numbers, type Row, rows, short, waitChart } from './parts';
 import { dayTicks, late, monthBars, when } from './data';
 import type { At, FFBill } from '../core/firefly';
@@ -70,7 +70,7 @@ FOCUS_VIEWS.bills = async (r, paint) => {
     const on = x.i.parts.flatMap(p => billPaidIn(p.attributes, cur).map(q => String(q.date).slice(0, 10))).sort().pop();
     return { name: x.i.name, sub: on ? fmtDay(on) : 'Paid early', note: rose(x.i), value: billMoney(x.amount, x.i.parts, money0), ...link(x.i) };
   };
-  const restRow = (i: BillItem): Row => { const d = nextBillDate(i.parts[0].attributes, cur.start > t ? cur.start : t); return { name: i.name, sub: d ? when(d) : '', value: billMoney(i.parts.reduce((s, p) => s + billAmount(p.attributes), 0), i.parts, money0), ...link(i) }; };
+  const restRow = (i: BillItem): Row => { const d = nextPart(i.parts, cur.start > t ? cur.start : t)?.date; return { name: i.name, sub: d ? when(d) : '', value: billMoney(i.parts.reduce((s, p) => s + billAmount(p.attributes), 0), i.parts, money0), ...link(i) }; };
   // The ones for another month, and a new one, stand under what is left to pay; once all of it is paid, under what was paid
   const others = html`${rest.length ? more('Not due this month · ' + groupBills(rest).length, rows(groupBills(rest).map(restRow))) : ''}${rows([], { add })}`, done = !open.length && !!paid.length;
   paint(html`${head('Bills', month())}${numbers('bills', nums)}${cards(
