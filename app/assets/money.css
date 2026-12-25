@@ -160,13 +160,10 @@
   /* Payees and income sources on a phone: the month under the tabs (pages/accounts.ts) */
   .under-tabs { margin-bottom: 16px; }
   .under-tabs .month { justify-content: center; }
-  .under-tabs .month .today-gap { display: none; }
   @media (max-width: 360px) { .under-tabs .month .ml { display: none; } .under-tabs .month .ms { display: inline; } .under-tabs .month span { min-width: 68px; } .under-tabs .month { gap: 2px; } .under-tabs .month .btn { padding-inline: 8px; margin-left: 2px !important; } }
   /* the label in full ("September 2026"), or short ("Sep 2026") where Overview's header row is tight on a phone */
   .month i { font-style: normal; } .month .ms { display: none; }
   @media (max-width: 440px) { .head .actions:has(.dash-edit) .month :is(.ml, .ms) { display: none; } .head .actions:has(.dash-edit) .month .ms { display: inline; } }
-  /* In another month Today takes the room of All time (which comes back with this month), so the row never wraps and the page below stays put */
-  @media (max-width: 400px) { .head .actions:has(.dash-edit) .month .go-today ~ .go-all { display: none; } }
   @media (max-width: 360px) { .head .actions:has(.dash-edit) .month { gap: 4px; } .head .actions:has(.dash-edit) .month .round { width: 30px; height: 30px; }
     .head .actions:has(.dash-edit) .month .btn { padding-inline: 8px; font-size: var(--fs-sm); } }
   .month span small.cycle { display: block; font-size: var(--fs-2xs); font-weight: 400; color: var(--muted); line-height: 1.2; }
@@ -2136,7 +2133,6 @@
     html.shell:not(.ab-row) #view > .head:has(.dash-edit) > :first-child { padding-right: 48px; }
     .head .actions:has(.dash-edit) .month span { min-width: 0; padding: 0 2px; }
     .head .actions:has(.dash-edit) .month .btn { padding-inline: 12px; margin-left: 0 !important; }
-    .month .today-gap { display: none; }
   }
   /* a narrow tile: bills put the amount under the name rather than cutting the name short; budget rings two to a row */
   @container (max-width: 300px) {
@@ -3290,7 +3286,7 @@ html dialog.ghost .btn.primary.danger, html #confirm .btn.primary.danger { backg
 /* Phones: the rate note drops "Totals in USD ·" and is never cut short (the subtitle gives way instead), and the line under
    the title sits clear of the 44px title buttons */
 @media (max-width: 600px) {
-  .head .sub-slot { margin-top: 6px; }
+  .head .sub-slot { margin-top: 8px; }
   .head .sub-slot .fx-note { flex: 0 0 auto; max-width: 100%; }
   .head .sub-slot .fx-lead { display: none; }
 }
@@ -3714,7 +3710,6 @@ html.focus-mode .head:not(:has(.fm-stay)) .sub-slot > :not(.sub:has(> .fm-alert)
 .fm-alert a { text-decoration: none; } .fm-alert a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .fm-alert a + a::before { content: "·"; display: inline-block; margin-right: 8px; color: var(--muted); }
 html.focus-mode .month > .btn.small { order: -1; margin: 0 8px 0 0 !important; }      /* Today, left of the arrows, so they stay put at the right edge */
-html.focus-mode .month > .today-gap { display: none; }
 .fm-ic { display: inline-grid; place-items: center; box-sizing: border-box; width: var(--ctl); height: var(--ctl); padding: 0; color: inherit; text-decoration: none; } .fm-ic svg { width: 18px; height: 18px; }
 /* A phone puts it at the end of the month's row, under the search button (whose place the title row leaves free on its right) */
 @media (max-width: 900px) {
@@ -3934,7 +3929,6 @@ html.privacy .fm-lowt { filter: blur(7px); }
   .head .actions:not(:has(> :not([data-fold], [data-add]))) { display: none; }
   .head .actions:has([data-fold]) .month .ml { display: none; }
   .head .actions:has([data-fold]) .month .ms { display: inline; }
-  .head .actions:has([data-fold]) .month .today-gap { display: none; }
   .head .actions:has([data-fold]) .month span { min-width: 76px; }
   .head .actions:has(.fc-pick) { flex-wrap: nowrap; }
   /* a page with tabs: its controls sit under them (head() in core/dom.ts) */
@@ -3951,7 +3945,7 @@ html.privacy .fm-lowt { filter: blur(7px); }
   #view > .pg > .tabs > a > .neutral { margin: 0; font-size: var(--fs-xs); }
 
   .head .actions > .fc-pick { flex: 1 1 0; width: auto !important; }
-  .period-bar .report-when, .period-bar .by-month, .period-bar .month .today-gap { display: none; }
+  .period-bar .report-when, .period-bar .by-month { display: none; }
   /* ‹ December 2026 ⌄ ›: the chevron stands between the name and the next arrow, and its tap area covers the name */
   .period-month { display: flex; align-items: center; width: 100%; }
   .period-month .month { display: contents; }
@@ -3967,6 +3961,22 @@ html.privacy .fm-lowt { filter: blur(7px); }
   html:not(.shell) #view > .head:first-child:has(.head-tools) > :first-child { padding-right: 52px; }
   html.shell:not(.ab-row) #view > .head:has(.head-tools) { padding-right: 0; }
   html.shell:not(.ab-row) #view > .head:has(.head-tools) > :first-child { padding-right: 48px; }
+}
+
+/* On a phone Today keeps its place in the month row, so nothing moves when you step to another month: it shares All time's
+   place where that is in the row (All time is back with this month), and elsewhere is there dimmed in this month */
+@media screen and (max-width: 600px) {
+  .month .today-gap { visibility: visible; }
+  html.focus-mode .head .actions > .month { flex: 1 1 0; }
+  html.focus-mode:not(#_) .head .actions > .month > span { min-width: 76px; }
+  /* Bills: the month, Today and the List / Calendar switch share one row */
+  .head .actions:has(> .vsw) { gap: 8px; }
+  .head .actions:has(> .vsw) > .month { gap: 4px; }
+  .head .actions:has(> .vsw) > .month > .btn { margin-left: 4px !important; }
+  html:not(#_) .head .actions:has(> .vsw) > .month > span { min-width: 68px; }
+  .month:has(> .go-all:not([data-fold])) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .month:has(> .go-all:not([data-fold])) > .btn.small { grid-area: 1 / 4; }
+  .month:has(> .go-all:not([data-fold])) > :is(.today-gap, .go-today ~ .go-all) { visibility: hidden; }
 }
 
 /* Reconcile: the statement's dates and balance side by side; on a phone the balance takes a row of its own, so nothing is cut off */

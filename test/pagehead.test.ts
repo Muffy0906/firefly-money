@@ -30,7 +30,7 @@ describe('one page head', () => {
     expect(bare).toEqual([]);
   });
   it('on a phone the rate note drops its lead so the subtitle beside it is not cut short', () => {
-    expect(css).toMatch(/@media \(max-width: 600px\) \{ \.head \.sub-slot \.fx-lead \{ display: none; \} \}/);
+    expect(css).toMatch(/@media \(max-width: 600px\) \{[^@]*\.head \.sub-slot \.fx-lead \{ display: none; \}/);
     expect(readFileSync('app/src/features/fxnote.ts', 'utf8')).toContain('class="fx-lead"');
   });
   it('the More sheet keeps all its buttons in one wrapping row', () => {
