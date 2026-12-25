@@ -2,6 +2,8 @@
    so they can become bills. Pure logic with no side effects, tested in test/subs.test.ts. */
 
 export interface Charge { date: string; amount: number; payeeId: string; payee: string; billId?: string }
+// What tells one payee's charges from another's: its id, or its name when Firefly gave none
+export const payeeKey = (c: { payeeId: string; payee: string }) => c.payeeId || c.payee.trim().toLowerCase();
 export interface Recurring {
   payeeId: string; payee: string; freq: string; skip: number; every: string; count: number;
   amount: number; min: number; max: number; last: string; next: string; rose: null | { from: number; to: number }; billId?: string;
@@ -31,13 +33,13 @@ export function nextDate(from: string, freq: string, skip = 0) {
   return iso(Date.UTC(y, m, Math.min(day, last), 12));
 }
 
-// opts.all: also keep payees already linked to a bill and ones that have gone quiet (for the subscription audit)
+// opts.all: also keep payees already linked to a bill and ones that have gone quiet (for the list of repeating charges)
 // opts.tolerance: how far (as a share of the typical amount) a charge may be off and still count as the same bill
 export function findRecurring(charges: Charge[], today: string, opts: { tolerance?: number, all?: boolean } = {}): Recurring[] {
   const tol = opts.tolerance ?? 0.25, now = t(today), groups = new Map<string, Charge[]>();
   charges.forEach(c => {
     if (!(c.amount > 0) || !c.date) return;
-    const k = c.payeeId || c.payee.trim().toLowerCase();
+    const k = payeeKey(c);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(c);
   });

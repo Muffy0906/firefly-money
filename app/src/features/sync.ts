@@ -10,7 +10,7 @@ import { applyCustom } from '../core/themevars';
    the same Firefly sees them. Your colours for each theme follow too; the theme itself, hide amounts and density stay with each device.
    All of them are one saved copy, so a device never just writes its own over it: it reads the copy first and merges, setting by
    setting (mergeSettings). When two devices changed the same setting, the latest change wins. */
-export const SYNCED = ['dash', 'insightsHidden', 'fcExclude', 'skipOneOffs', 'hideInactive', 'billsAll', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf', 'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'loanPlan', 'subsHidden', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'reviewedAt', 'reviewed', 'filingOn', 'cycleDay', 'budgetAlert', 'drafts', 'fcLog', 'savedReports', 'savedSearches', 'xferSkip', 'oddOk', 'themeCustom', 'workLens', 'workHours', 'workRate', 'workSkip', 'pageOpts', 'locale', 'lang', 'habits', 'scorecard', 'scorecardPage', 'stores', 'storeOsm', 'mostUsed', 'navHidden', 'sidePos', 'navOrder', 'tabs', 'autoTheme'];
+export const SYNCED = ['dash', 'insightsHidden', 'fcExclude', 'skipOneOffs', 'hideInactive', 'billsAll', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf', 'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'loanPlan', 'subsHidden', 'subsOff', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'catOrder', 'reviewedAt', 'reviewed', 'filingOn', 'cycleDay', 'budgetAlert', 'drafts', 'fcLog', 'savedReports', 'savedSearches', 'xferSkip', 'oddOk', 'themeCustom', 'workLens', 'workHours', 'workRate', 'workSkip', 'pageOpts', 'locale', 'lang', 'habits', 'scorecard', 'scorecardPage', 'stores', 'storeOsm', 'mostUsed', 'navHidden', 'sidePos', 'navOrder', 'tabs', 'autoTheme'];
 const PREF = 'money_settings';
 let timer: any = 0, applying = false, pulledAt = 0;
 const syncOn = () => S.signedIn && !LS.get('syncOff', false);
@@ -77,7 +77,7 @@ export function changedKeys(local: (k: string) => unknown, remote: Record<string
    options by page) are merged piece by piece, so neither device's new draft is lost. Only when both changed the very same
    thing does the later one win. */
 type Item = { id: string };
-const MARKS = new Set(['reviewed', 'xferSkip', 'oddOk', 'subsHidden', 'fcExclude', 'fcSkipCats', 'insightsHidden', 'navHidden', 'workSkip']);      // plain lists whose order means nothing
+const MARKS = new Set(['reviewed', 'xferSkip', 'oddOk', 'subsHidden', 'subsOff', 'fcExclude', 'fcSkipCats', 'insightsHidden', 'navHidden', 'workSkip']);      // plain lists whose order means nothing
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const isGroup = (v: unknown): v is Keys => !!v && typeof v === 'object' && !Array.isArray(v);
 const isItems = (v: unknown): v is Item[] => Array.isArray(v) && v.every(x => isGroup(x) && 'id' in x);

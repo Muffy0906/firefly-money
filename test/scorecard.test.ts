@@ -220,7 +220,7 @@ describe('placement', () => {
     expect(page + tile).not.toMatch(/\p{Extended_Pictographic}|\b[A-F][+-]?\b grade/u);
   });
   it('lays out at every width and theme with tokens only', () => {
-    const block = css.slice(css.indexOf('/* Money scorecard'), css.indexOf('/* The "Looks like a bill" rows'));
+    const block = css.slice(css.indexOf('/* Money scorecard'), css.indexOf('/* Repeating charges on Bills'));
     expect(block.length).toBeGreaterThan(500);
     expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(block).toContain('overflow-wrap: anywhere');

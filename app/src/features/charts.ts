@@ -50,15 +50,16 @@ function donutSegments(parts: Part[], radius: number) {
 // A breakdown of a whole (spending by category, payees, income sources): a donut with the total in the middle, then
 // a row for each part with its colour, a bar and its share. The biggest six get colours and their own slice; the rest
 // are grey and share one slice. limit: rows listed (the others are summed into one); ring false: the rows only.
-export type Share = { name: string, v: number, href?: string, sub?: Html | string, children?: { name: string, v: number }[] };
+// color: a colour of its own (a category's, see catColor). Then every row listed is a slice in its colour, and only the ones grouped are grey.
+export type Share = { name: string, v: number, color?: string, href?: string, sub?: Html | string, children?: { name: string, v: number }[] };
 // skip: leave out the biggest few (another chart lists them); colours and shares are still those of the whole.
 // go: where the total leads (all of it); a row's href is where its slice, name and bar lead; rest: where the grouped row does
 export function shareChart(rows: Share[], middle: Html | string, label: string, o: { limit?: number, ring?: boolean, other?: string, go?: string, rest?: string, skip?: number } = {}) {
   rows = rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v);
   if (!rows.length) return '';
-  const limit = o.limit || 6, total = rows.reduce((s, r) => s + r.v, 0), shown: (Share & { c: string })[] = rows.slice(0, limit).map((r, i) => ({ ...r, c: i < 6 ? SERIES[i] : 'var(--muted)' }));
+  const limit = o.limit || 6, total = rows.reduce((s, r) => s + r.v, 0), shown: (Share & { c: string })[] = rows.slice(0, limit).map((r, i) => ({ ...r, c: r.color || (i < 6 ? SERIES[i] : 'var(--muted)') }));
   const rest = rows.slice(limit);
-  if (rest.length === 1) shown.push({ ...rest[0], c: 'var(--muted)' });
+  if (rest.length === 1) shown.push({ ...rest[0], c: rest[0].color || 'var(--muted)' });
   else if (rest.length) {
     const sums = new Map<string, number>(), untagged: { name: string, v: number }[] = [];
     for (const r of rest) for (const child of r.children || []) {
@@ -71,12 +72,13 @@ export function shareChart(rows: Share[], middle: Html | string, label: string, 
   }
   // Keep the category-name child: it represents the part of this category with no tags.
   const tagDetail = (r: Share) => (r.children || []).map(x => x.name + ' · ' + money0(x.v)).join('\n');
-  const slices: Part[] = shown.slice(0, 6).map(r => ({ name: r.name, v: r.v, color: r.c, go: r.href, detail: tagDetail(r), key: r.name })), greyRows = shown.slice(6), grey = greyRows.reduce((s, r) => s + r.v, 0);
-  const greyName = shown.length > 7 ? t('Everything else') : shown[6]?.name;
-  if (grey) slices.push({ name: greyName!, v: grey, color: 'var(--muted)', go: shown.length > 7 ? o.rest : shown[6].href, detail: greyRows.map(tagDetail).filter(Boolean).join('\n'), key: greyName });
+  const cut = rows[0].color ? shown.length - (rest.length > 1 ? 1 : 0) : 6;
+  const slices: Part[] = shown.slice(0, cut).map(r => ({ name: r.name, v: r.v, color: r.c, go: r.href, detail: tagDetail(r), key: r.name })), greyRows = shown.slice(cut), grey = greyRows.reduce((s, r) => s + r.v, 0);
+  const greyName = shown.length > cut + 1 ? t('Everything else') : shown[cut]?.name;
+  if (grey) slices.push({ name: greyName!, v: grey, color: 'var(--muted)', go: shown.length > cut + 1 ? o.rest : shown[cut].href, detail: greyRows.map(tagDetail).filter(Boolean).join('\n'), key: greyName });
   const listed = shown.slice(o.skip || 0), most = Math.max(1, ...listed.map(r => r.v));
   const list = html`<div class="parts">${htmlList(listed.map(r => html`<div class="part-wrap"><div class="part" data-cat="${r.name}"${r.href ? html` data-go="${r.href}"` : ''}${r.children && r.children.length ? html` data-tip="${r.name}\n${tagDetail(r)}"` : ''}><i style="background:${r.c}"></i><span class="name">${r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}${r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span><span class="track"><span class="fill" style="width:${(r.v / most * 100).toFixed(1)}%;background:${r.c}"></span></span><span class="num">${(r.v / total * 100).toFixed(0)}%</span></div></div>`))}</div>`;
-  const children = shown.flatMap((r, i) => (r.children || []).filter(x => x.v > 0).map(x => ({ ...x, parent: i > 5 ? greyName! : r.name, color: r.c })));
+  const children = shown.flatMap((r, i) => (r.children || []).filter(x => x.v > 0).map(x => ({ ...x, parent: i >= cut ? greyName! : r.name, color: r.c })));
   const inner = children.length ? nestedTagRing(children, total) : '';
   return o.ring === false || o.skip ? list : html`<div class="share">${inner ? html`<div class="donut nested-donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${donutSegments(slices, 48)}${inner}</svg><div class="mid"${o.go ? html` data-go="${o.go}" title="See these transactions"` : ''}>${middle}</div></div>` : donut(slices, middle, label, o.go)}${list}</div>`;
 }

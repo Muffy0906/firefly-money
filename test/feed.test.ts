@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Group, SERIES, catColor, dayLabel, groupUpdate, monogram, payeeOf, placeFields, rankCats, xferLabel } from '../app/src/core/feed';
+import { type Group, SERIES, catColor, dayLabel, groupUpdate, monogram, payeeOf, placeFields, xferLabel } from '../app/src/core/feed';
 
 describe('payeeOf', () => {
   const g = (type: string, splits: unknown[], title = '') => ({ type, title, splits }) as unknown as Group;
@@ -67,17 +67,18 @@ describe('placeFields', () => {
 });
 
 describe('catColor', () => {
-  it('gives the month\'s biggest categories the donut\'s colours, in its order', () => {
-    rankCats([{ name: 'Gas', v: 40 }, { name: 'Groceries', v: 300 }, { name: 'Nothing', v: 0 }, { name: 'Dining', v: 120 }]);
-    expect(catColor('Groceries')).toBe(SERIES[0]);
-    expect(catColor('Dining')).toBe(SERIES[1]);
-    expect(catColor('Gas')).toBe(SERIES[2]);
+  const order = (...names: string[]) => localStorage.setItem('money.catOrder', JSON.stringify(names));
+  it('gives the first six in the saved order the theme\'s colours, and every other one its own', () => {
+    const names = Array.from({ length: 24 }, (_, i) => 'Category ' + i); order(...names);
+    expect(names.slice(0, 6).map(catColor)).toEqual(SERIES.slice(0, 6));
+    const rest = names.slice(6).map(catColor); expect(new Set(rest).size).toBe(rest.length);
+    // Neighbours in the list, the likeliest to be drawn side by side, are far apart on the colour wheel
+    const hue = rest.map(c => +/^hsl\((\d+) 50% 55%\)$/.exec(c)![1]);
+    hue.slice(1).forEach((h, i) => { const d = Math.abs(h - hue[i]); expect(Math.min(d, 360 - d)).toBeGreaterThan(90); });
   });
-  it('gives any other category a steady colour of its own, and none to no category', () => {
-    rankCats([]);
-    expect(catColor('Pets')).toMatch(/^hsl\(\d+ 50% 55%\)$/);
-    expect(catColor('Pets')).toBe(catColor('Pets'));
-    expect(catColor('')).toBe('');
+  it('still has a steady colour before there is an order, and none for no category', () => {
+    localStorage.removeItem('money.catOrder');
+    expect(catColor('Pets')).toMatch(/^hsl\(\d+ 50% 55%\)$/); expect(catColor('Pets')).toBe(catColor('Pets')); expect(catColor('')).toBe('');
   });
 });
 

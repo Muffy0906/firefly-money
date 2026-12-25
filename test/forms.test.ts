@@ -9,6 +9,7 @@ beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
 const saved = (msg: string) => until(() => toastText().startsWith(msg), msg);
 const last = () => writes().at(-1)!;
 const error = () => text(drawer().querySelector('.form-err'));
+const undo = () => $('undo').querySelector<HTMLElement>('[data-act=undo]')!.click();
 
 describe('piggy banks', () => {
   it('creates one, linked to the account ticked', async () => {
@@ -135,7 +136,21 @@ describe('bills', () => {
     await open('bills'); S.subs = [{ payee: 'Tea Club', payeeId: '900', min: 9, max: 9, next: '2026-11-01', freq: 'monthly', skip: 0, last: '2026-10-01' }] as never;
     App.subAdd(0); await until(() => $('bl-name')?.value === 'Tea Club');
     S.subs = [{ payee: 'Tea Club', payeeId: '900' }] as never; App.subIgnore(0); expect(LSget('subsHidden')).toEqual(['900']);
+    undo(); expect(LSget('subsHidden')).toEqual([]);
     S.billRises = { 1: { last: 17.99 } } as never; await App.billRaise('1'); expect(writes('/bills/1')[0].body).toEqual({ amount_max: '17.99', amount_min: '17.99' });
+  });
+  it('takes a repeating charge off the list and out of its total, and puts it back', async () => {
+    await open('bills'); await until(() => view().querySelector('.subs .round'));
+    const names = () => [...view().querySelectorAll('.subs > .list .desc')].map(a => a.textContent), total = () => text(view().querySelector('.subs .mh-total')), was = names(), all = total(), first = view().querySelector<HTMLElement>('.subs .round')!, key = first.dataset.sub!;
+    expect(first.getAttribute('aria-label')).toBe('Dismiss ' + was[0]); first.focus(); App.subDismiss(first);
+    expect(names()).toEqual(was.slice(1)); expect(total()).not.toBe(all); expect(LSget('subsOff')).toEqual([key]); expect(text($('subsOff'))).toContain(was[0]!);
+    expect(document.activeElement!.getAttribute('aria-label')).toBe('Dismiss ' + was[1]);      // the keyboard stays in the list
+    // The forecast and the bills don't change: it is only this list that leaves it out
+    expect(LSget('subsHidden') || []).toEqual([]); expect(writes()).toEqual([]);
+    undo(); expect(names()).toEqual(was); expect(total()).toBe(all); expect($('subsOff')).toBeNull();
+    App.subDismiss(first); App.subBack($('subsOff').querySelector('.btn')!); expect(names()).toEqual(was); expect(LSget('subsOff')).toEqual([]); expect(toastText()).toBe(was[0] + ' is back on the list');
+    for (let b; (b = view().querySelector<HTMLElement>('.subs .round'));) App.subDismiss(b);
+    expect(text(view().querySelector('.subs'))).toContain('You dismissed all of them.'); expect($('subsOff').querySelectorAll('.row')).toHaveLength(was.length);
   });
   it('switches between the list and the calendar', async () => {
     await open('bills?view=calendar'); expect(view().querySelector('.bcal')).toBeTruthy(); expect(text(view())).toContain('Still due');

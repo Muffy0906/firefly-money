@@ -9,7 +9,7 @@ import { convertToPrimary, inPrimary, isForeign } from '../core/fx';
 import { VIEWS, hashWith, route } from '../core/router';
 import { billAmount, billDatesTo, billsFrom, recentSpending } from './bills';
 import { loanHistory } from './loans';
-import { findRecurring } from '../features/subs';
+import { findRecurring, payeeKey } from '../features/subs';
 import { cashBands } from '../features/predict';
 import { CAL_DAYS, cashCalendar } from '../features/cashcal';
 import { projectMonthly, usualDay, type Hist } from '../features/projections';
@@ -143,7 +143,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   });
   const billNames = new Set(bills.map(b => String(b.attributes.name).trim().toLowerCase())), hidden = new Set(LS.get('subsHidden', []));
   const charges = spending.flatMap(g => g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: x.date, amount: x.amount, payeeId: x.destination_id, payee: x.destination_name, billId: x.bill_id, src: x.source_id })));
-  const monthly = findRecurring(charges, from).filter(r => r.freq === 'monthly' && !r.skip && !hidden.has(r.payeeId) && !billNames.has(r.payee.trim().toLowerCase()));
+  const monthly = findRecurring(charges, from).filter(r => r.freq === 'monthly' && !r.skip && !hidden.has(payeeKey(r)) && !billNames.has(r.payee.trim().toLowerCase()));
   monthly.forEach(r => {
     const cs = charges.filter(c => c.payeeId === r.payeeId).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const hist = cs.map(c => ({ date: String(c.date).slice(0, 10), amount: c.amount }));

@@ -9,14 +9,14 @@ import { LS, addDays, daysBetween } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
 import { convertFromPrimary, convertToPrimary, inPrimary, isForeign } from '../core/fx';
 import { billCurrencies, billPayload } from '../features/billform';
-import { blankSplit, newTx, renderTxForm } from '../features/txform';
+import { blankSplit, doneBar, newTx, renderTxForm } from '../features/txform';
 import { type BillItem, billPart, groupBills } from '../features/billparts';
 import { VIEWS, hashWith, parseHash, route } from '../core/router';
-import { billRises, type Charge, findRecurring } from '../features/subs';
+import { billRises, type Charge, findRecurring, payeeKey } from '../features/subs';
 import { auditSubs } from '../features/subaudit';
 import { subAuditPanel } from '../features/subauditview';
 import { recurringPanel } from '../features/recurring';
-import { kpi as kpiCard, emptyNote, panelHead } from '../core/ui';
+import { kpi as kpiCard, emptyNote } from '../core/ui';
 
 /* ================= Bills ================= */
 const FREQ: Record<string, [string, number]> = { daily: ['day', 30.44], weekly: ['week', 4.35], monthly: ['month', 1], quarterly: ['quarter', 1 / 3], 'half-year': ['6 months', 1 / 6], yearly: ['year', 1 / 12] };
@@ -283,7 +283,7 @@ function billsRest(b: HTMLElement) { const open = b.getAttribute('aria-expanded'
 function billsAll(on: boolean) { LS.set('billsAll', !!on); route(); }
 function billsView(v: string) { LS.set('billsView', v); location.hash = hashWith({ view: v }); }
 
-/* ---------- Subscriptions that aren't bills yet, and bills whose price went up ---------- */
+/* ---------- Charges that repeat: the ones that aren't bills yet, and bills whose price went up ---------- */
 // Looks through the last 13 months of spending. The months that have ended are one request that stays saved
 // (see settled() in api.ts), so only this month is fetched again each time.
 // The last 13 months of spending, as two requests: the months that have ended (saved for a day) and this month.
@@ -292,32 +292,57 @@ export async function recentSpending() {
   const t = todayIso(), m0 = t.slice(0, 8) + '01', [y, m] = monthOf(parseIso(m0)), from = monthRange(y, m - 13).start;
   return (await Promise.all([getAll('/transactions', { start: from, end: addDays(m0, -1), type: 'withdrawal' }), getAll('/transactions', { start: m0, end: t, type: 'withdrawal' })])).flat().map(normGroup);
 }
-// The past year's withdrawals as plain charges (the subscription audit on Overview asks for the same)
+// The payees taken off the list of repeating charges
+export const dismissedSubs = (): string[] => LS.get('subsOff', []);
+// The past year's withdrawals as plain charges (the Repeating charges card on Overview asks for the same)
 export async function subCharges(): Promise<Charge[]> {
   const gs = await recentSpending();
   return gs.flatMap(g => g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: x.date, amount: x.amount, payeeId: x.destination_id, payee: x.destination_name, billId: x.bill_id })));
 }
+// What the list is drawn from, kept so that dismissing an entry redraws it at once
+let subsFrom: { bills: ApiData[], charges: Charge[] } | null = null;
 async function subsPanel(bills: ApiData[]) {
-  const charges = await subCharges();
-  const hidden = new Set(LS.get('subsHidden', [])), names = new Set(bills.map(b => String(b.attributes.name).trim().toLowerCase()));
-  const found = findRecurring(charges, todayIso()).filter(r => !hidden.has(r.payeeId) && !names.has(r.payee.trim().toLowerCase()));
-  const rises = billRises(charges, bills.filter(b => b.attributes.active !== false && !isForeign(b.attributes.currency_code)).map(b => ({ id: String(b.id), max: num(b.attributes.amount_max) })));
-  S.subs = found; S.billRises = rises;
-  const riseRows = htmlList(Object.entries(rises).map(([id, r]) => {
-    const at = (S.billCache || {})[id] || {};
-    return html`<div class="row"><span class="name">${at.name}<br><span class="sub-s" data-ui>Last charge ${money(r.last)} on ${fmtDay(r.date)}, above the bill’s ${money(num(at.amount_max))}</span></span><button class="btn small" data-onclick="App.billRaise('${id}')">Update to ${money(r.last)}</button></div>`;
-  }));
-  const subRows = htmlList(found.map((r, i) => html`<div class="row"><span class="name">${r.payee}${r.rose ? html` <span class="chip warn" data-ui>Up from ${money(r.rose.from)}</span>` : ''}<br><span class="sub-s" data-ui>${r.min === r.max ? money(r.amount) : 'About ' + money(r.amount)} every ${r.every} · ${r.count} charges · last ${fmtDay(r.last)}, next around ${fmtDay(r.next)}</span></span><span style="display:flex;gap:8px;flex:none"><button class="btn small" data-onclick="App.subIgnore(${i})">Not a bill</button><button class="btn small primary" data-onclick="App.subAdd(${i})">Add as bill</button></span></div>`));
-  return html`${subAuditPanel(auditSubs(charges, todayIso()))}${riseRows ? html`<section class="panel" style="margin-top:var(--card-gap)">${panelHead('Prices that went up', 'These bills were charged more than their highest amount')}<div class="list">${riseRows}</div></section>` : ''}${subRows ? html`<section class="panel" style="margin-top:var(--card-gap)">${panelHead('Looks like a bill', 'Charges that repeat on a schedule but aren’t bills yet. As bills they show up in Coming up and in the safe-to-spend forecast.')}<div class="list">${subRows}</div></section>` : ''}`;
+  subsFrom = { bills, charges: await subCharges() };
+  return subsHtml();
 }
+function subsHtml() {
+  const { bills, charges } = subsFrom!, off = dismissedSubs();
+  const skip = new Set([...LS.get('subsHidden', []), ...off]), names = new Set(bills.map(b => String(b.attributes.name).trim().toLowerCase()));
+  const found = findRecurring(charges, todayIso()).filter(r => !skip.has(payeeKey(r)) && !names.has(r.payee.trim().toLowerCase()));
+  const live = bills.filter(b => b.attributes.active !== false && !isForeign(b.attributes.currency_code)), rises = billRises(charges, live.map(b => ({ id: String(b.id), max: num(b.attributes.amount_max) })));
+  S.subs = found; S.billRises = rises;
+  const list = live.filter(b => rises[String(b.id)]).map(b => ({ id: String(b.id), name: String(b.attributes.name), max: num(b.attributes.amount_max), ...rises[String(b.id)] }));
+  return subAuditPanel(auditSubs(charges, todayIso(), off), list, found, !bills.length);
+}
+function drawSubs() {
+  const box = el('subsBox'); if (!box || !subsFrom) return;
+  const next = document.createElement('div');
+  next.innerHTML = String(subsHtml()); patchChildren(box, next);
+}
+// Takes an entry off the list and out of its totals, or puts it back. Its bill, if it is one, and the forecast stay as they are
+function subOff(key: string, off: boolean) {
+  const rest = dismissedSubs().filter(k => k !== key);
+  LS.set('subsOff', off ? [...rest, key] : rest); drawSubs();
+}
+const subName = (b: HTMLElement) => b.closest('.row')!.querySelector('.desc')!.textContent!;
+function subDismiss(b: HTMLElement) {
+  const key = b.dataset.sub!, text = subName(b) + ' dismissed', at = [...document.querySelectorAll('#subsBox .round')].indexOf(b);
+  subOff(key, true);
+  if (!doneBar(text, () => subOff(key, false))) toast(text);
+  // The keyboard stays in the list: on the entry that took this one's place, or the last one
+  const left = document.querySelectorAll<HTMLElement>('#subsBox .round'); (left[Math.min(at, left.length - 1)] || document.querySelector<HTMLElement>('#subsOff > summary'))?.focus({ preventScroll: true });
+}
+function subBack(b: HTMLElement) { const text = subName(b) + ' is back on the list'; subOff(b.dataset.sub!, false); toast(text); }
 function subAdd(i: number) {
   const r = S.subs && S.subs[i]; if (!r) return;
   billForm('', { name: r.payee, amount_min: r.min, amount_max: r.max, date: r.next, repeat_freq: r.freq, skip: r.skip, object_group_title: 'Subscriptions', payee: r.payee, since: r.last });
 }
+// Not a bill: it stays on the list, but isn't offered as one again and the forecast no longer plans it on a day
 function subIgnore(i: number) {
   const r = S.subs && S.subs[i]; if (!r) return;
-  LS.set('subsHidden', [...new Set([...LS.get('subsHidden', []), r.payeeId])]);
-  toast(r.payee + ' won’t be suggested again'); route();
+  const key = payeeKey(r as Charge), text = r.payee + ' won’t be suggested again', put = (on: boolean) => { const rest = (LS.get('subsHidden', []) as string[]).filter(k => k !== key); LS.set('subsHidden', on ? [...rest, key] : rest); drawSubs(); };
+  put(true);
+  if (!doneBar(text, () => put(false))) toast(text);
 }
 async function billRaise(id: string) {
   const at = (S.billCache || {})[id], r = (S.billRises || {})[id]; if (!at || !r) return;
@@ -454,6 +479,8 @@ const methods = {
   saveBill,
   subAdd,
   subIgnore,
+  subDismiss,
+  subBack,
   billRaise,
   billsView,
   billsAll,

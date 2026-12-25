@@ -24,7 +24,7 @@ let palItems: PalItem[] = [], palShown: PalItem[] = [], palIdx = 0;
 const PAGE_KEYS: Record<string, string> = {
   '': 'home dashboard summary net worth', forecast: 'future cash flow safe to spend what if scenarios', transactions: 'activity spending history expenses income transfers',
   review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations unusual anomalies duplicate double charged odd spike', accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
-  budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar recurring repeating scheduled automatic',
+  budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar recurring repeating charges audit scheduled automatic',
   piggy: 'savings goals', rules: 'automation auto categorize', scorecard: 'grades ratings personality habits score share report card', year: 'wrapped year review annual story recap', timeline: 'history past months net worth over time story milestones scroll back',
   reports: 'charts compare year csv sankey month monthly summary recap highlights merchants payees trends rising falling new pay', settings: 'preferences options',
 };

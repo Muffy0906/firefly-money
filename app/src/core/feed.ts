@@ -1,7 +1,7 @@
 import { Html, html, htmlList } from './html';
 import { type ApiData, approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from './base';
 import { convertToPrimary, isForeign } from './fx';
-import { daysBetween } from './helpers';
+import { LS, daysBetween } from './helpers';
 import { logoImg } from './logo';
 import { t as tr } from './spanish';
 import { hoursText, learnRate, lensOn } from './worklens';
@@ -145,15 +145,12 @@ export const nameAvatar = (name: string, cls = '') => html`<span class="av ${cls
 // Colors for the parts of a whole (a donut's slices and their legend), from the theme so they suit every theme
 // (not --text or --good: some themes' accent is the text color or the same green)
 export const SERIES = ['var(--accent)', 'var(--s2)', 'var(--warn)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--muted)'];
-// The month's biggest categories take the donut's colours in the same order (see shareChart), so a category is the
-// same colour in the feed as in "Where it went"; any other category gets a steady colour of its own
-export function rankCats(rows: { name: string, v: number }[]) {
-  S.catRank = rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 6).map(r => r.name);
-}
+// A category is the same colour in every month and on every page: its place in the saved order (features/catcolors.ts) says
+// which. The first six are the theme's own; the ones after them step around the colour wheel, so neighbours are never alike
 export function catColor(name: string) {
   if (!name) return '';
-  const i = (S.catRank || []).indexOf(name);
-  return i >= 0 ? SERIES[i] : 'hsl(' + hueOf(name) + ' 50% 55%)';
+  const i = (LS.get('catOrder', []) as string[]).indexOf(name), hue = i < 0 ? hueOf(name) : Math.round((130 + (i - 6) * 137.5) % 360);
+  return i >= 0 && i < 6 ? SERIES[i] : 'hsl(' + hue + ' 50% 55%)';
 }
 
 /* ---------- Day labels for the grouped feed ---------- */

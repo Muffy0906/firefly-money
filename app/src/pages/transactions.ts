@@ -2,10 +2,11 @@ import { type Html, html, htmlList, raw } from '../core/html';
 import { type Snap, morph, morphOk, snapshot } from '../core/morph';
 import { api, getAll, sleep } from '../core/api';
 import { waitNum } from '../core/arrive';
-import { absDiff, App, arr, el, fmtD, fmtDate, fmtDay, money, money0, monthOf, monthRange, PAGE_SIZE, parseIso, period, type Period, S, sumDiff, todayIso, viewPeriod } from '../core/base';
+import { App, arr, el, fmtD, fmtDate, fmtDay, money, money0, monthOf, monthRange, PAGE_SIZE, parseIso, period, type Period, S, sumDiff, todayIso, viewPeriod } from '../core/base';
 import { head, icon, monthNav, toast } from '../core/dom';
-import { catColor, normGroup, rankCats, signed, txRows } from '../core/feed';
+import { catColor, normGroup, signed, txRows } from '../core/feed';
 import { addDays, ceiling, daysBetween } from '../core/helpers';
+import { catColors } from '../features/catcolors';
 import { insight, refundsIn } from '../features/refunds';
 import { draftsPanel } from '../features/txform';
 import { amountQuery } from '../features/amountquery';
@@ -44,7 +45,7 @@ VIEWS.transactions = async (r, paint) => {
     : html`<section class="panel txsum" id="txsum" data-selfmorph data-k="${stripKey}"></section>`);
   const res = await load(page);
   // loading a month ahead: keep its strip ready too (without touching the colours of the month on screen)
-  if (r.at) { if (stripOn) await monthStrip(cur, stripKey, false).then(h => keepStrip(stripKey, h)).catch(() => {}); return; }
+  if (r.at) { if (stripOn) await monthStrip(cur, stripKey).then(h => keepStrip(stripKey, h)).catch(() => {}); return; }
   const groups = arr(res).map(normGroup), pg = (res && res.meta && res.meta.pagination) || {};
   if (paint.live) S.txPage = groups;
   const found = search ? nameRow(search, L) : '';
@@ -114,7 +115,7 @@ function fillStrip() {
     if (box.childElementCount) from = seen(box, k);
     box.outerHTML = String(s.html);
     box = el('txsum')!;
-    // the month's ranking can change the category colours of rows already drawn
+    // the first time, the category colours come in with it, after the rows were drawn
     document.querySelectorAll<HTMLElement>('#view tr[data-gid]').forEach(tr => {
       const m = S.txMeta[tr.dataset.gid!], c = m && m.g.splits.map(x => x.category).find(Boolean);
       if (c) tr.style.setProperty('--cat', catColor(c));
@@ -142,13 +143,10 @@ function changeStrip(box: HTMLElement, from: Seen) {
 }
 
 // The month at a glance: spent, earned and what's left, and a bar for each day's spending (tap one to go to that day).
-// Its category totals also set the feed's category colours, the same as the overview's donut.
-async function monthStrip(cur: Period, key: string, rank = true) {
+async function monthStrip(cur: Period, key: string) {
   const p = { start: cur.start, end: cur.end }, rs = refundsIn(cur.start, cur.end), days = daysBetween(cur.start, cur.end) + 1;
-  const [inc, exp, cats, noCat, spends] = await Promise.all([insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
-    insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs).catch(() => []),
-    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => null) : null]);      // (null: no bars, rather than days with nothing spent)
-  if (rank) rankCats([...arr(cats).map(x => ({ name: String(x.name), v: absDiff(x) })), { name: 'Uncategorized', v: sumDiff(noCat) }]);
+  const [inc, exp, spends] = await Promise.all([insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
+    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => null) : null, catColors()]);      // (null: no bars, rather than days with nothing spent)
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const byDay: Record<string, number> = {}, nDay: Record<string, number> = {};
   arr(spends).map(normGroup).forEach(g => { const d = String(g.date).slice(0, 10); byDay[d] = (byDay[d] || 0) + g.total; nDay[d] = (nDay[d] || 0) + 1; });

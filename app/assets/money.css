@@ -2668,11 +2668,19 @@ html:not(#_) .head .actions .month .round { width: var(--ctl); }
 .sc-prev { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
 .sc-prev svg { display: block; width: 100%; height: auto; }
 
-/* The "Looks like a bill" rows: on a phone the name and its detail wrap over the full width and the buttons sit under them, instead of cutting both short */
+/* Repeating charges on Bills (features/subauditview.ts): what it is on the left, what to do about it at the end. On a phone a button
+   sits under the text, so neither is cut short, and the x stays at the end */
+.subs { margin-top: var(--card-gap); }
+.subs .mh-total { text-align: right; } .subs .mh-total .sub-s { display: block; font-weight: 400; }
+.subs .bi-stats { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); margin: 16px 0 20px; }
+.subs .list .row { align-items: center; }
+.subs .row > .name { flex: 1; overflow: visible; white-space: normal; }
+.subs .row .desc { text-decoration: none; } .subs .row .sub-s { display: block; }
+.subs-act { display: flex; gap: 8px; flex: none; }
+.subs .tx-more { margin: 0; } .subs .list + .tx-more { margin-top: 8px; } .subs .tx-more .lead { margin: 0 0 12px; }
 @media (max-width: 600px) {
-  #subsBox .list .row { flex-wrap: wrap; row-gap: 12px; }
-  #subsBox .list .row > .name { flex: 1 1 100%; white-space: normal; overflow: visible; }
-  #subsBox .list .row > .name .sub-s { white-space: normal; overflow: visible; text-overflow: clip; }
+  .subs .list .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .subs .row > :is(.btn:not(:last-child), .subs-act) { grid-area: 2 / 1; justify-self: start; }
 }
 
 /* Touch targets: small buttons, the phone search button and the Timeline links keep their look but get a 44px tap area on touch screens */
@@ -2687,9 +2695,9 @@ html:not(#_) .head .actions .month .round { width: var(--ctl); }
   .cards.bento .w .row.payrow .rowmain::after { inset: -11px 0; }
   .cards.bento .w .list > a.row { min-height: 44px; }
   .sk-table > summary::after { inset: -4px 0; }
-  .btn.small, .tl-go, .search-btn, .nw-gear { position: relative; }
+  .btn.small, .tl-go, .search-btn, .nw-gear, .list .row > .round { position: relative; }
   .search-btn { position: fixed; }
-  .btn.small::after, .tl-go::after, .search-btn::after, .nw-gear::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  .btn.small::after, .tl-go::after, .search-btn::after, .nw-gear::after, .list .row > .round::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 }
 
 /* ---------- Pastel themes: a soft page, white cards, a pastel accent for fills and a deeper tone of the same hue for text, buttons and lines (all 4.5:1 or better) ---------- */

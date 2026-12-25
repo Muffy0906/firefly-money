@@ -284,7 +284,9 @@ async def check(pw, width, height, mobile):
         if not await page.evaluate("""(() => { const ts = [...document.querySelectorAll('#dash > .w, #dash .w')].map(e => [e.dataset.w, e.getBoundingClientRect().top]);
           const nw = ts.find(t => t[0] === 'networth'); return nw && ts.every(t => t[1] <= nw[1] + 1); })()"""):
             errors.append('an added card did not go at the end of the Overview: ' + str(await page.evaluate("[...document.querySelectorAll('#dash .w')].map(e => e.dataset.w + ' ' + Math.round(e.getBoundingClientRect().top) + ' ' + Math.round(e.getBoundingClientRect().left) + ' ' + Math.round(e.getBoundingClientRect().width))")))
-        # Payees list what was spent at each one in the month picked at the top
+        # Payees list what was spent at each one in the month picked at the top. None of the demo's is a brand Money knows, so
+        # one gets its website typed in (as in its settings), for the logo check below
+        await page.evaluate("localStorage.setItem('money.logoSites', JSON.stringify({ streamflix: 'streamflix.com' }))")
         await goto(page, 'accounts?tab=expense'); await page.wait_for_selector('#view .tbl td.amt')
         if '$' not in await page.locator('#view .tbl tbody tr td.amt').first.inner_text() or not await page.locator('#view .month').count():
             errors.append('the Payees tab does not show a total for the month')

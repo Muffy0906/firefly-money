@@ -5,9 +5,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createMockApi } from '../app/src/demo/mockapi';
 
-// A category's colour follows its rank on the page drawn last, which here depends on timing: so each keeps its own steady one
-vi.mock('../app/src/core/feed', async orig => ({ ...(await orig<object>()), rankCats: () => {} }));
-
 const ROUTES = ['cleanup', 'review', 'rules', 'piggy', 'loans', 'categories', 'budgets', 'bills', 'scorecard', 'timeline', 'year', 'reports', 'accounts', 'transactions', 'transactions?view=map', 'forecast'];
 // Sections filled in after their page is drawn
 const PARTS: Record<string, () => Promise<unknown>> = { recurring: async () => (await import('../app/src/features/recurring')).recurringPanel() };
