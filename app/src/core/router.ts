@@ -3,6 +3,7 @@ import { type ApiError, AuthError, CACHE, CAP, capNote, INFLIGHT, PAGES, dropSav
 import { showLogin } from './auth';
 import { App, S, type State, el, monthOf, nowMonth, setToday, today } from './base';
 import { FOLDED, NAV, VT_OK, drawNav, errText, hubTabs, monthNav, toast, unpick, vt, vtName } from './dom';
+import { aimBack, noteVisit } from './back';
 import { lists } from './lists';
 import { loadBegin } from './progress';
 import { pagedHtml } from './pagescroll';
@@ -201,6 +202,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   if (hn == null) { S.navN = (S.navN || 0) + 1; try { history.replaceState({ n: S.navN }, ''); } catch (e) { /* ignore */ } }
   else { traversal = hn !== S.curNav; S.navN = Math.max(S.navN || 0, hn); }
   S.curNav = (history.state && history.state.n) || S.navN;
+  noteVisit(hn == null, v.querySelector('.head h1')?.textContent || '');
   // (a Settings category is a level deeper on phones, where it opens from the list of them)
   const depth = ({ account: 1, reconcile: 2 })[r.name] || (r.name === 'settings' && r.q.s && innerWidth < 1100 ? 1 : 0);
   if (opts.nav && S.pageDepth != null && !S.vtDir && depth !== S.pageDepth) S.vtDir = depth > S.pageDepth ? 'push' : 'pop';
@@ -234,6 +236,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
       }
       S.pageKey = key; S.pageHtml = saved.html; S.pageCacheable = true; S.pageLive = true;
       S.feed = saved.feed; S.kIdx = -1; if (saved.chart) S.chartData = saved.chart;
+      aimBack(v);
       scrollTo(0, inPlace ? at : saved.scroll);
       if (inPlace) morph(v, snap!, dir);
       else if (!patched && window.App && App.replayIn) App.replayIn();
@@ -318,6 +321,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
         keepLabel(v);
       }
       if (!instant) slideLabel(v, lab, dir);
+      aimBack(v);
       S.sel = new Set();          // the new rows start unticked
       S.pageKey = key; S.pageHtml = markup; S.pageCacheable = cacheable && !v.querySelector(':scope > .pg > .error'); S.pageLive = true;
       if (from) vtName(v.querySelector('.head h1'), 'ptitle');
