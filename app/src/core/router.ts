@@ -111,13 +111,13 @@ let stepped: { s: HTMLElement, html: string, title: string, next: HTMLButtonElem
 function stepLabel(v: HTMLElement, dir: string) {
   const s = v.querySelector<HTMLElement>('.month > span'), was = monthLabel(v);
   if (!s || was == null) return;
-  const next = v.querySelector<HTMLButtonElement>('.month button[aria-label="Next month"]');
+  const next = v.querySelector<HTMLButtonElement>('.month > span + button');
   if (!stepped || stepped.s !== s) stepped = { s, html: was, title: s.title, next, off: !!next && next.disabled };
   const tpl = document.createElement('template'); tpl.innerHTML = String(monthNav());
   const now = tpl.content.querySelector('.month > span'); if (!now) return;
   s.querySelectorAll('.mghost').forEach(g => g.remove());
   s.innerHTML = now.innerHTML; s.title = now.getAttribute('title') || '';
-  const nb = tpl.content.querySelector('button[aria-label="Next month"]');
+  const nb = tpl.content.querySelector('.month > span + button');
   if (next && nb) next.disabled = nb.hasAttribute('disabled');
   // Today shows up (or steps aside) with it
   const today = v.querySelector('.month > .btn.small'), tb = tpl.content.querySelector('.month > .btn.small');
