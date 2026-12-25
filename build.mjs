@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const demo = process.argv.includes('--demo');
 const options = {
-  entryPoints: { boot: 'app/src/boot.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
+  entryPoints: { boot: 'app/src/boot.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', it: 'app/src/locales/it.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
   outdir: demo ? 'site/assets/js' : 'app/assets/js',
   bundle: true,
   jsx: 'automatic', jsxImportSource: 'preact',      // .tsx components render to HTML strings (core/view.ts)

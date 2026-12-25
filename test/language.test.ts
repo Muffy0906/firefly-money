@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import es from '../app/src/locales/es.json';
 import de from '../app/src/locales/de.json';
+import it_ from '../app/src/locales/it.json';
 import zhCN from '../app/src/locales/zh-cn.json';
 import zhTW from '../app/src/locales/zh-tw.json';
 
@@ -45,6 +46,15 @@ describe('interface language', () => {
     expect(m.t('Starting')).toBe(de.Starting);
     expect(m.t('Showing the latest {count}.', { count: 5 })).toBe(de['Showing the latest {count}.'].replace('{count}', '5'));
   });
+  it('translates the page into Italian once Italian is picked', async () => {
+    localStorage.setItem('money.lang', JSON.stringify('it'));
+    const m = await load();
+    expect(m.langPref()).toBe('it');
+    expect(document.documentElement.lang).toBe('it');
+    expect(document.getElementById('a')!.textContent).toBe(it_.Overview);
+    expect(document.getElementById('b')!.textContent).toBe(it_.Cancel);
+    expect(m.t('Showing the latest {count}.', { count: 5 })).toBe(it_['Showing the latest {count}.'].replace('{count}', '5'));
+  });
   it('translates the page into Simplified and Traditional Chinese once picked', async () => {
     for (const [code, zh] of [['zh-CN', zhCN], ['zh-TW', zhTW]] as const) {
       document.documentElement.lang = 'en';
@@ -60,7 +70,7 @@ describe('interface language', () => {
   });
   it('only uses placeholders the English text has', () => {
     const names = (s: string) => new Set(s.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g) || []);
-    for (const catalog of [es, de, zhCN, zhTW]) {
+    for (const catalog of [es, de, it_, zhCN, zhTW]) {
       const bad = Object.entries(catalog as Record<string, string>).filter(([k, v]) => [...names(v)].some(n => !names(k).has(n)));
       expect(bad).toEqual([]);
     }
@@ -70,6 +80,10 @@ describe('interface language', () => {
       expect(Object.keys(zh).sort()).toEqual(Object.keys(es).sort());
       expect(Object.entries(zh as Record<string, string>).filter(([, v]) => !v.trim())).toEqual([]);
     }
+  });
+  it('has an Italian text for every key the Spanish catalog has, and the other way round', () => {
+    expect(Object.keys(it_).sort()).toEqual(Object.keys(es).sort());
+    expect(Object.entries(it_ as Record<string, string>).filter(([, v]) => !v.trim())).toEqual([]);
   });
   it('has a German text for every key the Spanish catalog has, and the other way round', () => {
     expect(Object.keys(de).sort()).toEqual(Object.keys(es).sort());

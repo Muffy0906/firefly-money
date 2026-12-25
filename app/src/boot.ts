@@ -19,6 +19,7 @@ import './core/sky';
   var lang = JSON.parse(localStorage.getItem('money.lang') || '""');
   if (lang === 'es') document.write('<script src="assets/js/es.js"></script>');
   else if (lang === 'de') document.write('<script src="assets/js/de.js"></script>');
+  else if (lang === 'it') document.write('<script src="assets/js/it.js"></script>');
   else if (lang === 'zh-CN') document.write('<script src="assets/js/zh-cn.js"></script>');
   else if (lang === 'zh-TW') document.write('<script src="assets/js/zh-tw.js"></script>');
 } catch (e) {} })();
