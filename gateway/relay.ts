@@ -1,6 +1,7 @@
 /* Relays (logos, map tiles, store lookup, weather, place search, exchange rates), under /api/ and for a signed-in app only:
-   this server asks the other site, so the browser never contacts it. Same paths, patterns, limits and cache times as the nginx config.
-   Answers are kept in memory (bounded), keyed by upstream URL. */
+   this server asks the other site, so the browser never contacts it, and that site only sees this server. None needs a key. Only what
+   fits these patterns is sent on, so the server can't be used to ask for anything else. Answers are kept in memory (bounded), keyed
+   by upstream URL; map pictures for a month, as OpenStreetMap's tile policy asks for at least a week, with a clear User-Agent. */
 const UA = 'Money/1 (self-hosted Firefly III frontend; +https://github.com/Muffy0906/firefly-money)';
 export type Route = {
   name: string, match: RegExp, upstream: (m: RegExpMatchArray, q: URLSearchParams) => string | null,
@@ -31,7 +32,7 @@ export class Relay {
   private cache = new Map<string, Hit>(); private bytes = 0; private inflight = new Map<string, Promise<Hit>>();
   private fetchImpl: typeof fetch; private now: () => number; private maxBytes: number;
   private dir: string; private diskMax: number; private disk = 0;      // bytes written since the last prune, plus what that found
-  // dir: where good answers are also kept on disk (survives restarts, like nginx's cache); diskMax: bytes, oldest files go first
+  // dir: where good answers are also kept on disk (survives restarts); diskMax: bytes, oldest files go first
   constructor(fetchImpl: typeof fetch = fetch, now: () => number = Date.now, maxBytes = 64 * 2 ** 20, dir = '', diskMax = 300 * 2 ** 20) {
     this.fetchImpl = fetchImpl; this.now = now; this.maxBytes = maxBytes; this.dir = dir; this.diskMax = diskMax;
     if (dir) { try { mkdirSync(dir, { recursive: true }); } catch { this.dir = ''; } }

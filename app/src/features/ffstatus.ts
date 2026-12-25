@@ -167,8 +167,8 @@ async function pingOnce(): Promise<Response | 'hang' | 'gone' | 'out'> {
   finally { clearTimeout(give); }
 }
 // Is Money's own server there? A failed ping doesn't say: a reverse proxy in front of a stopped Money answers 502/504
-// (with a Date) or hangs, exactly like Money's nginx does for a stopped Firefly. Only Money answers /api/money-alive
-// with its X-Money-Server header (app/default.conf.template), so anything else, or nothing, means Money is down.
+// (with a Date) or hangs, exactly like Money's server does for a stopped Firefly. Only Money answers /api/money-alive
+// with its X-Money-Server header (gateway/gateway.ts), so anything else, or nothing, means Money is down.
 // HEAD with no-store: the service worker leaves it alone and no cache can answer for a stopped server.
 async function moneyAlive(): Promise<boolean> {
   const ctl = new AbortController(), give = setTimeout(() => ctl.abort(), PING_WAIT);

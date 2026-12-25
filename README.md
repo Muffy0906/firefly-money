@@ -158,7 +158,7 @@ Open `http://<your-server>:8090` and sign in with your `DASH_PASSWORD`.
 
 **Updating:** `docker compose pull && docker compose up -d`. To stay on a fixed version instead of `latest`, use a release tag such as `:1.2.0`. Those images are built when you push a tag like `v1.2.0`.
 
-**Prefer plain files?** Build the scripts with `npm install && npm run build`, then run `FIREFLY_URL=… FIREFLY_TOKEN=… DASH_PASSWORD=… STATIC_ROOT=app node gateway/gateway.ts` (port 8080, or set `LISTEN_PORT`). The comments at the bottom of `docker-compose.yml` show the same with Docker. The previous nginx image is still built from `Dockerfile.nginx`.
+**Prefer plain files?** Build the scripts with `npm install && npm run build`, then run `FIREFLY_URL=… FIREFLY_TOKEN=… DASH_PASSWORD=… STATIC_ROOT=app node gateway/gateway.ts` (port 8080, or set `LISTEN_PORT`). The comments at the bottom of `docker-compose.yml` show the same with Docker.
 
 ### TrueNAS SCALE
 
@@ -240,22 +240,22 @@ Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at 
 
 ## Try it without Firefly (demo mode)
 
-The quickest way is the [online demo](https://muffy0906.github.io/firefly-money/). To run the same demo locally, a small Python server with made-up data is included:
+The quickest way is the [online demo](https://muffy0906.github.io/firefly-money/). To run it on your own computer, there is a demo server with the same made-up data:
 
 ```bash
 npm install && npm run build      # once, and again after changing app/src (or keep npm run watch running)
-python3 dev/mock_server.py
+npm run demo
 # open http://127.0.0.1:8765 and sign in with: demo
 ```
 
-It implements only the endpoints the UI needs. Writes are accepted but not saved (deletes are the exception).
+It is Money's real server in front of a pretend Firefly (`dev/mock_server.ts`), and needs Node 22.18 or newer. Only the parts of Firefly's API the app uses are there. What you change is kept until you stop it.
 
-The online demo is the same data ported to TypeScript (`app/src/demo/mockapi.ts`), answered in the browser by `demo.ts`, so it's plain files on GitHub Pages. `npm run build:demo` builds it into `site/`, and `.github/workflows/pages.yml` publishes it on every push to `main` (one-time setup: **Settings → Pages → Source: GitHub Actions**). If you change the demo data, change both copies. To see how many people visit the demo, set a repository variable `GOATCOUNTER` (**Settings → Secrets and variables → Actions → Variables**) to your [GoatCounter](https://www.goatcounter.com) site code: it counts page views without cookies or personal data, and only the demo has it, never the app you host.
+The online demo has the same data (`app/src/demo/mockapi.ts`), answered in the browser by `demo.ts`, so it's plain files on GitHub Pages. `npm run build:demo` builds it into `site/`, and `.github/workflows/pages.yml` publishes it on every push to `main` (one-time setup: **Settings → Pages → Source: GitHub Actions**). If you change the demo data, change both copies. To see how many people visit the demo, set a repository variable `GOATCOUNTER` (**Settings → Secrets and variables → Actions → Variables**) to your [GoatCounter](https://www.goatcounter.com) site code: it counts page views without cookies or personal data, and only the demo has it, never the app you host.
 
 ## Development
 
 - The app is HTML, CSS and TypeScript with no framework. [esbuild](https://esbuild.github.io/) bundles the TypeScript into `app/assets/js/`, which isn't kept in git (the Docker build runs it for you):
-  - **`app/index.html`**: the page itself (the gateway fills in `FIREFLY_URL` and the version stamp at startup).
+  - **`app/index.html`**: the page itself (the gateway fills in the version stamp at startup).
   - **`app/assets/money.css`**: all styles and themes.
   - **`app/src/`**: the TypeScript, as ES modules. `boot.ts` runs in `<head>` (shell and theme before first paint) and becomes `boot.js`. `main.ts` imports everything else, in the order it runs, and becomes `app.js`:
     - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts, view transitions), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).
@@ -273,11 +273,12 @@ The online demo is the same data ported to TypeScript (`app/src/demo/mockapi.ts`
 - **Smoke test:** opens every page and every "new …" form on desktop and phone sizes against the demo server, and fails on any JavaScript error:
 
   ```bash
-  pip install playwright && playwright install chromium
+  npx playwright install chromium
   npm run build
-  python3 dev/mock_server.py &
-  python3 dev/smoke_test.py
+  npm run demo &
+  npm run smoke
   # to refresh the README pictures, take them from the online demo:
+  pip install playwright && playwright install chromium
   npm run build:demo && python3 -m http.server 8777 -d site &
   BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py --shots docs/screenshots
   ```

@@ -453,8 +453,8 @@ async function deleteHook(id: string) {
   await withAuth(async () => { await api('/webhooks/' + id, { method: 'DELETE' }); toast('Webhook deleted'); route(); });
 }
 
-// Apple Pay auto-logging (app/ingest.js): the address and key the iPhone Shortcut sends each payment to.
-// Null when this server doesn't have it (an older image, or the plain-files setup without nginx).
+// Apple Pay auto-logging (gateway/ingest.ts): the address and key the iPhone Shortcut sends each payment to.
+// Null when this server doesn't have it (an older image, or the app's files on some other web server).
 // The key doesn't change while the server runs, so it's asked for once.
 let ingestKeyMemo: string | null = null;
 async function ingestKey(): Promise<string | null> {
@@ -464,7 +464,7 @@ async function ingestKey(): Promise<string | null> {
     return ingestKeyMemo = r.ok ? (await r.json()).key || null : null;
   } catch (e) { return null; }
 }
-// Which account each Wallet card goes to, when its name doesn't say (app/ingest.js reads the same preference).
+// Which account each Wallet card goes to, when its name doesn't say (gateway/ingest.ts reads the same preference).
 // unmatched: cards the server couldn't place, so you can pick their account here.
 type Cards = { exists: boolean, cards: Record<string, string>, unmatched: string[], applePayTag: boolean, failed?: boolean };
 const CARD_PREF = 'money_cards';

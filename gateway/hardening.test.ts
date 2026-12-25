@@ -65,7 +65,7 @@ describe('devices', () => {
     expect(await Promise.all([a, b, c].map(async x => (await api(base, x, 'v1/about')).status))).toEqual([200, 401, 401]);
     await api(base, a, 'money-session', { method: 'DELETE' }); expect((await api(base, a, 'v1/about')).status).toBe(401);
   });
-  it('lists and can sign out a cookie from the nginx image', async () => {
+  it('lists and can sign out a cookie from version 2.9 or older', async () => {
     const base = await start(ok), old = 'money_session=' + makeToken(S, Math.floor(Date.now() / 1000) + 9e5, true), mac = await signIn(base);
     expect((await api(base, old, 'v1/about')).status).toBe(200);
     const other = (await (await api(base, mac, 'money-devices')).json() as List).devices.find(d => !d.current)!;

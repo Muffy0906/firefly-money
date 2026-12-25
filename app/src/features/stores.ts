@@ -5,7 +5,7 @@ import { LS } from '../core/helpers';
    A card statement says "WAL-MART #2460". Chain + store number is enough to find the place, in this order:
    1. stores you confirmed before (kept in a synced setting, so every device knows them),
    2. the bundled store lists, app/assets/stores/<chain>.json (AllThePlaces-style: store number, address, position),
-   3. only if you turn it on, OpenStreetMap, asked through this server (/api/osm/ in default.conf.template).
+   3. only if you turn it on, OpenStreetMap, asked through this server (/api/osm/ in gateway/relay.ts).
    Only the chain and the store number ever leave this server; nothing is saved to a purchase until you tap. */
 
 export type Chain = { id: string, label: string, re: RegExp, num?: RegExp, osm: string };

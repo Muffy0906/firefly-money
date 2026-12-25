@@ -3,7 +3,7 @@ import { App, S, el } from './base';
 import { closeDrawer, errText, formError, toast } from './dom';
 
 /* Signing in and out, and what happens when Firefly or the session check says no.
-   The server keeps the session in an HttpOnly cookie that scripts can't read (see app/session.js), so the page
+   The server keeps the session in an HttpOnly cookie that scripts can't read (see gateway/session.ts), so the page
    only remembers whether you ticked "Keep me signed in", which decides how long the session lasts. */
 
 const SESSION = '/api/money-session', FLAG = 'moneySignedIn';

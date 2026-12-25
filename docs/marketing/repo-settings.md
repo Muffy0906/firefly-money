@@ -6,6 +6,6 @@ A fast, phone-first front end for Firefly III: one-line quick add, Apple Pay aut
 Website: https://muffy0906.github.io/firefly-money/
 
 Topics:
-firefly-iii, self-hosted, selfhosted, personal-finance, budgeting, finance-tracker, dashboard, pwa, docker, nginx, typescript, apple-pay, ios, truenas, unraid, homelab
+firefly-iii, self-hosted, selfhosted, personal-finance, budgeting, finance-tracker, dashboard, pwa, docker, typescript, apple-pay, ios, truenas, unraid, homelab
 
 Also: Settings → General → Social preview: upload docs/screenshots/overview.png (1280x640 crop works best).

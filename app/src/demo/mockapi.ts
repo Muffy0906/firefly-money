@@ -1,9 +1,9 @@
-/* A fake Firefly III API with made-up data, for the online demo (demo.ts). It's a port of dev/mock_server.py:
-   only the endpoints the UI uses are implemented, what you change about transactions is kept until the page is
-   reloaded (most other writes are accepted but not stored), and all names and amounts are invented. Keep the two in step when the demo data changes. */
+/* A fake Firefly III API with made-up data, for the online demo (demo.ts), the demo server (dev/mock_server.ts) and the tests.
+   Only the endpoints the UI uses are implemented. What you change about transactions, bills and piggy banks is kept until the page
+   is reloaded or the server stops (most other writes are accepted but not stored). All names and amounts are invented. */
 
 // A small seeded random number generator (mulberry32), so the demo data is the same on every visit
-function seeded(seed: number) {
+export function seeded(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -19,6 +19,11 @@ const ymd = (t: number) => { const d = new Date(t); return [d.getUTCFullYear(), 
 const utc = (y: number, m: number, d: number) => Date.UTC(y, m, d);
 
 export class NotFound extends Error {}
+// A refusal in Firefly's own words (a 422), by field
+export class Invalid extends Error {
+  errors: Record<string, string[]>;
+  constructor(errors: Record<string, string[]>) { super('The given data was invalid.'); this.errors = errors; }
+}
 
 type MockAccount = { id: string, type: 'accounts', attributes: { name: string, type: string, current_balance: string, account_role: string | null, [k: string]: unknown } };
 type MockSplit = {
@@ -101,6 +106,13 @@ export function createMockApi(now = new Date()) {
   const savePiggy = (id: string, b: any) => {
     const at = (PIGGIES.find(p => p.id === id) || { attributes: {} as any }).attributes;
     const links: [string, number][] = (b.accounts || at.accounts || []).map((a: any) => [String(a.account_id), +a.current_amount]);
+    // Like Firefly: an account can't be asked for more than its balance minus what the other piggy banks hold on it
+    const errs: Record<string, string[]> = {};
+    links.forEach(([a, amount], i) => {
+      const others = PIGGIES.filter(p => p.id !== id).flatMap(p => p.attributes.accounts).filter(x => x.account_id === a).reduce((s, x) => s + +x.current_amount, 0);
+      if (amount > +(ACC_BY[a]?.attributes.current_balance ?? 0) - others + .004) errs[`accounts.${i}.current_amount`] = ['This amount cannot be added to the piggy bank.'];
+    });
+    if (b.accounts && Object.keys(errs).length) throw new Invalid(errs);
     const row = piggy(id || String(Math.max(0, ...PIGGIES.map(p => +p.id)) + 1), b.name ?? at.name, +(b.target_amount ?? at.target_amount), links, (b.target_date ?? at.target_date) || null, b.object_group_title ?? at.object_group_title);
     const k = PIGGIES.findIndex(p => p.id === row.id);
     if (k >= 0) PIGGIES[k] = row; else PIGGIES.push(row);
@@ -116,6 +128,7 @@ export function createMockApi(now = new Date()) {
     ['5', 'School Fees', 100000, 100000, 'monthly', TODAY + 7 * DAY - 30 * DAY, 'Family', null],       // an INR bill, paid early in two parts, in Firefly's shape: amounts in the bill's currency, the USD figure in foreign_*
   ];
   const BILL_OF = Object.fromEntries(BILLS.filter(b => b[7]).map(b => [b[7], b]));
+  const BILL_X: Record<string, Record<string, unknown>> = {};      // what the form sets that the rows above have no place for, by id
 
   // Where the in-store payees are (a few blocks of one town), for the map; three in four purchases there have a place
   const SPOTS: Record<string, [number, number]> = { 'Green Grocer': [40.7290, -73.9890], 'Corner Market': [40.7265, -73.9815], 'SQ *BEAN THERE COFFEE': [40.7308, -73.9973],
@@ -384,8 +397,9 @@ export function createMockApi(now = new Date()) {
   type MockBill = (typeof BILLS)[number];
   const billDue = (b: MockBill, start: string, end: string) => {
     const [fy, fm, fd] = ymd(b[5]), out: string[] = [];
-    for (let k = 0; ; k += b[4] === 'monthly' ? 1 : 12) {
-      const d = iso(utc(fy, fm + k, Math.min(fd, ymd(utc(fy, fm + k + 1, 0))[2])));
+    const months: Record<string, number> = { quarterly: 3, 'half-year': 6, yearly: 12 }, step = months[b[4]] || 1;
+    for (let k = 0; ; k += b[4] === 'weekly' ? 7 : step) {
+      const d = iso(b[4] === 'weekly' ? b[5] + k * DAY : utc(fy, fm + k, Math.min(fd, ymd(utc(fy, fm + k + 1, 0))[2])));
       if (d > end) return out;
       if (d >= start) out.push(d);
     }
@@ -401,7 +415,30 @@ export function createMockApi(now = new Date()) {
     return { id, attributes: { name, amount_min: lo.toFixed(2), amount_max: hi.toFixed(2), date: iso(first), repeat_freq: freq, skip: 0,
       active: true, object_group_title: grp, currency_code: inr ? 'INR' : 'USD', notes: '', next_expected_match: next[0] ?? null,
       // like Firefly: only the due dates still to pay, none on or before the latest charge linked to the bill in the range
-      pay_dates: ranged ? billDue(b, q.start, q.end).filter(d => !paid.length || d > paid.map(p => String(p.date).slice(0, 10)).sort().pop()!) : [], paid_dates: paid } };
+      pay_dates: ranged ? billDue(b, q.start, q.end).filter(d => !paid.length || d > paid.map(p => String(p.date).slice(0, 10)).sort().pop()!) : [], paid_dates: paid, ...BILL_X[id] } };
+  };
+  // What Firefly refuses about a bill. had: the fields it already has, which can be cleared with null
+  const billErrors = (b: any, had: Record<string, unknown> = {}): Record<string, string[]> | null => {
+    if (!(+b.amount_min >= 0) || b.amount_min === '') return { amount_min: ['The amount min field is required.'] };
+    if (+b.amount_min > +b.amount_max) return { amount_max: ['The maximum amount cannot be less than the minimum amount.'] };
+    if (b.currency_code && !['USD', 'INR', 'EUR'].includes(b.currency_code)) return { currency_code: ['The selected currency is invalid.'] };
+    const errs: Record<string, string[]> = {};
+    for (const [k, label] of [['end_date', 'end date'], ['extension_date', 'extension date']]) {      // when sent, a real date after the first due date
+      if (!(k in b) || (b[k] === null && had[k])) continue;
+      const day = String(b[k] || '').slice(0, 10), after = `The ${label} must be a date after date.`;
+      if (isNaN(Date.parse(day))) errs[k] = [`The ${label} is not a valid date.`, after]; else if (day <= String(b.date).slice(0, 10)) errs[k] = [after];
+    }
+    return Object.keys(errs).length ? errs : null;
+  };
+  const saveBill = (id: string, b: any, q: Query) => {
+    const at = BILLS.findIndex(x => x[0] === id), old = BILLS[at];
+    if (id && !old) throw new NotFound();
+    const x = old ? { name: old[1], amount_min: old[2], amount_max: old[3], repeat_freq: old[4], date: iso(old[5]), object_group_title: old[6], ...b } : b;
+    const errs = billErrors(x, BILL_X[id]); if (errs) throw new Invalid(errs);
+    const row: MockBill = [id || String(Math.max(100, ...BILLS.map(r => +r[0])) + 1), x.name, +x.amount_min, +x.amount_max, x.repeat_freq, Date.parse(String(x.date).slice(0, 10)), x.object_group_title || '', old?.[7] ?? null];
+    if (old) BILLS[at] = row; else BILLS.push(row);
+    BILL_X[row[0]] = { ...BILL_X[row[0]], ...Object.fromEntries(['skip', 'active', 'notes', 'end_date', 'extension_date', 'currency_code'].filter(k => k in b).map(k => [k, b[k]])) };
+    return { data: billJson(row, q) };
   };
   const PREFS: Record<string, unknown> = {};       // Firefly user preferences (Money keeps its synced settings in one), kept until the page reloads
 
@@ -445,7 +482,14 @@ export function createMockApi(now = new Date()) {
     if ((m = path.match(/^\/piggy-banks\/(\d+)$/)) && method === 'DELETE') { const k = PIGGIES.findIndex(p => p.id === m![1]); if (k >= 0) PIGGIES.splice(k, 1); return null; }
     if ((m = path.match(/^\/piggy-banks\/(\d+)\/events$/))) return page(piggyEvents(m[1]), q);
     if (path === '/piggy-banks') return page(PIGGIES, q);
+    if (path === '/bills' && method === 'POST') return saveBill('', body, q);
     if (path === '/bills') return page(BILLS.map(b => billJson(b, q)), q);
+    if ((m = path.match(/^\/bills\/(\d+)$/))) {
+      const at = BILLS.findIndex(b => b[0] === m![1]);
+      if (at < 0) throw new NotFound();
+      if (method === 'DELETE') { BILLS.splice(at, 1); return null; }
+      return method === 'PUT' ? saveBill(m[1], body, q) : { data: billJson(BILLS[at], q) };
+    }
     if ((m = path.match(/^\/bills\/(\d+)\/transactions$/))) return page(TX.filter(g => jd(g).bill_id === m![1] && inRange(g, q)), q);
     if (path === '/link-types') return page([['1', 'Related', 'relates to', 'relates to'], ['2', 'Refund', 'is (partially) refunded by', '(partially) refunds'], ['3', 'Paid', 'is (partially) paid for by', '(partially) pays for'], ['4', 'Reimbursement', 'is (partially) reimbursed by', '(partially) reimburses']]
       .map(([id, name, inward, outward]) => ({ id, type: 'link_types', attributes: { name, inward, outward, editable: false } })), q);

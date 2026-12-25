@@ -9,7 +9,7 @@ What it does:
 - Apple Pay auto-logging from an iPhone Shortcut
 - Safe-to-spend until payday, forecast with what-ifs, bills calendar, monthly reports
 - Installable on phones, 12 themes
-- One nginx container; your token stays on the server
+- One small container; your token stays on the server
 
 Live demo (fake data, no sign-in): https://muffy0906.github.io/firefly-money/
 Repo: https://github.com/Muffy0906/firefly-money

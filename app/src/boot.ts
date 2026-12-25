@@ -14,7 +14,7 @@ import './core/sky';
 })();
 // Each translation is a separate script, added only when that language is picked (before app.js runs, so the first screen is already translated).
 // A fixed relative path (the page is always at the site's root, which the online demo has under /firefly-money/); no version
-// stamp, so the browser checks with the server each time (nginx sends no-cache for unversioned assets)
+// stamp, so the browser checks with the server each time (it sends no-cache for unversioned assets)
 (function () { try {
   var lang = JSON.parse(localStorage.getItem('money.lang') || '""');
   if (lang === 'es') document.write('<script src="assets/js/es.js"></script>');

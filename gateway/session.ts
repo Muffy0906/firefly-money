@@ -1,10 +1,10 @@
 /* Sign-in sessions: <expiry>.<keep 0|1>.<device id>.<HMAC>, signed with a key made from DASH_PASSWORD and FIREFLY_TOKEN.
-   The id lets one device be signed out (devices.ts). Cookies from the nginx image (app/session.js) have no id and are still
-   accepted: theirs is worked out from the cookie, and the next renewal puts it in. */
+   The id lets one device be signed out (devices.ts). Cookies from version 2.9 and older have no id and are still accepted:
+   theirs is worked out from the cookie, and the next renewal puts it in. */
 import { createHmac, randomBytes } from 'node:crypto';
 
 export const KEEP = 30 * 86400, BRIEF = 12 * 3600;
-const mac = (key: string, s: string) => createHmac('sha256', key).update(s).digest('base64url');
+export const mac = (key: string, s: string) => createHmac('sha256', key).update(s).digest('base64url');
 // Both sides go through the same HMAC first, so the comparison takes as long whatever the inputs are
 export function same(a: string, b: string) {
   const x = mac('money-compare', a), y = mac('money-compare', b);

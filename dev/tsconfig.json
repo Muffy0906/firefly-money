@@ -17,6 +17,7 @@
   },
   "include": [
     "smoke.ts",
+    "mock_server.ts",
     "../gateway/*.ts"
   ]
 }

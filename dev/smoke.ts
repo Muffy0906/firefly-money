@@ -1,6 +1,6 @@
-/* TypeScript Playwright smoke test (next branch, stage d). Replaces dev/smoke_test.py in pieces: this covers sign-in,
-   every data-on* handler, every page, every "new …" form, donut centring, and the search palette.
-     npm run smoke            (with python3 dev/mock_server.py running; BASE=… to point elsewhere) */
+/* Smoke test in a real browser: sign-in, every data-on* handler, every page, every "new …" form, donut centring, the search
+   palette, Focus mode, Customize and more. It fails on any JavaScript error.
+     npm run smoke            (with npm run demo running; BASE=… to point elsewhere) */
 import { chromium, type Page } from 'playwright';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

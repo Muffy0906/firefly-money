@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NotFound, createMockApi } from '../app/src/demo/mockapi';
+import { Invalid, NotFound, createMockApi } from '../app/src/demo/mockapi';
 
 describe('demo API', () => {
   const now = new Date(2026, 9, 20);
@@ -27,6 +27,24 @@ describe('demo API', () => {
     expect(loan('2022-09-30')).toBeLessThan(-24000);
     expect(loan('2026-10-20')).toBeGreaterThan(-10000);
     expect((api('/accounts/5', {}) as any).data.attributes.current_debt).toBe((-loan('2026-10-20')).toFixed(2));
+  });
+  it('keeps a new or changed bill, says when it is due, and refuses what Firefly would', () => {
+    const api = createMockApi(now) as (...a: any[]) => any, q = { start: '2026-10-01', end: '2026-10-31' }, bill = { name: 'Water', amount_min: '20', amount_max: '30', repeat_freq: 'weekly', date: '2026-10-05', currency_code: 'EUR' };
+    const { id } = api('/bills', {}, 'POST', bill).data, named = () => api('/bills', q).data.find((b: any) => b.id === id)?.attributes;
+    expect(named()).toMatchObject({ name: 'Water', amount_min: '20.00', currency_code: 'EUR', pay_dates: ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26'] });
+    api('/bills/' + id, {}, 'PUT', { amount_max: '35', repeat_freq: 'monthly', notes: 'By card' });
+    expect(named()).toMatchObject({ name: 'Water', amount_max: '35.00', notes: 'By card', pay_dates: ['2026-10-05'] });
+    const refused = (change: object) => { try { api('/bills/' + id, {}, 'PUT', change); } catch (e) { return Object.keys((e as Invalid).errors); } };
+    expect([refused({ amount_max: '5' }), refused({ currency_code: 'XXX' }), refused({ end_date: '' }), refused({ end_date: '2026-10-01' }), refused({ end_date: '2027-10-01' })])
+      .toEqual([['amount_max'], ['currency_code'], ['end_date'], ['end_date'], undefined]);
+    expect(refused({ end_date: null })).toBeUndefined();      // a date it has can be taken off
+    api('/bills/' + id, {}, 'DELETE');
+    expect(named()).toBeUndefined(); expect(() => api('/bills/' + id, {})).toThrow(NotFound);
+  });
+  it('lets a piggy bank take only what its account has to spare', () => {
+    const api = createMockApi(now) as (...a: any[]) => any, put = (amount: string) => api('/piggy-banks/3', {}, 'PUT', { accounts: [{ account_id: '1', current_amount: amount }] });
+    expect(put('120').data.attributes.current_amount).toBe('120');
+    expect(() => put('999999')).toThrow(Invalid);
   });
   it('pages lists and filters by date', () => {
     const api = createMockApi(now);

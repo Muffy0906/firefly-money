@@ -14,7 +14,7 @@ import { doneState } from '../core/ui';
    Transactions as a map (pages/transactions.ts, ?view=map): purchases that have a location (the Apple Pay shortcut
    sends one, see docs/apple-pay.md) as pins, one per payee and place, sized by what was spent there. The map is
    Leaflet, loaded only when it is first shown (vendor/leaflet.ts).
-   Its pictures are OpenStreetMap's, fetched and kept by this Money server (/api/tile/ in default.conf.template), so the
+   Its pictures are OpenStreetMap's, fetched and kept by this Money server (/api/tile/ in gateway/relay.ts), so the
    browser only talks to Money. */
 export type Spot = { key: string, name: string, lat: number, lng: number, total: number, groups: Group[] };
 

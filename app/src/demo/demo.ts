@@ -2,7 +2,7 @@
    app's /api/v1 calls in the browser with made-up data from mockapi.ts, so the demo needs no server at all.
    It's signed in from the start (nothing checks the session) and adds a small "Demo" badge that links to the repo.
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
-import { NotFound, createMockApi } from './mockapi';
+import { Invalid, NotFound, createMockApi } from './mockapi';
 
 // The demo looks like a fresh install with the Soft theme: the default Overview, nothing else changed. It starts over on every page load, for every
 // visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
@@ -59,6 +59,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
     return new Response(JSON.stringify(out), { status: 200, headers: json });
   } catch (e) {
     if (e instanceof NotFound) return new Response(JSON.stringify({ message: 'Resource not found' }), { status: 404, headers: json });
+    if (e instanceof Invalid) return new Response(JSON.stringify({ message: e.message, errors: e.errors }), { status: 422, headers: json });
     return new Response(JSON.stringify({ message: 'The demo doesn’t support that.' }), { status: 500, headers: json });
   }
 };

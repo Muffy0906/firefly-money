@@ -204,21 +204,7 @@ describe('where amounts enter the app', () => {
   });
 });
 
-describe('the server', () => {
-  const conf = readFileSync('app/default.conf.template', 'utf8');
-  it('fetches rates itself, so the page still talks to nobody else', () => {
-    expect(conf).toContain("connect-src 'self'");
-    for (const loc of ['location ~ "^/api/fx/a/', 'location ~ "^/api/fx/b/']) {
-      const at = conf.indexOf(loc), block = conf.slice(at, conf.indexOf('\n    }', at));
-      expect(at).toBeGreaterThan(-1);
-      expect(block).toContain('limit_except GET { deny all; }');
-      expect(block).toContain('limit_req zone=relay');
-      expect(block).toContain('proxy_set_header Cookie ""');
-      expect(block).toContain('proxy_set_header Authorization ""');
-    }
-    expect(conf).toContain('api.frankfurter.dev');
-    expect(conf).toContain('open.er-api.com');
-  });
+describe('converted amounts', () => {
   it('never writes a converted amount back: forms read the amount as Firefly has it', () => {
     expect(readFileSync('app/src/features/txform.ts', 'utf8')).toContain('amount: String(s.native)');
     expect(readFileSync('app/src/core/fx.ts', 'utf8')).not.toMatch(/method:|\bapi\(/);

@@ -1,10 +1,11 @@
-"""Smoke test: opens every page and every "new …" form against the demo server and fails on any JS error.
+"""Smoke test of the built online demo (.github/workflows/pages.yml): opens every page and every "new …" form and fails on any
+JS error. (npm run smoke, dev/smoke.ts, does the same for the app on its own server.)
 
     pip install playwright && playwright install chromium
-    python3 dev/mock_server.py &        # in another terminal
-    python3 dev/smoke_test.py
+    npm run build:demo && python3 -m http.server 8777 -d site &
+    BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py
 
-The README pictures are taken from the online demo, so they show the theme and layout it opens in:
+The README pictures are taken from it too, so they show the theme and layout it opens in:
 
     npm run build:demo && python3 -m http.server 8777 -d site &
     BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py --shots docs/screenshots
@@ -44,7 +45,7 @@ async def check(pw, width, height, mobile):
     page = await ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(f'{page.url}: {e}'))
-    # anything the Content-Security-Policy blocks (the mock server sends the same policy as nginx)
+    # anything the Content-Security-Policy blocks (the demo carries the same policy as the server sends)
     page.on('console', lambda m: any(k in m.text for k in ('Content Security Policy', 'Escaped HTML-looking text', 'Html joined with +')) and errors.append(f'{page.url}: {m.text}'))
     # Signing in (the static demo needs none and never shows the sign-in screen)
     await page.goto(BASE)

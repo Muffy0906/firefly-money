@@ -1,6 +1,6 @@
 // Bundles app/src into app/assets/js: boot.js (runs in <head> before first paint), app.js (the app; an ES module whose rarely used pages are split into a chunk, see pages/lazy.ts) and
 // leaflet.js + leaflet.css (the map library, loaded when the map on Transactions opens).
-// npm run build, or npm run watch to rebuild on every save while dev/mock_server.py is running.
+// npm run build, or npm run watch to rebuild on every save while npm run demo is running.
 // npm run build:demo builds the online demo into site/ instead: the same app plus demo.js, which answers
 // the API calls in the browser with made-up data, as plain files for GitHub Pages (or any static host).
 // GOATCOUNTER=<site code> adds GoatCounter visitor stats (cookie-free) to the demo; the Docker image never has them.
@@ -40,10 +40,9 @@ if (demo) {
   writeFileSync('site/404.html', readFileSync('app/404.html', 'utf8').replace('href="/icon.svg"', 'href="/firefly-money/icon.svg"').replace('<a href="/">', '<a href="/firefly-money/">'));
   writeFileSync('site/privacy.html', readFileSync('app/privacy.html', 'utf8').replace('href="/icon.svg"', 'href="icon.svg"').replace('href="/"', 'href="./"')
     .replace('<!--DEMO-->', '<p>This demo runs entirely in your browser with made-up data. Nothing you do here is sent anywhere' + (process.env.GOATCOUNTER ? ', apart from a cookie-free page-view count (GoatCounter: no personal data, no cookies).' : '.') + '</p>'));
-  // The page's Content-Security-Policy, taken from the nginx config so the demo runs under the same rules
+  // The server's Content-Security-Policy, so the demo runs under the same rules
   // (frame-ancestors only works as a header, so it's left out of the <meta> version)
-  let csp = readFileSync('app/default.conf.template', 'utf8').match(/add_header Content-Security-Policy "(.*?)";/)[1]
-    .split('; ').filter(d => !d.startsWith('frame-ancestors')).join('; ');
+  let csp = (await import('./gateway/csp.ts')).CSP.split('; ').filter(d => !d.startsWith('frame-ancestors')).join('; ');
   // Visitor stats: the script comes from gc.zgo.at and reports to <code>.goatcounter.com (by beacon, or an image if that fails)
   const gc = (process.env.GOATCOUNTER || '').trim().toLowerCase();
   if (gc && !/^[a-z0-9-]+$/.test(gc)) throw new Error(`GOATCOUNTER should be a site code like "my-site", not "${gc}"`);

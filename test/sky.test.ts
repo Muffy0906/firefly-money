@@ -134,7 +134,7 @@ describe('Interstellar sky: text stays readable (WCAG AA, 4.5:1) at every time o
 });
 
 describe('Interstellar sky: choosing a place', () => {
-  const ts = readFileSync('app/src/core/sky.ts', 'utf8'), settings = readFileSync('app/src/pages/settings.ts', 'utf8'), conf = readFileSync('app/default.conf.template', 'utf8');
+  const ts = readFileSync('app/src/core/sky.ts', 'utf8'), settings = readFileSync('app/src/pages/settings.ts', 'utf8');
   it('follows the time zone when no place is chosen', async () => {
     const { zonePlace } = await import('../app/src/core/sky');
     const [lat, lon] = zonePlace(new Date(2026, 5, 21));
@@ -146,10 +146,6 @@ describe('Interstellar sky: choosing a place', () => {
     expect(settings).toContain("fetch('/api/geo?q='"); expect(settings).not.toMatch(/https?:\/\/[a-z-]*open-meteo/);
     expect(settings).toContain("LS.set('skyLoc', { lat: f.lat, lon: f.lon, name: f.name })");
     expect(settings).toContain('data-onclick="App.skyPick(this.dataset.i)"'); expect(settings).toContain('data-onclick="App.skyLocation()"'); expect(settings).toContain('data-onclick="App.skyClear()"');
-    const at = conf.indexOf('location = /api/geo {'), block = conf.slice(at, conf.indexOf('\n    }', at));
-    expect(at).toBeGreaterThan(-1);
-    for (const x of ['limit_except GET { deny all; }', 'limit_req zone=relay', 'proxy_set_header Cookie ""', 'proxy_set_header Authorization ""', 'geocoding-api.open-meteo.com']) expect(block).toContain(x);
-    expect(block).toMatch(/\$arg_q !~/);
   });
   it('shows no weather when live weather cannot be had (nothing stale)', () => { expect(ts).toContain('live = typeof code === \'number\' ? wxOf(code) : null'); expect(ts).toContain('catch (e) { live = null; }'); });
 });

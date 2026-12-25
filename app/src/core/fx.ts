@@ -4,7 +4,7 @@
    the app from Firefly goes through convertToPrimary() here, and nowhere else does the arithmetic.
 
    Rates are today's, from a free service that needs no key, asked through this server (/api/fx/ in
-   default.conf.template): Frankfurter first, open.er-api.com for whatever it doesn't have or when it fails.
+   gateway/relay.ts): Frankfurter first, open.er-api.com for whatever it doesn't have or when it fails.
    Firefly's own /exchange-rates are not used (they're whatever was last typed in). Only the currencies the accounts
    and active bills use are asked for and kept. A rate is kept on this device for an hour (rates only, never Firefly data); when a
    fetch fails the last one is used and the app says how old it is, and with no rate at all the amount is left out

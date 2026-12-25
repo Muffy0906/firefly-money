@@ -1,8 +1,6 @@
-/* Money's gateway as plain Node (stage c): the parts of nginx + njs that are logic, in testable code.
-   Handles sign-in/out, the /api proxy to Firefly (session + X-Money required, token added, cookies stripped, session renewed),
-   rate limits, security headers, /api/money-alive, the relays (logos, tiles, weather, geo, rates), Apple Pay ingest
-   (app/ingest.js, run unchanged), filing by habit (filer.ts), page counts, and the app's static files. This is what the Dockerfile
-   runs; Dockerfile.nginx is the old image. */
+/* Money's server: plain Node, no dependencies. It handles sign-in/out, the /api proxy to Firefly (session + X-Money required, token
+   added, cookies stripped, session renewed), rate limits, security headers, /api/money-alive, the relays (logos, tiles, weather,
+   geo, rates), Apple Pay payments (ingest.ts), filing by habit (filer.ts), page counts, and the app's static files. */
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -17,11 +15,11 @@ import { Relay } from './relay.ts';
 import { PageCounts } from './pages.ts';
 import { AutoFiler } from './filer.ts';
 import { BATCH_AT_ONCE, type BatchAnswer, batchPaths, limiter } from './batch.ts';
-import { type Firefly, runNjs } from './njs.ts';
-import ingest from '../app/ingest.js';
+import { type Firefly, ingest } from './ingest.ts';
+import { CSP } from './csp.ts';
 
 export type Options = {
-  firefly: string, token: string, password: string, staticRoot: string, csp?: string,
+  firefly: string, token: string, password: string, staticRoot: string,
   version?: string, dataDir?: string, cacheDir?: string, fetchImpl?: typeof fetch,
   proxies?: string, log?: (line: string) => void, logAll?: boolean,      // TRUSTED_PROXIES, where log lines go, LOG_REQUESTS
   // MONEY_VERSION, MONEY_DATA, and a stand-in for fetch (tests)
@@ -33,9 +31,6 @@ export const MAX_UPLOAD = 50 * 2 ** 20, MAX_CONNECTIONS = 1024, MAX_PER_ADDRESS 
 export const SHORT_PASSWORD = 12;
 const HERE = new URL('.', import.meta.url).pathname;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
-
-// The page's Content-Security-Policy, read from the nginx template so there is one source for it
-export function cspFromTemplate(path: string) { return /add_header Content-Security-Policy "(.*?)";/.exec(readFileSync(path, 'utf8'))?.[1] ?? ''; }
 
 // A malformed %-escape in the path (e.g. /%E0%A4%A) is a bad request, not a crash
 const safeDecode = (p: string) => { try { return decodeURIComponent(p); } catch { return '\0'; } };
@@ -50,8 +45,8 @@ export function createGateway(o: Options): Server {
   const shortPassword = !!o.password && o.password.length < SHORT_PASSWORD;
   if (shortPassword) log.line('DASH_PASSWORD has fewer than ' + SHORT_PASSWORD + ' characters: anyone who can reach this page can try to guess it, so use a longer one');
   const read = (f: string) => readFileSync(f, 'utf8');
-  const fill = (t: string) => t.replaceAll('${MONEY_VERSION}', o.version || '');      // what nginx's envsubst did
-  // (the app sends batches only to a server that says it takes them: the nginx image leaves the placeholder as it is)
+  const fill = (t: string) => t.replaceAll('${MONEY_VERSION}', o.version || '');
+  // (the app sends batches only to a server that says it takes them)
   const indexHtml = fill(read(join(root, 'index.html'))).replaceAll('${MONEY_BATCH}', '1'), privacy = existsSync(join(root, 'privacy.html')) ? fill(read(join(root, 'privacy.html'))) : '', notFound = existsSync(join(root, '404.html')) ? read(join(root, '404.html')) : 'Not found';
   const fixed: Record<string, [string, string]> = {
     '/manifest.webmanifest': ['application/manifest+json', read(join(HERE, 'static/manifest.webmanifest'))],
@@ -66,7 +61,7 @@ export function createGateway(o: Options): Server {
   const filer = new AutoFiler(ff, text => log.line(text)); filer.start();
   const send = (res: ServerResponse, code: number, headers: Record<string, string> = {}, body = '') => { res.writeHead(code, headers); res.end(body); };
   const page = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()', ...(o.csp ? { 'Content-Security-Policy': o.csp } : {}) };
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()', 'Content-Security-Policy': CSP };
   const https = (req: IncomingMessage) => req.headers['x-forwarded-proto'] === 'https';
   const ip = (req: IncomingMessage) => clients.address(req.socket.remoteAddress, req.headers['x-forwarded-for']);
   // The session in the cookie, unless that device was signed out
@@ -210,7 +205,8 @@ export function createGateway(o: Options): Server {
     if (path === '/api/money-ingest') {       // POST with the Shortcut's key; GET (signed in) shows the key
       if (!ingestLimit.allow(ip(req))) return send(res, 429);
       const text = await body(req, 4096); if (text === null) return send(res, 413);
-      return runNjs(ingest.endpoint as (r: unknown) => unknown, req, res, text, !!session(req), ff);
+      const a = await ingest({ method: req.method || '', auth: req.headers.authorization, signedIn: !!session(req) && !!req.headers['x-money'], body: text }, secrets, ff);
+      return send(res, a.status, a.headers, a.body);
     }
     if (path === '/api/money-pages') {
       if (!session(req)) return send(res, 401, { 'X-Dash-Auth': 'required' });
@@ -279,7 +275,7 @@ export function createGateway(o: Options): Server {
     if (n > MAX_PER_ADDRESS && !clients.trusted(a)) { sock.destroy(); log.request('CONNECT', '/', 429, 0, 'too many connections from ' + a); return; }
     open.set(a, n); sock.on('close', () => { const left = (open.get(a) || 1) - 1; if (left > 0) open.set(a, left); else open.delete(a); });
   });
-  // Node closes idle connections after 5 s, shorter than a reverse proxy keeps them (nginx/Traefik/Caddy ~60 s): the proxy then
+  // Node closes idle connections after 5 s, shorter than a reverse proxy keeps them (nginx, Traefik and Caddy: about 60 s): the proxy then
   // reuses a connection just closed and shows a 502. Keep them longer than any proxy does.
   server.keepAliveTimeout = 75000; server.headersTimeout = 80000;
   server.on('close', () => { pages.flush(true); devices.flush(true); filer.stop(); });
@@ -290,7 +286,6 @@ export function createGateway(o: Options): Server {
 if (process.argv[1]?.endsWith('gateway.ts')) {
   const e = process.env, root = e.STATIC_ROOT || 'app';
   const srv = createGateway({ firefly: e.FIREFLY_URL || '', token: e.FIREFLY_TOKEN || '', password: e.DASH_PASSWORD || '', staticRoot: root, version: e.MONEY_VERSION, dataDir: e.MONEY_DATA || '/data', cacheDir: e.MONEY_CACHE || (e.MONEY_DATA || '/data') + '/cache',
-    csp: existsSync(join(root, 'default.conf.template')) ? cspFromTemplate(join(root, 'default.conf.template')) : '',
     proxies: e.TRUSTED_PROXIES, log: line => console.log(line), logAll: e.LOG_REQUESTS === '1' });
   srv.listen(+(e.LISTEN_PORT || e.PORT || 8080));
   // As PID 1 in a container, Node ignores SIGTERM unless told otherwise: `docker stop` would wait 10 s and kill it. Finish open requests, save the page counts, exit.

@@ -1,4 +1,4 @@
-# Money: a modern frontend for Firefly III, served by its own Node gateway (gateway/). The nginx version is Dockerfile.nginx.
+# Money: a modern frontend for Firefly III, served by its own Node gateway (gateway/).
 # Reads FIREFLY_URL, FIREFLY_TOKEN and DASH_PASSWORD from the environment.
 
 # Build stage: bundles the TypeScript in app/src into app/assets/js. Only its output goes into the image.
@@ -27,7 +27,7 @@ COPY gateway/*.ts gateway/
 COPY gateway/static gateway/static
 # The filing rule, shared with the app (gateway/filer.ts runs it as it is)
 COPY app/src/core/filing.ts app/src/core/
-COPY app/index.html app/404.html app/privacy.html app/ingest.js app/default.conf.template app/
+COPY app/index.html app/404.html app/privacy.html app/
 # Stylesheet as it is, and the bundled scripts from the build stage, served from /assets/
 COPY app/assets app/assets
 COPY --from=build /src/app/assets/js app/assets/js

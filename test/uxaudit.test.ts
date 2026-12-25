@@ -73,17 +73,6 @@ describe('Pre-release audit: contrast and labels', () => {
   });
 });
 
-describe('Pre-release audit: gateway', () => {
-  it('rate-limits the logo and map-tile proxies, and asks for the session', () => {
-    const conf = readFileSync('app/default.conf.template', 'utf8');
-    for (const loc of ['location ~ "^/api/logo/', 'location ~ "^/api/tile/']) {
-      const at = conf.indexOf(loc);
-      expect(conf.slice(at, conf.indexOf('\n    }', at))).toContain('limit_req zone=relay');
-      expect(conf.slice(at, conf.indexOf('\n    }', at))).toContain('if ($money_session = "")');
-    }
-  });
-});
-
 describe('Money flow table alternative', () => {
   it('offers the chart figures as a toggleable table under the chart', () => {
     const src = readFileSync('app/src/features/charts.ts', 'utf8');
