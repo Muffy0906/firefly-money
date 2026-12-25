@@ -40,11 +40,11 @@ export function runway(accts: Acct[], monthly: number[], targetMonths: number): 
     pct: target > 0 ? Math.min(100, fund / target * 100) : 0, gap: Math.max(0, target - fund), tone, head, text };
 }
 export function runwayPanel(r: Runway): Html {
-  const stat = (label: string, val: string, cls = '') => html`<div><dt>${label}</dt><dd class="num ${cls}">${val}</dd></div>`;
+  const stat = (label: string, val: string, note: string | Html = '') => html`<div><dt>${label}${note}</dt><dd class="num">${val}</dd></div>`;
   const done = r.gap <= 0;
   return html`<section class="panel mh" aria-label="Savings runway"><header class="mh-head"><div><h2>Savings runway</h2><p class="lead">How long your cash and savings would last</p></div><span class="chip ${r.tone === 'over' ? 'bad' : r.tone}">${r.head}</span></header>
 <div class="mh-big"><strong class="num">${monthsText(r.months)}</strong><span class="sub-s">of spending covered · ${money0(r.total)}</span></div>
-<dl class="bi-stats">${stat('Usual month', money0(r.avg) + ' · avg of ' + r.monthsUsed)}${stat('Cash alone lasts', monthsText(r.cashMonths))}${stat('In cash', money0(r.cash))}${stat('In savings', money0(r.savings))}</dl>
+<dl class="bi-stats rw-stats">${stat('Usual month', money0(r.avg), html`<small>${'avg of ' + r.monthsUsed}</small>`)}${stat('Cash alone lasts', monthsText(r.cashMonths))}${stat('In cash', money0(r.cash))}${stat('In savings', money0(r.savings))}</dl>
 <div class="mh-fund"><div class="mh-line"><span>Emergency fund</span><label class="sub-s">Goal<select class="mh-sel" data-onchange="App.fundMonths(this.value)" aria-label="Emergency fund goal in months of spending">${
 htmlList(TARGETS.map(m => html`<option value="${m}"${m === r.targetMonths ? ' selected' : ''}>${m} months</option>`))}</select></label></div>
 <div class="track" role="img" aria-label="${Math.round(r.pct)}% of the emergency fund goal"><div class="fill ${done ? 'good' : ''}" style="width:${r.pct.toFixed(1)}%"></div></div>

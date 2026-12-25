@@ -3081,6 +3081,14 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
   .mh .bi-chart { min-width: 0; }
   .mh .bi-chart svg { max-width: 100%; height: auto; }
   .flow > .mh { margin: 0; }
+  .rw-stats { column-gap: 24px; }
+  .rw-stats dt small { display: block; font-size: inherit; opacity: .8; }
+  /* on a phone each figure has its own line, its name at the left: side by side, two wrapped figures read as one */
+  @media (max-width: 600px) {
+    .rw-stats { grid-template-columns: minmax(0, 1fr); }
+    .rw-stats > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .rw-stats dd { margin: 0; text-align: right; }
+  }
 
 /* ---------- Reports: trend insights (features/trends.ts) ---------- */
 .trends { margin: 8px 0 20px; display: flex; flex-direction: column; gap: 20px; }
@@ -3920,6 +3928,15 @@ html.privacy .fm-lowt { filter: blur(7px); }
   .head .actions:has([data-fold]) .month .today-gap { display: none; }
   .head .actions:has([data-fold]) .month span { min-width: 76px; }
   .head .actions:has(.fc-pick) { flex-wrap: nowrap; }
+  /* the month and the page tabs take the whole row: arrows at its ends, tabs sharing its width */
+  .head .actions:has(> .month) { flex: 1 1 100%; }
+  .head .actions > .month { flex: 1 1 auto; }
+  .head .actions > .month > span { flex: 1; }
+  #view > .tabs, #view > .pg > .tabs { box-sizing: border-box; width: 100%; }
+  #view > .tabs > a, #view > .pg > .tabs > a { flex: 1 0 auto; justify-content: center; text-align: center; padding-inline: 8px; }
+  /* tabs with a count (Accounts): the count goes under the name, so all three fit */
+  #view > .pg > .tabs > a:has(> .neutral) { flex-direction: column; gap: 2px; font-size: var(--fs-sm); line-height: 1.1; }
+  #view > .pg > .tabs > a > .neutral { margin: 0; font-size: var(--fs-xs); }
 
   .head .actions > .fc-pick { flex: 1 1 0; width: auto !important; }
   .period-bar .report-when, .period-bar .by-month, .period-bar .month .today-gap { display: none; }

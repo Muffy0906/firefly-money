@@ -3249,7 +3249,7 @@
   "Last {n} months": "Últimos {n} meses",
   "{n} charges": "{n} cargos",
   "{n} charge": "{n} cargo",
-  "{amount} · avg of {n}": "{amount} · promedio de {n}",
+  "avg of {n}": "promedio de {n}",
   "{amount} · Rewards Card annual fee": "{amount} · cuota anual de Rewards Card",
   "High {amount}": "Máximo {amount}",
   "{n} (was {m})": "{n} (antes {m})",
