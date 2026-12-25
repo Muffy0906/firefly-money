@@ -3527,11 +3527,10 @@ html[data-theme="soft"] #view :is(svg.sbars, svg.mini-line, svg.spark) { filter:
 html[data-theme="soft"] #view :is(svg.lines > path, svg.lines rect.bar, svg.barchart rect.bar, svg.flowchart :is(path, rect.bar, rect.sk-node)) { filter: url(#soft-lift); }
 /* donuts and rings are drawn turned a quarter left, so their shadow is given turned a quarter right */
 html[data-theme="soft"] :is(.donut, .ring) > svg { filter: drop-shadow(-4px 3px 4px color-mix(in srgb, var(--lo) 85%, transparent)) drop-shadow(2px -2px 3px var(--hi)); }
-/* the net worth line floats over its fill, and In and Out are raised pills lying in deep grooves */
-html[data-theme="soft"] .mini-line path + path { stroke-width: 4; stroke-linecap: round; filter: url(#soft-float); }
-html[data-theme="soft"] .mini-line path:first-child { fill-opacity: .2; }
-html[data-theme="soft"] .panel.stat .io-t { box-sizing: border-box; height: 20px; padding: 4px; background: var(--well); box-shadow: inset 3px 3px 6px var(--lo), inset -3px -3px 6px var(--hi); }
-html[data-theme="soft"] .panel.stat .io-t i { border-radius: 999px; background-image: linear-gradient(rgba(255, 255, 255, .45), transparent 50%, rgba(20, 28, 39, .25)); box-shadow: 2px 2px 4px rgba(35, 50, 72, .5); }
+/* the net worth line and the In and Out bars get the same light and shadow as the Spent bars, at their usual thickness */
+html[data-theme="soft"] .mini-line path + path { filter: url(#soft-float); }
+html[data-theme="soft"] .panel.stat .io-t { overflow: visible; }
+html[data-theme="soft"] .panel.stat .io-t i { box-shadow: 3px 4px 6px color-mix(in srgb, var(--lo) 85%, transparent), -2px -2px 5px var(--hi); }
 /* filled bars are rounded pills: light along the top, shade underneath, and a shadow onto their track */
 html[data-theme="soft"] .track > .fill { border-radius: 999px; background-image: linear-gradient(rgba(255, 255, 255, .34), transparent 50%, rgba(20, 28, 39, .2)); box-shadow: 2px 1px 4px rgba(35, 50, 72, .4); }
 html[data-theme="soft"] .ag-c:is(.l1, .l2, .l3, .l4) { box-shadow: 1px 2px 3px var(--lo), -1px -1px 2px var(--hi); }
