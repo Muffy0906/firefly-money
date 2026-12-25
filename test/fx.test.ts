@@ -103,6 +103,15 @@ describe('fetching rates', () => {
     await fxEnsure(['USD', 'USD'], false, async () => { n++; return frank({}); }, T0);
     expect(n).toBe(0);
   });
+  // /api/fx/ is for a signed-in browser only, so the request has to carry the session cookie
+  it('sends the sign-in cookie with the request', async () => {
+    let sent: RequestCredentials | undefined;
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (_u: unknown, init?: RequestInit) => { sent = init?.credentials; return new Response(JSON.stringify(frank({ INR: 83.9 }))); }) as typeof fetch;
+    try { await fxEnsure(['INR'], true); } finally { globalThis.fetch = real; }
+    expect(sent).toBe('same-origin');
+    expect(FX.rates.INR.r).toBe('83.9');
+  });
   it('keeps a rate for an hour, then fetches again', async () => {
     let n = 0; const get: FxFetch = async () => { n++; return frank({ INR: 83.9 + n }); };
     await fxEnsure(['INR'], false, get, T0);

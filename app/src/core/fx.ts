@@ -135,7 +135,7 @@ export function fxSetup(primary: string, dp: Record<string, number> = {}) {
 const getJson: FxFetch = async url => {
   const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 8000) : 0;
   try {
-    const r = await fetch(url, { cache: 'no-store', credentials: 'omit', ...(ac ? { signal: ac.signal } : {}) });
+    const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin', ...(ac ? { signal: ac.signal } : {}) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } finally { clearTimeout(t); }
