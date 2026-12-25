@@ -195,7 +195,7 @@ async function check(mobile: boolean): Promise<string[]> {
     for (const k of ['safe', 'spending', 'budgets', 'cashflow']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`overview card '${k}' is missing`);
     if (await page.locator('#dash [data-w="payees"]').count()) errors.push('a new overview shows every card instead of the starting few');
     await ev('App.dashEdit(true)'); await page.waitForSelector('#dashCols');
-    for (const name of ['Top payees', 'Income sources', 'Savings goals', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends', 'Money personality']) {
+    for (const name of ['Top payees', 'Income sources', 'Piggy banks', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends', 'Money personality']) {
       await page.locator('.add-card', { hasText: name }).click(); await painted(); await page.waitForSelector('#dashCols');
     }
     for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`adding the '${k}' card from Customize did not show it`);

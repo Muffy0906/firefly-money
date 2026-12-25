@@ -17,20 +17,21 @@ import { dashBar } from './dashbar';
 const DASH_WIDE = ['flow', 'cashflow', 'recent'];
 export const DASH_NAMES: Record<string, string> = { safe: 'Safe to spend', attention: 'Needs attention', spending: 'Where it went', budgets: 'Budgets', cash: 'Cash & savings', cards: 'Credit cards',
   loans: 'Loans', bills: 'Coming up', heatmap: 'Daily spending', activity: 'Activity', flow: 'Money flow', cashflow: 'Cash flow', recent: 'Recent transactions',
-  payees: 'Top payees', income: 'Income sources', goals: 'Savings goals', networth: 'Net worth', pace: 'Spending pace', savings: 'Savings rate',
+  payees: 'Top payees', income: 'Income sources', goals: 'Piggy banks', networth: 'Net worth', pace: 'Spending pace', savings: 'Savings rate',
   trends: 'Category trends', subs: 'Repeating charges', habits: 'Habits', scorecard: 'Money personality', scSavings: 'Savings rating', scConsistency: 'Consistency rating', scBills: 'Bills on time rating', scCushion: 'Cushion rating', scTidiness: 'Tidiness rating', scDebt: 'Debt rating', spent: 'Spent', earned: 'Earned', insights: 'Insights' };
 // One line on each card, for the Add cards list in Customize
 const DASH_ABOUT: Record<string, string> = { safe: 'What you can spend until payday', attention: 'Drafts, bills due, budgets running out',
   spending: 'Spending by category', budgets: 'How each budget is doing', cash: 'Bank account balances', cards: 'What you owe on each card',
   loans: 'Loan balances and payoff', bills: 'Bills due soon', heatmap: 'A calendar of what you spent each day', activity: 'A grid of every day you spent, stronger colour when you spend more', flow: 'Income flowing into spending',
   cashflow: 'Earned vs. spent by month', recent: 'Your latest transactions', payees: 'Who you paid the most', income: 'Where your money came from',
-  goals: 'Piggy bank progress', networth: 'Net worth over time', pace: 'This month’s spending against last month, day by day',
+  goals: 'What you’re saving for', networth: 'Net worth over time', pace: 'This month’s spending against last month, day by day',
   savings: 'How much of your income you kept, month by month', trends: 'Your biggest categories over the last months',
   spent: 'What you spent, against last month', earned: 'What came in and how much you kept', insights: 'What changed this month', subs: 'What subscriptions and other regular charges cost, price rises and quiet ones', habits: 'Streaks, this week’s challenges and a short to-do', scorecard: 'Your money personality, with a way to share it', scSavings: 'How much of what came in you kept', scConsistency: 'How steady your monthly spending is', scBills: 'How many bills were paid when due',
   scCushion: 'How many months your cash and savings cover', scTidiness: 'How many purchases have a category', scDebt: 'Whether what you owe is going down' };
 // A new Overview starts with these, in this order; the rest are one tap away under Customize → Add cards
-// (rows of tiles about as tall as each other: the numbers, then the two short cards, then the charts with the lists)
-const DASH_DEFAULT = ['networth', 'spent', 'earned', 'safe', 'attention', 'spending', 'budgets', 'bills', 'insights', 'cashflow', 'activity', 'habits'];
+// (what to act on first: what is safe to spend and what needs attention. Then the numbers, then the charts with the lists,
+// in rows of tiles about as tall as each other)
+const DASH_DEFAULT = ['safe', 'attention', 'spent', 'earned', 'networth', 'spending', 'budgets', 'bills', 'insights', 'cashflow', 'activity', 'habits'];
 // Each card's bento size: s is a quarter of a wide screen (a sixth of a big one, half a phone), m twice that, l the full width
 type Size = 's' | 'm' | 'l';
 const DASH_SIZE: Record<string, Size> = { spent: 's', earned: 's', budgets: 's', bills: 's', subs: 's', scSavings: 's', scConsistency: 's', scBills: 's', scCushion: 's', scTidiness: 's', scDebt: 's', insights: 'l', cashflow: 'l', heatmap: 'l', activity: 'l', flow: 'l', recent: 'l' };

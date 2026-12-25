@@ -78,7 +78,7 @@ describe('a background you pick keeps text readable', () => {
     for (const t of Object.keys(THEME_INK)) for (const bg of shades) {
       const k = inkFor(t, bg);
       if (!k) { expect(ratio(THEME_INK[t][0], bg), t + bg).toBeGreaterThanOrEqual(4.5); expect(ratio(THEME_INK[t][1], bg), t + bg).toBeGreaterThanOrEqual(4.5); continue; }
-      for (const c of [k.text, k.muted, k.good, k.spend, k.warn, k.accent]) expect(ratio(c, bg), t + bg + c).toBeGreaterThanOrEqual(4.5);
+      for (const c of [k.text, k.muted, k.good, k.alarm, k.warn, k.accent]) expect(ratio(c, bg), t + bg + c).toBeGreaterThanOrEqual(4.5);
       for (const c of [k.text, k.muted]) expect(ratio(c, k.panel), t + bg + c + ' on cards').toBeGreaterThanOrEqual(4.5);
     }
   });

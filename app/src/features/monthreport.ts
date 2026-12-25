@@ -17,7 +17,7 @@ import { emptyNote, panelHead, said } from '../core/ui';
 
 /* ================= One month's report =================
    What Reports adds when it covers one month: a few plain sentences on top, the month against a usual one, and cards
-   for the biggest purchases, new payees, merchants up and down, bills and spending week by week.
+   for the biggest purchases, new payees, payees up and down, bills and spending week by week.
    "Usual" is the average of the months before (three, unless Customize says otherwise). For a month still under way it is
    the same point in each of them (as the Overview does), not the whole months spread evenly: rent paid on the 1st would
    look like overspending otherwise. A finished month is set against the whole earlier months. */
@@ -64,12 +64,12 @@ export async function loadMonth(cur: Month, rs: Promise<Refund[]>, read: <T>(p: 
 }
 
 /* ---------- What it shows ---------- */
-// "▲ $200 (+12%) vs usual": red when that's the wrong way (up: going up is bad, as for spending)
+// "▲ $200 (+12%) vs usual": green when that's the good way (up: going up is not, as for spending)
 const vsUsual = (now: number, then: number, up = 'up') => {
   if (!then) return '';
   const d = now - then, pct = Math.round(d / then * 100);
   if (Math.abs(pct) < 3) return html`<span class="neutral">about the same as usual</span>`;
-  return html`<span class="${(d > 0) === (up === 'up') ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))} (${pct > 0 ? '+' : ''}${pct}%)</span> vs usual`;
+  return html`<span class="${(d > 0) === (up === 'up') ? 'ink' : 'down'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))} (${pct > 0 ? '+' : ''}${pct}%)</span> vs usual`;
 };
 type CatRow = { name: string, v: number };
 // (net: null when what was earned or spent couldn't be read)
@@ -89,7 +89,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
   // A category's amount against its usual, beside the ring
   const catSub = (x: CatRow) => {
     const u = usual.get(x.name) || 0, d = over(x), big = Math.abs(d) >= 20 && (!u || Math.abs(d) / u >= 0.15);
-    return html`${money0(x.v)}${!past.length ? '' : !u ? ' · ' + tr('new') : big ? html` · <span class="${d > 0 ? 'up' : 'down'}">${tr(d > 0 ? '{amount} over' : '{amount} under', { amount: money0(Math.abs(d)) })}</span>` : ' · ' + tr('usual')}`;
+    return html`${money0(x.v)}${!past.length ? '' : !u ? ' · ' + tr('new') : big ? html` · <span class="${d > 0 ? 'ink' : 'down'}">${tr(d > 0 ? '{amount} over' : '{amount} under', { amount: money0(Math.abs(d)) })}</span>` : ' · ' + tr('usual')}`;
   };
   const pay = paySources();
   const income = (now: number) => {
@@ -142,9 +142,9 @@ function weekBars(splits: { day: string, amount: number }[], cur: Month, days: n
 }
 // Merchants you spent clearly more or less at than in the three months before (features/unusual.ts). Nothing when none stands out
 function merchants({ risers, fallers }: { risers: Mover[], fallers: Mover[] }, soFar: boolean) {
-  const row = (m: Mover) => html`<a class="row" href="${m.payeeId ? '#/account/' + m.payeeId : '#/transactions'}">${who(m.payee, html`${m.payee}<br><span class="sub-s">${tr(soFar ? 'Usually {amount} by now' : 'Usually about {amount}', { amount: money0(m.base) })}</span>`)}<span class="num ${m.delta > 0 ? 'up' : 'down'}" style="text-align:right">${m.delta > 0 ? '▲' : '▼'} ${money0(Math.abs(m.delta))}<span class="sub-s" style="display:block">${soFar ? tr('{amount} so far', { amount: money0(m.now) }) : money0(m.now)}</span></span></a>`;
+  const row = (m: Mover) => html`<a class="row" href="${m.payeeId ? '#/account/' + m.payeeId : '#/transactions'}">${who(m.payee, html`${m.payee}<br><span class="sub-s">${tr(soFar ? 'Usually {amount} by now' : 'Usually about {amount}', { amount: money0(m.base) })}</span>`)}<span class="num ${m.delta > 0 ? 'ink' : 'down'}" style="text-align:right">${m.delta > 0 ? '▲' : '▼'} ${money0(Math.abs(m.delta))}<span class="sub-s" style="display:block">${soFar ? tr('{amount} so far', { amount: money0(m.now) }) : money0(m.now)}</span></span></a>`;
   const all = [...risers, ...fallers];
-  return all.length ? html`<section class="panel">${panelHead('Merchants up and down', soFar ? 'This month so far against the same days of the last 3 months' : 'Against the average of the 3 months before')}<div class="list">${htmlList(all.map(row))}</div></section>` : '';
+  return all.length ? html`<section class="panel">${panelHead('Payees up and down', soFar ? 'This month so far against the same days of the last 3 months' : 'Against the average of the 3 months before')}<div class="list">${htmlList(all.map(row))}</div></section>` : '';
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

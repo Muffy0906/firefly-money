@@ -60,7 +60,7 @@ export function findUnusual(charges: Charge[], today: string): Flag[] {
       const a = anomaly(mine, c.amount);
       if (a.flag === 'high' && c.amount >= a.median * SPIKE_RATIO && c.amount - a.median >= SPIKE_MIN_GAP) add('spike', c, a.median, usd(c.amount) + ' at ' + c.payee + ', usually about ' + usd(a.median));
     } else if (!mine.length) {
-      if (hasHistory && c.amount >= NEW_LARGE && c.amount >= p95) add('new-large', c, 0, usd(c.amount) + ' at a merchant you haven’t used before');
+      if (hasHistory && c.amount >= NEW_LARGE && c.amount >= p95) add('new-large', c, 0, usd(c.amount) + ' at a payee you haven’t paid before');
     }
     if (mine.length < 4 && c.cat) {
       const cat = (oldByCat.get(c.cat) || []).map(o => o.amount), a = anomaly(cat, c.amount, { min: 8 });

@@ -75,7 +75,7 @@ const pctChange = (now: number, was: number) => was ? Math.round((now - was) / w
 // "vs $1,200 · +12%": tone says whether going up is good (income) or not (spending)
 function vsLine(now: number, was: number | undefined, upGood: boolean) {
   if (was == null) return '';
-  const p = pctChange(now, was), up = now > was, cls = Math.abs(now - was) < 1 ? 'neutral' : up === upGood ? 'pos' : 'neg';
+  const p = pctChange(now, was), up = now > was, cls = Math.abs(now - was) < 1 ? 'neutral' : up === upGood ? 'pos' : 'ink';
   return html`vs ${money0(was)}${p != null && Math.abs(now - was) >= 1 ? html` · <span class="${cls}">${p > 0 ? '+' : ''}${p}%</span>` : ''}`;
 }
 const RING_ROWS = 6;     // categories listed beside the ring at the top
@@ -165,7 +165,7 @@ function saveReport(f: HTMLFormElement & { n: HTMLInputElement }) {
   toast('Saved “' + name + '”'); route();
 }
 function deleteReport(id: string) { LS.set('savedReports', (LS.get('savedReports', []) as SavedReport[]).filter(s => s.id !== id)); route(); }
-const delta = (d: number, upGood: boolean) => Math.abs(d) < 1 ? html`<span class="neutral">same</span>` : html`<span class="${d > 0 === upGood ? 'pos' : 'neg'}">${d > 0 ? '+' : '−'}${money0(Math.abs(d))}</span>`;
+const delta = (d: number, upGood: boolean) => Math.abs(d) < 1 ? html`<span class="neutral">same</span>` : html`<span class="${d > 0 === upGood ? 'pos' : 'ink'}">${d > 0 ? '+' : '−'}${money0(Math.abs(d))}</span>`;
 // A card or a CSV row whose numbers couldn't be read says so, instead of $0 (core/arrive.ts)
 const lostCard = (title: string) => html`<section class="panel"><h2>${title}</h2>${sorry()}</section>`, NOT_LOADED = 'Not loaded';
 // Sections with nothing in the period, listed on one line under the others instead of each taking a card
@@ -274,7 +274,7 @@ VIEWS.reports = async (r, paint) => {
   };
   const kpis = () => {
     const first = pay.size ? paid : earned, vs = pay.size ? cPaid : cEarned;
-    return html`<div class="kpis">${kpi(pay.size ? 'Your pay' : 'Earned', [pay.size ? bySrc : inc], html`<a class="val num pos go-num" href="${txHref({ type: 'deposit' }, R)}" title="See this income">${money0(first)}</a>`, usual ? usual.income(first) : oneSoon && !C ? waitNum(110) : html`${vs == null ? '' : html`${vsLine(first, vs, true)} · `}${payLink(pay.size)}`)}${kpi('Spent', [exp], html`<a class="val num neg go-num" href="${txHref({ type: 'withdrawal' }, R)}" title="See these expenses">${money0(spent)}</a>`, usual ? usual.spending : oneSoon && !C || C && !before ? waitNum(110) : vsLine(spent, cSpent, false))}${kpi('Net', [inc, exp], html`<div class="val num ${net < 0 ? 'neg' : ''}">${money0(net)}</div><div class="sub-s">${earned ? (net / earned * 100).toFixed(0) + '% of income kept' : ''}</div>`, cEarned != null && cSpent != null ? vsLine(net, cEarned - cSpent, true) : '')}${kpi('Moved between accounts', [xfer], html`<a class="val num go-num" href="${txHref({ type: 'transfer' }, R)}" title="See these transfers">${rest ? money0(sumDiff(xfer)) : waitNum(90)}</a>`)}${kpi('Balance change', [bals], html`<div class="val num ${!bals ? '' : moved < 0 ? 'neg' : 'pos'}">${bals ? signed(moved) : waitNum(90)}</div>`, 'across your accounts' + (money0(nw) === money0(moved) ? '' : ' · net worth ' + signed(nw)))}</div>`;
+    return html`<div class="kpis">${kpi(pay.size ? 'Your pay' : 'Earned', [pay.size ? bySrc : inc], html`<a class="val num pos go-num" href="${txHref({ type: 'deposit' }, R)}" title="See this income">${money0(first)}</a>`, usual ? usual.income(first) : oneSoon && !C ? waitNum(110) : html`${vs == null ? '' : html`${vsLine(first, vs, true)} · `}${payLink(pay.size)}`)}${kpi('Spent', [exp], html`<a class="val num go-num" href="${txHref({ type: 'withdrawal' }, R)}" title="See these expenses">${money0(spent)}</a>`, usual ? usual.spending : oneSoon && !C || C && !before ? waitNum(110) : vsLine(spent, cSpent, false))}${kpi('Net', [inc, exp], html`<div class="val num ${net < 0 ? 'neg' : ''}">${money0(net)}</div><div class="sub-s">${earned ? (net / earned * 100).toFixed(0) + '% of income kept' : ''}</div>`, cEarned != null && cSpent != null ? vsLine(net, cEarned - cSpent, true) : '')}${kpi('Moved between accounts', [xfer], html`<a class="val num go-num" href="${txHref({ type: 'transfer' }, R)}" title="See these transfers">${rest ? money0(sumDiff(xfer)) : waitNum(90)}</a>`)}${kpi('Balance change', [bals], html`<div class="val num ${!bals ? '' : moved < 0 ? 'neg' : 'pos'}">${bals ? signed(moved) : waitNum(90)}</div>`, 'across your accounts' + (money0(nw) === money0(moved) ? '' : ' · net worth ' + signed(nw)))}</div>`;
   };
   emptyTables = [];
   const restSoon = html`${waitPanel(200, '', '')}${waitPanel(200, '', '')}`;

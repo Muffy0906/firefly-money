@@ -132,7 +132,7 @@ describe('one month on Reports', () => {
     await open('#/reports');
     const buys = [...panel('Biggest purchases')!.querySelectorAll('.row')].map(r => parseFloat(flat(r.querySelector('.num')).replace(/[$,]/g, '')));
     expect(buys).toHaveLength(5); expect(buys).toEqual([...buys].sort((a, b) => b - a));
-    expect(flat(panel('New payees'))).toContain('Sunrise Bakery'); expect(flat(panel('Merchants up and down'))).toContain('Pharmacy Plus');
+    expect(flat(panel('New payees'))).toContain('Sunrise Bakery'); expect(flat(panel('Payees up and down'))).toContain('Pharmacy Plus');
     expect(flat(panel('Bills'))).toMatch(/\d of \d paid/); expect(flat(panel('Where it went'))).toContain('Each category against a usual month up to the same day');
   });
   it('compares with a usual month, or with the period you pick', async () => {

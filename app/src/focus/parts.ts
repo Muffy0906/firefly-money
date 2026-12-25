@@ -51,10 +51,10 @@ function focusPick(b: HTMLElement) {
     if (was && !c.hidden && !reduceMotion) { c.classList.add('pop'); setTimeout(() => c.classList.remove('pop'), 1600); }     // its line draws in, like a page's first chart
   });
 }
-// How much more or less, with an arrow in the colour of good or bad. upBad: more of it is the bad way (spending)
+// How much more or less, with an arrow: green the good way, ink the other way, red only for a loss. upBad: more of it is not the good way (spending)
 export const delta = (d: number, words: (amount: string, more: boolean) => string, upBad = true) =>
   Math.abs(d) < .5 ? '' : html`${arrow(d > 0, (d > 0) === upBad)}${words(money0(Math.abs(d)), d > 0)}`;
-export const arrow = (up: boolean, bad: boolean) => html`<i class="fm-ar ${bad ? 'up' : 'down'}" aria-hidden="true">${up ? '↑' : '↓'}</i>`;
+export const arrow = (up: boolean, bad: boolean, loss = false) => html`<i class="fm-ar ${bad ? loss ? 'up' : 'ink' : 'down'}" aria-hidden="true">${up ? '↑' : '↓'}</i>`;
 
 /* ---------- The trends ----------
    Two shapes for the whole mode: a line (a balance, a running total) and bars (an amount for each day or month). One colour,

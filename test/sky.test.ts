@@ -117,7 +117,7 @@ describe('Interstellar sky: text stays readable (WCAG AA, 4.5:1) at every time o
     }
   });
   it('for the accent, its button label and the amounts, on the cards', () => {
-    for (const bg of ['#0c1220', '#2a5a88', '#7d4727']) for (const c of ['accent', 'good-t', 'spend-t', 'warn-t']) expect(ratio(v(c), card(bg)), c + ' on ' + bg).toBeGreaterThanOrEqual(4.5);
+    for (const bg of ['#0c1220', '#2a5a88', '#7d4727']) for (const c of ['accent', 'good-t', 'alarm-t', 'warn-t']) expect(ratio(v(c), card(bg)), c + ' on ' + bg).toBeGreaterThanOrEqual(4.5);
     expect(ratio(v('on-accent'), v('accent'))).toBeGreaterThanOrEqual(4.5);
   });
   it('animates only inside the scene, and the global reduced-motion rule stops all of it', () => {

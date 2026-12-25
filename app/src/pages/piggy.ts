@@ -13,7 +13,7 @@ import { emptyNote, panelHead } from '../core/ui';
 import { type Acct, type Link, cents, checkLinks, checkMove, freeOn, heldOn, linkable, piggyError, rows, unlinkMessage, wrongCurrency } from '../features/piggyaccts';
 
 /* ================= Piggy banks ================= */
-// What a goal needs from here on, and a chip saying whether it keeps up (shared with the Overview's Savings goals card)
+// What a goal needs from here on, and a chip saying whether it keeps up (shared with the Overview's Piggy banks card)
 export function paceBits(p: Piggy) {
   const g = goalPace(p, todayIso());
   if (g.status === 'done') return { line: 'Goal reached', chip: html`<span class="chip good" data-ui>Reached</span>` };
@@ -95,7 +95,7 @@ function piggyForm(id?: string) {
     const box = el('pgHistory'); if (!box) return;
     box.innerHTML = String(html`<h3 style="font-size:14px;margin:8px 0 12px">History</h3>${ev.length ? html`<div class="list">${htmlList(ev.map(e => {
       const a = num(e.attributes.amount);
-      return html`<div class="row"><span class="name">${fmtDate(e.attributes.created_at || e.attributes.date)}${e.attributes.transaction_journal_id ? html` <span class="sub-s" data-ui>· from a transaction</span>` : ''}</span><span class="num ${a < 0 ? 'neg' : 'pos'}">${a > 0 ? '+' : ''}${fmt(a)}</span></div>`;
+      return html`<div class="row"><span class="name">${fmtDate(e.attributes.created_at || e.attributes.date)}${e.attributes.transaction_journal_id ? html` <span class="sub-s" data-ui>· from a transaction</span>` : ''}</span><span class="num${a < 0 ? '' : ' pos'}">${a > 0 ? '+' : ''}${fmt(a)}</span></div>`;
     }))}</div>` : html`${emptyNote('No changes yet.')}`}`);
   }).catch(() => { const box = el('pgHistory'); if (box) box.innerHTML = ''; });
 }

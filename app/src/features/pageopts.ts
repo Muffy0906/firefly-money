@@ -23,7 +23,7 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     { id: 'usual', label: 'A usual month', hint: 'What one month is compared with', def: 3, choices: [[1, 'Last month'], [3, 'The 3 months before'], [6, 'The 6 months before'], [12, 'The 12 months before']] },
     { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
     on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'), on('ring', 'Where it went'),
-    on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Merchants up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
+    on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Payees up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
     on('months', 'Cash flow by month', true, 'For periods longer than a month'),
     on('activity', 'Activity grid', true, 'A year of days, stronger colour when you spend more'),
     on('weekday', 'Spending by weekday', false, 'Which days of the week you spend the most'),

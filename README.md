@@ -22,10 +22,10 @@ docker compose up -d   # then open http://<your-server>:8090
 
 It's a small static web app (TypeScript bundled into one script) served by a small Node gateway in one container (`gateway/`, no dependencies). The gateway only signs you in and passes calls to Firefly III; the data stays in Firefly.
 
-![Overview as the demo opens, in Polar glass](docs/screenshots/overview.png)
+![Overview as the demo opens](docs/screenshots/overview.png)
 
 <p>
-  <img src="docs/screenshots/overview-charts.png" width="49%" alt="Savings goals, spending pace, money flow and cash flow on the Overview">
+  <img src="docs/screenshots/overview-charts.png" width="49%" alt="Budgets, upcoming bills, insights and cash flow on the Overview">
   <img src="docs/screenshots/quick-add.png" width="49%" alt="Natural-language quick add">
 </p>
 <p>
@@ -35,7 +35,7 @@ It's a small static web app (TypeScript bundled into one script) served by a sma
   <img src="docs/screenshots/phone-edit-sheet.png" width="24%" alt="Phone edit sheet">
 </p>
 
-*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout the [live demo](https://muffy0906.github.io/firefly-money/) opens in: Polar glass in black with a crimson accent. The demo holds thirty years of history.*
+*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout a fresh install and the [live demo](https://muffy0906.github.io/firefly-money/) open in. The demo holds thirty years of history.*
 
 ### One page in each theme
 
@@ -46,7 +46,7 @@ Pick a mode (Auto, Light, Dark or a glass look) plus an accent in Settings → A
 | <img src="docs/screenshots/theme-glass-transactions.png" alt="Transactions in the Liquid glass neon theme"><br>Transactions · Liquid glass neon | <img src="docs/screenshots/theme-light-reports.png" alt="Reports in the Calm light theme"><br>Reports · Calm light | <img src="docs/screenshots/theme-dark-forecast.png" alt="Forecast in the Calm dark theme"><br>Forecast · Calm dark |
 | <img src="docs/screenshots/theme-carbon-budgets.png" alt="Budgets in the Carbon neon theme"><br>Budgets · Carbon neon | <img src="docs/screenshots/theme-midnight-bills.png" alt="Bills in the Midnight theme"><br>Bills · Midnight | <img src="docs/screenshots/theme-neon-ask.png" alt="A question answered in the search, in the Neon theme"><br>Ask in the search · Neon |
 | <img src="docs/screenshots/theme-ocean-piggy.png" alt="Piggy banks in the Ocean theme"><br>Piggy banks · Ocean | <img src="docs/screenshots/theme-sunrise-scorecard.png" alt="Money scorecard in the Sunrise theme"><br>Money scorecard · Sunrise | <img src="docs/screenshots/theme-forest-year.png" alt="Year in Money in the Forest theme"><br>Year in Money · Forest |
-| <img src="docs/screenshots/theme-nord-todo.png" alt="To do in the Nord theme"><br>To do · Nord | <img src="docs/screenshots/theme-rose-categories.png" alt="Categories & tags in the Rosé theme"><br>Categories & tags · Rosé | <img src="docs/screenshots/theme-frosted-accounts.png" alt="Accounts in the Frosted glass theme"><br>Accounts · Frosted glass |
+| <img src="docs/screenshots/theme-nord-todo.png" alt="To do in the Nord theme"><br>To do · Nord | <img src="docs/screenshots/theme-rose-categories.png" alt="Categories in the Rosé theme"><br>Categories · Rosé | <img src="docs/screenshots/theme-frosted-accounts.png" alt="Accounts in the Frosted glass theme"><br>Accounts · Frosted glass |
 
 ## Why Money?
 
@@ -63,7 +63,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 **Everyday use**
 - **Focus mode:** one switch at the top of Settings (or `Focus mode` in the search) pares every page down to its key numbers, their trend and one or two short lists. It works with every theme, stays on this device, and switching it off brings your own layout back as it was.
 - **Right-click menus:** right-click (on a phone, touch and hold) a transaction, account, budget, bill, goal or card for its actions. Text fields keep the browser's menu, and Shift + right-click always shows it.
-- **Overview:** net worth, spending by category against last month, budgets, balances with 30-day sparklines, loans, upcoming bills, top payees, income sources, savings goals, cash flow, a daily-spending calendar and a money-flow chart.
+- **Overview:** net worth, spending by category against last month, budgets, balances with 30-day sparklines, loans, upcoming bills, top payees, income sources, piggy banks, cash flow, a daily-spending calendar and a money-flow chart.
 - **Money scorecard and Habits:** a personality card and six rating cards for how you handle money, plus a Habits page. Add them from Customize; the scorecard can be shared as an image.
 - **Activity in 3D:** tap the activity grid to open it in 3D in a slide-in drawer.
 - **Languages:** English by default, plus Spanish, German, and Simplified and Traditional Chinese, picked in Settings → Appearance → Language. Catalogs load only when chosen. Translations are community-contributed (see Contributing).

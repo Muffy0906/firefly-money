@@ -233,7 +233,7 @@ async def check(pw, width, height, mobile):
             if not await page.locator(f'#dash [data-w="{k}"]').count(): errors.append(f'overview card {k!r} is missing')
         if await page.locator('#dash [data-w="payees"]').count(): errors.append('a new overview shows every card instead of the starting few')
         await page.evaluate('App.dashEdit(true)'); await page.wait_for_selector('#dashCols')
-        for name in ['Top payees', 'Income sources', 'Savings goals', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends']:
+        for name in ['Top payees', 'Income sources', 'Piggy banks', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends']:
             await page.locator('.add-card', has_text=name).click(); await page.wait_for_function(PAINTED, timeout=15000); await page.wait_for_selector('#dashCols')
         await page.wait_for_selector('#dash [data-w="payees"] .part', timeout=15000)
         if not await page.locator('.add-card', has_text='Money personality').count(): errors.append('the Money personality is not offered under Add cards')
@@ -395,13 +395,13 @@ async def screenshots(pw, out):
     async def quick_add(pg):
         await pg.evaluate('App.quickAdd()'); await pg.wait_for_selector('#nlq'); await pg.wait_for_timeout(300)
         await pg.locator('#nlq').press_sequentially('coffee 5.40 rewards yesterday', delay=10); await pg.wait_for_timeout(500)
-    async def to_flow(pg):
-        await pg.evaluate("document.querySelector('[data-w=flow]').scrollIntoView({block:'end'})"); await pg.evaluate('scrollBy(0,30)'); await pg.wait_for_timeout(900)
+    async def to_cashflow(pg):
+        await pg.evaluate("document.querySelector('[data-w=cashflow]').scrollIntoView({block:'end'})"); await pg.evaluate('scrollBy(0,30)'); await pg.wait_for_timeout(900)
     async def phone_scroll(pg):
         await pg.evaluate("document.querySelector('[data-w=spending]').scrollIntoView({block:'start'})"); await pg.evaluate('scrollBy(0,-90)'); await pg.wait_for_timeout(900)
-    # The demo's own look first (Polar glass): the README leads with it
+    # The demo's own look first, the one a fresh install has: the README leads with it
     await shot('', 'overview', 1600, 1000, scale=2)
-    await shot('', 'overview-charts', 1600, 1000, action=to_flow)
+    await shot('', 'overview-charts', 1600, 1000, action=to_cashflow)
     await shot('transactions', 'quick-add', action=quick_add)
     await shot('', 'phone-overview', 402, 874, True)
     await shot('', 'phone-overview-charts', 402, 874, True, action=phone_scroll)

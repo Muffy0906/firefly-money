@@ -52,7 +52,7 @@ describe('Spanish catalog', () => {
   });
   it('takes an amount with letters in its currency sign for an amount ("US$5" in Chinese, "5 CA$" in German)', async () => {
     const m = await load();
-    expect(m.t('US$420 at a merchant you haven’t used before')).toBe('US$420 en un comercio que no habías usado antes');
+    expect(m.t('US$420 at a payee you haven’t paid before')).toBe('US$420 a un beneficiario al que no habías pagado antes');
     expect(m.t('−US$12 · net worth 5 CA$')).toBe('−US$12 · patrimonio neto 5 CA$');
   });
   it('says one sentence of the month’s report whole, so the number sits where Spanish puts it', async () => {

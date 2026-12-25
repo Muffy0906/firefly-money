@@ -34,7 +34,7 @@ if (demo) {
   cpSync('app/assets/fonts', 'site/assets/fonts', { recursive: true });
   // Search and sharing: the demo is public, so it gets a description for results, a share picture and a sitemap
   const home = 'https://muffy0906.github.io/firefly-money/';
-  const blurb = 'Live demo of Money, a fast, private dashboard for Firefly III, with made-up data. Try the budgets, forecasts and 12 themes.';
+  const blurb = 'Live demo of Money, a fast, private dashboard for Firefly III, with made-up data. Try the budgets, forecasts and two dozen themes.';
   writeFileSync('site/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${home}sitemap.xml\n`);
   writeFileSync('site/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${home}</loc></url>\n<url><loc>${home}privacy.html</loc></url>\n</urlset>\n`);
   writeFileSync('site/404.html', readFileSync('app/404.html', 'utf8').replace('href="/icon.svg"', 'href="/firefly-money/icon.svg"').replace('<a href="/">', '<a href="/firefly-money/">'));
@@ -66,6 +66,7 @@ if (demo) {
 <style>.demo-badge { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; white-space: nowrap; z-index: 50; padding: 6px 12px; border-radius: 999px; font: 600 12px/1.4 system-ui, sans-serif;
   background: #1c1c1e; color: #fff; border: 1px solid rgba(255,255,255,.22); text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
   @media (max-width: 900px) { .demo-badge { left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); } }
+  #undo:not([hidden]) ~ .demo-badge, #toast.show ~ .demo-badge { visibility: hidden; }
   body .ld.ld { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
   @media (max-width: 900px) { body .ld.ld { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); } }</style>
 <script src="assets/js/demo.js"></script>

@@ -206,7 +206,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const up = now >= was, movers = list.sort((a, b) => up ? b.d - a.d : a.d - b.d).filter(x => up ? x.d > 0 : x.d < 0).slice(0, 5);
     const title = Math.abs(now - was) < 1 ? html`You spent about the same ${r.label}${sofar ? ' so far' : ''} as ${againstLabel} (${money0(now)}).`
       : html`You spent <strong>${money0(Math.abs(now - was))} ${up ? 'more' : 'less'}</strong> ${r.label}${sofar ? ' so far' : ''} than ${againstLabel}: ${money0(now)} vs ${money0(was)}.${movers.length ? html` Mostly ${up ? 'from' : 'in'} ${movers.slice(0, 2).map(x => x.name).join(' and ')}.` : ''}`;
-    return { title, lines: movers.map(x => row(x.name, html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'neg' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, '#/transactions?category=' + x.id)),
+    return { title, lines: movers.map(x => row(x.name, html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'ink' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, '#/transactions?category=' + x.id)),
       how: 'Spending by category ' + fmtDay(p.start) + ' – ' + fmtDay(p.end) + ' compared with ' + fmtDay(before.start) + ' – ' + fmtDay(before.end) + ', biggest changes first.',
       more: { label: 'Compare in Reports', href: '#/reports?' + rangeQ(r) + '&cmp=prev' } };
   }

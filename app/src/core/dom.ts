@@ -35,7 +35,7 @@ const ICONS: Record<string, Html> = {
 export const icon = (k: string) => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 export const NAV = [['', 'Overview', 'overview'], ['forecast', 'Forecast', 'forecast'], ['transactions', 'Transactions', 'transactions'], ['review', 'To do', 'review'],
   ['accounts', 'Accounts', 'accounts'], ['loans', 'Loan planner', 'loans'],
-  ['budgets', 'Budgets', 'budgets'], ['categories', 'Categories & tags', 'categories'], ['bills', 'Bills', 'bills'],
+  ['budgets', 'Budgets', 'budgets'], ['categories', 'Categories', 'categories'], ['bills', 'Bills', 'bills'],
   ['piggy', 'Piggy banks', 'piggy'], ['rules', 'Rules', 'rules'], ['year', 'Year in Money', 'year'], ['scorecard', 'Money scorecard', 'scorecard'], ['timeline', 'Timeline', 'timeline'], ['reports', 'Reports', 'reports'], ['settings', 'Settings', 'settings']];
 // Pages that share a top-level menu item. The first page of each hub is its menu item; the others are tabs on every page of the hub
 // (every address still works, and the search finds each page by name)
@@ -43,10 +43,8 @@ export const HUBS: Record<string, [string, string][]> = {
   budgets: [['budgets', 'Budgets'], ['piggy', 'Piggy banks']],
   forecast: [['forecast', 'Forecast'], ['loans', 'Loan planner']],
   reports: [['reports', 'Reports'], ['year', 'Year in Money'], ['timeline', 'Timeline'], ['scorecard', 'Money scorecard']],
-  categories: [['categories', 'Categories & tags'], ['rules', 'Rules']],
+  categories: [['categories', 'Categories'], ['rules', 'Rules']],
 };
-// The menu label, where it says more than the page's own name
-const HUB_LABEL: Record<string, string> = { categories: 'Categories & rules', bills: 'Bills & recurring' };
 export const hubOf = (r: string) => Object.keys(HUBS).find(h => HUBS[h].some(([p]) => p === r)) || (r === 'account' || r === 'reconcile' ? 'accounts' : r);
 // How the sidebar and the phone's More menu group the pages (Settings sits at the bottom of the sidebar)
 export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'review', 'reports']],
@@ -61,11 +59,11 @@ export const navOrder = (): string[] => { try { const v = JSON.parse(localStorag
 // The three pages in the phone's tab bar (the + and More stay)
 export const TAB_DEFAULT = ['', 'transactions', 'budgets'];
 export const tabPages = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.tabs') || 'null'); if (Array.isArray(v) && v.length === 3) return [...new Set([...v.map(x => FOLDED[x] ?? x).filter(x => NAV.some(n => n[0] === x)), ...TAB_DEFAULT])].slice(0, 3); } catch (e) { /* storage blocked */ } return TAB_DEFAULT; };
-export const tabLabel = (r: string) => r === '' ? t('Overview') : r === 'transactions' ? t('Activity') : t((NAV.find(n => n[0] === r) || [r, r])[1]);
 export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); const ord = navOrder(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))]).filter(([title, rs]) => rs.length || !title); };
-export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(HUB_LABEL[r] || n[1]), n[2]]; };
+// A page's address, its name and its icon. The name is the same in the menu, the phone's tab bar, the search and the page's own title
+export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
-export const hubTabs = (on: string) => { const t = HUBS[hubOf(on)]; return t ? html`<div class="tabs" role="tablist" aria-label="${HUB_LABEL[hubOf(on)] || t[0][1]}">${htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>` : ''; };
+export const hubTabs = (on: string) => { const t = HUBS[hubOf(on)]; return t ? html`<div class="tabs" role="tablist" aria-label="${t[0][1]}">${htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>` : ''; };
 // A compact icon toggle for how a page shows its content (list or calendar…), for among the buttons in its title row.
 // Its own buttons are viewBtn()s (the markup keeps a literal App.x() handler).
 export const viewSwitch = (label: string, buttons: Html) => html`<div class="seg vsw" role="group" aria-label="${label}">${buttons}</div>`;
@@ -238,11 +236,12 @@ export function monthNav(all = true, shown?: ReturnType<typeof monthRange>, fold
   const isNow = ahead >= 12;   // allow planning up to a year ahead
   return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small go-today" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small go-all" style="margin-left:8px"${fold ? raw(' data-fold') : ''} data-onclick="App.allTime()">All time</button>` : ''}</div>`;
 }
-// On a phone the actions marked data-fold live behind a ⋯ beside the title, and the one marked data-add="name" is a + there
+// On a phone the actions marked data-fold live behind a ⋯ beside the title, and the one marked data-add="name" is a plain "New" there:
+// the only + on a phone's screen is the round one that adds a transaction
 function headTools(actions: string) {
   const add = /data-add="([^"]*)"/.exec(actions), fold = /<[^>]* data-fold[ >]/.test(actions);
   if (!add && !fold) return '';
-  return html`<div class="head-tools">${fold ? html`<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">${icon('more')}</button>` : ''}${add ? html`<button type="button" class="btn primary" data-onclick="App.headAdd()" aria-label="${raw(add[1])}">${icon('plus')}</button>` : ''}</div>`;
+  return html`<div class="head-tools">${fold ? html`<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">${icon('more')}</button>` : ''}${add ? html`<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="${raw(add[1])}">New</button>` : ''}</div>`;
 }
 // A short list to pick from, in the bottom sheet. A pick closes the sheet first, then runs.
 type Pick = { label: string, on?: boolean, run: () => void };

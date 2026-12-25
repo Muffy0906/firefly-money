@@ -145,7 +145,7 @@ export function rhythm(txs: TTx[], months: TMonth[], fixed = fixedPayees(txs, mo
 
 /* ---------- Drawing ---------- */
 const niceMax = (v: number) => { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
-export const CREEP_COLORS = ['var(--income)', 'var(--muted)', 'var(--spend)'];
+export const CREEP_COLORS = ['var(--income)', 'var(--s2)', 'var(--spend)'];
 // Income, fixed and everyday spending by month as three lines (the same drawing and text rules as the other line charts)
 export function creepChart(rows: CreepRow[], label: string) {
   const W = innerWidth < 600 ? 360 : 640, H = innerWidth < 600 ? 220 : 280, pl = 46, pr = 8, pt = 10, pb = 26, n = rows.length, base = H - pb;
@@ -162,11 +162,11 @@ export function creepChart(rows: CreepRow[], label: string) {
 const chip = (tone: Tone, head: string) => html`<span class="chip ${tone === 'none' ? '' : tone}">${head}</span>`;
 const verdict = (head: string, tone: Tone, text: string) => html`<p class="tr-verdict">${chip(tone, head)} ${text}</p>`;
 const signed = (v: number | null) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + pct(v) + '%';
-const gcls = (v: number | null, upBad: boolean) => v == null || Math.abs(v) < .01 ? '' : (v > 0) === upBad ? 'up' : 'down';
+const gcls = (v: number | null, upBad: boolean) => v == null || Math.abs(v) < .01 ? '' : (v > 0) === upBad ? 'ink' : 'down';
 
 export function creepCard(c: Creep, rows: CreepRow[]): Html {
   const stat = (l: string, v: Html | string, cls = '') => html`<div><dt>${l}</dt><dd class="num ${cls}">${v}</dd></div>`;
-  const stats = c.enough ? html`<dl class="tr-stats">${stat('Income', signed(c.growth.income), gcls(c.growth.income, false))}${stat('Fixed bills', signed(c.growth.fixed), gcls(c.growth.fixed, true))}${stat('Everyday spending', signed(c.growth.flex), gcls(c.growth.flex, true))}${c.shareNow != null && c.shareThen != null ? stat('Everyday share of income', Math.round(c.shareNow * 100) + '% (was ' + Math.round(c.shareThen * 100) + '%)', c.shareNow > c.shareThen + .02 ? 'up' : '') : ''}</dl>` : '';
+  const stats = c.enough ? html`<dl class="tr-stats">${stat('Income', signed(c.growth.income), gcls(c.growth.income, false))}${stat('Fixed bills', signed(c.growth.fixed), gcls(c.growth.fixed, true))}${stat('Everyday spending', signed(c.growth.flex), gcls(c.growth.flex, true))}${c.shareNow != null && c.shareThen != null ? stat('Everyday share of income', Math.round(c.shareNow * 100) + '% (was ' + Math.round(c.shareThen * 100) + '%)', c.shareNow > c.shareThen + .02 ? 'ink' : '') : ''}</dl>` : '';
   return html`<section class="panel chart tr-card">${panelHead('Lifestyle creep', 'Income, fixed bills and everyday spending, month by month')}${verdict(c.head, c.tone, c.text)}${c.enough ? creepChart(rows, 'Income, fixed bills and everyday spending over the last 12 months') : ''}${stats}</section>`;
 }
 export function yoyCard(y: Yoy): Html {

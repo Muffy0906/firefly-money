@@ -36,7 +36,7 @@ describe('Pastel themes', () => {
     for (const k of PASTEL) {
       const b = block(k), bg = v(b, 'bg'), faint = v(b, 'faint');
       for (const surface of [bg, '#ffffff', faint]) {
-        for (const c of ['text', 'muted', 'accent', 'good-t', 'spend-t', 'warn-t']) expect(ratio(v(b, c), surface), k + ' ' + c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
+        for (const c of ['text', 'muted', 'accent', 'good-t', 'alarm-t', 'warn-t']) expect(ratio(v(b, c), surface), k + ' ' + c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
       }
       expect(ratio(v(b, 'on-accent'), v(b, 'accent')), k + ' button label').toBeGreaterThanOrEqual(4.5);
     }
@@ -51,7 +51,7 @@ describe('Spatial glass theme', () => {
   });
   it('keeps text, muted text and the accent at 4.5:1 on the page and on the brightest card glass', () => {
     for (const surface of [v(b, 'bg'), '#444e5c']) {
-      for (const c of ['text', 'muted', 'accent', 'good', 'spend', 'warn']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
+      for (const c of ['text', 'muted', 'accent', 'good', 'alarm', 'warn']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
     }
     expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
   });
@@ -75,7 +75,7 @@ describe('Matte glass theme', () => {
   it('keeps text, muted text and the orange accent at 4.5:1 on the page and on the card glass', () => {
     const card = (bg: string) => { const a = .62, base = [14, 15, 17], px = [1, 3, 5].map(i => parseInt(bg.slice(i, i + 2), 16)); return '#' + px.map((x, i) => Math.round(base[i] * a + x * (1 - a)).toString(16).padStart(2, '0')).join(''); };
     for (const surface of [v(b, 'bg'), '#2a2d33', card('#2a2d33')]) {
-      for (const c of ['text', 'muted', 'accent', 'good', 'spend', 'warn']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
+      for (const c of ['text', 'muted', 'accent', 'good', 'alarm', 'warn']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
     }
     expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
   });
@@ -98,7 +98,7 @@ describe('Polar glass theme', () => {
   });
   it('keeps text, amounts and the red accent at 4.5:1 on the page and the cards', () => {
     for (const surface of [v(b, 'bg'), '#ffffff']) {
-      for (const c of ['text', 'muted', 'accent', 'good-t', 'spend-t', 'warn-t']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
+      for (const c of ['text', 'muted', 'accent', 'good-t', 'alarm-t', 'warn-t']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
     }
     expect(ratio(v(b, 'text'), v(b, 'faint'))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
@@ -182,7 +182,7 @@ describe('Activity grid', () => {
   });
   it('shows levels in every theme from the theme’s own colours', () => {
     for (const l of ['l1', 'l2', 'l3', 'l4']) expect(css).toContain('.ag-c.' + l);
-    expect(css).toContain('html { --ag: var(--spend); }');
+    expect(css).toContain('html { --ag: var(--accent); }');
     for (const k of PASTEL) expect(block(k)).toContain('--ag:');
   });
 });
@@ -195,7 +195,7 @@ describe('Neumorphic coral theme', () => {
     expect(css).toMatch(/html\[data-theme="neumorph"\] \.track \{[^}]*--n-in/);
   });
   it('keeps text, muted text and coral at 4.5:1 on the page and cards', () => {
-    for (const surface of [v(b, 'bg'), v(b, 'panel')]) for (const c of ['text', 'muted', 'accent', 'good-t', 'spend-t', 'warn-t']) expect(ratio(v(b, c), surface), c).toBeGreaterThanOrEqual(4.5);
+    for (const surface of [v(b, 'bg'), v(b, 'panel')]) for (const c of ['text', 'muted', 'accent', 'good-t', 'alarm-t', 'warn-t']) expect(ratio(v(b, c), surface), c).toBeGreaterThanOrEqual(4.5);
     expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -23,7 +23,7 @@ FOCUS_VIEWS.timeline = async (r, paint) => {
   ];
   const row = (mo: Mo): Row => {
     const d = move(mo), up = d > 0;
-    return { name: mo.label, sub: mo.moments.map(x => x.text).join(' · '), note: Math.abs(d) >= 1 ? html`${arrow(up, !up)}${money0(Math.abs(d))}` : '', value: money0(mo.nw.net), click: html`data-onclick="App.nwOpen(${mo.y},${mo.m})"` };
+    return { name: mo.label, sub: mo.moments.map(x => x.text).join(' · '), note: Math.abs(d) >= 1 ? html`${arrow(up, !up, true)}${money0(Math.abs(d))}` : '', value: money0(mo.nw.net), click: html`data-onclick="App.nwOpen(${mo.y},${mo.m})"` };
   };
   paint(html`${head('Timeline')}${numbers('timeline', nums)}${cards(card('Month by month', rows(ms.map(row), { two: true, ...(all ? {} : { add: { label: 'Older months', plus: false, click: html`data-onclick="App.focusOlder()"` } }) })))}`);
 };

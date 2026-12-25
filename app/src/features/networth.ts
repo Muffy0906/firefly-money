@@ -100,7 +100,7 @@ function show(box: HTMLElement, i: number) {
   box.style.setProperty('--x', (fx * 100).toFixed(2) + '%'); box.style.setProperty('--ky', ky.toFixed(1) + 'px');
   const big = part(card, 'big'), sub = part(card, 'sub'), today = i === pts.length - 1, d = last.net - p.net;
   if (big) { big.textContent = money0(p.net); big.classList.toggle('negative', p.net < 0); }
-  if (sub) sub.innerHTML = String(today ? html`<strong>Today</strong>` : html`<strong>${label(p.date)}</strong> · <span class="${d >= 0 ? 'down' : 'up'}">${money0(Math.abs(d))} ${d >= 0 ? 'less' : 'more'} than now</span>`);
+  if (sub) sub.innerHTML = String(today ? html`<strong>Today</strong>` : html`<strong>${label(p.date)}</strong> · <span class="${d >= 0 ? 'down' : 'ink'}">${money0(Math.abs(d))} ${d >= 0 ? 'less' : 'more'} than now</span>`);
   // Which accounts moved since then, in the tip above the line
   const names = Object.fromEntries((S.lists ? S.lists.accounts : []).map(a => [a.id, a.name]));
   const mv = today ? [] : movers(p.by || {}, last.by || {}, names), tip = el('tip');

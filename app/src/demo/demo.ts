@@ -2,13 +2,11 @@
    app's /api/v1 calls in the browser with made-up data from mockapi.ts, so the demo needs no server at all.
    It's signed in from the start (nothing checks the session) and adds a small "Demo" badge that links to the repo.
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
-import { DEMO_DASH } from './layout';
 import { NotFound, createMockApi } from './mockapi';
 
-// The demo opens in Polar glass in black with a blue room, a crimson accent, clear cards and no blur (a themeCustom pick for polar), with the Overview arranged by layout.ts (this runs before boot.js
-// reads the theme). The demo starts fresh on every page load, for every visitor
-// and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first,
-// and the data is made up in memory, so a reload or a new visit always shows the same starting point.
+// The demo looks like a fresh install: the default theme and the default Overview. It starts over on every page load, for every
+// visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
+// (this runs before boot.js reads the theme), and the data is made up in memory, so a reload always shows the same starting point.
 window.MONEY_DEMO = true;
 let lang: string | null = null, skh: string | null = null;
 try { skh = localStorage.getItem('money.skh'); } catch (e) { /* storage blocked */ }      // card heights (no data) survive too, so placeholders are true to size on a revisit
@@ -18,14 +16,8 @@ try { indexedDB.databases?.().then(dbs => dbs.forEach(d => d.name && indexedDB.d
 try { caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); } catch (e) { /* no Cache Storage */ }
 try { navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); } catch (e) { /* no service workers */ }
 try {
-  {
-    if (lang) localStorage.setItem('money.lang', lang);
-    if (skh) localStorage.setItem('money.skh', skh);
-    localStorage.setItem('moneyTheme', 'polar');
-    localStorage.setItem('money.themeCustom', JSON.stringify({ polar: { bg: '#000000', accent: '#e8173c', glow1: '#06589a', glow2: '#06589a', glow3: '#3a3d44', tint: '#000000', frost: 0, blur: 0 } }));
-    localStorage.setItem('money.nwMonths', '60');
-    localStorage.setItem('money.dash', JSON.stringify(DEMO_DASH));
-  }
+  if (lang) localStorage.setItem('money.lang', lang);
+  if (skh) localStorage.setItem('money.skh', skh);
 } catch (e) { /* storage blocked */ }
 
 const handle = createMockApi();

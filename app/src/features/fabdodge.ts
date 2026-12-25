@@ -2,14 +2,14 @@ import { el } from '../core/base';
 
 /* ================= The floating + button steps aside when it sits on text =================
    It stays put while the page moves (scrolling is untouched). Once everything has been still for a moment, if the button
-   is covering some words, numbers or a control, it slides to the edge and leaves a lip showing; the first tap or the
-   pointer coming near brings it back, and the next tap adds the transaction. */
-const PEEK = 40;   // how far .fab.peek slides right (keep in step with money.css)
+   is covering some words, numbers or a control, it becomes a tab at the edge of the screen, in the margin beside the page
+   (.fab.peek in money.css). A tap adds a transaction there just the same; a pointer coming near brings the round button back. */
 // Where the button sits when at rest. Measuring it while slid aside made the answer flip: the shifted box no longer
 // covers the text, so it came back, then covered it again and slid away, over and over, forever
 const rect = (r: Range | Element) => {
   const b = r.getBoundingClientRect();
-  return r instanceof Element && r.classList.contains('peek') ? new DOMRect(b.left - PEEK, b.top, b.width, b.height) : b;
+  const aside = r instanceof Element ? parseFloat(getComputedStyle(r).translate) || 0 : 0;      // also on the way there or back
+  return aside ? new DOMRect(b.left - aside, b.top, b.width, b.height) : b;
 };
 // Whether anything readable is under the button: an element in the stack there with text of its own that reaches the button's area
 export function covers(fab: DOMRect, stack: Element[]) {
@@ -37,8 +37,6 @@ export function covers(fab: DOMRect, stack: Element[]) {
       fab.classList.toggle('peek', covers(r, [...new Set(stack)].filter(e => e !== fab)));
     }, 900);
   };
-  // The first tap on a stepped-aside button only brings it back
-  fab.addEventListener('click', e => { if (fab.classList.contains('peek')) { e.stopImmediatePropagation(); e.preventDefault(); fab.classList.remove('peek'); settle(); } }, true);
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;
     const r = rect(fab), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));

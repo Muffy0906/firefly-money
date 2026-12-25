@@ -4,7 +4,7 @@ import { arrive, waitNum } from '../core/arrive';
 import { withAuth } from '../core/auth';
 import { PROBLEMS, problemReport } from '../core/errors';
 import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
-import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabLabel, tabPages, toast } from '../core/dom';
+import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabPages, toast } from '../core/dom';
 import { LS, budgetAlert, saveBlob } from '../core/helpers';
 import { skipOneOffs } from '../features/refunds';
 import { buzz, hapticsOn } from '../core/haptics';
@@ -80,7 +80,7 @@ VIEWS.settings = async (r, paint) => {
     ${more('menu-layout', 'Menu & tabs', '', html`
 ${row('Menu position', 'Where the menu sits on a computer. Phones keep the bottom bar.', html`<select aria-label="Menu position" data-onchange="App.setSidePos(this.value)">${htmlList(SIDE_POS.map(([v, n]) => opt(v, n, LS.get('sidePos', 'left'))))}</select>`)}
 ${more('menu-pages', 'Menu pages', menuPages().filter(r => !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use, or move them up and down. Hidden pages stay reachable from search and links.</p><div class="menu-pages">${menuRows()}</div>`)}
-${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.', html`<span class="tab-pick">${htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(r => opt(r, tabLabel(r), tabPages()[i])))}</select>`))}</span>`)}
+${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.', html`<span class="tab-pick">${htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(r => opt(r, navItem(r)[1], tabPages()[i])))}</select>`))}</span>`)}
     `)}
     ${more('theme-custom', 'More: colors and glass', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
     ${more('look-share', 'Copy or paste your look', '', html`<p class="sub-s">Copy your appearance settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)}
@@ -332,7 +332,7 @@ function moveNavPage(r: string, d: number) {
 function setTab(i: string, r: string) {
   const t = [...tabPages()], k = +i; if (!(k >= 0 && k < 3)) return;
   const o = t.indexOf(r); if (o >= 0 && o !== k) t[o] = t[k];       // picking a page that's already a tab swaps the two
-  t[k] = r; LS.set('tabs', t); document.querySelectorAll('.tab-pick').forEach(e => { e.innerHTML = String(htmlList([0, 1, 2].map(n => html`<select aria-label="Tab ${n + 1}" data-i="${n}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(p => opt(p, tabLabel(p), tabPages()[n])))}</select>`))); });
+  t[k] = r; LS.set('tabs', t); document.querySelectorAll('.tab-pick').forEach(e => { e.innerHTML = String(htmlList([0, 1, 2].map(n => html`<select aria-label="Tab ${n + 1}" data-i="${n}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(p => opt(p, navItem(p)[1], tabPages()[n])))}</select>`))); });
   if (App.drawTabbar) App.drawTabbar(curRoute()); buzz(8);
 }
 const autoOn = (): AutoTheme => LS.get('autoTheme', {}) || {};

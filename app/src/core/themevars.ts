@@ -9,7 +9,7 @@ export const SCENES: [string, string][] = [['room', 'Warm room'], ['dunes', 'Des
 export const PHOTO_KEY = 'bgPhoto';
 function readPhoto() { try { const v = JSON.parse(localStorage.getItem('money.' + PHOTO_KEY) || 'null'); return typeof v === 'string' && v.startsWith('data:image/') ? v : ''; } catch (e) { return ''; } }
 export const KEY = 'themeCustom';
-const VARS = ['--text', '--ink', '--muted', '--line', '--faint', '--panel', '--good-t', '--spend-t', '--warn-t', 'color-scheme', '--bg', '--accent', '--on-accent', '--focus', '--glow1', '--glow2', '--glow3', '--glass-base', '--glass-tint', '--glass-blur', '--glass-motion', '--photo'];
+const VARS = ['--text', '--ink', '--muted', '--line', '--faint', '--panel', '--good-t', '--alarm-t', '--warn-t', 'color-scheme', '--bg', '--accent', '--on-accent', '--focus', '--glow1', '--glow2', '--glow3', '--glass-base', '--glass-tint', '--glass-blur', '--glass-motion', '--photo'];
 export const isHex = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 export function readCustom(): Record<string, Custom> {
   try { const v = JSON.parse(localStorage.getItem('money.' + KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
@@ -56,7 +56,7 @@ export function inkFor(theme: string, bg: string) {
     flip, darkInk, text, muted, line: mixHex(bg, E, .2), faint: mixHex(bg, E, .08),
     panel: darkInk ? mixHex(bg, '#ffffff', .55) : mixHex(bg, '#000000', .35),
     accent: reach(own[2] || text, bg, E, 4.5),
-    good: reach(darkInk ? '#177a4d' : '#4fd49a', bg, E, 7), spend: reach(darkInk ? '#b3261e' : '#ff8f80', bg, E, 7), warn: reach(darkInk ? '#8a5a00' : '#f0c96b', bg, E, 7),
+    good: reach(darkInk ? '#177a4d' : '#4fd49a', bg, E, 7), alarm: reach(darkInk ? '#b3261e' : '#ff8f80', bg, E, 7), warn: reach(darkInk ? '#8a5a00' : '#f0c96b', bg, E, 7),
   };
 }
 export function applyCustom(theme?: string) {
@@ -72,7 +72,7 @@ export function applyCustom(theme?: string) {
     const k = inkFor(t, c.bg), P = (n: string, v: string) => d.style.setProperty(n, v);
     if (k) {
       if (ratio(THEME_INK[t][2] || k.text, c.bg) < 4.5 || !THEME_INK[t][2]) { P('--accent', k.accent); P('--on-accent', onAccent(k.accent)); }
-      P('--text', k.text); P('--muted', k.muted); P('--good-t', k.good); P('--spend-t', k.spend); P('--warn-t', k.warn);
+      P('--text', k.text); P('--muted', k.muted); P('--good-t', k.good); P('--alarm-t', k.alarm); P('--warn-t', k.warn);
       if (k.flip) {
         P('--ink', k.text); P('--line', k.line); P('--faint', k.faint); P('--panel', k.panel); P('color-scheme', k.darkInk ? 'light' : 'dark');
         P('--glass-base', isHex(c.tint) ? c.tint : k.panel); d.setAttribute('data-ink', k.darkInk ? 'dark' : 'light');
