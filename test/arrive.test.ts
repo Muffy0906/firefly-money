@@ -80,6 +80,19 @@ describe.each([['the usual pages', false, PAGE], ['Focus mode', true, FOCUS]] as
 });
 
 describe('what is already on screen', () => {
+  it('is not put away half loaded: coming back to it loads it, rather than showing its placeholders for good', async () => {
+    const go = (hash: string) => { history.pushState(null, '', '#/' + hash); return route({ nav: true }); };
+    history.replaceState(null, '', '#/');
+    release = hold(amounts);
+    void route();
+    await until(() => view().querySelector('#dash') && waiting());
+    void go('budgets');      // left before the slow answers are in
+    await until(() => S.pageKey?.startsWith('budgets/'));
+    void go('');
+    release();
+    await settled();
+    expect(flat(view())).toMatch(/Where it went/);
+  });
   it('stays up through a quiet refresh: no card drops back to a placeholder', async () => {
     for (const hash of ['', 'budgets']) {
       history.replaceState(null, '', '#/' + hash); fresh(); await route(); await settled();

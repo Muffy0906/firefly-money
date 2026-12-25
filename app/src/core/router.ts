@@ -94,13 +94,16 @@ export function preloadLazyPages() {
 
 /* ---------- Page cache: tabs you've opened come back exactly as you left them ---------- */
 const CACHEABLE = new Set(['', 'transactions', 'budgets', 'accounts', 'account', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline']);
+// Placeholders still waiting for their data (core/arrive.ts). Not the one under the timeline, which waits to be scrolled to
+const unfinished = (v: HTMLElement) => [...v.querySelectorAll('.sk, [aria-busy="true"]')].some(n => !n.closest('.tl-more, .leaving'));
 // Returns where the nodes of the page on screen are to be kept, or null if it isn't kept
 function stashPage(feed: State['feed'], scroll: number) {
   const v = el('view');
   unstepLabel(v); unpick(v);
   if (!S.pageLive || !S.pageKey || !S.pageCacheable || !v.firstChild) return null;
-  const frag = document.createDocumentFragment();
   PAGES.delete(S.pageKey);
+  if (unfinished(v)) return null;      // left while loading: what it was waiting for would never fill it in, so it loads again
+  const frag = document.createDocumentFragment();
   PAGES.set(S.pageKey, { frag, scroll, feed, html: S.pageHtml, chart: S.chartData });
   while (PAGES.size > 12) PAGES.delete(PAGES.keys().next().value);
   S.pageLive = false;
@@ -303,6 +306,8 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   // in place when the data comes; no placeholder (and no dimming) in between
   const hold = !month && !instant && !opts.quiet && samePath && S.pageLive && S.painted && !!v.firstElementChild && !S.vtDir && !broken();
   let painted = false;
+  // A refresh of a page that is still loading fills it in like a first visit, and says so if it can't
+  const quiet = !!opts.quiet && !(S.pageLive && unfinished(v));
   // The month's name changes as soon as you press, so the picker answers at once even when the data takes a moment
   if (month && !opts.quiet) stepLabel(v, S.vtDir || '');
   if (month && !opts.quiet) S.dimT = setTimeout(() => { if (tok === S.tok && !painted) v.classList.add('stale'); }, 140);
@@ -378,7 +383,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   };
   paint.live = true; paint.month = month; paint.relayout = !!opts.relayout; paint.same = key === S.pageKey && !!S.pageLive;
   // What is on screen stays up until its next drawing is whole (a quiet refresh) or nearly so (another month, a redraw after an edit)
-  paint.wait = opts.quiet ? Infinity : month || hold || opts.relayout ? 2500 : 250;
+  paint.wait = quiet ? Infinity : month || hold || opts.relayout ? 2500 : 250;
   try {
     await (await viewFor(r.name))(r, paint);
     netFails = 0;
@@ -387,7 +392,7 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
   } catch (e) {
     if (e instanceof AuthError) return showLogin(e.message);
     const onError = broken();
-    if (opts.quiet && S.pageLive && !onError) { toast('Couldn’t refresh: ' + errText(e)); return; }
+    if (quiet && S.pageLive && !onError) { toast('Couldn’t refresh: ' + errText(e)); return; }
     if ((e as ApiError).network) {
       paint(html`<div class="error" role="alert"><strong>Couldn’t load this page.</strong><br>${errText(e)}<br>Trying again by itself…<br><br><button class="btn small" data-onclick="App.reload()">Try again now</button></div>`);
       if (tok === S.tok) retryWhenBack(tok);
