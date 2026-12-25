@@ -1016,7 +1016,7 @@
   .ctxmenu { position: fixed; min-width: 208px; max-width: min(280px, calc(100vw - 16px)); max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: linear-gradient(var(--panel), var(--panel)) var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); animation: fadeUp .12s ease both; }   /* (over the page colour: the glass themes' panels are see-through) */
   .ctxmenu:focus { outline: none; }
   .ctx-group + .ctx-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
-  .ctxmenu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: calc(var(--r-lg) - 5px);   /* the menu's corner less its border and padding, so the two curves run together */ background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+  .ctxmenu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--r-md);   /* one step under the menu's corner, less its 4px padding, so the two curves run together */ background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
   .ctxmenu button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .ctxmenu .ctx-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }   /* inside, or the ring spills over the menu's edge */
   .ctxmenu button.danger { color: var(--spend-t); }
