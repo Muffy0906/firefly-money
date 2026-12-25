@@ -7,7 +7,7 @@ export type Route = {
   host?: string, ua: string, ttl: number, failTtl: number, cache: string, json?: boolean, timeout: number, burst: number, noLogo?: boolean,
 };
 const json = { ua: UA, json: true, cache: 'no-store', timeout: 10000, burst: 20 };
-const GEO_LANG: Record<string, string> = { es: 'es', de: 'de', 'zh-CN': 'zh', 'zh-TW': 'zh' };
+const GEO_LANG: Record<string, string> = { es: 'es', de: 'de', it: 'it', 'zh-CN': 'zh', 'zh-TW': 'zh' };
 export const ROUTES: Route[] = [
   { name: 'logo', match: /^\/logo\/([a-z0-9][a-z0-9.-]{0,62}\.[a-z]{2,12})$/, upstream: m => `https://icons.duckduckgo.com/ip3/${m[1]}.ico`, ua: 'Money', ttl: 30 * 864e5, failTtl: 864e5,
     cache: 'public, max-age=604800', timeout: 10000, burst: 100, noLogo: true },

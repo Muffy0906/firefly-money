@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import es from '../app/src/locales/es.json';
 import de from '../app/src/locales/de.json';
+import it_ from '../app/src/locales/it.json';
 
 const CATALOG = es as Record<string, string>;
 const names = (s: string) => [...new Set(s.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g) || [])].sort();
@@ -86,5 +87,29 @@ describe('German catalog', () => {
     expect(base.money(1234.5)).toMatch(/1\.234,50/);
     localStorage.removeItem('money.lang');
     expect(base.fmtDate('2026-11-01')).toBe('Nov 1, 2026');
+  });
+});
+
+describe('Italian catalog', () => {
+  const IT = it_ as Record<string, string>;
+  beforeEach(() => { localStorage.setItem('money.lang', JSON.stringify('it')); });
+  it('keeps every placeholder of the English text, except the English plural forms', () => {
+    const kept = (s: string) => names(s).filter(n => n !== '{plural}' && n !== '{these}').join();
+    const mismatched = Object.entries(IT).filter(([k, v]) => kept(v) !== kept(k)).map(([k, v]) => k + ' → ' + v);
+    expect(mismatched).toEqual([]);
+  });
+  it('has no text that is also an English key with another meaning, which would be translated twice ("Date" → "Data" → "Dati")', () => {
+    expect(Object.entries(IT).filter(([, v]) => v in IT && IT[v] !== v).map(([k, v]) => k + ' → ' + v)).toEqual([]);
+  });
+  it('picks the most specific phrase and translates the pieces plugged into it', async () => {
+    const m = await load();
+    expect(m.t('Everyday Checking → Fuel Stop')).toBe('Everyday Checking → Fuel Stop');
+    expect(m.t('Budget for Food')).toBe('Budget per Food');
+    expect(m.t('Loading, 71 percent. Sending request to Firefly')).toBe('Caricamento, 71 percento. Invio della richiesta a Firefly');
+  });
+  it('formats dates and amounts the Italian way once Italian is picked', async () => {
+    const base = await import('../app/src/core/base');
+    expect(base.fmtDate('2026-11-01')).toBe('1 nov 2026');
+    expect(base.money(12345.5)).toMatch(/12\.345,50/);
   });
 });

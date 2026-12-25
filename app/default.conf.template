@@ -188,6 +188,7 @@ server {
         set $geol en;
         if ($arg_l = es) { set $geol es; }
         if ($arg_l = de) { set $geol de; }
+        if ($arg_l = it) { set $geol it; }
         if ($arg_l = zh-CN) { set $geol zh; }
         if ($arg_l = zh-TW) { set $geol zh; }
         set $geou "https://geocoding-api.open-meteo.com/v1/search?name=$arg_q&count=6&language=$geol&format=json";
