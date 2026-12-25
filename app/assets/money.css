@@ -2645,8 +2645,7 @@ html:not(#_) .head .actions .month .round { width: var(--ctl); }
 .scorecard.sc-one .sc-why { margin: 12px 0 0; }
 .scorecard.sc-one .panel-head { align-items: center; }
 .sc-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
-.sc-acts .sc-more { margin-top: 0; }
-.scorecard .sc-more { display: inline-block; margin-top: 8px; padding: 8px 0; font-size: var(--fs-sm); color: var(--accent); text-decoration: none; }
+.scorecard .sc-more { display: inline-block; padding: 8px 0; font-size: var(--fs-sm); color: var(--accent); text-decoration: none; }
 .sc-prev { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
 .sc-prev svg { display: block; width: 100%; height: auto; }
 
