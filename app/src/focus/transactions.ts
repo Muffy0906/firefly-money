@@ -1,6 +1,7 @@
 import { type Html, html } from '../core/html';
-import { api, getAll, sleep } from '../core/api';
-import { App, PAGE_SIZE, S, arr, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
+import { READ_MS, api, getAll, sleep } from '../core/api';
+import { arrive } from '../core/arrive';
+import { type ApiData, App, PAGE_SIZE, S, arr, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
 import { backLink, head as pageHead } from '../core/dom';
 import { type Group, type Split, normGroup } from '../core/feed';
 import { FOCUS_VIEWS, hashWith, loadLazy, type Paint, type RouteInfo } from '../core/router';
@@ -9,9 +10,10 @@ import { type Lists, billsWindow, lists } from '../core/lists';
 import { amountQuery } from '../features/amountquery';
 import { refundsIn } from '../features/refunds';
 import { billAmount, billOnce, nextBillDate } from '../pages/bills';
-import { budgetHistory, budgetLimits } from '../pages/budgets';
+import type { BMonth } from '../features/budgetinsight';
+import { type BudgetLimit, budgetHistory, budgetLimits } from '../pages/budgets';
 import { type TxScope, rangePeriod, txBar, txRange, txScope } from '../pages/transactions';
-import { arrow, bars, delta, editBtn, feed, head, iconLink, month, monthsTo, type Num, numbers } from './parts';
+import { arrow, bars, delta, editBtn, feed, head, iconLink, month, monthsTo, type Num, numbers, waitChart, waitValue } from './parts';
 import { dayTicks, earnedIn, inList, monthBars, perDay, spentDays, spentIn, usualOf } from './data';
 
 /* Transactions: what the month came to over its spending day by day, then the list with only who, what for and how much.
@@ -33,7 +35,7 @@ FOCUS_VIEWS.transactions = async (r, paint) => {
     const early = !search && !groups.length && cur.start > todayIso(), none = search ? 'No match. Try a shorter search.' : early ? cur.label + ' hasn’t started yet.' : 'A quiet month so far.';
     return html`${range ? backLink('#/transactions', 'Transactions') : ''}${head(search ? 'Search results' : range ? cur.label : 'Transactions', search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`)}${search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${range ? '' : txBar(search, type)}${feed(groups, { empty: none, more: pages > 1 })}`;
   };
-  const quick = search ? null : await Promise.race([topP, sleep(paint.month || paint.relayout ? 2500 : 300).then(() => null)]);
+  const quick = search ? null : await Promise.race([topP, sleep(Math.min(READ_MS, paint.wait ?? 300)).then(() => null)]);
   if (quick == null && (search || paint.live)) paint(build(null));
   if (topP) paint(build(quick ?? await topP));
 };
@@ -59,13 +61,13 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   // Its last twelve months, up to the one in view, are asked for at once: the bars add them up and the list is cut from them
   const range = r.at ? null : txRange(r.q), cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r), [vy, vm] = range ? monthOf(parseIso(range.end)) : viewYM(r);
   const ms = monthsTo(vy, vm, 12), known = sc.name !== '#' + sc.id, budget = sc.kind === 'budget' && known, per = monthsTo(vy, vm, 1)[0];
-  const [res, bill, history, limits] = await Promise.all([
-    getAll(sc.endpoint, { start: cur.start < ms[0].start ? cur.start : ms[0].start, end: cur.end > ms[11].end ? cur.end : ms[11].end }),
-    sc.kind === 'bill' && known ? getAll('/bills', billsWindow()).then(bs => bs.find(b => String(b.id) === sc.id) || null).catch(() => null) : null,
-    budget ? budgetHistory(vy, vm, 6, L).then(h => h[sc.id] || null).catch(() => null) : null,
-    budget ? budgetLimits(per, L).catch(() => null) : null,
-  ]);
-  if (r.at) return;
+  const parts = {
+    res: getAll(sc.endpoint, { start: cur.start < ms[0].start ? cur.start : ms[0].start, end: cur.end > ms[11].end ? cur.end : ms[11].end }),
+    bill: (sc.kind === 'bill' && known ? getAll('/bills', billsWindow()).then(bs => bs.find(b => String(b.id) === sc.id) || null).catch(() => null) : null) as Promise<ApiData | null>,
+    history: (budget ? budgetHistory(vy, vm, 6, L).then(h => h[sc.id] || null).catch(() => null) : null) as Promise<BMonth[] | null>,
+    limits: (budget ? budgetLimits(per, L).catch(() => null) : null) as Promise<Record<string, BudgetLimit> | null>,
+  };
+  await arrive(r, paint, parts, ['res', 'bill'], ({ res, bill, history, limits }) => {
   const groups = res.map(normGroup).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   // Only this one's part of a transaction split over several
   const mine = (s: Split) => !known || (sc.kind === 'category' ? s.category === sc.name : sc.kind === 'budget' ? s.budget_id === sc.id : sc.kind === 'bill' ? s.bill_id === sc.id : s.tags.includes(sc.name));
@@ -75,7 +77,7 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   const t = todayIso(), live = !range && cur.start <= t && t <= cur.end, lim = limits && limits[sc.id], at = bill && bill.attributes;
   const now = v(out(inside(cur))), did = inc ? 'Received' : 'Spent', list = sc.kind === 'bill' ? groups : inside(cur);
   const usual = v(usualOf(sums));
-  const chart = history && history.some(m => m.limit > 0)
+  const chart = history === undefined ? waitChart : history && history.some(m => m.limit > 0)
     ? monthBars(history.map(m => ({ short: m.short, label: m.label, y: +m.start.slice(0, 4), m: +m.start.slice(5, 7) - 1, v: m.spent })), n => 'Spent ' + money0(n), 'Spent each month', { limit: history.map(m => m.limit || null), limitName: 'Budget', name: 'Spent', tip: i => 'Spent ' + money0(history[i].spent) + (history[i].limit ? ' of ' + money0(history[i].limit) : '') })
     : monthBars(ms.map((m, i) => ({ ...m, v: v(sums[i]) })), n => did + ' ' + money0(n), did + ' each month', at ? inList(ms) : {});
   const paid = at ? groups.map(g => out([g])) : [], next = at ? nextBillDate(at, t) : null;
@@ -89,7 +91,7 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
     { key: 'spent', label: 'Spent', value: money0(now), count: now },
   ] : [spentNum, ...(usual >= 1 ? [{ key: 'usual', label: 'Usual month', value: money0(usual), count: usual }] : [])];
   // A budget's amount for the month is set here, in place
-  if (budget && !range) nums.push({ key: 'limit', label: 'Budget for ' + cur.short, value: html`<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="${lim && lim.amount ? lim.amount : ''}" data-onchange="App.setLimit('${sc.id}', this)" aria-label="Budget for ${sc.name}">` });
+  if (budget && !range) nums.push({ key: 'limit', label: 'Budget for ' + cur.short, value: limits === undefined ? waitValue : html`<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="${lim && lim.amount ? lim.amount : ''}" data-onchange="App.setLimit('${sc.id}', this)" aria-label="Budget for ${sc.name}">` });
   if (paint.live) {
     S.feed = { next: 2, pages: Math.ceil(list.length / PER), opts: {}, more: async n => list.slice((n - 1) * PER, n * PER) };
     if (limits) S.budgetLimits = limits;
@@ -97,6 +99,7 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   }
   const edit = !known ? '' : sc.kind === 'category' ? editBtn(html`data-onclick="App.categoryForm('${sc.id}')"`) : sc.kind === 'budget' ? editBtn(html`data-onclick="App.budgetForm('${sc.id}')"`) : sc.kind === 'bill' ? editBtn(html`data-onclick="App.billForm('${sc.id}')"`) : '';
   paint(html`${backLink(...FROM[sc.kind])}${head(sc.name, html`${range || at ? '' : month()}${edit}`)}${numbers('one', nums)}${feed(list.slice(0, PER), { empty: at ? 'Nothing in the last 12 months.' : 'Nothing in ' + cur.label + '.', more: list.length > PER })}`);
+  });
 }
 
 /* ---------- The map ---------- */

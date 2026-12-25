@@ -54,7 +54,7 @@ export function hashWith(changes: Record<string, string | null | undefined>) {
 }
 // Each page module registers its view here by route name. A view draws the page by calling paint with its markup.
 export type RouteInfo = ReturnType<typeof parseHash> & { at?: [number, number] };     // at: see viewYM
-export type Paint = ((markup: Html | string) => void) & { live?: boolean, month?: boolean, relayout?: boolean };
+export type Paint = ((markup: Html | string) => void) & { live?: boolean, month?: boolean, relayout?: boolean, same?: boolean, wait?: number };     // same: this very page is on screen already; wait: how long a first drawing holds for its data (core/arrive.ts)
 export type View = (r: RouteInfo, paint: Paint) => Promise<unknown> | void;
 export const VIEWS: Record<string, View> = {};
 // Pages that few visits need are separate files, fetched the first time the route opens (their module registers its view here)
@@ -336,7 +336,9 @@ export async function route(opts: { nav?: boolean, quiet?: boolean, instant?: bo
     const t = vt('page', swap, () => { document.documentElement.dataset.vtdir = dir || ''; vtName(from, 'ptitle'); });
     if (t) t.kind = 'page';
   };
-  paint.live = true; paint.month = month; paint.relayout = !!opts.relayout;
+  paint.live = true; paint.month = month; paint.relayout = !!opts.relayout; paint.same = key === S.pageKey && !!S.pageLive;
+  // What is on screen stays up until its next drawing is whole (a quiet refresh) or nearly so (another month, a redraw after an edit)
+  paint.wait = opts.quiet ? Infinity : month || hold || opts.relayout ? 2500 : 250;
   try {
     await (await viewFor(r.name))(r, paint);
     netFails = 0;

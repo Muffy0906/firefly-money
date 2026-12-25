@@ -1,5 +1,6 @@
 import { html } from '../core/html';
 import { getAll } from '../core/api';
+import { arrive } from '../core/arrive';
 import { type ApiData, S, fmtD, fmtDay, money, money0, num, todayIso, viewPeriod, viewYM } from '../core/base';
 import { emptyState } from '../core/dom';
 import { isForeign } from '../core/fx';
@@ -9,7 +10,7 @@ import { FOCUS_VIEWS } from '../core/router';
 import { type BillItem, groupBills } from '../features/billparts';
 import { billRises } from '../features/subs';
 import { billAmount, billDays, billDueDates, billPaidIn, billScope, billSettled, billsFrom, billsMonthly, carriedDue, nextBillDate, subCharges } from '../pages/bills';
-import { arrow, bars, card, cards, head, month, monthsTo, more, none, type Num, numbers, type Row, rows, short } from './parts';
+import { arrow, bars, card, cards, head, month, monthsTo, more, none, type Num, numbers, type Row, rows, short, waitChart } from './parts';
 import { billMoney, dayTicks, late, monthBars, when } from './data';
 
 /* Bills: what is still to pay this month and on which days it falls, then the bills themselves, the next one first. */
@@ -17,8 +18,7 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   await lists();
   const cur = viewPeriod(r), t = todayIso(), [vy, vm] = viewYM(r);
   // The last year's charges, to see what the bills came to each month and which one went up
-  const [bills, charges] = await Promise.all([getAll('/bills', { start: billsFrom(cur.start), end: cur.end }), subCharges().catch(() => null)]);
-  if (r.at) return;
+  await arrive(r, paint, { bills: getAll('/bills', { start: billsFrom(cur.start), end: cur.end }), charges: subCharges().catch(() => null) }, ['bills'], ({ bills, charges }) => {
   const add = { label: 'New bill', click: html`data-onclick="App.billForm()"` };
   if (paint.live) S.billCache = Object.fromEntries(bills.map(b => [String(b.id), b.attributes]));
   if (!bills.length) return paint(html`${head('Bills', month())}<section class="panel">${emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.', html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}</section>`);
@@ -42,7 +42,7 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   const ms = monthsTo(vy, vm, 12), known = charges && charges.length ? charges.map(c => String(c.date).slice(0, 10)).sort()[0].slice(0, 8) + '01' : '';
   const year = charges ? ms.filter(m => m.start >= known).map(m => ({ ...m, v: charges.filter(c => { const d = String(c.date).slice(0, 10); return c.billId && c.billId !== '0' && d >= m.start && d <= m.end; }).reduce((s, c) => s + c.amount, 0) })) : [];
   // A month that is over leads with what was paid, unless something still isn't
-  const over = cur.end < t && !open.length, monthly12 = year.length > 1 && year.some(m => m.v) ? monthBars(year, v => 'Paid ' + money0(v), 'Bills paid each month') : '';
+  const over = cur.end < t && !open.length, monthly12 = charges === undefined ? waitChart : year.length > 1 && year.some(m => m.v) ? monthBars(year, v => 'Paid ' + money0(v), 'Bills paid each month') : '';
   const nums: Num[] = [
     ...(over ? [] : [{ key: 'due', label: 'Still to pay', value: money0(toPay), count: toPay, sub: !open.length ? (paid.length ? 'All paid' : 'Nothing due') : lates.length ? html`<span class="up">${lates.length} overdue</span>` : open.length + (open.length === 1 ? ' bill' : ' bills'), chart: calendar }]),
     { key: 'paid', label: 'Paid', value: money0(sum.paid), count: sum.paid, sub: paid.length ? paid.length + ' of ' + items.length : '', chart: monthly12 || (over ? calendar : '') },
@@ -65,4 +65,5 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   paint(html`${head('Bills', month())}${numbers('bills', nums)}${cards(
     done ? '' : card('To pay', html`${open.length ? rows(open.map(openRow)) : none('Nothing due in ' + cur.label + '.')}${others}`),
     paid.length ? card('Paid', html`${short(paid.map(paidRow), done ? 12 : 6, done)}${done ? others : ''}`) : '')}`);
+  });
 };

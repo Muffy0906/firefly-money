@@ -189,6 +189,8 @@ export const rows = (xs: Row[], o: { two?: boolean, add?: { label: string, click
 export const card = (title: unknown, body: unknown, o: { link?: { href: string, label: string }, aside?: unknown, cls?: string, id?: string } = {}) =>
   html`<section class="panel fm-card${o.cls ? ' ' + o.cls : ''}"${o.id ? html` id="${o.id}"` : ''}><div class="fm-h"><h2>${title}</h2>${o.link ? html`<a class="link" href="${o.link.href}">${o.link.label}</a>` : o.aside || ''}</div>${body}</section>`;
 export const cards = (...xs: unknown[]) => { const on = xs.filter(x => x && String(x)); return on.length ? html`<div class="fm-lists fm-l${on.length}">${htmlList(on)}</div>` : ''; };
+// A chart, a figure or a list that isn't in yet
+export const waitChart = html`<div class="sk fm-sk"></div>`, waitValue = html`<span class="sk fm-skn"></span>`, waitRows = html`<div class="sk" style="height:240px" aria-busy="true"></div>`;
 export const none = (text: string) => html`<p class="fm-none">${text}</p>`;
 // Things that are there but not worth a look every time: shut until opened
 export const more = (label: unknown, body: unknown) => html`<details class="fm-more"><summary>${label}</summary>${body}</details>`;

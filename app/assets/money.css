@@ -2545,6 +2545,7 @@ html[data-theme="dark"] { --lift: 0 1px 0 rgba(0,0,0,.4), 0 14px 32px -16px rgba
 
 /* ================= Page-shaped loading placeholders ================= */
 .sk-kpis .kpi { min-height: 84px; }
+.sk-in { display: inline-block; height: .8em; max-width: 100%; border-radius: var(--r-xs); vertical-align: baseline; }
 .sk-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-top: 1px solid var(--line); }
 .sk-row:first-child { border-top: 0; }
 .sk-grow { flex: 1; min-width: 0; }

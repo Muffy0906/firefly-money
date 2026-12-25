@@ -1,5 +1,6 @@
 import { html, htmlList, raw } from '../core/html';
 import { AuthError, CACHE, PAGES, api, clearCache, getAll, type ApiError } from '../core/api';
+import { arrive, waitNum } from '../core/arrive';
 import { withAuth } from '../core/auth';
 import { PROBLEMS, problemReport } from '../core/errors';
 import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
@@ -44,11 +45,13 @@ const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['b
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
 VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
-  const [about, rates, hooks, ingest, devices, report] = await Promise.all([
-    api('/about').catch(() => ({})), getAll('/exchange-rates').catch(() => null), getAll('/webhooks').catch(() => null), ingestKey(),
-    loadDevices(), r.q.s === 'about' ? loadReport() : null, lensOn() ? learnRate() : null,
-  ]);
-  const cards = ingest ? await loadCards() : null;
+  // What this server answers itself is quick; what Firefly answers fills in when it comes
+  const keyP = ingestKey(), parts = {
+    about: api('/about').catch(() => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
+    devices: loadDevices(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
+  };
+  await arrive(r, paint, parts, ['ingest', 'devices', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
+  const { about, rates = null, hooks = null, ingest, devices, report } = got, cards = got.cards ?? null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
   S.rates = rates || [];
 
@@ -118,7 +121,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${disabled.length ? more('cur-add', 'Enable another currency', '', html`<form class="set-inline" data-onsubmit="event.preventDefault();App.currency(this.c.value,'enable')"><select name="c" aria-label="Currency">${htmlList(disabled.map(c => opt(c.code, c.code + ' · ' + c.name, '')))}</select><button class="btn small">Enable</button></form>`) : ''}
     ${row('Convert foreign currencies in totals', fxs.foreign.length ? 'Net worth and every other total add accounts in ' + fxs.foreign.join(', ') + ' at today’s rate. Off: they are left out of totals.' : 'Used when an account is in another currency. None is right now.', html`<input ${SWITCH} aria-label="Convert foreign currencies in totals"${fxs.on ? ' checked' : ''} data-onchange="App.fxToggle(this.checked)">`)}
     ${row('Today’s rates', fxs.rows.length ? html`${htmlList(fxs.rows.map(x => html`<span class="fx-rate${x.old ? ' up' : ''}">${rateText(x.code, x.rate)} · ${x.old ? 'last fetched ' : ''}${fmtD(new Date(x.at), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>`))}${fxs.missing.length ? html`<span class="fx-rate up">No rate for ${fxs.missing.join(', ')}</span>` : ''}` : fxs.missing.length ? html`<span class="up">No rate for ${fxs.missing.join(', ')}</span>` : 'Fetched once an hour, only for the currencies your accounts use.', html`<button class="btn small" type="button" data-onclick="App.fxRefresh(this)">Refresh rates</button>`)}
-    ${rates === null ? '' : more('rates', 'Rates saved in Firefly III', rates.length || '', rateBody, showAll)}`,
+    ${rates === null ? got.rates === undefined ? row('Rates saved in Firefly III', '', waitNum()) : '' : more('rates', 'Rates saved in Firefly III', rates.length || '', rateBody, showAll)}`,
     'Enabled currencies can be used for foreign amounts and accounts. Totals use today’s rates from Frankfurter (or open.er-api.com), not the ones saved in Firefly III.');
 
   const yr = new Date().getFullYear();
@@ -127,7 +130,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
       return html`<div class="row"><span class="name"><label class="check" style="margin:0;display:inline-flex"><input type="checkbox"${a.active ? ' checked' : ''} data-onchange="App.toggleHook('${x.id}',this.checked)"> ${a.title}</label><br><span class="sub-s">${(TRIG.find(t => t[0] === tr) || [0, tr])[1]} → ${a.url}</span></span><button class="link" data-onclick="App.deleteHook('${x.id}')">Delete</button></div>`; }))}</div>` : ''}<form data-onsubmit="event.preventDefault();App.addHook(this)" style="margin-top:16px"><div class="grid2"><label>Name<input type="text" name="t" required></label><label>When<select name="w">${htmlList(TRIG.map(([v, l]) => opt(v, l, '')))}</select></label></div><label>URL<input type="text" name="u" placeholder="https://…" required></label><div class="grid2"><label>Send<select name="r">${opt('TRANSACTIONS', 'The transaction', '')}${opt('ACCOUNTS', 'The accounts involved', '')}${opt('NONE', 'Nothing (just ping)', '')}</select></label><span></span></div><button class="btn small">Add webhook</button></form>`;
   const data = group('data', 'Data', html`
     ${more('export', 'Export to CSV', '', html`<p class="sub-s" style="margin:0 0 12px">Files you can open in Excel or Numbers.</p>${exp}`)}
-    ${hooks === null ? '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
+    ${hooks === null ? got.hooks === undefined ? row('Webhooks', '', waitNum()) : '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
     ${row('Clean up', 'Payees, categories, tags and budgets that nothing uses', html`<a class="btn small" href="#/cleanup">Review</a>`)}
     ${row('Recalculate everything', 'If a total looks wrong: fetch every number fresh from Firefly III. Your data there isn’t changed.', html`<button class="btn small" type="button" data-onclick="App.recalcAll(this)">Recalculate</button>`)}`);
 
@@ -135,8 +138,8 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
   const aboutHtml = group('about', 'About', html`
     ${row('Money', '', moneyVersion() || 'Local build')}
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
-    ${row('Firefly III', '', ab.version || '—')}
-    ${row('API', '', ab.api_version || '—')}
+    ${row('Firefly III', '', about ? ab.version || '—' : waitNum())}
+    ${row('API', '', about ? ab.api_version || '—' : waitNum())}
     ${PROBLEMS.length ? row('Unexpected errors', 'Errors in the app itself since it opened. Copy the details to report them.', html`<button class="btn small" type="button" data-onclick="App.copyProblems()">Copy</button>`) : ''}
     ${report ? more('problems', 'Recent problems', report.problems.length || 'None', html`${problemRows(report)}${report.problems.length ? html`<button class="btn small" type="button" style="margin-top:12px" data-onclick="App.copyReport()">Copy details</button>` : ''}`) : ''}
     ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
@@ -160,6 +163,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
   // One switch for the whole app, so it stays in reach: over every category on a wide screen, on the first screen on a phone
   const focus = at && !wide ? '' : html`<div class="panel set-panel set-focus">${row('Focus mode', 'Every page pared down to its key numbers and trends', html`<input ${SWITCH} aria-label="Focus mode" data-focus${focusOn() ? ' checked' : ''} data-onchange="App.focusMode(this.checked)">`)}</div>`;
   paint(html`${title}<div class="set-layout"><div class="set-side"><nav class="set-nav" id="setNav" aria-label="Settings categories">${nav}</nav></div><div class="settings">${focus}${at ? groups[at[0]] : menu}</div></div>`);
+  });
 };
 /* ---------- The categories, with what's in each (the phone's list shows it under the name) ---------- */
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)

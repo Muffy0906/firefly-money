@@ -57,9 +57,11 @@ FOCUS_VIEWS.accounts = async (r, paint) => {
 };
 // Payees and income sources, by how much went through each in the month
 async function places(r: RouteInfo, paint: Paint, tab: string) {
-  const out = tab === 'expense', D = await ranking(r, out, out ? BY_PAYEE : BY_SOURCE); if (r.at) return;
+  const out = tab === 'expense';
+  await ranking(r, paint, out, out ? BY_PAYEE : BY_SOURCE, D => {
   const list = shareRows(D.on, x => '#/account/' + x.id, { upBad: out });
   paint(html`${head('Accounts', month())}${tabs(tab)}${D.nums.length ? numbers(tab, D.nums) : ''}${cards(card(out ? 'Where it went' : 'Where it came from', list.length ? short(list, 8, true) : none(D.none)))}`);
+  });
 }
 
 /* ---------- One account ----------

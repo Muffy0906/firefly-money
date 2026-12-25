@@ -1,7 +1,8 @@
 import { Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
+import { arrive, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
-import { absDiff, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
+import { absDiff, type ApiData, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, backLink } from '../core/dom';
 import { type Group, acctAmt, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
 import { sumPrimary } from '../core/fx';
@@ -36,10 +37,16 @@ function fundMonths(v: string) { LS.set('fundMonths', +v || 6); route(); }
 VIEWS.accounts = async (r, paint) => {
   const L = await lists(true);
   const tab = ['assets', 'cards', 'liabilities', 'expense', 'revenue'].includes(r.q.tab) ? r.q.tab : 'assets';      // from the address bar: only a known tab, it ends up in a click handler
-  const [prog, runwayHtml] = await Promise.all([tab === 'liabilities' ? loanHistory(L.accounts.filter(isLiab)) : {}, tab === 'assets' ? runwayCard(L.accounts) : '']) as [Record<string, any>, Html | string];
   // Payees and income sources show how much went through each one in the period picked at the top
-  const flow = tab === 'expense' || tab === 'revenue', cur = period(), sums: Record<string, number> = {};
-  if (flow) for (const x of arr(await insight(tab === 'expense' ? '/insight/expense/expense' : '/insight/income/revenue', { start: cur.start, end: cur.end }).catch(() => []))) sums[x.id] = (sums[x.id] || 0) + absDiff(x);
+  const flow = tab === 'expense' || tab === 'revenue', cur = period();
+  const parts = {
+    hist: (tab === 'liabilities' ? loanHistory(L.accounts.filter(isLiab)) : {}) as Promise<Record<string, any>>,
+    runwayHtml: (tab === 'assets' ? runwayCard(L.accounts) : '') as Promise<Html | string>,
+    flows: (flow ? insight(tab === 'expense' ? '/insight/expense/expense' : '/insight/income/revenue', { start: cur.start, end: cur.end }).catch(() => []) : []) as Promise<ApiData>,
+  };
+  await arrive(r, paint, parts, [], ({ hist, runwayHtml, flows }) => {
+  const prog = hist || {}, sums: Record<string, number> = {};
+  for (const x of arr(flows)) sums[x.id] = (sums[x.id] || 0) + absDiff(x);
   const show = r.q.inactive === '1';
   const sets: Record<string, Account[]> = {
     assets: L.accounts.filter(a => isAsset(a) && !isCard(a)), cards: L.accounts.filter(isCard), liabilities: L.accounts.filter(isLiab),
@@ -59,20 +66,21 @@ VIEWS.accounts = async (r, paint) => {
     const t = groupTotal(items, x => Math.max(0, -x.balance)); total = t.text + ' owed in total' + t.note;
   } else if (tab === 'liabilities') {
     cols = html`<th>Name</th><th class="hide-s">Paid off</th><th class="hide-s">Interest</th><th class="r">Remaining</th>`;
-    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span><div class="sub-s" style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${(a.debt ? pr.pct : 100).toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.repaid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : html`<span class="neutral">—</span>`}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
+    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span><div class="sub-s" style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${(a.debt ? pr.pct : 100).toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.repaid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
     const paid = items.reduce((t, a) => t + ((prog[a.id] || {}).interest || 0), 0);
     const t = groupTotal(items, x => x.debt); total = t.text + ' owed in total' + t.note + (paid >= 1 ? ' · ' + money0(paid) + ' interest paid so far' : '');
   } else {
     const used = items.filter(a => sums[a.id]).length, when = cur.all ? 'all time' : 'in ' + cur.label;
     cols = html`<th>Name</th><th class="r">${tab === 'expense' ? 'Spent' : 'Received'} ${cur.all ? 'all time' : 'in ' + cur.short}</th>`;
     row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span></td><td class="amt">${sums[a.id] ? money(sums[a.id]) : html`<span class="neutral">—</span>`}</td>`;
-    total = money(items.reduce((s, a) => s + (sums[a.id] || 0), 0)) + (tab === 'expense' ? ' spent at ' + used + ' of ' + items.length + ' payees ' : ' received from ' + used + ' of ' + items.length + ' income sources ') + when;
+    total = !flows ? '' : money(items.reduce((s, a) => s + (sums[a.id] || 0), 0)) + (tab === 'expense' ? ' spent at ' + used + ' of ' + items.length + ' payees ' : ' received from ' + used + ' of ' + items.length + ' income sources ') + when;
   }
   // A real Firefly grows one payee per merchant: past 50 the biggest are listed and the rest are one tap away
   const ranked = [...items].sort((a, b) => (sums[b.id] || 0) - (sums[a.id] || 0) || a.name.localeCompare(b.name));
   const capped = flow && ranked.length > 50 && r.q.all !== '1', listed = capped ? ranked.slice(0, 50) : ranked;
-  const body = items.length ? html`<table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${htmlList(listed.map(a => html`<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/${a.id}')"${a.active ? '' : html` style="opacity:.5"`}>${row(a)}</tr>`))}</tbody></table>${capped ? html`<p class="sub-s" style="padding:12px 16px 4px">Showing the biggest 50. <a class="link" href="#/accounts?tab=${tab}&all=1">Show all ${ranked.length}</a></p>` : ''}` : html`<div class="center-empty">Nothing here yet.</div>`;
-  paint(html`${head('Accounts', total, html`${flow ? monthNav() : ''}<button class="btn primary" data-onclick="App.accountForm(null,'${tab === 'assets' ? 'asset' : tab === 'cards' ? 'card' : tab === 'liabilities' ? 'liability' : tab}')">+ New account</button>`)}<div class="tabs">${tabLink('assets', 'Bank accounts')}${tabLink('cards', 'Credit cards')}${tabLink('liabilities', 'Loans & debts')}${tabLink('expense', 'Payees')}${tabLink('revenue', 'Income sources')}</div>${runwayHtml}<section class="panel flush">${body}</section>${inactiveCount ? html`<p style="margin-top:16px"><a class="link" href="${hashWith({ inactive: show ? '' : '1' })}">${show ? 'Hide' : 'Show'} ${inactiveCount} inactive</a></p>` : ''}`);
+  const body = flow && !flows && items.length ? html`<div style="padding:16px">${waitBox(320)}</div>` : items.length ? html`<table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${htmlList(listed.map(a => html`<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/${a.id}')"${a.active ? '' : html` style="opacity:.5"`}>${row(a)}</tr>`))}</tbody></table>${capped ? html`<p class="sub-s" style="padding:12px 16px 4px">Showing the biggest 50. <a class="link" href="#/accounts?tab=${tab}&all=1">Show all ${ranked.length}</a></p>` : ''}` : html`<div class="center-empty">Nothing here yet.</div>`;
+  paint(html`${head('Accounts', total, html`${flow ? monthNav() : ''}<button class="btn primary" data-onclick="App.accountForm(null,'${tab === 'assets' ? 'asset' : tab === 'cards' ? 'card' : tab === 'liabilities' ? 'liability' : tab}')">+ New account</button>`)}<div class="tabs">${tabLink('assets', 'Bank accounts')}${tabLink('cards', 'Credit cards')}${tabLink('liabilities', 'Loans & debts')}${tabLink('expense', 'Payees')}${tabLink('revenue', 'Income sources')}</div>${runwayHtml ?? waitPanel(110)}<section class="panel flush">${body}</section>${inactiveCount ? html`<p style="margin-top:16px"><a class="link" href="${hashWith({ inactive: show ? '' : '1' })}">${show ? 'Hide' : 'Show'} ${inactiveCount} inactive</a></p>` : ''}`);
+  });
 };
 VIEWS.account = async (r, paint) => {
   if (!r.id) { location.replace('#/accounts'); return; }      // no account in the address: back to the list, not an error screen
@@ -91,10 +99,14 @@ VIEWS.account = async (r, paint) => {
     : { label: 'all time', short: 'all time' };
   // A payee or income source also gets its last twelve months summed up (see payeePanel)
   const yearAgo = monthRange(today.getFullYear(), today.getMonth() - 11).start;
-  const [txs, year] = await Promise.all([getAll('/accounts/' + r.id + '/transactions', period.start ? { start: period.start, end: period.end } : {}),
-    isAsset(a) || isLiab(a) ? null : getAll('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)]);
-  if (r.at) return;     // loading a month ahead
-  const groups = txs.map(normGroup).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  // Its name and balance show at once; the transactions, and what is worked out from them, follow
+  const parts = {
+    txs: getAll('/accounts/' + r.id + '/transactions', period.start ? { start: period.start, end: period.end } : {}),
+    year: (isAsset(a) || isLiab(a) ? null : getAll('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<ApiData[] | null>,
+  };
+  await arrive(r, paint, parts, [], ({ txs, year }) => {
+  const groups = (txs || []).map(normGroup).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const n0 = (v: () => Html | string | number) => txs ? v() : waitNum(90);
   const kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type;
   const own = isAsset(a) || isLiab(a);
 
@@ -166,12 +178,13 @@ VIEWS.account = async (r, paint) => {
 
   const PER = 50, pages = Math.max(1, Math.ceil(groups.length / PER));
   const shown = groups.slice(0, PER);
-  if (paint.live) S.feed = { next: 2, pages, opts: { accountId: own ? a.id : '' }, more: async n => groups.slice((n - 1) * PER, n * PER) };
+  if (paint.live && txs) S.feed = { next: 2, pages, opts: { accountId: own ? a.id : '' }, more: async n => groups.slice((n - 1) * PER, n * PER) };
   const rangeBtn = (k: string, l: string) => html`<button type="button" class="${range === k ? 'on' : ''}" data-onclick="App.pickRange('${hashWith({ range: k, page: '', start: '', end: '' })}')">${l}</button>`;
   const owedStyle = isLiab(a) || isCard(a);
   paint(
-    html`${backLink('#/accounts', 'Accounts')}${head(a.name, subtitle, html`${range === 'month' ? monthNav(false) : ''}${own ? html`<button class="btn" data-onclick="App.newTxFor('${a.id}')">+ Transaction</button>` : ''}${isAsset(a) || isLiab(a) ? html`<a class="btn" href="#/reconcile/${a.id}">Reconcile</a>` : ''}<button class="btn" data-onclick="App.accountForm('${a.id}','${kind}')">Edit</button>`)}<div class="seg" style="margin:-8px 0 20px">${rangeBtn('month', 'Month')}${rangeBtn('year', 'Last 12 months')}${rangeBtn('all', 'All time')}${dates ? html`<button type="button" class="on">${datesLabel}</button>` : ''}</div><div class="kpis">${own ? html`${kpi(owedStyle ? 'Balance' : 'Current balance', headline, null)}${kpi(html`${isLiab(a) ? 'Paid' : 'In'} · ${period.short}`, cm(inflow), null, 'pos')}${kpi(html`${isLiab(a) ? 'Borrowed' : 'Out'} · ${period.short}`, cm(outflow), null, 'neg')}`
-      : html`${kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, money(a.type === 'revenue' ? outflow : inflow), null, a.type === 'revenue' ? 'pos' : 'neg')}`}${kpi('Transactions', groups.length, null)}</div>${year ? payeePanel(a, year.map(normGroup)) : ''}${own ? html`<section class="panel chart" style="margin-bottom:20px"><h2>${owedStyle && isLiab(a) ? 'Amount owed' : 'Balance'} · ${period.label}</h2><p class="lead">After each transaction</p>${balanceChart(groups, a, range)}</section>` : ''}${stripPlan(a.notes) ? html`<section class="panel" style="margin-bottom:20px"><h2>Notes</h2><p style="margin:8px 0 0;white-space:pre-wrap">${stripPlan(a.notes)}</p></section>` : ''}<section class="panel flush">${txRows(shown, { accountId: own ? a.id : '', empty: 'No transactions in ' + period.label + '.' })}${pages > 1 ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+    html`${backLink('#/accounts', 'Accounts')}${head(a.name, subtitle, html`${range === 'month' ? monthNav(false) : ''}${own ? html`<button class="btn" data-onclick="App.newTxFor('${a.id}')">+ Transaction</button>` : ''}${isAsset(a) || isLiab(a) ? html`<a class="btn" href="#/reconcile/${a.id}">Reconcile</a>` : ''}<button class="btn" data-onclick="App.accountForm('${a.id}','${kind}')">Edit</button>`)}<div class="seg" style="margin:-8px 0 20px">${rangeBtn('month', 'Month')}${rangeBtn('year', 'Last 12 months')}${rangeBtn('all', 'All time')}${dates ? html`<button type="button" class="on">${datesLabel}</button>` : ''}</div><div class="kpis">${own ? html`${kpi(owedStyle ? 'Balance' : 'Current balance', headline, null)}${kpi(html`${isLiab(a) ? 'Paid' : 'In'} · ${period.short}`, n0(() => cm(inflow)), null, 'pos')}${kpi(html`${isLiab(a) ? 'Borrowed' : 'Out'} · ${period.short}`, n0(() => cm(outflow)), null, 'neg')}`
+      : html`${kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, n0(() => money(a.type === 'revenue' ? outflow : inflow)), null, a.type === 'revenue' ? 'pos' : 'neg')}`}${kpi('Transactions', n0(() => groups.length), null)}</div>${year ? payeePanel(a, year.map(normGroup)) : year === undefined ? waitPanel(240, 'The last 12 months') : ''}${own ? html`<section class="panel chart" style="margin-bottom:20px"><h2>${owedStyle && isLiab(a) ? 'Amount owed' : 'Balance'} · ${period.label}</h2><p class="lead">After each transaction</p>${txs ? balanceChart(groups, a, range) : waitBox(190)}</section>` : ''}${stripPlan(a.notes) ? html`<section class="panel" style="margin-bottom:20px"><h2>Notes</h2><p style="margin:8px 0 0;white-space:pre-wrap">${stripPlan(a.notes)}</p></section>` : ''}<section class="panel flush">${!txs ? html`<div style="padding:16px">${waitBox(320)}</div>` : txRows(shown, { accountId: own ? a.id : '', empty: 'No transactions in ' + period.label + '.' })}${pages > 1 ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+  });
 };
 /* ---------- A payee's (or income source's) year: monthly totals, how often, typical amount, categories ---------- */
 export function payeeStats(groups: Group[], id: string, t: string) {

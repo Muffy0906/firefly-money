@@ -1,5 +1,6 @@
 import { type Html, html } from '../core/html';
-import { api, sleep } from '../core/api';
+import { api } from '../core/api';
+import { arrive } from '../core/arrive';
 import { S, arr, money0, sumDiff, todayIso, viewPeriod, viewYM } from '../core/base';
 import { emptyState } from '../core/dom';
 import { FOCUS_VIEWS } from '../core/router';
@@ -9,29 +10,28 @@ import { budgetsLessRefunds, insight, refundsIn } from '../features/refunds';
 import { pickMonths } from '../features/budgetpredict';
 import { LS } from '../core/helpers';
 import { budgetHistory, budgetLimits, budgetPace, normBudget } from '../pages/budgets';
-import { card, head, line, month, more, type Num, numbers, type Row, rows } from './parts';
+import { card, head, line, month, more, type Num, numbers, type Row, rows, waitChart } from './parts';
 import { dayPoints, dayTicks, monthBars, perDay, running, span } from './data';
 
 /* Budgets: what is left for the month against how fast it is going, then each budget with the ones nearest their amount first. */
 FOCUS_VIEWS.budgets = async (r, paint) => {
   const L = await lists(), cur = viewPeriod(r), [vy, vm] = viewYM(r), t = todayIso(), rs = refundsIn(cur.start, cur.end);
   const live = cur.start <= t && t <= cur.end, future = cur.start > t;
-  const hist = budgetHistory(vy, vm, 6, L).catch(() => null);
-  const [res, limits, outside] = await Promise.all([
-    Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)), budgetLimits(cur, L),
-    insight('/insight/expense/no-budget', span(cur), rs).then(sumDiff).catch(() => 0),
-  ]);
-  // The history is the slow one, so the page doesn't wait for it: the charts and the pace fill in when it is here
-  const early = paint.live && !r.at ? await Promise.race([hist, sleep(paint.month || paint.relayout ? 2500 : 250).then(() => undefined)]) : await hist;
-  if (r.at) return;
-  const all = arr(res).map(b => normBudget(b, limits)), on = all.filter(b => b.active), set = on.filter(b => b.lim && b.lim.amount), unset = on.filter(b => !b.lim || !b.lim.amount);
-  if (paint.live) { S.budgetLimits = limits; S.budgetCache = Object.fromEntries(all.map(b => [b.id, b])); }
+  // The amounts and the history are the slow ones (Firefly adds up what was spent against each amount)
+  const parts = {
+    res: Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x)), limits: budgetLimits(cur, L),
+    outside: insight('/insight/expense/no-budget', span(cur), rs).then(sumDiff).catch(() => 0), history: budgetHistory(vy, vm, 6, L).catch(() => null),
+  };
+  await arrive(r, paint, parts, ['res'], ({ res, limits, outside = 0, history }) => {
+  const all = arr(res).map(b => normBudget(b, limits || {})), on = all.filter(b => b.active), set = on.filter(b => b.lim && b.lim.amount), unset = on.filter(b => !b.lim || !b.lim.amount);
+  if (paint.live) { if (limits) S.budgetLimits = limits; S.budgetCache = Object.fromEntries(all.map(b => [b.id, b])); }
   const add = { label: 'New budget', click: html`data-onclick="App.budgetForm()"` };
   if (!on.length) return paint(html`${head('Budgets', month())}<section class="panel">${emptyState('budgets', 'No budgets yet', 'Give a category a monthly limit and see how fast you are using it, with a warning before you go over.', html`<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>`)}</section>`);
 
   const total = set.reduce((s, b) => s + b.lim!.amount, 0), spent = set.reduce((s, b) => s + b.spent, 0), left = total - spent;
-  const draw = (history: typeof early) => {
-  const wait = (chart: Num['chart']) => history === undefined ? html`<div class="sk fm-sk"></div>` as Num['chart'] : chart;
+  // No amounts yet: what each budget has spent, and room for the rest
+  if (!limits) return paint(html`${head('Budgets', month())}<section class="panel fm-top"><div class="fm-nums fm-n1"><div class="fm-num"><span class="fm-k">Spent</span><strong class="big num">${money0(on.reduce((s, b) => s + b.spent, 0))}</strong></div></div>${waitChart}</section>${card('Your budgets', rows(on.map(b => ({ name: b.name, value: money0(b.spent) + ' spent', href: '#/transactions?budget=' + b.id })), { two: true }), { cls: 'fm-wide' })}`);
+  const wait = (chart: Num['chart']) => history === undefined ? waitChart : chart;
   // The month so far adding up toward the total, and the last six months next to theirs
   const mine = history ? set.map(b => history[b.id]).filter(Boolean) : [], n = daysBetween(cur.start, cur.end) + 1, upTo = live ? daysBetween(cur.start, t) + 1 : n;
   const sum = running(Array.from({ length: n }, (_, d) => mine.reduce((s, ms) => s + (ms[ms.length - 1].daily[d] || 0), 0))).slice(0, upTo);
@@ -58,10 +58,5 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
     act: html`<input class="inline num" type="number" min="0" step="1" placeholder="Set…" data-onchange="App.setLimit('${b.id}', this)" aria-label="Budget for ${b.name}">` });
   const unsetRows: Html | string = !unset.length ? '' : set.length ? more('No amount set · ' + unset.length, rows(unset.map(blank), { two: true })) : rows(unset.map(blank), { two: true });
   paint(html`${head('Budgets', month())}${nums.length ? numbers('budgets', nums) : ''}${card('Your budgets', html`${set.length ? rows(list.map(rowOf), { two: true, add }) : ''}${unsetRows}${set.length ? '' : rows([], { add })}`, { cls: 'fm-wide' })}`);
-  };
-  const tok = S.tok;
-  draw(early);
-  if (early !== undefined) return;
-  const late = await hist;
-  if (tok === S.tok) draw(late);
+  });
 };
