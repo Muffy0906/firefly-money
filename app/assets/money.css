@@ -1466,10 +1466,8 @@
     html.native-tabs .tabbar { display: none !important; }
     html.native-tabs main#view { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 49px + 28px) !important; }
     html.native-tabs .undo, html.native-tabs .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); }
-    /* iOS page sheet: the page behind steps back while a sheet is open */
-    html.shell #app { transform-origin: 50% var(--sy, 0px); transition: transform var(--dur-slow) var(--ease-glide), opacity var(--dur-slow) var(--ease-glide); }
-    html.shell.sheet-open #app { transform: scale(.94); opacity: .9; }
-    html.shell.sheet-open, html.shell.sheet-open body { background: #000; }
+    /* Behind an open sheet the page stays put under an even dim. It used to step back onto black, but #app has no background
+       of its own, so the whole page turned black around its cards. */
     html.shell .scrim { background: rgba(0, 0, 0, .25); }
     html.shell .drawer { border-radius: var(--r-lg) var(--r-lg) 0 0; }
   }
