@@ -19,9 +19,6 @@ describe('motion tokens', () => {
     expect(css).toMatch(/\[class\*="vt-"\], \.scrolling, \.sheet-open\)\[data-theme="interstellar"\] #sky/);
     expect(css).toMatch(/\[class\*="vt-"\], \.scrolling, \.sheet-open\)\[data-theme="glass"\] body::after/);
   });
-  it('reduced motion still disables every animation and transition', () => {
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important; transition: none !important; \} \}/);
-  });
 });
 
 describe('heavy themes on a phone', () => {

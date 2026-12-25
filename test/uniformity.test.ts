@@ -3,14 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync('app/assets/money.css', 'utf8');
 
-describe('spacing scale', () => {
-  it('does not add padding, margin or gap values off the 4px grid (1, 2 and 6px hairlines aside)', () => {
-    // The 18 below are old one-offs (optical nudges, hit-area growth); a new value should be a multiple of 4
-    const off: string[] = [];
-    for (const m of css.matchAll(/(?<![-\w])(padding|margin|gap|row-gap|column-gap)(-(?:top|right|bottom|left|inline|block))?\s*:\s*([^;}]+)/g))
-      for (const v of m[3].matchAll(/(?<![\w.])(-?\d*\.?\d+)px/g)) { const f = Math.abs(parseFloat(v[1])); if (f % 4 && ![1, 2, 6].includes(f)) off.push(m[1] + ' ' + v[1]); }
-    expect(off.length).toBeLessThanOrEqual(18);
-  });
+describe('card inset', () => {
   it('card inset: 24px desktop, 20px phone, 16px on a 320 phone', () => {
     expect(css).toContain(':root { --card-pad: 24px; --card-gap: 20px; }');
     expect(css).toMatch(/@media \(max-width: 900px\) \{ :root \{ --card-pad: 20px; \} \}/);

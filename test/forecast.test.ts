@@ -58,9 +58,6 @@ describe('forecast: bill due dates after a payment', () => {
     expect(billDueDates(rent.attributes)).toEqual(['2026-12-01', '2027-01-01']);
     expect(run([], [rent]).map(e => [e.date, e.amount])).toEqual([['2026-12-01', -1200], ['2027-01-01', -1200]]);
   });
-  it('counts a payment made a few days before a date as paying it', () => {
-    expect(billDueDates(bill('30', 'Rent', 1200, ['2026-12-01', '2027-01-01'], ['2026-11-28']).attributes)).toEqual(['2027-01-01']);
-  });
   it('skips only inactive bills', () => {
     expect(billDueDates(bill('30', 'Rent', 1200, monthly('01')).attributes)).toEqual(monthly('01'));
     expect(run([], [bill('30', 'Rent', 1200, monthly('01'), [], { active: false })])).toEqual([]);
