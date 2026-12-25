@@ -2977,7 +2977,6 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
 @media (hover: hover) { .insight:active { transform: scale(.992); } }
 @media (prefers-reduced-motion: reduce) { .opill { transition: none; } .insight, .list a.row, .hm-cell { transition: none; } .insight:active { transform: none; } }
 
-} }
 
   /* ---------- Budget insights: a card per budget under the Budgets list ---------- */
   .bi-wrap { margin-top: var(--card-gap); }
@@ -3195,7 +3194,6 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 .foot-more > summary svg { width: 20px; height: 20px; }
 .foot-menu { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 3; display: flex; flex-direction: column; gap: 4px; min-width: 190px; padding: 8px; background: linear-gradient(var(--panel), var(--panel)) var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
 .foot-menu .btn { justify-content: flex-start; min-height: 44px; margin: 0; }
-}
 
 /* A failure message waits for you: tappable, with a Dismiss button */
 .toast.sticky { pointer-events: auto; border-radius: var(--radius); display: flex; align-items: center; gap: 16px; }
