@@ -19,9 +19,17 @@ function renderBulk(progress?: string) {
   const n = S.sel ? S.sel.size : 0;
   if (!n) { slideBar(bar, false); return; }
   const L = S.lists!, phone = matchMedia('(max-width: 600px)').matches;     // on a phone the three edits fold under one button so the bar stays short
-  const fields = html`<input type="text" id="bk-cat" list="bk-dlcat" placeholder="Category" style="width:170px"><datalist id="bk-dlcat">${htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><button class="btn small" data-onclick="App.bulk('category')">Set category</button><select id="bk-bud" style="width:170px">${opt('', 'Choose budget…', '')}${opt('0', 'No budget', '')}${htmlList(L.budgets.filter(b => b.active).map(b => opt(b.id, b.name, '')))}</select><button class="btn small" data-onclick="App.bulk('budget')">Set budget</button><input type="text" id="bk-tag" list="bk-dltag" placeholder="Tag" style="width:130px"><datalist id="bk-dltag">${htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button class="btn small" data-onclick="App.bulk('tag')">Add tag</button>`;
+  const fields = html`<input type="text" id="bk-cat" list="bk-dlcat" placeholder="Category" style="width:170px"><datalist id="bk-dlcat">${
+    htmlList(L.categories.map(c => html`<option value="${c.name}">`))
+    }</datalist><button class="btn small" data-onclick="App.bulk('category')">Set category</button><select id="bk-bud" style="width:170px">${
+    opt('', 'Choose budget…', '')}${opt('0', 'No budget', '')}${
+    htmlList(L.budgets.filter(b => b.active).map(b => opt(b.id, b.name, '')))
+    }</select><button class="btn small" data-onclick="App.bulk('budget')">Set budget</button><input type="text" id="bk-tag" list="bk-dltag" placeholder="Tag" style="width:130px"><datalist id="bk-dltag">${
+    htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button class="btn small" data-onclick="App.bulk('tag')">Add tag</button>`;
   bar.innerHTML = String(progress ? html`<strong>${progress}</strong>` :
-    html`<strong>${n} selected</strong>${phone ? html`<details class="bk-set"><summary class="btn small">Change…</summary><div class="bk-fields">${fields}</div></details>` : fields}<button class="btn small danger" data-onclick="App.bulk('delete')">Delete</button><button class="link" data-onclick="App.selAll(false)">Clear</button>`);
+    html`<strong>${n} selected</strong>${
+      phone ? html`<details class="bk-set"><summary class="btn small">Change…</summary><div class="bk-fields">${fields}</div></details>` : fields
+      }<button class="btn small danger" data-onclick="App.bulk('delete')">Delete</button><button class="link" data-onclick="App.selAll(false)">Clear</button>`);
   slideBar(bar, true);
 }
 // The bar sits above the rows, so it opens and closes by its height: the rows glide down and back instead of jumping

@@ -81,7 +81,10 @@ export function pageCard(page: string, id: string): boolean {
   return typeof v === 'boolean' ? v : !!o.def;
 }
 // The header button (the same one the Overview's Customize uses: an icon on a phone)
-export const customizeButton = (page: string, fold = false) => html`<button class="btn dash-edit page-cust"${fold ? raw(' data-fold') : ''} data-onclick="App.pageCustomize('${page}')" title="Charts and cards on this page" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
+export const customizeButton = (page: string, fold = false) => html`<button class="btn dash-edit page-cust"${
+  fold ? raw(' data-fold') : ''} data-onclick="App.pageCustomize('${
+  page
+  }')" title="Charts and cards on this page" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
 
 const SWITCH = raw('type="checkbox" class="switch" role="switch"');
 function sheet(page: string) {
@@ -93,13 +96,19 @@ function sheet(page: string) {
     return html`<select aria-label="${o.label}" data-onchange="App.pageSet('${page}','${o.id}',this.value)">${htmlList(o.choices!.map(([x, l]) => html`<option value="${String(x)}"${x === v ? ' selected' : ''}>${l}</option>`))}</select>`;
   };
   const charts = P.opts.filter(o => !o.card), cards = P.opts.filter(o => o.card);
-  return html`<div class="page-opts">${charts.length ? html`<h2 class="set-h">Charts</h2><div class="panel set-panel">${htmlList(charts.map(o => row(o, ctl(o))))}</div>` : ''}${cards.length ? html`<h2 class="set-h">Cards to show</h2><div class="panel set-panel">${htmlList(cards.map(o => row(o, ctl(o))))}</div>` : ''}<p class="sub-s">Changes show on the page straight away and are saved with your other settings.</p></div>`;
+  return html`<div class="page-opts">${
+    charts.length ? html`<h2 class="set-h">Charts</h2><div class="panel set-panel">${htmlList(charts.map(o => row(o, ctl(o))))}</div>` : ''}${
+    cards.length ? html`<h2 class="set-h">Cards to show</h2><div class="panel set-panel">${htmlList(cards.map(o => row(o, ctl(o))))}</div>` : ''
+    }<p class="sub-s">Changes show on the page straight away and are saved with your other settings.</p></div>`;
 }
 let before: { page: string, v: Record<string, Val> | undefined } | null = null;   // the page's options when the sheet opened, for Cancel
 function pageCustomize(page: string) {
   const P = PAGE_OPTS[page]; if (!P) return;
   if (!before || before.page !== page || !document.getElementById('drawer')?.classList.contains('open')) { const o = saved()[page]; before = { page, v: o && { ...o } }; }
-  openDrawer('Customize ' + P.title, sheet(page), html`<button class="btn" type="button" data-onclick="App.pageReset('${page}')">Reset</button><span class="grow"></span><button class="btn" type="button" data-onclick="App.pageCancel('${page}')">Cancel</button><button class="btn primary" type="button" data-onclick="App.closeDrawer()">Done</button>`);
+  openDrawer('Customize ' + P.title, sheet(page),
+    html`<button class="btn" type="button" data-onclick="App.pageReset('${
+      page}')">Reset</button><span class="grow"></span><button class="btn" type="button" data-onclick="App.pageCancel('${
+      page}')">Cancel</button><button class="btn primary" type="button" data-onclick="App.closeDrawer()">Done</button>`);
 }
 // Save one option (a select's value comes as text: matched back to its choice) and redraw the page behind the sheet
 function pageSet(page: string, key: string, raw: string | boolean) {

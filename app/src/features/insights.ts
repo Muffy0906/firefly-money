@@ -122,7 +122,14 @@ async function insightCards({ cur: period, future, budgets, limits, cards, trend
   const shown = out.filter(x => !hidden[x.id]).sort((a, b) => b.score - a.score).slice(0, max || 4);
   if (!shown.length) return '';
   return html`<div class="insights" id="insights" aria-label="Insights">${htmlList(shown.map(x =>
-    html`<div class="insight t-${x.tone}" data-ins="${x.id}" data-onclick="App.go('${x.href}')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${INS_ICON[x.ic]}</svg></span><span><a class="t open-row" href="${x.href}" data-onclick="event.stopPropagation()">${x.title}</a><div class="d">${x.detail}</div></span><button class="x" type="button" aria-label="Dismiss" title="Hide this" data-onclick="event.stopPropagation();App.hideInsight(this)">${ICON_X}</button></div>`))}</div>`;
+    html`<div class="insight t-${x.tone}" data-ins="${x.id}" data-onclick="App.go('${
+      x.href
+      }')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${
+      INS_ICON[x.ic]}</svg></span><span><a class="t open-row" href="${x.href}" data-onclick="event.stopPropagation()">${x.title}</a><div class="d">${
+      x.detail
+      }</div></span><button class="x" type="button" aria-label="Dismiss" title="Hide this" data-onclick="event.stopPropagation();App.hideInsight(this)">${
+      ICON_X}</button></div>`))
+    }</div>`;
 }
 function hideInsight(btn: HTMLElement) {
   const card = btn.closest<HTMLElement>('.insight')!, id = card.dataset.ins!, box = el('insights');

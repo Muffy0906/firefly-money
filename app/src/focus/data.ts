@@ -116,7 +116,10 @@ export const inList = (ms: Span[]) => ({ go: (_: MonthBar, i: number) => 'day:' 
 type Worth = { date: string, assets: number, debts: number, net: number };
 export function worthLine(id: string, pts: Worth[], of: (p: Worth) => number, name: string) {
   const t = todayIso();
-  return pts.length > 1 ? line(id, pts.map(p => ({ label: p.date === t ? 'Now' : fmtD(p.date, nwMonths() > 14 ? { month: 'short', year: 'numeric' } : { month: 'short' }), v: of(p), tip: fmtDate(p.date) + '\n' + name + ' ' + money0(of(p)), go: 'month:' + p.date.slice(0, 4) + ':' + (+p.date.slice(5, 7) - 1) })), { label: name + ' over time' }) : '';
+  return pts.length > 1 ? line(id,
+    pts.map(p => ({ label: p.date === t ? 'Now' : fmtD(p.date, nwMonths() > 14 ? { month: 'short', year: 'numeric' } : { month: 'short' }), v: of(p),
+      tip: fmtDate(p.date) + '\n' + name + ' ' + money0(of(p)), go: 'month:' + p.date.slice(0, 4) + ':' + (+p.date.slice(5, 7) - 1) })),
+    { label: name + ' over time' }) : '';
 }
 // The balance the forecast expects, day by day, with its lowest point marked
 type Ahead = { series: { d: string, v: number }[], min: number, minDate: string };

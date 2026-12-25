@@ -68,7 +68,15 @@ function showSpot(i: number) {
   shown = i; pins.forEach((m, j) => { m.getElement()?.classList.toggle('on', i === j); m.setZIndexOffset(i === j ? 1000 : 0); });
   el('mapList').innerHTML = String(spotList(s, i));
 }
-const spotList = (s: Spot, i: number) => html`<h2 style="margin:0 0 2px">${s.name}</h2><p class="sub-s" style="margin:0 0 12px">${money(s.total)} in ${s.groups.length} purchase${s.groups.length === 1 ? '' : 's'} · <a class="link" href="https://maps.apple.com/?ll=${s.lat},${s.lng}&amp;q=${encodeURIComponent(s.name)}" target="_blank" rel="noopener">Open in Maps ↗</a> · <button type="button" class="link" data-onclick="App.fixSpot(${i})">Correct location</button></p><div class="list">${htmlList(s.groups.map(g => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.editTx('${g.id}')"><span class="name" style="display:flex;gap:12px;align-items:center">${avatarHtml(g)}<span>${g.splits[0].description}<br><span class="sub-s">${fmtDay(g.date)}</span></span></span><span class="num neg">${money(-g.total)}</span></button>`))}</div>`;
+const spotList = (s: Spot, i: number) => html`<h2 style="margin:0 0 2px">${s.name}</h2><p class="sub-s" style="margin:0 0 12px">${
+  money(s.total)} in ${s.groups.length} purchase${s.groups.length === 1 ? '' : 's'} · <a class="link" href="https://maps.apple.com/?ll=${s.lat},${
+  s.lng}&amp;q=${
+  encodeURIComponent(s.name)}" target="_blank" rel="noopener">Open in Maps ↗</a> · <button type="button" class="link" data-onclick="App.fixSpot(${
+  i})">Correct location</button></p><div class="list">${
+  htmlList(s.groups.map(g => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.editTx('${
+    g.id}')"><span class="name" style="display:flex;gap:12px;align-items:center">${avatarHtml(g)}<span>${g.splits[0].description}<br><span class="sub-s">${
+    fmtDay(g.date)}</span></span></span><span class="num neg">${money(-g.total)}</span></button>`))
+  }</div>`;
 
 /* ---------- Which store was it? (features/stores.ts) ---------- */
 // Purchases without a place whose payee names a chain and a store number ("WAL-MART #2460") get suggested stores,
@@ -119,14 +127,54 @@ function drawStores() {
   box.hidden = false;
   for (const k of ticked) if (!hit.some(i => wants[i].key === k)) ticked.delete(k);
   const nTick = ticked.size, nTickBuys = hit.filter(i => ticked.has(wants[i].key)).reduce((a, i) => a + wants[i].groups.length, 0), busy = !!bulk.run;
-  const bar = (hit.length > 1 || nTick || bulk.run || bulk.failed.length || bulk.undo.length) ? html`<div class="bulkbar" id="pinBar">${bulk.run ? html`<strong>Pinning ${bulk.run.done} of ${bulk.run.total}…</strong>` : html`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-onchange="App.pinAll(this.checked)"${nTick === hit.length && hit.length ? ' checked' : ''}${hit.length ? '' : ' disabled'} aria-label="Select all stores"> <strong>${nTick ? nTick + ' selected' : 'Select all'}</strong></label>${nTick ? html`<button type="button" class="btn primary small" data-onclick="App.pinSelected()">Pin ${nTick} store${nTick === 1 ? '' : 's'} · ${nTickBuys} purchase${nTickBuys === 1 ? '' : 's'}</button>` : ''}`}${bulk.undo.length && !bulk.run ? html`<span class="sub-s">Pinned ${bulk.undo.length} store${bulk.undo.length === 1 ? '' : 's'}. <button type="button" class="link" data-onclick="App.pinUndo()">Undo</button></span>` : ''}${bulk.failed.length && !bulk.run ? html`<span class="sub-s neg" style="flex-basis:100%">Firefly didn’t accept ${bulk.failed.length}: ${bulk.failed.map(f => f.label + ' (' + f.err + ')').join(', ')}. Still selected; tap Pin to retry.</span>` : ''}</div>` : '';
+  const bar = (hit.length > 1 || nTick || bulk.run || bulk.failed.length || bulk.undo.length)
+    ? html`<div class="bulkbar" id="pinBar">${
+      bulk.run ? html`<strong>Pinning ${bulk.run.done} of ${bulk.run.total}…</strong>`
+        : html`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-onchange="App.pinAll(this.checked)"${
+          nTick === hit.length && hit.length ? ' checked' : ''}${hit.length ? '' : ' disabled'} aria-label="Select all stores"> <strong>${
+          nTick ? nTick + ' selected' : 'Select all'}</strong></label>${
+          nTick ? html`<button type="button" class="btn primary small" data-onclick="App.pinSelected()">Pin ${nTick} store${nTick === 1 ? '' : 's'} · ${
+            nTickBuys} purchase${nTickBuys === 1 ? '' : 's'}</button>` : ''
+          }`
+      }${
+      bulk.undo.length && !bulk.run ? html`<span class="sub-s">Pinned ${bulk.undo.length} store${
+        bulk.undo.length === 1 ? '' : 's'}. <button type="button" class="link" data-onclick="App.pinUndo()">Undo</button></span>` : ''
+      }${
+      bulk.failed.length && !bulk.run ? html`<span class="sub-s neg" style="flex-basis:100%">Firefly didn’t accept ${bulk.failed.length}: ${
+        bulk.failed.map(f => f.label + ' (' + f.err + ')').join(', ')}. Still selected; tap Pin to retry.</span>` : ''
+      }</div>` : '';
   if (!wants.length && !storeSolo && !storeFull) { box.innerHTML = String(html`${rescan()}<p class="sub-s" style="margin:0">Looks at every purchase ever, not just this month, and lists the stores that still need a pin.</p>`); return; }
   if (!wants.length && storeFull) { box.innerHTML = String(html`${rescan()}<p class="sub-s" style="margin:0">Checked every purchase: none names a store without a place.</p>`); return; }
   if (!wants.length) { box.innerHTML = String(html`${doneState('No places to pin', 'Purchases that name a store but have no location show up here.', 60)}`); return; }
-  box.innerHTML = String(html`${storeSolo ? '' : html`<h2 style="margin:0 0 2px">${storeFull ? 'All stores found' : 'Stores found'}</h2>`}${rescan()}<p class="sub-s" style="margin:0 0 12px">${hit.length ? html`${n} purchase${n === 1 ? '' : 's'} name a store but have no place. Tap the right store to pin them; nothing is saved until you do.` : html`No match yet for the ${wants.length} store${wants.length === 1 ? '' : 's'} named in your purchases.`}</p>${bar}${htmlList(hit.map(i => { const w = wants[i], pj = pickOf(i), many = found[i].length > 1;
-    return html`<div class="list" style="margin-bottom:12px"><p style="margin:0 0 4px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-onchange="App.pinTick(${i},this.checked)"${ticked.has(w.key) ? ' checked' : ''}${busy ? ' disabled' : ''} aria-label="Select ${w.label} #${w.num}"><span><b>${w.label} #${w.num}</b> <span class="sub-s">· ${w.groups.length} purchase${w.groups.length === 1 ? '' : 's'} · ${money(w.total)}</span></span></p>${htmlList(found[i].map((p, j) => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.pinStore(${i},${j})"><span class="name">${p.addr || 'Address not listed'}<br><span class="sub-s">${srcText(p)}${awayText(p)}${many && j === pj ? ' · used for the selection' : ''}</span></span><span class="link">Pin</span></button>${many && j !== pj ? html`<button type="button" class="link sub-s" style="padding:0 0 8px 16px" data-onclick="App.pinChoose(${i},${j})">Use this one when selecting</button>` : ''}`))}</div>`; }))}${miss && !osmOn() ? html`<p class="sub-s" style="margin:0">${miss} more ha${miss === 1 ? 's' : 've'} no store in the bundled lists. <button type="button" class="link" data-onclick="App.storeOsm(true)">Look them up online</button> (sends only the chain and store number, through this server).</p>` : osmOn() ? html`<p class="sub-s" style="margin:0">Online lookup is on${miss ? ' · ' + miss + ' not found' : ''}. <button type="button" class="link" data-onclick="App.storeOsm(false)">Turn off</button></p>` : ''}`);
+  box.innerHTML = String(html`${storeSolo ? '' : html`<h2 style="margin:0 0 2px">${storeFull ? 'All stores found' : 'Stores found'}</h2>`}${
+    rescan()}<p class="sub-s" style="margin:0 0 12px">${
+    hit.length ? html`${n} purchase${n === 1 ? '' : 's'} name a store but have no place. Tap the right store to pin them; nothing is saved until you do.`
+      : html`No match yet for the ${wants.length} store${wants.length === 1 ? '' : 's'} named in your purchases.`
+    }</p>${
+    bar}${htmlList(hit.map(i => { const w = wants[i], pj = pickOf(i), many = found[i].length > 1;
+    return html`<div class="list" style="margin-bottom:12px"><p style="margin:0 0 4px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-onchange="App.pinTick(${
+      i},this.checked)"${ticked.has(w.key) ? ' checked' : ''}${busy ? ' disabled' : ''} aria-label="Select ${w.label} #${w.num}"><span><b>${
+      w.label} #${w.num}</b> <span class="sub-s">· ${w.groups.length} purchase${w.groups.length === 1 ? '' : 's'} · ${money(w.total)}</span></span></p>${
+      htmlList(found[i].map((p, j) => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.pinStore(${i},${
+        j})"><span class="name">${p.addr || 'Address not listed'}<br><span class="sub-s">${
+        srcText(p)}${awayText(p)}${many && j === pj ? ' · used for the selection' : ''}</span></span><span class="link">Pin</span></button>${
+        many && j !== pj ? html`<button type="button" class="link sub-s" style="padding:0 0 8px 16px" data-onclick="App.pinChoose(${i},${
+          j})">Use this one when selecting</button>` : ''
+        }`))
+      }</div>`;
+  }))
+    }${
+    miss && !osmOn() ? html`<p class="sub-s" style="margin:0">${miss} more ha${
+        miss === 1 ? 's' : 've'
+        } no store in the bundled lists. <button type="button" class="link" data-onclick="App.storeOsm(true)">Look them up online</button> (sends only the chain and store number, through this server).</p>`
+      : osmOn() ? html`<p class="sub-s" style="margin:0">Online lookup is on${
+        miss ? ' · ' + miss + ' not found' : ''}. <button type="button" class="link" data-onclick="App.storeOsm(false)">Turn off</button></p>`
+      : ''
+    }`);
 }
-const rescan = () => storeSolo ? '' : html`<p style="margin:0 0 12px"><button type="button" class="btn small" id="reanalyze" data-onclick="App.reanalyzeAll()"${scanning ? ' disabled' : ''}>${scanning ? 'Analyzing every purchase…' : storeFull ? 'Re-analyze all again' : 'Re-analyze all purchases'}</button></p>`;
+const rescan = () => storeSolo ? ''
+  : html`<p style="margin:0 0 12px"><button type="button" class="btn small" id="reanalyze" data-onclick="App.reanalyzeAll()"${scanning ? ' disabled' : ''}>${
+    scanning ? 'Analyzing every purchase…' : storeFull ? 'Re-analyze all again' : 'Re-analyze all purchases'}</button></p>`;
 // Rescans every purchase ever recorded and lists pin options for each store still without a place. Always asks Firefly; if it can't answer, nothing is shown.
 async function reanalyzeAll() {
   if (scanning) return;
@@ -209,7 +257,14 @@ const fixDrag = () => { if (fix) { fix.at = fix.marker.getLatLng(); drawFix(); }
 function drawFix() {
   if (!fix) return;
   const s = spots[fix.i], f = fix, n = s.groups.length;
-  el('mapList').innerHTML = String(html`<h2 style="margin:0 0 2px">Correct location</h2><p class="sub-s" style="margin:0 0 12px">Drag the pin or tap the map where ${s.name} really is. Saving moves its ${n} purchase${n === 1 ? '' : 's'} here${f.key ? ' and remembers it for this store' : ''}.</p>${f.alts.length ? html`<div class="list" style="margin-bottom:12px">${htmlList(f.alts.map((p, j) => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.fixPick(${j})"><span class="name">${p.addr || 'Address not listed'}<br><span class="sub-s">${srcText(p)}${awayText(p)}</span></span><span class="link">Use</span></button>`))}</div>` : ''}<div class="btns" style="display:flex;gap:8px"><button type="button" class="btn" data-onclick="App.fixCancel()">Cancel</button><button type="button" class="btn primary" data-onclick="App.fixSave()">Save location</button></div>`);
+  el('mapList').innerHTML = String(html`<h2 style="margin:0 0 2px">Correct location</h2><p class="sub-s" style="margin:0 0 12px">Drag the pin or tap the map where ${
+    s.name} really is. Saving moves its ${n} purchase${n === 1 ? '' : 's'} here${f.key ? ' and remembers it for this store' : ''}.</p>${
+    f.alts.length ? html`<div class="list" style="margin-bottom:12px">${
+      htmlList(f.alts.map((p, j) => html`<button type="button" class="row" style="width:100%;text-align:left" data-onclick="App.fixPick(${
+        j})"><span class="name">${p.addr || 'Address not listed'}<br><span class="sub-s">${
+        srcText(p)}${awayText(p)}</span></span><span class="link">Use</span></button>`))
+      }</div>` : ''
+    }<div class="btns" style="display:flex;gap:8px"><button type="button" class="btn" data-onclick="App.fixCancel()">Cancel</button><button type="button" class="btn primary" data-onclick="App.fixSave()">Save location</button></div>`);
 }
 function fixPick(j: number) {
   const p = fix?.alts[j]; if (!fix || !p || !map) return;
@@ -233,7 +288,13 @@ async function fixSave() {
   moved = { groups: s.groups, from: { lat: s.lat, lng: s.lng }, key: f.key, prev, name: s.name };
   endFix(false);
   await redraw();
-  if (moved) { const box = document.getElementById('mapList'); if (box) box.insertAdjacentHTML('afterbegin', String(html`<p class="sub-s" style="margin:0 0 12px">Moved ${moved.groups.length} purchase${moved.groups.length === 1 ? '' : 's'} at ${moved.name}. <button type="button" class="link" data-onclick="App.fixUndo()">Undo</button></p>`)); }
+  if (moved) {
+    const box = document.getElementById('mapList');
+    if (box)
+      box.insertAdjacentHTML('afterbegin',
+        String(html`<p class="sub-s" style="margin:0 0 12px">Moved ${moved.groups.length} purchase${moved.groups.length === 1 ? '' : 's'} at ${
+          moved.name}. <button type="button" class="link" data-onclick="App.fixUndo()">Undo</button></p>`));
+  }
 }
 async function fixUndo() {
   const m = moved; if (!m) return; moved = null;
@@ -251,7 +312,10 @@ let drawn = 0;
 async function txMap(groups: Group[], period: string, live: boolean, page: (sum: string, body: Html) => void) {
   const at = spotsOf(groups), placed = at.reduce((n, s) => n + s.groups.length, 0), spent = at.reduce((n, s) => n + s.total, 0), me = live ? ++drawn : 0;
   page(placed ? placed + ' of ' + groups.length + ' purchases have a place · ' + money0(spent) : 'No purchases with a place' + (period && ' in ' + period),
-    html`<div class="map-stack"><section class="panel" style="padding:0;overflow:hidden"><div id="map" class="map"></div></section><section class="panel" id="mapList">${at.length ? html`<p class="sub-s" style="margin:0">Tap a pin to see what you bought there. Bigger pins are where you spent more.</p>` : html`<div class="center-empty">Purchases get a place when the Apple Pay shortcut sends your location. See <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/apple-pay.md" target="_blank" rel="noopener">Optional extras</a>.</div>`}</section><section class="panel" id="storeList"></section></div>`);
+    html`<div class="map-stack"><section class="panel" style="padding:0;overflow:hidden"><div id="map" class="map"></div></section><section class="panel" id="mapList">${
+      at.length ? html`<p class="sub-s" style="margin:0">Tap a pin to see what you bought there. Bigger pins are where you spent more.</p>`
+        : html`<div class="center-empty">Purchases get a place when the Apple Pay shortcut sends your location. See <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/apple-pay.md" target="_blank" rel="noopener">Optional extras</a>.</div>`
+      }</section><section class="panel" id="storeList"></section></div>`);
   if (!live) return;
   allGroups = groups; spots = at; fix = null;
   const again = keepFull; keepFull = false;     // a pin just saved redraws the page: keep the all-purchases list

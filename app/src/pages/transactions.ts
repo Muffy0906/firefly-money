@@ -28,7 +28,11 @@ VIEWS.transactions = async (r, paint) => {
   // The title row: which transactions these are, and a link between the list and the map of what was spent (a search is always a list)
   const onMap = q.view === 'map' && !search;
   const link = (label: string, href: string) => html` · <a class="link" href="${href}">${label}</a>`;
-  const title = (sub: Html | string) => head(scope || 'Transactions', search ? sub : html`<span class="sub-t">${sub}</span>${scope ? link('Show all', range || onMap ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions') : ''}${range ? link('Show ' + period().label, hashWith({ start: '', end: '', page: '' })) : ''}${link(onMap ? 'List' : 'Map', hashWith({ view: onMap ? '' : 'map', type: '', page: '' }))}`,
+  const title = (sub: Html | string) => head(scope || 'Transactions',
+    search ? sub : html`<span class="sub-t">${sub}</span>${
+      scope ? link('Show all', range || onMap ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions') : ''}${
+      range ? link('Show ' + period().label, hashWith({ start: '', end: '', page: '' })) : ''}${
+      link(onMap ? 'List' : 'Map', hashWith({ view: onMap ? '' : 'map', type: '', page: '' }))}`,
     html`${search || range ? '' : monthNav()}${onMap ? '' : customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`);
   if (onMap) {
     if (r.at) return;      // (the months either side come with the purchases loaded already)
@@ -59,7 +63,20 @@ VIEWS.transactions = async (r, paint) => {
   const netHtml = (v: number | null | undefined) => html`<span id="txnet">${v === undefined ? html`${waitNum(110)} · ` : v === null ? '' : html`<strong class="num${v > 0 ? ' pos' : ''}">Total ${v > 0 ? '+' : ''}${money(v)}</strong> · `}</span>`;
   if (paint.live) S.feed = { next: page + 1, pages: pg.total_pages || 1, opts: { select: true }, more: async n => arr(await load(n)).map(normGroup) };
   paint(
-    html`${title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${netP ? netHtml(net) : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)}${strip}${txBar(search, type, groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '')}${page > 1 ? '' : html`${found}${savedRow(q, scope)}`}<div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, cut: page < pages, empty: search ? (found ? 'No transaction says that. Try one of the matches above.' : 'No match. Try a shorter search.') : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+    html`${
+      title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates')
+        : html`${netP ? netHtml(net) : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)
+      }${
+      strip}${
+      txBar(search, type, groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '')
+      }${
+      page > 1 ? '' : html`${found}${savedRow(q, scope)}`}<div id="bulkbar" class="bulkbar" hidden></div>${
+      search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${
+      txRows(groups, { select: true, cut: page < pages,
+        empty: search ? (found ? 'No transaction says that. Try one of the matches above.' : 'No match. Try a shorter search.')
+          : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })
+      }${
+      page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   const drawnTok = S.tok;
   if (net === undefined) void netP!.then(v => { const box = el('txnet'); if (box && drawnTok === S.tok) box.outerHTML = String(netHtml(v)); });
   if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { const box = el('txsum'); if (box && box.dataset.k === stripKey && !box.childElementCount) box.remove(); });
@@ -67,7 +84,12 @@ VIEWS.transactions = async (r, paint) => {
 // Search and the four kinds of transaction, over the list. extra: what goes at its end
 export function txBar(search: string, type: string, extra: Html | '' = '') {
   const tab = (t: string, label: string) => html`<a href="${hashWith({ type: t === 'all' ? '' : t, page: '' })}" class="${type === t ? 'on' : ''}">${label}</a>`;
-  return html`<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${icon('search')}<input type="search" name="q" placeholder="Search, e.g. amazon or over:100" title="Search all transactions — try: amazon, category:Gas, over:100, under:20, 53.02" value="${search}" aria-label="Search transactions"></form><div class="tabs">${tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${extra}</div>`;
+  return html`<div class="txbar${search ? ' searching' : ''}"><form class="search" data-onsubmit="event.preventDefault();App.search(this.q.value)">${
+    icon('search')
+    }<input type="search" name="q" placeholder="Search, e.g. amazon or over:100" title="Search all transactions — try: amazon, category:Gas, over:100, under:20, 53.02" value="${
+    search}" aria-label="Search transactions"></form><div class="tabs">${
+    tab('all', 'All')}${tab('withdrawal', 'Expenses')}${tab('deposit', 'Income')}${tab('transfer', 'Transfers')}</div>${
+    search ? html`<button class="link" data-onclick="App.search('')">Clear</button>` : ''}${extra}</div>`;
 }
 // What the address narrows the list to (?budget=, ?category=, ?tag=, ?bill=): where its transactions are listed, and its name
 export type TxScope = { kind: '' | 'budget' | 'category' | 'tag' | 'bill', id: string, name: string, label: string, endpoint: string };
@@ -163,9 +185,16 @@ async function monthStrip(cur: Period, key: string) {
     const tip = fmt(d) + (d === today ? ' (today)' : '') + '\n' + (v ? money(v) + ' spent · ' + n + (n === 1 ? ' purchase' : ' purchases') : 'Nothing spent') + (running ? '\n' + money(cum[d]) + ' so far this month' : '');
     return d > today
       ? html`<button type="button" class="db fut" style="--v:0" aria-label="${fmt(d)}" disabled><i></i></button>`
-      : html`<button type="button" class="db${d === today ? ' now' : ''}${top && v > top ? ' cut' : ''}" tabindex="${d === stop ? 0 : -1}" data-day="${d}" data-onclick="App.txDay(this.dataset.day)" style="--v:${Math.min(1, (running ? cum[d] : v) / most).toFixed(3)}" data-tip="${tip}" aria-label="${label}"><i></i></button>`;
+      : html`<button type="button" class="db${d === today ? ' now' : ''}${top && v > top ? ' cut' : ''}" tabindex="${d === stop ? 0 : -1}" data-day="${
+        d}" data-onclick="App.txDay(this.dataset.day)" style="--v:${Math.min(1, (running ? cum[d] : v) / most).toFixed(3)}" data-tip="${tip}" aria-label="${
+        label}"><i></i></button>`;
   }));
-  return { n: ++stripN, html: html`<section class="panel txsum" id="txsum" data-selfmorph data-k="${key}" data-n="${stripN}"><div class="ts-k"><div><span class="eyebrow">Spent</span><strong class="num">${money0(spent)}</strong></div><div><span class="eyebrow">Earned</span><strong class="num pos">${money0(earned)}</strong></div><div><span class="eyebrow">Net</span><strong class="num${net < 0 ? ' neg' : ''}">${net > 0 ? '+' : ''}${money0(net)}</strong></div></div>${list.length ? html`<div class="dbars" role="toolbar" data-arrows="1" aria-label="Spending each day">${bars}</div>` : ''}</section>` };
+  return { n: ++stripN, html: html`<section class="panel txsum" id="txsum" data-selfmorph data-k="${key}" data-n="${
+    stripN}"><div class="ts-k"><div><span class="eyebrow">Spent</span><strong class="num">${
+    money0(spent)}</strong></div><div><span class="eyebrow">Earned</span><strong class="num pos">${
+    money0(earned)}</strong></div><div><span class="eyebrow">Net</span><strong class="num${net < 0 ? ' neg' : ''}">${
+    net > 0 ? '+' : ''}${money0(net)}</strong></div></div>${
+    list.length ? html`<div class="dbars" role="toolbar" data-arrows="1" aria-label="Spending each day">${bars}</div>` : ''}</section>` };
 }
 
 // On a phone the first tap on a day's bar shows its tip (see polish.ts) and a second tap on it goes to the day, since

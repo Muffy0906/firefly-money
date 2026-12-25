@@ -69,7 +69,10 @@ function card(mo: Month, fresh: boolean) {
   if (still) return html`<li class="tl-item quiet ${side}${fresh ? ' tl-new' : ''}">${dot}<article class="tl-card panel"><h2>${mo.label}</h2><p class="sub-s">A quiet month: nothing came in or went out.</p></article></li>`;
   return html`<li class="tl-item ${side}${fresh ? ' tl-new' : ''}">${dot}<article class="tl-card panel">
     <div class="tl-head"><h2>${mo.label}</h2>${mo.soFar ? html`<span class="tl-tag">So far</span>` : ''}</div>
-    <div class="tl-nw"><span class="eyebrow">Net worth</span><strong class="num${mo.nw.net < 0 ? ' neg' : ''}">${money0(mo.nw.net)}</strong>${Math.abs(d) >= 1 ? html`<span class="num ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span>` : html`<span class="neutral">no change</span>`}</div>
+    <div class="tl-nw"><span class="eyebrow">Net worth</span><strong class="num${mo.nw.net < 0 ? ' neg' : ''}">${money0(mo.nw.net)}</strong>${
+    Math.abs(d) >= 1 ? html`<span class="num ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span>`
+      : html`<span class="neutral">no change</span>`
+    }</div>
     <div class="tl-flow">
       <div><span class="eyebrow">Earned</span><span class="num">${money0(mo.earned)}</span><i style="--w:${(mo.earned / top * 100).toFixed(1)}%;background:var(--income)"></i></div>
       <div><span class="eyebrow">Spent</span><span class="num">${money0(mo.spent)}</span><i style="--w:${(mo.spent / top * 100).toFixed(1)}%;background:var(--spend)"></i></div>

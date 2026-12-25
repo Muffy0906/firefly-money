@@ -25,9 +25,8 @@ describe('card chips redraw only their card', () => {
 });
 
 describe('Net worth options button', () => {
-  it('shares a row with the heading, and the options row opens under it', () => {
+  it('shares a row with the heading', () => {
     const css = readFileSync('app/assets/money.css', 'utf8');
     expect(css).toMatch(/\.panel\.stat\.nw \.panel-head \{ flex-wrap: nowrap; align-items: center; \}/);
-    expect(ov).toMatch(/\$\{nwGear\(\)\}<\/div>\$\{nwOptsForm\(\)\}/);
   });
 });

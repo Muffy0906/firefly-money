@@ -167,7 +167,10 @@ function openMenu(t: Element, x: number, y: number) {
   layer = document.createElement('div');
   layer.className = 'ctx';
   let n = 0;
-  layer.innerHTML = String(html`<div class="ctxmenu" role="menu" aria-label="Actions">${htmlList(groups.map(g => html`<div class="ctx-group" role="group">${htmlList(g.map(i => html`<button type="button" role="menuitem" data-i="${n++}" class="${i.danger ? 'danger' : ''}">${i.label}</button>`))}</div>`))}</div>`);
+  layer.innerHTML = String(html`<div class="ctxmenu" role="menu" aria-label="Actions">${
+    htmlList(groups.map(g => html`<div class="ctx-group" role="group">${
+      htmlList(g.map(i => html`<button type="button" role="menuitem" data-i="${n++}" class="${i.danger ? 'danger' : ''}">${i.label}</button>`))}</div>`))
+    }</div>`);
   document.body.appendChild(layer);
   const menu = layer.firstElementChild as HTMLElement, w = menu.offsetWidth, h = menu.offsetHeight;
   // Beside the pointer, on whichever side has room

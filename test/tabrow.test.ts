@@ -22,7 +22,7 @@ describe('the tab strip and a page’s view switch', () => {
     expect([...sw.querySelectorAll('button')].map(b => [b.getAttribute('aria-label'), b.title, b.getAttribute('aria-pressed')])).toEqual([['List', 'List', 'true'], ['Calendar', 'Calendar', 'false']]);
   });
   it('Bills keeps List and Calendar among its title row’s buttons, as tall as they are and with 44px to tap on phones', () => {
-    expect(bills).toMatch(/head\('Bills'.*\$\{monthNav\(true, undefined, true\)\}\$\{sw\}<button class="btn primary"/);
+    expect(bills).toMatch(/head\('Bills',[^;]*\$\{monthNav\(true, undefined, true\)\}\$\{sw\}<button class="btn primary"/);
     expect(css).toMatch(/\.head \.actions > \.vsw \{[^}]*height: var\(--ctl\); \}/);
     expect(css).toMatch(/\.vsw button::after \{ content: ""; position: absolute; inset: -4px 0; \}/);
     expect(css).toMatch(/max-width: 600px\) \{ \.vsw button \{ min-width: 44px; \}/);

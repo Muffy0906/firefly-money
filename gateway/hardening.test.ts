@@ -98,7 +98,13 @@ describe('log', () => {
   });
   it('reports why Firefly failed and which calls were slowest', async () => {
     const lines: string[] = [];
-    const base = await start((q, s) => { if (q.url!.includes('dead')) q.socket.destroy(); else if (q.url!.includes('half')) { s.writeHead(200, { 'Content-Length': '99' }); s.write('x'); setTimeout(() => q.socket.destroy(), 30); } else ok(q, s); }, { log: x => lines.push(x) }), c = await signIn(base);
+    const base = await start((q, s) => {
+      if (q.url!.includes('dead'))
+        q.socket.destroy();
+      else if (q.url!.includes('half')) { s.writeHead(200, { 'Content-Length': '99' }); s.write('x'); setTimeout(() => q.socket.destroy(), 30); } else ok(q, s);
+    },
+        { log: x => lines.push(x) }),
+      c = await signIn(base);
     expect((await api(base, c, 'v1/dead?query=private')).status).toBe(502); await (await api(base, c, 'v1/accounts')).text();
     await expect(api(base, c, 'v1/half').then(r => r.text())).rejects.toThrow();
     const r = await (await api(base, c, 'money-problems')).json() as { problems: { path: string, why: string }[], slow: { path: string }[] };

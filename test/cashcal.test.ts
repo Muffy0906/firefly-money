@@ -49,7 +49,7 @@ describe('cash flow calendar', () => {
 describe('cash flow calendar markup', () => {
   const src = readFileSync('app/src/pages/forecast.ts', 'utf8'), css = readFileSync('app/assets/money.css', 'utf8');
   it('is on the Forecast page, built on the Daily spending cells', () => {
-    expect(src).toContain('${cashCalPanel(m)}');
+    expect(src).toMatch(/\$\{\s*cashCalPanel\(m\)\}/);
     expect(src).toContain('hm-cell cc-cell');
   });
   it('has styles for risk, tightest day and dots, with no scaled SVG', () => {

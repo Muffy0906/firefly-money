@@ -11,7 +11,11 @@ import type { FFPreference, One } from '../core/firefly';
    the same Firefly sees them. Your colours for each theme follow too; the theme itself, hide amounts and density stay with each device.
    All of them are one saved copy, so a device never just writes its own over it: it reads the copy first and merges, setting by
    setting (mergeSettings). When two devices changed the same setting, the latest change wins. */
-export const SYNCED = ['dash', 'insightsHidden', 'fcExclude', 'skipOneOffs', 'hideInactive', 'billsAll', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf', 'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'loanPlan', 'subsHidden', 'subsOff', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'catOrder', 'reviewedAt', 'reviewed', 'filingOn', 'cycleDay', 'budgetAlert', 'drafts', 'fcLog', 'savedReports', 'savedSearches', 'xferSkip', 'oddOk', 'themeCustom', 'workLens', 'workHours', 'workRate', 'workSkip', 'pageOpts', 'locale', 'lang', 'habits', 'scorecard', 'scorecardPage', 'stores', 'storeOsm', 'mostUsed', 'navHidden', 'sidePos', 'navOrder', 'tabs', 'autoTheme'];
+export const SYNCED = ['dash', 'insightsHidden', 'fcExclude', 'skipOneOffs', 'hideInactive', 'billsAll', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf',
+  'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'loanPlan', 'subsHidden', 'subsOff', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'catOrder',
+  'reviewedAt', 'reviewed', 'filingOn', 'cycleDay', 'budgetAlert', 'drafts', 'fcLog', 'savedReports', 'savedSearches', 'xferSkip', 'oddOk', 'themeCustom',
+  'workLens', 'workHours', 'workRate', 'workSkip', 'pageOpts', 'locale', 'lang', 'habits', 'scorecard', 'scorecardPage', 'stores', 'storeOsm', 'mostUsed',
+  'navHidden', 'sidePos', 'navOrder', 'tabs', 'autoTheme'];
 const PREF = 'money_settings';
 let timer: any = 0, applying = false, pulledAt = 0;
 const syncOn = () => S.signedIn && !LS.get('syncOff', false);

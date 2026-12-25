@@ -47,7 +47,11 @@ FOCUS_VIEWS.accounts = async (r, paint) => {
       return { name: a.name, sub: notes.join(' · '), value: a.unconv ? moneyIn(debt ? -n : n, a.currency) : debt && v > 0 ? money0(v) + ' in credit' : money0(debt ? -v : v), href: '#/account/' + a.id };
     };
     const list = (title: string, xs: Account[], sum: number, o: { add?: string, rest?: unknown } = {}) =>
-      card(title, html`${xs.length ? rows([...xs].sort((a, b) => +isLiab(a) - +isLiab(b) || Math.abs(held(b)) - Math.abs(held(a))).map(row)) : none('Nothing here yet.')}${o.rest || ''}${o.add ? rows([], { add: { label: 'New account', click: html`data-onclick="App.accountForm(null,'asset')"` } }) : ''}`, { aside: xs.length > 1 ? html`<span class="num">${money0(sum)}</span>` : '' });
+      card(title,
+        html`${
+          xs.length ? rows([...xs].sort((a, b) => +isLiab(a) - +isLiab(b) || Math.abs(held(b)) - Math.abs(held(a))).map(row)) : none('Nothing here yet.')}${
+          o.rest || ''}${o.add ? rows([], { add: { label: 'New account', click: html`data-onclick="App.accountForm(null,'asset')"` } }) : ''}`,
+        { aside: xs.length > 1 ? html`<span class="num">${money0(sum)}</span>` : '' });
     const banks = on.filter(a => !owed(a)), debts = on.filter(owed);
     return html`${head('Accounts')}${tabs('')}${numbers('accounts', nums)}${cards(
       list('Bank accounts', banks, banks.reduce((s, a) => s + a.balance, 0), { add: 'asset', rest: off.length ? more('Inactive · ' + off.length, rows(off.map(a => ({ ...row(a), off: true })))) : '' }),
@@ -82,12 +86,19 @@ FOCUS_VIEWS.account = async (r, paint) => {
   const list = byMonth || range ? inside(cur) : inside(year);
   if (paint.live) S.feed = { next: 2, pages: Math.ceil(list.length / PER), opts: { accountId: mine ? a.id : '' }, more: async n => list.slice((n - 1) * PER, n * PER) };
   const kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type, page = (nums: Num[], foot: Html | '' = '') =>
-    paint(html`${backLink('#/accounts' + (mine ? '' : '?tab=' + a.type), mine ? 'Accounts' : a.type === 'revenue' ? 'Income sources' : 'Payees')}${head(a.name, html`${byMonth && !range ? month() : ''}${editBtn(html`data-onclick="App.accountForm('${a.id}','${kind}')"`)}`)}${numbers('account', nums, { foot })}${feed(list.slice(0, PER), { accountId: mine ? a.id : '', empty: byMonth || range ? 'Nothing in ' + cur.label + '.' : 'Nothing in the last 12 months.', more: list.length > PER })}`);
+    paint(html`${backLink('#/accounts' + (mine ? '' : '?tab=' + a.type), mine ? 'Accounts' : a.type === 'revenue' ? 'Income sources' : 'Payees')}${
+      head(a.name, html`${byMonth && !range ? month() : ''}${editBtn(html`data-onclick="App.accountForm('${a.id}','${kind}')"`)}`)}${
+      numbers('account', nums, { foot })}${
+      feed(list.slice(0, PER), { accountId: mine ? a.id : '', empty: byMonth || range ? 'Nothing in ' + cur.label + '.' : 'Nothing in the last 12 months.',
+        more: list.length > PER })
+      }`);
 
   if (!mine) {
     const inc = a.type === 'revenue', p = payeeStats(inside(year), a.id, t), did = inc ? 'Received' : 'Spent', sum = range ? payeeStats(list, a.id, t).total : p.total;
     return page([
-      { key: 'year', label: range ? did : 'Last 12 months', value: money0(sum), count: sum, sub: range ? cur.label : '', chart: p.total ? monthBars(ms.map(m => ({ ...m, v: p.charges.filter(c => c.d >= m.start && c.d <= m.end).reduce((s, c) => s + c.amt, 0) })), v => did + ' ' + money0(v), did + ' each month', inList(ms)) : '' },
+      { key: 'year', label: range ? did : 'Last 12 months', value: money0(sum), count: sum, sub: range ? cur.label : '',
+        chart: p.total ? monthBars(ms.map(m => ({ ...m, v: p.charges.filter(c => c.d >= m.start && c.d <= m.end).reduce((s, c) => s + c.amt, 0) })),
+          v => did + ' ' + money0(v), did + ' each month', inList(ms)) : '' },
       ...(p.total ? [{ key: 'usual', label: 'Usual month', value: money0(p.perMonth), count: p.perMonth }, { key: 'each', label: inc ? 'Usual payment' : 'Usual charge', value: money0(p.typical), count: p.typical, sub: p.last ? 'Last on ' + fmtDate(p.last.d) : '' }] : []),
     ]);
   }
@@ -103,9 +114,16 @@ FOCUS_VIEWS.account = async (r, paint) => {
   const at = range ? (cur.end > t ? t : cur.end) : days[days.length - 1] || t, bal = on(at), was = pts.length > 1 ? pts[0].v : bal;
   const change = foreign || pts.length < 13 ? '' : delta(bal - was, x => x + ' over 1 year', side < 0), when = isCard(a) && a.paymentDate && bal > 0 && at === t ? 'Due ' + fmtDay(nextDay(+String(a.paymentDate).slice(8, 10))) : '';
   const period = byMonth || range ? cur : year, bars = (into: boolean, name: string) => monthBars(ms.map(m => ({ ...m, v: flow(m, into) })), v => name + ' ' + fmt(v), name + ' each month', { unit, ...(byMonth ? {} : inList(ms)) });
-  const [inName, outName] = owed(a) ? ['Paid', isCard(a) ? 'Spent' : 'Borrowed'] : ['In', 'Out'], io = (into: boolean): Num => { const v = flow(period, into), name = into ? inName : outName; return { key: into ? 'in' : 'out', label: name, value: fmt(v), count: foreign ? undefined : v, sub: byMonth || range ? '' : 'Last 12 months', chart: bars(into, owed(a) ? name : into ? 'Money in' : 'Money out') }; };
+  const [inName, outName] = owed(a) ? ['Paid', isCard(a) ? 'Spent' : 'Borrowed'] : ['In', 'Out'],
+    io = (into: boolean): Num => {
+      const v = flow(period, into), name = into ? inName : outName;
+      return { key: into ? 'in' : 'out', label: name, value: fmt(v), count: foreign ? undefined : v, sub: byMonth || range ? '' : 'Last 12 months',
+        chart: bars(into, owed(a) ? name : into ? 'Money in' : 'Money out') };
+    };
   page([
-    { key: 'bal', label: side < 0 ? 'Owed' : 'Balance', value: fmt(bal), count: foreign ? undefined : bal, bad: side > 0 && bal < 0, sub: when || (foreign && !a.unconv && at === t ? '≈ ' + money0(isLiab(a) ? a.debt : Math.abs(a.balance)) : change), chart: line('acc', pts, { label: side < 0 ? 'Owed over time' : 'Balance over time', unit }) },
+    { key: 'bal', label: side < 0 ? 'Owed' : 'Balance', value: fmt(bal), count: foreign ? undefined : bal, bad: side > 0 && bal < 0,
+      sub: when || (foreign && !a.unconv && at === t ? '≈ ' + money0(isLiab(a) ? a.debt : Math.abs(a.balance)) : change),
+      chart: line('acc', pts, { label: side < 0 ? 'Owed over time' : 'Balance over time', unit }) },
     ...(isLiab(a) ? [io(true)] : isCard(a) ? [io(false), io(true)] : [io(true), io(false)]),
     ...(isLiab(a) && num(a.interest) ? [{ key: 'rate', label: 'Interest', value: num(a.interest) + '%', sub: a.interestPeriod || '' }] : []),
   ], html`<a class="link" href="#/reconcile/${a.id}">Reconcile</a>`);

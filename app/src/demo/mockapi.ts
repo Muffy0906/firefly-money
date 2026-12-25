@@ -102,7 +102,11 @@ export function createMockApi(now = new Date()) {
   const PIGGIES = [piggy('1', 'Emergency fund', 10000, [['2', 6200]], null), piggy('2', 'Summer trip', 2400, [['2', 600], ['1', 350]], iso(TODAY + 200 * DAY)), piggy('3', 'College fund', 5000, [['1', 3]], null)];
   // What was put into each of them on the 3rd of every month up to now, the latest first, as Firefly lists its history
   const PIGGY_ADDS: Record<string, number[]> = { '1': [250, 250, 400, 250, 250, 250, 150, 250, 250, 300, 250, 250], '2': [200, 200, 150, 200, 200], '3': [3] };
-  const piggyEvents = (id: string) => (PIGGY_ADDS[id] || []).map((amt, i) => ({ id: id + '0' + i, attributes: { created_at: iso(utc(now.getFullYear(), now.getMonth() - i, 3)), currency_code: 'USD', amount: String(amt), transaction_journal_id: null } })).filter(e => e.attributes.created_at <= iso(TODAY));
+  const piggyEvents = (id: string) => (PIGGY_ADDS[id]
+      || []).map((amt, i) => ({ id: id + '0' + i,
+        attributes: { created_at: iso(utc(now.getFullYear(), now.getMonth() - i, 3)), currency_code: 'USD', amount: String(amt),
+          transaction_journal_id: null } }))
+    .filter(e => e.attributes.created_at <= iso(TODAY));
   const savePiggy = (id: string, b: any) => {
     const at = (PIGGIES.find(p => p.id === id) || { attributes: {} as any }).attributes;
     const links: [string, number][] = (b.accounts || at.accounts || []).map((a: any) => [String(a.account_id), +a.current_amount]);
@@ -146,7 +150,9 @@ export function createMockApi(now = new Date()) {
     TX.push({ id: gid, type: 'transactions', attributes: { group_title: null, created_at: iso(d) + 'T18:00:00-05:00', transactions: [{
       transaction_journal_id: gid, type, date: iso(d) + 'T12:00:00-05:00', amount: amt.toFixed(2), description,
       source_id: src, source_name: s.name, source_type: s.type, destination_id: dst, destination_name: t.name, destination_type: t.type,
-      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null, bill_name: bill ? bill[1] : null, tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
+      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null,
+      bill_name: bill ? bill[1] : null,
+      tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
       foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: spot ? spot[0] : null, longitude: spot ? spot[1] : null,
       source_balance_after: src in BAL ? BAL[src].toFixed(2) : null, destination_balance_after: dst in BAL ? BAL[dst].toFixed(2) : null }] } });
   };
@@ -167,7 +173,9 @@ export function createMockApi(now = new Date()) {
   const rent = (d: number) => Math.round(2150 / stepped(d, 7, RENT_UPS) / 5) * 5;
   // Subscriptions went up in steps, and some didn't exist yet: [years ago from, price]
   const SUBS: Record<string, [number, number][]> = { StreamFlix: [[5, 9.99], [2.5, 12.99], [1, 15.49]], 'Tunes Plus': [[6, 9.99], [3, 10.99], [1.5, 11.99]] };
-  const STARTS: Record<string, number> = { 'Online Store': 22, FiberNet: 24, 'FitLife Gym': 16, 'Photo Vault': 9, 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7, 'Cinema Club': 4, 'Ticket Hub': 4, 'Pet Supply Co': 3, 'Hardware Hub': 5, 'Salon & Spa': 4, 'Gift Shop': 5, 'Ride Share': 4 };   // opened this many years ago
+  // opened this many years ago
+  const STARTS: Record<string, number> = { 'Online Store': 22, FiberNet: 24, 'FitLife Gym': 16, 'Photo Vault': 9, 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7,
+    'Cinema Club': 4, 'Ticket Hub': 4, 'Pet Supply Co': 3, 'Hardware Hub': 5, 'Salon & Spa': 4, 'Gift Shop': 5, 'Ride Share': 4 };
   // More shopping before the holidays, more driving and eating out in summer, bigger power bills in winter and August
   const season = (cat: string, m: number) => cat === 'Shopping' ? [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 2.2][m]
     : cat === 'Gas' ? (m >= 5 && m <= 7 ? 1.25 : 1) : cat === 'Dining' ? (m >= 5 && m <= 7 ? 1.15 : m === 11 ? 1.3 : 1)
@@ -491,7 +499,9 @@ export function createMockApi(now = new Date()) {
       return method === 'PUT' ? saveBill(m[1], body, q) : { data: billJson(BILLS[at], q) };
     }
     if ((m = path.match(/^\/bills\/(\d+)\/transactions$/))) return page(TX.filter(g => jd(g).bill_id === m![1] && inRange(g, q)), q);
-    if (path === '/link-types') return page([['1', 'Related', 'relates to', 'relates to'], ['2', 'Refund', 'is (partially) refunded by', '(partially) refunds'], ['3', 'Paid', 'is (partially) paid for by', '(partially) pays for'], ['4', 'Reimbursement', 'is (partially) reimbursed by', '(partially) reimburses']]
+    if (path === '/link-types')
+      return page([['1', 'Related', 'relates to', 'relates to'], ['2', 'Refund', 'is (partially) refunded by', '(partially) refunds'],
+        ['3', 'Paid', 'is (partially) paid for by', '(partially) pays for'], ['4', 'Reimbursement', 'is (partially) reimbursed by', '(partially) reimburses']]
       .map(([id, name, inward, outward]) => ({ id, type: 'link_types', attributes: { name, inward, outward, editable: false } })), q);
     if ((m = path.match(/^\/tags\/([^/]+)\/transactions$/))) { const tag = decodeURIComponent(m[1]).toLowerCase(); return page(TX.filter(g => jd(g).tags.some(t => t.toLowerCase() === tag) && inRange(g, q) && (!q.type || jd(g).type === q.type)), q); }
     if ((m = path.match(/^\/transaction-journals\/(\d+)\/links$/))) return page(LINKS.filter(l => [l.attributes.inward_id, l.attributes.outward_id].includes(m![1])), q);
@@ -554,7 +564,9 @@ export function createMockApi(now = new Date()) {
       const words = s.replace(/(^| )-?[a-z_]+:("[^"]*"|[^ ]+)/g, ' ').replace(/"/g, '').split(' ').filter(Boolean), named = (['category', 'budget', 'bill'] as const).map(k => [k, op(k) ?? op(k + '_is')] as const).filter(x => x[1] != null), tag = op('tag') ?? op('tag_is');
       return page(TX.filter(g => {
         const t = jd(g), v = +t.amount, d = t.date.slice(0, 10);
-        return words.every(w => t.description.toLowerCase().includes(w)) && named.every(([k, name]) => (t[`${k}_name`] || '').toLowerCase() === name) && (tag == null || t.tags.some(x => x.toLowerCase() === tag)) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type) && t.type !== not
+        return words.every(w => t.description.toLowerCase().includes(w)) && named.every(([k, name]) => (t[`${k}_name`] || '').toLowerCase() === name)
+          && (tag == null || t.tags.some(x => x.toLowerCase() === tag)) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is)
+          && (!type || t.type === type) && t.type !== not
           && (!bare || !t.category_name) && (!after || d >= after) && (!before || d <= before) && (!added || g.attributes.created_at.slice(0, 10) >= added);
       }), q);
     }

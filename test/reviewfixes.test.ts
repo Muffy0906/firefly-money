@@ -191,7 +191,11 @@ describe('what couldn’t be read isn’t shown as $0', () => {
   const only = (path: string, when: (q: Record<string, string>) => boolean) => on('GET ' + path, x => when(x.q) ? fail(500) : demo(path, x.q));
   // What was read before no longer counts
   let clock = 0; const later = () => { clock += 60e3; vi.setSystemTime(+NOW + clock); S.freshAfter = +NOW + clock; CACHE.clear(); PAGES.clear(); }; beforeEach(later); afterEach(() => { S.freshAfter = 0; });
-  const csv = async () => { let b: Blob | undefined; URL.createObjectURL = x => { b = x as Blob; return 'blob:x'; }; URL.revokeObjectURL = () => {}; HTMLAnchorElement.prototype.click = () => {}; App.reportCsv(); return new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsText(b!); }); };
+  const csv = async () => {
+    let b: Blob | undefined; URL.createObjectURL = x => { b = x as Blob; return 'blob:x'; }; URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = () => {}; App.reportCsv();
+    return new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsText(b!); });
+  };
   it('in a report, on its cards and in its CSV', async () => {
     on('GET /insight/expense/total', () => fail(500)); on('GET /insight/expense/tag', () => fail(500)); on('GET /accounts', x => x.q.date ? fail(500) : demo('/accounts', x.q));
     await open('reports'); expect(kpi('Earned')).toMatch(/\$\d/);

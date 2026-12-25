@@ -7,7 +7,7 @@ const pages = readdirSync('app/src/pages').map(f => [f, readFileSync('app/src/pa
 
 describe('one page head', () => {
   it('head() always renders the subtitle slot, with or without a subtitle', () => {
-    expect(dom).toMatch(/<div class="head-text">\$\{tools \? .*<h1>\$\{title\}<\/h1>`\}<div class="sub-slot">/);
+    expect(dom).toMatch(/<div class="head-text">\$\{\s*tools \? .*<h1>\$\{title\}<\/h1>`\}<div class="sub-slot">/);
   });
   it('the other places that draw a head (loading skeleton, Clean up) use the same slot', () => {
     for (const f of ['app/src/core/router.ts', 'app/src/pages/cleanup.ts']) expect(readFileSync(f, 'utf8')).toMatch(/class="head-text".*class="sub-slot"/);

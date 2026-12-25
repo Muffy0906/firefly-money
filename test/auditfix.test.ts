@@ -80,7 +80,7 @@ describe('small fixes', () => {
     expect(acc).toContain("['assets', 'cards', 'liabilities', 'expense', 'revenue'].includes(r.q.tab)");
     expect(tx).toContain('id(q.budget)');
     expect(tx).toContain('encodeURIComponent(q.tag)');
-    expect(fc).toContain('data-key="${e.key}" data-onchange="App.fcToggle(this.dataset.key, this.checked)"');
+    expect(fc).toMatch(/data-key="\$\{\s*e\.key\}" data-onchange="App\.fcToggle\(this\.dataset\.key, this\.checked\)"/);
   });
   it('M2: the narrowest phones get tighter tables', () => {
     expect(readFileSync('app/assets/money.css', 'utf8')).toMatch(/max-width: 340px\) \{\s*\.tbl th, \.tbl td \{ padding-left: 8px/);

@@ -59,7 +59,13 @@ FOCUS_VIEWS[''] = async (r, paint) => {
     ];
     paint(html`${head('Overview', month(), alerts)}${gettingStarted()}${numbers('overview', nums)}${cards(
       card('Where it went', gone(shares) ? sorry() : !shares ? waitRows : top.length ? rows(shareRows(top, catHref(null), { still: !live })) : none('Nothing spent yet.'), { link: { href: '#/categories', label: 'All' } }),
-      !live ? (moves.length ? card('What changed', rows(moves), { link: { href: '#/reports', label: 'Report' } }) : '') : card('Coming up', gone(bills) ? sorry() : !bills ? waitRows : up.length ? rows(up.map(b => ({ name: b.i.name, sub: late(b.next), value: billMoney(b.amount, b.due, money0), href: '#/bills' }))) : none('Nothing due soon.'), { link: { href: '#/bills', label: 'All' } }))}`);
+      !live ? (moves.length ? card('What changed', rows(moves), { link: { href: '#/reports', label: 'Report' } }) : '')
+        : card('Coming up',
+          gone(bills) ? sorry() : !bills ? waitRows
+            : up.length ? rows(up.map(b => ({ name: b.i.name, sub: late(b.next), value: billMoney(b.amount, b.due, money0), href: '#/bills' })))
+            : none('Nothing due soon.'),
+          { link: { href: '#/bills', label: 'All' } }))
+      }`);
   });
   await each.settle();
 };

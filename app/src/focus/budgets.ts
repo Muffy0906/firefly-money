@@ -26,11 +26,22 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
   const all = arr(res).map(b => normBudget(b, limits || {})), on = all.filter(b => b.active), set = on.filter(b => b.lim && b.lim.amount), unset = on.filter(b => !b.lim || !b.lim.amount);
   if (paint.live) { if (limits) S.budgetLimits = limits; S.budgetCache = Object.fromEntries(all.map(b => [b.id, b])); }
   const add = { label: 'New budget', click: html`data-onclick="App.budgetForm()"` };
-  if (!on.length) return paint(html`${head('Budgets', month())}<section class="panel">${emptyState('budgets', 'No budgets yet', 'Give a category a monthly limit and see how fast you are using it, with a warning before you go over.', html`<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>`)}</section>`);
+  if (!on.length)
+    return paint(html`${head('Budgets', month())}<section class="panel">${
+      emptyState('budgets', 'No budgets yet', 'Give a category a monthly limit and see how fast you are using it, with a warning before you go over.',
+        html`<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>`)
+      }</section>`);
 
   const total = set.reduce((s, b) => s + b.lim!.amount, 0), spent = set.reduce((s, b) => s + b.spent, 0), left = total - spent;
   // No amounts yet: what each budget has spent, and room for the rest
-  if (!limits) return paint(html`${head('Budgets', month())}<section class="panel fm-top"><div class="fm-nums fm-n1"><div class="fm-num"><span class="fm-k">Spent</span><strong class="big num">${money0(on.reduce((s, b) => s + b.spent, 0))}</strong></div></div>${waitChart}</section>${card('Your budgets', rows(on.map(b => ({ name: b.name, value: money0(b.spent) + ' spent', href: '#/transactions?budget=' + b.id })), { two: true }), { cls: 'fm-wide' })}`);
+  if (!limits)
+    return paint(html`${
+      head('Budgets', month())
+      }<section class="panel fm-top"><div class="fm-nums fm-n1"><div class="fm-num"><span class="fm-k">Spent</span><strong class="big num">${
+      money0(on.reduce((s, b) => s + b.spent, 0))}</strong></div></div>${waitChart}</section>${
+      card('Your budgets', rows(on.map(b => ({ name: b.name, value: money0(b.spent) + ' spent', href: '#/transactions?budget=' + b.id })), { two: true }),
+        { cls: 'fm-wide' })
+      }`);
   const wait = (chart: Num['chart']) => history === undefined ? waitChart : chart;
   // The month so far adding up toward the total, and the last six months next to theirs
   const mine = history ? set.map(b => history[b.id]).filter(Boolean) : [], n = daysBetween(cur.start, cur.end) + 1, upTo = live ? daysBetween(cur.start, t) + 1 : n;
@@ -51,7 +62,9 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
   }).sort((x, y) => +(y.used > 100) - +(x.used > 100) || +(y.pace?.tone === 'warn') - +(x.pace?.tone === 'warn') || y.used - x.used);
   const rowOf = ({ b, used, pace }: typeof list[0]): Row => {
     const over = b.spent - b.lim!.amount, risky = !!pace && pace.tone === 'warn';
-    return { name: b.name, value: over > 0 ? html`<span class="up">${money0(over)} over</span>` : money0(-over) + ' left', sub: risky ? pace!.text : '', pct: used, tone: over > 0 ? 'over' : risky ? 'warn' : undefined, mark: pace && !future ? pace.at * 100 : undefined, href: '#/transactions?budget=' + b.id };
+    return { name: b.name, value: over > 0 ? html`<span class="up">${money0(over)} over</span>` : money0(-over) + ' left', sub: risky ? pace!.text : '',
+      pct: used, tone: over > 0 ? 'over' : risky ? 'warn' : undefined, mark: pace && !future ? pace.at * 100 : undefined,
+      href: '#/transactions?budget=' + b.id };
   };
   // One with no amount yet: type it here
   const blank = (b: typeof on[0]): Row => ({ name: b.name, sub: b.spent >= 1 ? 'Spent ' + money0(b.spent) : '', href: '#/transactions?budget=' + b.id,

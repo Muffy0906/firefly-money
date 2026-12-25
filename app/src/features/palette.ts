@@ -23,7 +23,8 @@ let palItems: PalItem[] = [], palShown: PalItem[] = [], palIdx = 0;
 // Extra words each page answers to, so "debt" finds the Loan planner and "savings" finds Piggy banks
 const PAGE_KEYS: Record<string, string> = {
   '': 'home dashboard summary net worth', forecast: 'future cash flow safe to spend what if scenarios', transactions: 'activity spending history expenses income transfers',
-  review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations unusual anomalies duplicate double charged odd spike', accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
+  review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations unusual anomalies duplicate double charged odd spike',
+  accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
   budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar recurring repeating charges audit scheduled automatic',
   piggy: 'savings goals', rules: 'automation auto categorize', scorecard: 'grades ratings personality habits score share report card', year: 'wrapped year review annual story recap', timeline: 'history past months net worth over time story milestones scroll back',
   reports: 'charts compare year csv sankey month monthly summary recap highlights merchants payees trends rising falling new pay', settings: 'preferences options',
@@ -104,7 +105,10 @@ export async function openPalette(question?: string) {
   if (el('palette').hidden) return;
   const items = baseItems();
   if (L) {
-    L.accounts.filter(a => a.active && (isAsset(a) || isLiab(a))).forEach(a => items.push({ label: a.name, kind: isCard(a) ? 'Credit card' : isLiab(a) ? 'Loan' : 'Account', sub: isLiab(a) ? moneyIn((a.nat || a).debt, a.currency) + ' owed' : moneyIn((a.nat || a).balance, a.currency), keys: a.number, go: '#/account/' + a.id }));
+    L.accounts.filter(a => a.active && (isAsset(a) || isLiab(a)))
+      .forEach(a => items.push({ label: a.name, kind: isCard(a) ? 'Credit card' : isLiab(a) ? 'Loan' : 'Account',
+        sub: isLiab(a) ? moneyIn((a.nat || a).debt, a.currency) + ' owed' : moneyIn((a.nat || a).balance, a.currency), keys: a.number,
+        go: '#/account/' + a.id }));
     L.budgets.filter(b => b.active).forEach(b => items.push({ label: b.name, kind: 'Budget', keys: b.notes, go: '#/transactions?budget=' + b.id }));
     L.categories.forEach(c => items.push({ label: c.name, kind: 'Category', keys: c.notes, go: '#/transactions?category=' + c.id }));
     L.tags.forEach(t => items.push({ label: t.name, kind: 'Tag', go: '#/transactions?tag=' + t.id }));
@@ -179,7 +183,9 @@ function palFilter(keepIdx?: boolean) {
 }
 function itemHtml(it: PalItem, i: number): Html {
   const right = it.tx ? html`<span class="num ${it.amt! < 0 ? 'neg' : it.amt! > 0 ? 'pos' : 'neutral'}">${it.amt! > 0 ? '+' : ''}${money(it.amt!)}</span>` : html`<span class="k">${it.kind}</span>`;
-  return html`<div class="pal-item${i === palIdx ? ' on' : ''}" role="option" id="palopt${i}" aria-selected="${i === palIdx ? 'true' : 'false'}" data-i="${i}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${it.sub ? html`<span class="pal-sub">${it.sub}</span>` : ''}</span>${right}</div>`;
+  return html`<div class="pal-item${i === palIdx ? ' on' : ''}" role="option" id="palopt${i}" aria-selected="${i === palIdx ? 'true' : 'false'}" data-i="${
+    i}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${
+    it.sub ? html`<span class="pal-sub">${it.sub}</span>` : ''}</span>${right}</div>`;
 }
 function drawPal() {
   const q = el<HTMLInputElement>('palQ').value.trim();

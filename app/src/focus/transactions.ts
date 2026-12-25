@@ -35,7 +35,12 @@ FOCUS_VIEWS.transactions = async (r, paint) => {
   const build = (nums: Html | '' | null) => {
     if (paint.live) { S.txPage = groups; S.feed = { next: 2, pages, opts: {}, more: async n => arr(await load(n)).map(normGroup) }; }
     const early = !search && !groups.length && cur.start > todayIso(), none = search ? (found ? 'No transaction says that. Try one of the matches above.' : 'No match. Try a shorter search.') : early ? cur.label + ' hasn’t started yet.' : 'A quiet month so far.';
-    return html`${range ? backLink('#/transactions', 'Transactions') : ''}${head(search ? 'Search results' : range ? cur.label : 'Transactions', search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`)}${search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${range ? '' : txBar(search, type)}${found}${feed(groups, { empty: none, more: pages > 1 })}`;
+    return html`${range ? backLink('#/transactions', 'Transactions') : ''}${
+      head(search ? 'Search results' : range ? cur.label : 'Transactions',
+        search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`)
+      }${
+      search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${range ? '' : txBar(search, type)}${
+      found}${feed(groups, { empty: none, more: pages > 1 })}`;
   };
   const quick = search ? null : await Promise.race([topP, sleep(Math.min(READ_MS, paint.wait ?? 300)).then(() => null)]);
   if (quick == null && (search || paint.live)) paint(build(null));
@@ -80,20 +85,29 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   const now = v(out(inside(cur))), did = inc ? 'Received' : 'Spent', list = sc.kind === 'bill' ? groups : inside(cur);
   const usual = v(usualOf(sums));
   const chart = history === undefined ? waitChart : history && history.some(m => m.limit > 0)
-    ? monthBars(history.map(m => ({ short: m.short, label: m.label, y: +m.start.slice(0, 4), m: +m.start.slice(5, 7) - 1, v: m.spent })), n => 'Spent ' + money0(n), 'Spent each month', { limit: history.map(m => m.limit || null), limitName: 'Budget', name: 'Spent', tip: i => 'Spent ' + money0(history[i].spent) + (history[i].limit ? ' of ' + money0(history[i].limit) : '') })
+    ? monthBars(history.map(m => ({ short: m.short, label: m.label, y: +m.start.slice(0, 4), m: +m.start.slice(5, 7) - 1, v: m.spent })),
+      n => 'Spent ' + money0(n), 'Spent each month',
+      { limit: history.map(m => m.limit || null), limitName: 'Budget', name: 'Spent',
+        tip: i => 'Spent ' + money0(history[i].spent) + (history[i].limit ? ' of ' + money0(history[i].limit) : '') })
     : monthBars(ms.map((m, i) => ({ ...m, v: v(sums[i]) })), n => did + ' ' + money0(n), did + ' each month', at ? inList(ms) : {});
   const paid = at ? groups.map(g => out([g])) : [], next = at ? nextBillDate(at, t) : null;
   const spentNum: Num = { key: 'spent', label: live && !inc ? 'Spent so far' : did, value: money0(now), count: now, chart, sub: range ? cur.label : usual >= 1 && !live ? delta(now - usual, (a, more) => a + (more ? ' more' : ' less') + ' than usual', !inc) : '' };
   const nums: Num[] = at ? [
     { key: 'spent', label: 'Last 12 months', value: money0(v(year)), count: v(year), chart },
-    { key: 'each', label: billOnce(at) ? 'One time' : 'Last paid', value: money(paid[0] || billAmount(at)), sub: paid.length > 1 && Math.abs(paid[0] - paid[1]) >= .01 ? html`${arrow(paid[0] > paid[1], paid[0] > paid[1])}${money(Math.abs(paid[0] - paid[1])) + (paid[0] > paid[1] ? ' more' : ' less') + ' than before'}` : '' },
+    { key: 'each', label: billOnce(at) ? 'One time' : 'Last paid', value: money(paid[0] || billAmount(at)),
+      sub: paid.length > 1 && Math.abs(paid[0] - paid[1]) >= .01 ? html`${arrow(paid[0] > paid[1], paid[0] > paid[1])}${
+        money(Math.abs(paid[0] - paid[1])) + (paid[0] > paid[1] ? ' more' : ' less') + ' than before'}` : '' },
     { key: 'next', label: 'Next payment', value: next ? (daysBetween(t, next) < 300 ? fmtDay : fmtDate)(next) : '—' },
   ] : lim && lim.amount ? [
     { key: 'left', label: now > lim.amount ? 'Over budget' : 'Left', value: money0(Math.abs(lim.amount - now)), count: Math.abs(lim.amount - now), bad: now > lim.amount, chart, sub: live && now < lim.amount ? perDay(lim.amount - now, daysBetween(t, cur.end) + 1) : '' },
     { key: 'spent', label: 'Spent', value: money0(now), count: now },
   ] : [spentNum, ...(usual >= 1 ? [{ key: 'usual', label: 'Usual month', value: money0(usual), count: usual }] : [])];
   // A budget's amount for the month is set here, in place
-  if (budget && !range) nums.push({ key: 'limit', label: 'Budget for ' + cur.short, value: limits === undefined ? waitValue : html`<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="${lim && lim.amount ? lim.amount : ''}" data-onchange="App.setLimit('${sc.id}', this)" aria-label="Budget for ${sc.name}">` });
+  if (budget && !range)
+    nums.push({ key: 'limit', label: 'Budget for ' + cur.short,
+      value: limits === undefined ? waitValue
+        : html`<input class="inline num" type="number" min="0" step="1" placeholder="Set…" value="${
+          lim && lim.amount ? lim.amount : ''}" data-onchange="App.setLimit('${sc.id}', this)" aria-label="Budget for ${sc.name}">` });
   if (paint.live) {
     S.feed = { next: 2, pages: Math.ceil(list.length / PER), opts: {}, more: async n => list.slice((n - 1) * PER, n * PER) };
     if (limits) S.budgetLimits = limits;

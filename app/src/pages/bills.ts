@@ -166,7 +166,14 @@ VIEWS.bills = async (r, paint) => {
     const { at, dues, paidN, due, paid, early, got, approx: ap } = x, bc = String(at.currency_code || '');
     const tail = parts ? html` <span class="sub-s">· ${parts} parts</span>` : '';
     return at.active === false ? html`<span class="chip">Inactive</span>` : paid ? html`<span class="chip good">${early ? 'Paid early' : 'Paid this month'}</span>${tail}` :
-      due ? html`${due < t ? html`<span class="chip bad">Overdue since ${fmtDay(due)}</span>` : html`<span class="chip warn">Due ${fmtDay(due)}</span>`}${got ? html` <span class="sub-s">${ap ? '≈ ' : ''}${moneyIn(got, bc)} of ${moneyIn(num(at.amount_min), bc)} paid</span>` : paidN ? html` <span class="sub-s">${paidN} of ${paidN + dues.length} paid</span>` : ''}${tail}` : (next => html`<span class="chip">${next ? 'Next ' + fmtDate(next) : at.end_date && String(at.end_date).slice(0, 10) < t ? 'Ended' : 'Next —'}</span>${tail}`)(nextBillDate(at, cur.start > t ? cur.start : t));
+      due ? html`${due < t ? html`<span class="chip bad">Overdue since ${fmtDay(due)}</span>` : html`<span class="chip warn">Due ${fmtDay(due)}</span>`}${
+        got ? html` <span class="sub-s">${ap ? '≈ ' : ''}${moneyIn(got, bc)} of ${moneyIn(num(at.amount_min), bc)} paid</span>`
+          : paidN ? html` <span class="sub-s">${paidN} of ${paidN + dues.length} paid</span>` : ''
+        }${
+        tail}`
+      : (next => html`<span class="chip">${next ? 'Next ' + fmtDate(next) : at.end_date && String(at.end_date).slice(0, 10) < t ? 'Ended' : 'Next —'}</span>${
+          tail}`)(nextBillDate(at,
+        cur.start > t ? cur.start : t));
   };
   const unconverted = (amount: string) => html`${amount}<div class="sub-s">not converted</div>`;
   const amtOf = (at: At<FFBill>) => {
@@ -177,18 +184,37 @@ VIEWS.bills = async (r, paint) => {
   const everyOf = (at: At<FFBill>) => { if (billOnce(at)) return 'One time'; const f = FREQ[at.repeat_freq] || [at.repeat_freq, 1]; return at.skip ? 'Every ' + (at.skip + 1) + ' ' + f[0] + 's' : 'Every ' + f[0]; };
   const rowOf = (x: Info, part = false, key = '') => {
     const { b, at, paid } = x, status = statusOf(x);
-    return html`<tr${at.active === false ? html` style="opacity:.5"` : ''}${part ? html` class="bill-part" data-parts="${key}" hidden` : ''}><td><a class="desc" href="#/transactions?bill=${b.id}" style="text-decoration:none">${at.name}</a><div class="sub-s">${everyOf(at)}${billEnds(at)}</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${amtOf(at)}</td><td class="act">${at.active !== false && !paid ? html`<button class="btn small primary" data-onclick="App.billPay('${b.id}')" aria-label="Record a payment for ${at.name}">${recordLabel}</button> ` : ''}<button class="btn small" data-onclick="App.billForm('${b.id}')">Edit</button></td></tr>`;
+    return html`<tr${at.active === false ? html` style="opacity:.5"` : ''}${
+      part ? html` class="bill-part" data-parts="${key}" hidden` : ''}><td><a class="desc" href="#/transactions?bill=${b.id}" style="text-decoration:none">${
+      at.name}</a><div class="sub-s">${everyOf(at)}${billEnds(at)}</div><div class="show-s">${status}</div></td><td class="hide-s">${
+      status}</td><td class="amt">${amtOf(at)}</td><td class="act">${
+      at.active !== false && !paid ? html`<button class="btn small primary" data-onclick="App.billPay('${b.id}')" aria-label="Record a payment for ${
+        at.name}">${recordLabel}</button> ` : ''
+      }<button class="btn small" data-onclick="App.billForm('${
+      b.id}')">Edit</button></td></tr>`;
   };
   // A bill split into parts is one row: the total, the earliest unpaid date and how many parts are paid. It opens in place to the parts, each with its own Record payment and Edit.
   const groupRow = (item: BillItem) => {
     const xs = item.parts.map(info), live = xs.filter(x => x.at.active !== false), open = live.filter(x => !x.paid), pending = open.filter(x => x.due).sort((a, c) => a.due.localeCompare(c.due)), n = xs.length;
     const total = xs.reduce((s, x) => s + billAmount(x.at), 0), paidParts = live.filter(x => x.paid).length, lead = pending[0] || open[0] || xs[0];
     const status = !live.length ? html`<span class="chip">Inactive</span>` : !open.length ? html`<span class="chip good">${xs.every(x => x.early) ? 'Paid early' : 'Paid this month'}</span> <span class="sub-s">· ${n} parts</span>` :
-      pending.length ? html`${pending[0].due < t ? html`<span class="chip bad">Overdue since ${fmtDay(pending[0].due)}</span>` : html`<span class="chip warn">Due ${fmtDay(pending[0].due)}</span>`} <span class="sub-s">${paidParts ? paidParts + ' of ' + n + ' paid' : n + ' parts'}</span>` : statusOf(lead, n);
+      pending.length ? html`${
+        pending[0].due < t ? html`<span class="chip bad">Overdue since ${fmtDay(pending[0].due)}</span>`
+          : html`<span class="chip warn">Due ${fmtDay(pending[0].due)}</span>`
+        } <span class="sub-s">${
+        paidParts ? paidParts + ' of ' + n + ' paid' : n + ' parts'}</span>`
+      : statusOf(lead, n);
     const pay = pending.map(x => x.b.id), same = new Set(xs.map(x => x.at.currency_code)).size === 1;
     const fc = same && isForeign(xs[0].at.currency_code) ? String(xs[0].at.currency_code) : '';
     const money$ = same && !fc ? money(total) : fc && convertToPrimary(1, fc) == null ? unconverted(moneyIn(xs.reduce((s, x) => s + (num(x.at.amount_min) + num(x.at.amount_max)) / 2, 0), fc)) : approx(total);
-    const heading = html`<tr><td><button type="button" class="link desc bill-parts-toggle" aria-expanded="false" data-onclick="App.billParts('${item.key}', this)">${item.name}<span class="chev" aria-hidden="true"> ›</span></button><div class="sub-s">${xs.every(x => billOnce(x.at)) ? '' : everyOf(xs[0].at) + ' · '}${n} parts</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${money$}</td><td class="act">${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')"${pay.length > 1 ? '' : html` aria-label="Record a payment for ${item.name}"`}>${pay.length > 1 ? 'Record all' : recordLabel}</button> ` : ''}<button class="btn small" data-onclick="App.billParts('${item.key}', this)">Parts</button></td></tr>`;
+    const heading = html`<tr><td><button type="button" class="link desc bill-parts-toggle" aria-expanded="false" data-onclick="App.billParts('${
+      item.key}', this)">${item.name}<span class="chev" aria-hidden="true"> ›</span></button><div class="sub-s">${
+      xs.every(x => billOnce(x.at)) ? '' : everyOf(xs[0].at) + ' · '}${n} parts</div><div class="show-s">${status}</div></td><td class="hide-s">${
+      status}</td><td class="amt">${money$}</td><td class="act">${
+      pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')"${
+        pay.length > 1 ? '' : html` aria-label="Record a payment for ${item.name}"`}>${pay.length > 1 ? 'Record all' : recordLabel}</button> ` : ''
+      }<button class="btn small" data-onclick="App.billParts('${
+      item.key}', this)">Parts</button></td></tr>`;
     return html`${heading}${htmlList(xs.map(x => rowOf(x, true, item.key)))}`;
   };
   const rowsOf = (items: FFBill[]) => {
@@ -200,14 +226,27 @@ VIEWS.bills = async (r, paint) => {
     }));
   };
   // What isn't due this month stays one row away, with its count, in the same table so the columns line up
-  const restRows = !showAll && rest.length ? html`<tbody><tr class="bills-more"><td colspan="4"><button type="button" aria-expanded="false" data-onclick="App.billsRest(this)">Not due this month <span class="chip">${rest.length}</span></button></td></tr></tbody><tbody class="bills-rest" hidden>${rowsOf(rest)}</tbody>` : '';
+  const restRows = !showAll && rest.length ? html`<tbody><tr class="bills-more"><td colspan="4"><button type="button" aria-expanded="false" data-onclick="App.billsRest(this)">Not due this month <span class="chip">${
+    rest.length}</span></button></td></tr></tbody><tbody class="bills-rest" hidden>${rowsOf(rest)}</tbody>` : '';
   const table = (items: FFBill[]) => html`<table class="tbl bills-tbl">${items.length ? html`<thead><tr><th>Bill</th><th class="hide-s">${S.all ? 'This month’s status' : cur.label}</th><th class="r">Amount</th><th></th></tr></thead><tbody>${rowsOf(items)}</tbody>` : ''}${restRows}</table>`;
   const rows = list.length;
   S.billCache = Object.fromEntries(bills.map(b => [String(b.id), b.attributes]));
   const cal = (r.q.view || LS.get('billsView', 'list')) === 'calendar' && bills.length;
   const sw = bills.length ? viewSwitch('View', html`${viewBtn(!cal, 'viewlist', 'List', html`data-onclick="App.billsView('list')"`)}${viewBtn(!!cal, 'viewcal', 'Calendar', html`data-onclick="App.billsView('calendar')"`)}`) : '';
-  paint(html`${head('Bills', 'About ' + money0(monthly.total) + ' a month across ' + monthly.count + ' active bill' + (monthly.count === 1 ? '' : 's'), html`${monthNav(true, undefined, true)}${sw}<button class="btn primary" data-add="New bill" data-onclick="App.billForm()">+ New bill</button>`)}${bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''}${cal ? billCalendar(bills, cur) : html`<section class="panel flush">${bills.length ? html`${rows ? '' : emptyNote(html`Nothing due in ${cur.label}.`)}${table(list)}`
-      : emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.', html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}</section>`}<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p><div id="recurBox">${kept('recurBox')}</div><div id="subsBox">${kept('subsBox')}</div>`);
+  paint(html`${
+    head('Bills', 'About ' + money0(monthly.total) + ' a month across ' + monthly.count + ' active bill' + (monthly.count === 1 ? '' : 's'),
+      html`${monthNav(true, undefined, true)}${sw}<button class="btn primary" data-add="New bill" data-onclick="App.billForm()">+ New bill</button>`)
+    }${
+    bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${
+      showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''
+    }${
+    cal ? billCalendar(bills, cur)
+      : html`<section class="panel flush">${bills.length ? html`${rows ? '' : emptyNote(html`Nothing due in ${cur.label}.`)}${table(list)}`
+      : emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.',
+        html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)
+      }</section>`
+      }<p class="sub-s" style="margin-top:16px">Firefly marks a bill paid when a transaction is linked to it — pick the bill in the transaction form, or let your rules do it.</p><div id="recurBox">${
+      kept('recurBox')}</div><div id="subsBox">${kept('subsBox')}</div>`);
   const tok = S.tok;
   // The page may still be animating in when the answer arrives, so wait a moment for the box to exist
   const put = (id: string, markup: Html | string, n = 0) => {
@@ -278,7 +317,13 @@ function billCalendar(bills: FFBill[], cur: Period) {
   const agenda = htmlList(Object.keys(days).sort().map(d => html`<div class="bcal-agenda-day"><div class="eyebrow">${fmtDay(d)}${d === t ? ' · today' : ''}</div>${htmlList(days[d].map(row))}</div>`));
   const left = [...new Set(Object.values(days).flat().flatMap(x => x.own ? [x.own.code] : []))];
   const kpi = (label: string, v: number, cls = '') => kpiCard(label, money0(v), null, cls);
-  return html`<div class="kpis">${kpi('Paid', sum.paid, 'pos')}${kpi('Still due', sum.due)}${sum.late ? kpi('Overdue', sum.late, 'neg') : ''}</div><section class="panel bcal"><div class="bcal-dow">${htmlList(weekOrder(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']).map(d => html`<span>${d}</span>`))}</div><div class="bcal-grid">${htmlList(cells)}</div></section><section class="panel bcal-agenda">${agenda ? html`<div class="list">${agenda}</div>` : html`${emptyNote(html`Nothing due in ${cur.label}.`)}`}</section><p class="sub-s" style="margin-top:12px">Amounts are each bill’s expected amount. Tap a paid bill to open the charge that paid it.</p>${left.length ? html`<p class="sub-s">Leaves out ${left.join(', ')} (not converted)</p>` : ''}`;
+  return html`<div class="kpis">${kpi('Paid', sum.paid, 'pos')}${kpi('Still due', sum.due)}${
+    sum.late ? kpi('Overdue', sum.late, 'neg') : ''}</div><section class="panel bcal"><div class="bcal-dow">${
+    htmlList(weekOrder(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']).map(d => html`<span>${d}</span>`))}</div><div class="bcal-grid">${
+    htmlList(cells)}</div></section><section class="panel bcal-agenda">${
+    agenda ? html`<div class="list">${agenda}</div>` : html`${emptyNote(html`Nothing due in ${cur.label}.`)}`
+    }</section><p class="sub-s" style="margin-top:12px">Amounts are each bill’s expected amount. Tap a paid bill to open the charge that paid it.</p>${
+    left.length ? html`<p class="sub-s">Leaves out ${left.join(', ')} (not converted)</p>` : ''}`;
 }
 function billsRest(b: HTMLElement) { const open = b.getAttribute('aria-expanded') !== 'true', body = b.closest('table')!.querySelector('.bills-rest'); b.setAttribute('aria-expanded', String(open)); if (body) (body as HTMLElement).hidden = !open; }
 function billsAll(on: boolean) { LS.set('billsAll', !!on); route(); }
@@ -375,10 +420,39 @@ async function billForm(id?: string, pre?: BillPre) {
   S.form = { id, payee: !id && pre ? pre.payee : '' };
   const L = await lists().catch(() => null), cur = String(at && at.currency_code || S.currency), codes = L ? billCurrencies(L.currencies, cur) : [];
   S.form.cur0 = cur;
-  const curBox = codes.length > 1 ? html`<label>Currency<select id="bl-cur" data-onchange="App.billCur()">${htmlList(codes.map(c => opt(c.code, c.code + ' · ' + c.name + (c.code === S.currency ? ' (main)' : ''), cur)))}</select></label><p class="hint" id="bl-curnote">${htmlList(curNote(cur, cur).map(x => html`<span>${x}</span> `))}</p>` : '';
+  const curBox = codes.length > 1 ? html`<label>Currency<select id="bl-cur" data-onchange="App.billCur()">${
+    htmlList(codes.map(c => opt(c.code, c.code + ' · ' + c.name + (c.code === S.currency ? ' (main)' : ''), cur)))
+    }</select></label><p class="hint" id="bl-curnote">${
+    htmlList(curNote(cur, cur).map(x => html`<span>${x}</span> `))}</p>` : '';
   openDrawer(id ? 'Edit bill' : 'New bill',
-    html`<form id="billForm" data-onsubmit="event.preventDefault();App.saveBill()"><label>Name<input type="text" id="bl-name" value="${at ? at.name : ''}" required></label>${curBox}<div class="grid2"><label>Amount<span class="sub-s" id="bl-minc">${amtCode(cur)}</span><input type="number" step="0.01" min="0" id="bl-min" value="${at ? num(at.amount_min) : ''}" required></label><label>Up to (optional)<span class="sub-s" id="bl-maxc">${amtCode(cur)}</span><input type="number" step="0.01" min="0" id="bl-max" value="${at && num(at.amount_max) !== num(at.amount_min) ? num(at.amount_max) : ''}"></label></div><p class="hint">For a bill that varies, such as electricity: the least it comes to, then the most.</p><label>${id ? 'First due date' : 'Next due date'}<input type="date" id="bl-date" value="${at ? String(at.date).slice(0, 10) : todayIso()}" required></label><label>Repeats every<div style="display:flex;gap:8px;margin-top:4px"><input type="number" min="1" step="1" id="bl-every" value="${(at && at.skip || 0) + 1}" style="width:70px"><select id="bl-freq" aria-label="Repeats" style="flex:1">${htmlList(Object.entries(EVERY).map(([k, l]) => opt(k, l, at ? at.repeat_freq : 'monthly')))}</select></div></label><div class="grid2 ends"><label>Ends on (optional)<input type="date" id="bl-end" value="${at && at.end_date ? String(at.end_date).slice(0, 10) : ''}"></label><label>Renew or cancel by (optional)<input type="date" id="bl-ext" value="${at && at.extension_date ? String(at.extension_date).slice(0, 10) : ''}"></label></div><p class="hint">For a contract or trial: after the end date Firefly stops expecting the bill. The second date is a reminder to renew or cancel.</p><label>Group (optional)<input type="text" id="bl-group" list="dl-groups" value="${at ? at.object_group_title || '' : ''}" placeholder="e.g. Housing, Subscriptions"></label><datalist id="dl-groups">${htmlList([...new Set(Object.values(S.billCache || {}).map(x => x.object_group_title).filter(Boolean))].map(g => html`<option value="${g}">`))}</datalist><label>Notes<textarea id="bl-notes" rows="3">${at ? at.notes || '' : ''}</textarea></label><label class="check"><input type="checkbox" id="bl-active"${!at || at.active !== false ? ' checked' : ''}> Active</label>${S.form.payee ? html`<label class="check"><input type="checkbox" id="bl-rule" checked> Link charges from ${S.form.payee} to this bill, past and future (creates a rule)</label>` : ''}<button type="submit" hidden></button></form>`,
-    html`${id ? html`<button class="btn danger" data-onclick="App.deleteThing('bills','${id}','bill')">Delete</button>` : ''}<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="billSave" data-onclick="App.submit('billForm')">${id ? 'Save' : 'Create bill'}</button>`);
+    html`<form id="billForm" data-onsubmit="event.preventDefault();App.saveBill()"><label>Name<input type="text" id="bl-name" value="${
+      at ? at.name : ''}" required></label>${curBox}<div class="grid2"><label>Amount<span class="sub-s" id="bl-minc">${
+      amtCode(cur)}</span><input type="number" step="0.01" min="0" id="bl-min" value="${
+      at ? num(at.amount_min) : ''}" required></label><label>Up to (optional)<span class="sub-s" id="bl-maxc">${
+      amtCode(cur)}</span><input type="number" step="0.01" min="0" id="bl-max" value="${
+      at && num(at.amount_max) !== num(at.amount_min) ? num(at.amount_max) : ''
+      }"></label></div><p class="hint">For a bill that varies, such as electricity: the least it comes to, then the most.</p><label>${
+      id ? 'First due date' : 'Next due date'}<input type="date" id="bl-date" value="${
+      at ? String(at.date).slice(0, 10) : todayIso()
+      }" required></label><label>Repeats every<div style="display:flex;gap:8px;margin-top:4px"><input type="number" min="1" step="1" id="bl-every" value="${
+      (at && at.skip || 0) + 1}" style="width:70px"><select id="bl-freq" aria-label="Repeats" style="flex:1">${
+      htmlList(Object.entries(EVERY).map(([k, l]) => opt(k, l, at ? at.repeat_freq : 'monthly')))
+      }</select></div></label><div class="grid2 ends"><label>Ends on (optional)<input type="date" id="bl-end" value="${
+      at && at.end_date ? String(at.end_date).slice(0, 10) : ''}"></label><label>Renew or cancel by (optional)<input type="date" id="bl-ext" value="${
+      at && at.extension_date ? String(at.extension_date).slice(0, 10) : ''
+      }"></label></div><p class="hint">For a contract or trial: after the end date Firefly stops expecting the bill. The second date is a reminder to renew or cancel.</p><label>Group (optional)<input type="text" id="bl-group" list="dl-groups" value="${
+      at ? at.object_group_title || '' : ''}" placeholder="e.g. Housing, Subscriptions"></label><datalist id="dl-groups">${
+      htmlList([...new Set(Object.values(S.billCache || {}).map(x => x.object_group_title).filter(Boolean))].map(g => html`<option value="${g}">`))
+      }</datalist><label>Notes<textarea id="bl-notes" rows="3">${
+      at ? at.notes || '' : ''}</textarea></label><label class="check"><input type="checkbox" id="bl-active"${
+      !at || at.active !== false ? ' checked' : ''}> Active</label>${
+      S.form.payee ? html`<label class="check"><input type="checkbox" id="bl-rule" checked> Link charges from ${
+        S.form.payee} to this bill, past and future (creates a rule)</label>` : ''
+      }<button type="submit" hidden></button></form>`,
+    html`${
+      id ? html`<button class="btn danger" data-onclick="App.deleteThing('bills','${id}','bill')">Delete</button>` : ''
+      }<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="billSave" data-onclick="App.submit('billForm')">${
+      id ? 'Save' : 'Create bill'}</button>`);
 }
 // The currency beside the amount labels once there is more than one to pick from, and what a change of currency does
 const amtCode = (code: string) => isForeign(code) || (S.lists && S.lists.currencies.filter(c => c.enabled).length > 1) ? ' · ' + code : '';

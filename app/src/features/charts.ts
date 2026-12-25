@@ -45,7 +45,10 @@ function donutSegments(parts: Part[], radius: number) {
   let at = 0;
   return htmlList(parts.map((p, i) => {
     const len = Math.max(0, p.v / total * 100 - gap), off = at; at += p.v / total * 100;
-    return html`<circle class="seg" cx="60" cy="60" r="${radius}" pathLength="100" stroke="${p.color || SERIES[i % SERIES.length]}" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" style="--at:${(off / 100).toFixed(3)}" data-tip="${p.name + ' · ' + money0(p.v) + ' · ' + Math.round(p.v / total * 100) + '%'}${p.detail ? '\n' + p.detail : ''}" data-i="${i}"${p.key ? html` data-cat="${p.key}"` : ''}${p.go ? html` data-go="${p.go}"` : ''}></circle>`;
+    return html`<circle class="seg" cx="60" cy="60" r="${radius}" pathLength="100" stroke="${p.color || SERIES[i % SERIES.length]}" stroke-dasharray="${
+      len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" style="--at:${(off / 100).toFixed(3)}" data-tip="${
+      p.name + ' · ' + money0(p.v) + ' · ' + Math.round(p.v / total * 100) + '%'}${p.detail ? '\n' + p.detail : ''}" data-i="${i}"${
+      p.key ? html` data-cat="${p.key}"` : ''}${p.go ? html` data-go="${p.go}"` : ''}></circle>`;
   }));
 }
 // A breakdown of a whole (spending by category, payees, income sources): a donut with the total in the middle, then
@@ -79,21 +82,34 @@ export function shareChart(rows: Share[], middle: Html | string, label: string, 
   const greyName = shown.length > cut + 1 ? t('Everything else') : shown[cut]?.name;
   if (grey) slices.push({ name: greyName!, v: grey, color: 'var(--muted)', go: shown.length > cut + 1 ? o.rest : shown[cut].href, detail: greyRows.map(tagDetail).filter(Boolean).join('\n'), key: greyName });
   const most = Math.max(1, ...shown.map(r => r.v)), fold = o.more && rest.length > 1 ? shown.length - 1 : -1;
-  const cells = (r: Share & { c: string }) => html`<i style="background:${r.c}"></i><span class="name">${r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}${r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span><span class="track"><span class="fill" style="width:${(r.v / most * 100).toFixed(1)}%;background:${r.c}"></span></span><span class="num">${(r.v / total * 100).toFixed(0)}%</span>`;
+  const cells = (r: Share & { c: string }) => html`<i style="background:${r.c}"></i><span class="name">${
+    r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}${
+    r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span><span class="track"><span class="fill" style="width:${
+    (r.v / most * 100).toFixed(1)}%;background:${r.c}"></span></span><span class="num">${(r.v / total * 100).toFixed(0)}%</span>`;
   const row = (r: Share & { c: string }, slice = r.name) => html`<div class="part-wrap"><div class="part" data-cat="${slice}"${r.href ? html` data-go="${r.href}"` : ''}${r.children && r.children.length ? html` data-tip="${r.name}\n${tagDetail(r)}"` : ''}>${cells(r)}</div></div>`;
   // (its rows light the ring's grey slice, the one they are part of; a very long list stops at the biggest)
-  const opens = (r: Share & { c: string }) => html`<details class="part-wrap part-more" id="${o.more!}"><summary class="part" data-cat="${r.name}">${cells(r)}</summary><div class="parts">${htmlList(rest.slice(0, MOST_ROWS).map(x => row({ ...x, c: x.color || 'var(--muted)' }, r.name)))}${rest.length > MOST_ROWS ? html`<p class="sub-s">${t('{count} more', { count: rest.length - MOST_ROWS })}</p>` : ''}</div></details>`;
+  const opens = (r: Share & { c: string }) => html`<details class="part-wrap part-more" id="${o.more!}"><summary class="part" data-cat="${r.name}">${
+    cells(r)}</summary><div class="parts">${htmlList(rest.slice(0, MOST_ROWS).map(x => row({ ...x, c: x.color || 'var(--muted)' }, r.name)))}${
+    rest.length > MOST_ROWS ? html`<p class="sub-s">${t('{count} more', { count: rest.length - MOST_ROWS })}</p>` : ''}</div></details>`;
   const list = html`<div class="parts">${htmlList(shown.map((r, i) => i === fold ? opens(r) : row(r)))}</div>`;
   const children = shown.flatMap((r, i) => (r.children || []).filter(x => x.v > 0).map(x => ({ ...x, parent: i >= cut ? greyName! : r.name, color: r.c })));
   const inner = children.length ? nestedTagRing(children, total) : '';
-  return o.ring === false ? list : html`<div class="share">${inner ? html`<div class="donut nested-donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${donutSegments(slices, 48)}${inner}</svg><div class="mid"${o.go ? html` data-go="${o.go}" title="See these transactions"` : ''}>${middle}</div></div>` : donut(slices, middle, label, o.go)}${list}</div>`;
+  return o.ring === false ? list
+    : html`<div class="share">${
+      inner ? html`<div class="donut nested-donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${
+          donutSegments(slices, 48)}${inner}</svg><div class="mid"${o.go ? html` data-go="${o.go}" title="See these transactions"` : ''}>${middle}</div></div>`
+        : donut(slices, middle, label, o.go)
+      }${
+      list}</div>`;
 }
 function nestedTagRing(children: ({ name: string, v: number, parent: string, color: string })[], total: number) {
   const gap = .9; let at = 0;
   return htmlList(children.map((x, i) => {
     const len = Math.max(0, x.v / total * 100 - gap), off = at; at += x.v / total * 100;
     const tip = x.name === x.parent ? x.parent + ' · ' + money0(x.v) + ' · ' + Math.round(x.v / total * 100) + '%' : x.parent + '\n' + x.name + ' · ' + money0(x.v) + ' · ' + Math.round(x.v / total * 100) + '%';
-    return html`<circle class="seg tag-seg" cx="60" cy="60" r="48" pathLength="100" stroke="${x.color}" stroke-opacity="${i % 3 === 0 ? '.62' : i % 3 === 1 ? '.82' : '1'}" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" style="--at:${(off / 100).toFixed(3)}" data-parent="${x.parent}" data-tip="${tip}"></circle>`;
+    return html`<circle class="seg tag-seg" cx="60" cy="60" r="48" pathLength="100" stroke="${x.color}" stroke-opacity="${
+      i % 3 === 0 ? '.62' : i % 3 === 1 ? '.82' : '1'}" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${
+      (-off).toFixed(2)}" style="--at:${(off / 100).toFixed(3)}" data-parent="${x.parent}" data-tip="${tip}"></circle>`;
   }));
 }
 // Tag amounts for the movements represented by category insight totals. Insights already net refunds and exclusions;
@@ -119,7 +135,8 @@ export function miniLine(vals: number[], color: string, label: string) {
   const W = 300, H = 60, n = vals.length;
   let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) { hi += 1; lo -= 1; }
   const line = smoothPath(vals.map((v, i) => [W * i / Math.max(1, n - 1), 4 + (H - 8) * (1 - (v - lo) / (hi - lo))]));
-  return html`<svg class="mini-line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${label}"><path d="${line} L${W} ${H} L0 ${H} Z" fill="${color}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+  return html`<svg class="mini-line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${label}"><path d="${line} L${W} ${H} L0 ${
+    H} Z" fill="${color}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 // The real share used, for budgets that can pass 100%: whole numbers, "300%+" past 300 so a tiny budget with a big spend stays short
 export const PCT_CAP = 300;
@@ -131,7 +148,11 @@ export function overLap(pct: number) { return Number.isFinite(pct) && pct > 100 
 export function ring(pct: number, cls = '', sub = '', mid = '') {
   const p = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0)), o = overLap(pct), label = mid || pctLabel(pct);
   const lap = o > 0 ? html`<circle class="lap" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${o.toFixed(2)} ${(100 - o).toFixed(2)}" style="--at:1"/>` : '';
-  return html`<div class="ring ${cls}${o > 0 ? ' over' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="base" cx="60" cy="60" r="50"/>${p > 0 ? html`<circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" style="--at:0"/>` : ''}${lap}</svg><div class="mid"><strong class="num${label.length > 3 ? ' l' + Math.min(5, label.length) : ''}">${label}</strong>${sub ? html`<span>${sub}</span>` : ''}</div></div>`;
+  return html`<div class="ring ${cls}${o > 0 ? ' over' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="base" cx="60" cy="60" r="50"/>${
+    p > 0 ? html`<circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" style="--at:0"/>` : ''
+    }${
+    lap}</svg><div class="mid"><strong class="num${label.length > 3 ? ' l' + Math.min(5, label.length) : ''}">${label}</strong>${
+    sub ? html`<span>${sub}</span>` : ''}</div></div>`;
 }
 
 // Two amounts over time (earned and spent) as smooth lines, the first with a soft fill under it
@@ -146,9 +167,20 @@ export function twoLines(pts: LinePoint[], names: [string, string], colors: [str
   const la = smoothPath(pts.map((p, i) => [x(i), y(p.a)])), lb = smoothPath(pts.map((p, i) => [x(i), y(p.b)]));
   const area = la + ' L' + x(n - 1).toFixed(1) + ' ' + base + ' L' + x(0).toFixed(1) + ' ' + base + ' Z';
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
-  const need = 6 + 1.5 * (innerWidth < 380 ? 8 : 6.6) * Math.max(...pts.map(p => p.label.length)), every = Math.max(1, Math.ceil(n / 6), Math.ceil(need / ((W - pl - pr) / Math.max(1, n - 1)))), ticks = htmlList(pts.map((p, i) => (i % every || x(n - 1) - x(i) < need) && i !== n - 1 ? '' : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p.label}</text>`));
-  const hits = htmlList(pts.map((p, i) => html`<rect ${hitBox(x(i), (W - pl - pr) / Math.max(1, n - 1), pl, W - pr)} y="0" height="${base}" fill="transparent" data-tip="${p.label + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${p.go ? html` data-go="${p.go}"` : ''}/>`));
-  return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${colors[0]}" stop-opacity=".32"/><stop offset="1" stop-color="${colors[0]}" stop-opacity="0"/></linearGradient></defs><g class="grid">${grid}</g><path class="area" d="${area}" fill="url(#lg-a)" style="color:${colors[0]}"/><path class="draw" pathLength="1" d="${la}" fill="none" stroke="${colors[0]}" stroke-width="2.6" stroke-linecap="round"/><path class="draw late" pathLength="1" d="${lb}" fill="none" stroke="${colors[1]}" stroke-width="2.2" stroke-linecap="round"/>${ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:${colors[0]};--w:2.6px"></i>${names[0]}</span><span><i class="lg-ln" style="--c:${colors[1]};--w:2.2px"></i>${names[1]}</span></div>`;
+  const need = 6 + 1.5 * (innerWidth < 380 ? 8 : 6.6) * Math.max(...pts.map(p => p.label.length)),
+    every = Math.max(1, Math.ceil(n / 6), Math.ceil(need / ((W - pl - pr) / Math.max(1, n - 1)))),
+    ticks = htmlList(pts.map((p, i) => (i % every || x(n - 1) - x(i) < need) && i !== n - 1 ? ''
+      : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p.label}</text>`));
+  const hits = htmlList(pts.map((p, i) => html`<rect ${hitBox(x(i), (W - pl - pr) / Math.max(1, n - 1), pl, W - pr)} y="0" height="${
+    base}" fill="transparent" data-tip="${p.label + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${
+    p.go ? html` data-go="${p.go}"` : ''}/>`));
+  return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${
+    label}"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${
+    colors[0]}" stop-opacity=".32"/><stop offset="1" stop-color="${colors[0]}" stop-opacity="0"/></linearGradient></defs><g class="grid">${
+    grid}</g><path class="area" d="${area}" fill="url(#lg-a)" style="color:${colors[0]}"/><path class="draw" pathLength="1" d="${la}" fill="none" stroke="${
+    colors[0]}" stroke-width="2.6" stroke-linecap="round"/><path class="draw late" pathLength="1" d="${lb}" fill="none" stroke="${
+    colors[1]}" stroke-width="2.2" stroke-linecap="round"/>${ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:${
+    colors[0]};--w:2.6px"></i>${names[0]}</span><span><i class="lg-ln" style="--c:${colors[1]};--w:2.2px"></i>${names[1]}</span></div>`;
 }
 
 /* ---------- Spending pace: this month's running total against last month's, day by day ---------- */
@@ -165,8 +197,21 @@ export function paceChart(days: number[], before: number[], dim: number, label: 
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const ticks = htmlList([1, 8, 15, 22, n].filter((d, i, l) => d <= n && l.indexOf(d) === i).map(d => html`<text x="${x(d - 1).toFixed(1)}" y="${H - 6}" text-anchor="${d === 1 ? 'start' : d === n ? 'end' : 'middle'}">${d}</text>`));
   const i = a.length - 1, dot = i >= 0 ? html`<circle class="pace-dot" cx="${x(i).toFixed(1)}" cy="${y(a[i]).toFixed(1)}" r="4.5" fill="var(--accent)"/>` : '';
-  const hits = htmlList([...Array(n)].map((_, d) => html`<rect ${hitBox(x(d), (W - pl - pr) / Math.max(1, n - 1), pl, W - pr)} y="0" height="${base}" fill="transparent" data-tip="${'Day ' + (d + 1) + (d < a.length ? '\n' + label[0] + ' ' + money0(a[d]) : '') + (d < b.length ? '\n' + label[1] + ' ' + money0(b[d]) : '')}"${dayGo && d < a.length ? html` data-go="${dayGo(d + 1)}"` : ''}/>`));
-  return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending this month against last month"><defs><linearGradient id="lg-pace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><g class="grid">${grid}</g>${lb ? html`<path class="draw" pathLength="1" d="${lb}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="1" stroke-linecap="round" opacity=".7"/>` : ''}${area ? html`<path class="area" d="${area}" fill="url(#lg-pace)" style="color:var(--accent)"/>` : ''}${la ? html`<path class="draw late" pathLength="1" d="${la}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>` : ''}${dot}${ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:var(--accent);--w:2.6px"></i>${label[0]}</span><span><i class="lg-ln" style="--c:var(--muted);--w:2px;--o:.7"></i>${label[1]}</span></div>`;
+  const hits = htmlList([...Array(n)].map((_, d) => html`<rect ${hitBox(x(d), (W - pl - pr) / Math.max(1, n - 1), pl, W - pr)} y="0" height="${
+    base}" fill="transparent" data-tip="${
+    'Day ' + (d + 1) + (d < a.length ? '\n' + label[0] + ' ' + money0(a[d]) : '') + (d < b.length ? '\n' + label[1] + ' ' + money0(b[d]) : '')}"${
+    dayGo && d < a.length ? html` data-go="${dayGo(d + 1)}"` : ''}/>`));
+  return html`<svg class="lines" viewBox="0 0 ${W} ${
+    H
+    }" role="img" aria-label="Spending this month against last month"><defs><linearGradient id="lg-pace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><g class="grid">${
+    grid}</g>${
+    lb ? html`<path class="draw" pathLength="1" d="${
+      lb}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="1" stroke-linecap="round" opacity=".7"/>` : ''
+    }${
+    area ? html`<path class="area" d="${area}" fill="url(#lg-pace)" style="color:var(--accent)"/>` : ''}${
+    la ? html`<path class="draw late" pathLength="1" d="${la}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>` : ''}${dot}${
+    ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:var(--accent);--w:2.6px"></i>${
+    label[0]}</span><span><i class="lg-ln" style="--c:var(--muted);--w:2px;--o:.7"></i>${label[1]}</span></div>`;
 }
 
 /* ---------- Bars: one value a month (the savings rate), below the line when negative ---------- */
@@ -180,7 +225,14 @@ export function barChart(pts: { label: string, v: number | null, go?: string, pa
   const says = (i: number) => !crowded || (Math.abs(i - peak) % 2 === 0);
   const bars = htmlList(pts.map((p, i) => {
     const cx = slot * i + slot / 2, v = p.v, top = v == null ? zero : Math.min(y(v), zero), h = v == null ? 0 : Math.max(2, Math.abs(y(v) - zero));
-    return html`<g data-tip="${p.label + ' · ' + (v == null ? 'no income' : fmt(v) + (p.part ? ' so far' : ''))}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"></rect>${v == null ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(12, bw / 2).toFixed(1)}"></rect><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${(v < 0 ? top + h + 13 : top - 6).toFixed(1)}" text-anchor="middle">${says(i) ? texts[i] : ''}</text>`}<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.label}</text></g>`;
+    return html`<g data-tip="${p.label + ' · ' + (v == null ? 'no income' : fmt(v) + (p.part ? ' so far' : ''))}"${
+      p.go ? html` data-go="${p.go}"` : ''}><rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"></rect>${
+      v == null ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" x="${
+        (cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${
+        Math.min(12, bw / 2).toFixed(1)}"></rect><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${
+        (v < 0 ? top + h + 13 : top - 6).toFixed(1)}" text-anchor="middle">${says(i) ? texts[i] : ''}</text>`
+      }<text x="${
+      cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.label}</text></g>`;
   }));
   return html`<svg class="barchart${upBad ? ' upbad' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><line x1="0" x2="${W}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="var(--line)"/>${bars}</svg>`;
 }
@@ -193,11 +245,20 @@ export function pairBars(pts: (LinePoint & { tip?: string })[], names: [string, 
   const y = (v: number) => pt + (base - pt) * (1 - v / max), every = Math.max(1, Math.ceil(n / Math.floor((W - pl) / 58)));
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const bars = htmlList(pts.map((p, i) => {
-    const cx = pl + slot * i + slot / 2, gap = Math.min(3, bw / 4), bar = (v: number, x: number, c: string, j: number) => html`<rect class="bar" style="--j:${i}" x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(v > 0 ? 1.5 : 0, base - y(v)).toFixed(1)}" rx="${Math.min(10, bw / 2).toFixed(1)}" fill="${c}"${j ? raw(' opacity=".85"') : ''}/>`;
+    const cx = pl + slot * i + slot / 2, gap = Math.min(3, bw / 4),
+      bar = (v: number, x: number, c: string, j: number) => html`<rect class="bar" style="--j:${i}" x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${
+        bw.toFixed(1)}" height="${Math.max(v > 0 ? 1.5 : 0, base - y(v)).toFixed(1)}" rx="${Math.min(10, bw / 2).toFixed(1)}" fill="${c}"${
+        j ? raw(' opacity=".85"') : ''}/>`;
     const lab = p.label.length > 10 ? p.label.slice(0, 9) + '…' : p.label;
-    return html`<g data-tip="${(p.tip || p.label) + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${(pl + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${base}" fill="transparent"/>${bar(p.a, cx - bw - gap, colors[0], 0)}${bar(p.b, cx + gap, colors[1], 1)}${i % every ? '' : html`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${lab}</text>`}</g>`;
+    return html`<g data-tip="${(p.tip || p.label) + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${
+      p.go ? html` data-go="${p.go}"` : ''}><rect x="${(pl + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${base}" fill="transparent"/>${
+      bar(p.a, cx - bw - gap, colors[0], 0)}${bar(p.b, cx + gap, colors[1], 1)}${
+      i % every ? '' : html`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${lab}</text>`}</g>`;
   }));
-  return html`<svg class="lines pairbars" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g><line x1="${pl}" x2="${W - pr}" y1="${base}" y2="${base}" stroke="var(--line)"/>${bars}</svg><div class="legend"><span><i style="background:${colors[0]}"></i>${names[0]}</span><span><i style="background:${colors[1]}"></i>${names[1]}</span></div>`;
+  return html`<svg class="lines pairbars" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${
+    grid}</g><line x1="${pl}" x2="${W - pr}" y1="${base}" y2="${base}" stroke="var(--line)"/>${
+    bars}</svg><div class="legend"><span><i style="background:${colors[0]}"></i>${names[0]}</span><span><i style="background:${colors[1]}"></i>${
+    names[1]}</span></div>`;
 }
 
 /* ---------- Budget history: what a budget spent each month, against its amount ---------- */
@@ -212,7 +273,14 @@ export function budgetMonthsChart(pts: BudgetMonth[], alertPct: number, label: s
   const bars = htmlList(pts.map((p, i) => {
     const cx = pl + slot * i + slot / 2, last = i === n - 1, tone = !p.limit ? 'var(--muted)' : p.spent > p.limit ? 'var(--alarm)' : p.spent >= p.limit * alertPct / 100 ? 'var(--warn)' : 'var(--good)';
     const tip = p.label + '\nSpent ' + money0(p.spent) + (p.limit ? '\nBudget ' + money0(p.limit) : '\nNo amount set');
-    return html`<g data-tip="${tip}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${(pl + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${base}" fill="transparent"/><rect class="bar" style="--j:${i}" x="${(cx - bw / 2).toFixed(1)}" y="${y(p.spent).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(p.spent > 0 ? 1.5 : 0, base - y(p.spent)).toFixed(1)}" rx="${Math.min(10, bw / 2).toFixed(1)}" fill="${tone}"${last ? '' : raw(' opacity=".72"')}/>${p.limit ? html`<line class="lim" x1="${(cx - bw / 2 - 3).toFixed(1)}" x2="${(cx + bw / 2 + 3).toFixed(1)}" y1="${y(p.limit).toFixed(1)}" y2="${y(p.limit).toFixed(1)}"/>` : ''}${i % every && !last ? '' : html`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle"${last ? raw(' class="now"') : ''}>${p.short}</text>`}</g>`;
+    return html`<g data-tip="${tip}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${(pl + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${
+      base}" fill="transparent"/><rect class="bar" style="--j:${i}" x="${(cx - bw / 2).toFixed(1)}" y="${y(p.spent).toFixed(1)}" width="${
+      bw.toFixed(1)}" height="${Math.max(p.spent > 0 ? 1.5 : 0, base - y(p.spent)).toFixed(1)}" rx="${Math.min(10, bw / 2).toFixed(1)}" fill="${tone}"${
+      last ? '' : raw(' opacity=".72"')}/>${
+      p.limit ? html`<line class="lim" x1="${(cx - bw / 2 - 3).toFixed(1)}" x2="${(cx + bw / 2 + 3).toFixed(1)}" y1="${y(p.limit).toFixed(1)}" y2="${
+        y(p.limit).toFixed(1)}"/>` : ''
+      }${
+      i % every && !last ? '' : html`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle"${last ? raw(' class="now"') : ''}>${p.short}</text>`}</g>`;
   }));
   return html`<svg class="lines bhist" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g><line x1="${pl}" x2="${W - pr}" y1="${base}" y2="${base}" stroke="var(--line)"/>${bars}</svg>`;
 }
@@ -228,8 +296,18 @@ export function budgetPaceChart(now: number[], usual: number[], limit: number, l
   const ln = line(now), lu = line(usual), i = now.length - 1;
   const grid = htmlList([0, 1, 2, 3].map(k => { const v = max * k / 3, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 6}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const ticks = htmlList([1, 8, 15, 22, n].filter((d, k, l) => d <= n && l.indexOf(d) === k).map(d => html`<text x="${x(d - 1).toFixed(1)}" y="${H - 6}" text-anchor="${d === 1 ? 'start' : d === n ? 'end' : 'middle'}">${d}</text>`));
-  const hits = htmlList([...Array(n)].map((_, d) => html`<rect ${hitBox(x(d), (W - pl - pr) / (n - 1), pl, W - pr)} y="0" height="${base}" fill="transparent" data-tip="${'Day ' + (d + 1) + (d < now.length ? '\n' + names[0] + ' ' + money0(now[d]) : '') + (d < usual.length ? '\n' + names[1] + ' ' + money0(usual[d]) : '')}"/>`));
-  return html`<svg class="lines bpace" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g>${limit ? html`<line class="lim" x1="${pl}" x2="${W - pr}" y1="${y(limit).toFixed(1)}" y2="${y(limit).toFixed(1)}"/>` : ''}${lu ? html`<path d="${lu}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8"/>` : ''}${ahead && i >= 0 ? html`<line class="ahead" x1="${x(i).toFixed(1)}" y1="${y(now[i]).toFixed(1)}" x2="${x(n - 1).toFixed(1)}" y2="${y(ahead).toFixed(1)}"/>` : ''}${ln ? html`<path d="${ln}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>` : ''}${i >= 0 ? html`<circle cx="${x(i).toFixed(1)}" cy="${y(now[i]).toFixed(1)}" r="4.5" fill="var(--accent)"/>` : ''}${ticks}${hits}</svg>`;
+  const hits = htmlList([...Array(n)].map((_, d) => html`<rect ${hitBox(x(d), (W - pl - pr) / (n - 1), pl, W - pr)} y="0" height="${
+    base}" fill="transparent" data-tip="${
+    'Day ' + (d + 1) + (d < now.length ? '\n' + names[0] + ' ' + money0(now[d]) : '') + (d < usual.length ? '\n' + names[1] + ' ' + money0(usual[d]) : '')
+    }"/>`));
+  return html`<svg class="lines bpace" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g>${
+    limit ? html`<line class="lim" x1="${pl}" x2="${W - pr}" y1="${y(limit).toFixed(1)}" y2="${y(limit).toFixed(1)}"/>` : ''}${
+    lu ? html`<path d="${lu}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8"/>` : ''}${
+    ahead && i >= 0 ? html`<line class="ahead" x1="${x(i).toFixed(1)}" y1="${y(now[i]).toFixed(1)}" x2="${x(n - 1).toFixed(1)}" y2="${
+      y(ahead).toFixed(1)}"/>` : ''
+    }${
+    ln ? html`<path d="${ln}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>` : ''}${
+    i >= 0 ? html`<circle cx="${x(i).toFixed(1)}" cy="${y(now[i]).toFixed(1)}" r="4.5" fill="var(--accent)"/>` : ''}${ticks}${hits}</svg>`;
 }
 
 /* ---------- Change bars: how much each part moved against before, out from a middle line (less to the left) ---------- */
@@ -238,7 +316,13 @@ export function changeBars(rows: Change[], limit = 8) {
   const moved = rows.map(r => ({ ...r, d: r.now - r.prev })).filter(r => Math.abs(r.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, limit);
   if (!moved.length) return '';
   const most = Math.max(...moved.map(r => Math.abs(r.d)));
-  return html`<div class="chg">${htmlList(moved.map(r => html`<div class="chg-row" data-tip="${r.name + '\nNow ' + money0(r.now) + '\nBefore ' + money0(r.prev)}"${r.href ? html` data-go="${r.href}"` : ''}><span class="name">${r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}</span><span class="chg-bar"><i class="${r.d > 0 ? 'chg-up' : 'chg-dn'}" style="width:${(Math.abs(r.d) / most * 50).toFixed(1)}%"></i></span><span class="num ${r.d > 0 ? 'ink' : 'down'}">${r.d > 0 ? '+' : '−'}${money0(Math.abs(r.d))}</span></div>`))}</div><div class="legend"><span><i style="background:var(--good)"></i>Less than before</span><span><i style="background:var(--spend)"></i>More than before</span></div>`;
+  return html`<div class="chg">${
+    htmlList(moved.map(r => html`<div class="chg-row" data-tip="${r.name + '\nNow ' + money0(r.now) + '\nBefore ' + money0(r.prev)}"${
+      r.href ? html` data-go="${r.href}"` : ''}><span class="name">${
+      r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}</span><span class="chg-bar"><i class="${r.d > 0 ? 'chg-up' : 'chg-dn'}" style="width:${
+      (Math.abs(r.d) / most * 50).toFixed(1)}%"></i></span><span class="num ${r.d > 0 ? 'ink' : 'down'}">${
+      r.d > 0 ? '+' : '−'}${money0(Math.abs(r.d))}</span></div>`))
+    }</div><div class="legend"><span><i style="background:var(--good)"></i>Less than before</span><span><i style="background:var(--spend)"></i>More than before</span></div>`;
 }
 
 /* ---------- Little bars in a row: one category's months, the last one (now) in the accent; tips name each month ---------- */
@@ -271,7 +355,9 @@ function sparkline(vals: number[], owed: boolean) {
   const pts = v.map((y, i) => [(i / (v.length - 1)) * W, H - 2 - ((y - lo) / rng) * (H - 4)]);
   const up = v[v.length - 1] >= v[0], good = owed ? !up : up;
   const tip = (owed ? 'Owed ' : 'Balance ') + money0(v[0]) + ' → ' + money0(v[v.length - 1]) + ' over 30 days';
-  return html`<svg class="spark ${hi === lo ? 'flat' : good ? 'good' : 'bad'}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-tip="${tip}" aria-hidden="true"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/><circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1].toFixed(1)}" r="2"/></svg>`;
+  return html`<svg class="spark ${hi === lo ? 'flat' : good ? 'good' : 'bad'}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-tip="${
+    tip}" aria-hidden="true"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/><circle cx="${
+    pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1].toFixed(1)}" r="2"/></svg>`;
 }
 
 /* ---------- Activity grid: a year of days like GitHub's, weeks as columns, stronger colour = more spent ---------- */
@@ -327,7 +413,9 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
     const at = trends.findIndex(x => i >= x.from && i <= x.to), tr = at < 0 ? '' : ' t' + at;
     const run = runs.findIndex(x => x.days.includes(i)), inRun = run < 0 ? '' : ' r' + run, inHabit = habit && (lead + i) % 7 === habit.row ? ' wd' : '';
     const tip = fmtD(d.iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (d.v ? ' · ' + money(d.v) + ' · ' + d.n + ' purchase' + (d.n === 1 ? '' : 's') : ' · nothing spent');
-    cells = html`${cells}<b class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${run < 0 ? tip : tip + '\n' + rowTold[run]}"${run < 0 ? '' : html` data-hl="r${run}"`}${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></b>`;
+    cells = html`${cells}<b class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${
+      run < 0 ? tip : tip + '\n' + rowTold[run]}"${run < 0 ? '' : html` data-hl="r${run}"`}${
+      d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></b>`;
   });
   // A month label over the column where each month's first week begins
   const cols = Math.ceil((lead + days.length) / 7);
@@ -368,8 +456,18 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   const active = days.filter(d => d.v).length, top = days.reduce<AgDay | null>((b, d) => !b || d.v > b.v ? d : b, null);
   const priv = !!LS.get('privacy', false);
   const summary = active + ' of ' + days.length + ' days with spending' + (top && top.v ? '; the biggest was ' + fmtDate(top.iso) + (priv ? '' : ' at ' + money0(top.v)) : '');
-  const rows = htmlList([...byMonth].map(([m, x]) => html`<tr><td><a tabindex="-1" href="${txHref({ type: 'withdrawal' }, { start: m + '-01', end: days.filter(d => d.iso.startsWith(m)).pop()!.iso })}">${fmtD(m + '-01', { month: 'long', year: 'numeric' })}</a></td><td class="num">${x.d}</td><td class="num">${x.n}</td><td class="num">${money0(x.v)}</td></tr>`));
-  return html`<section class="panel chart ag-card" aria-label="Activity">${heading}<div class="ag-scroll"><div class="ag-wrap${habit ? ' has-habit' : ''}" style="--agm:${activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-body"><div class="ag-runs" aria-hidden="true">${bands}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div>${mark}</div><div class="ag-trends" aria-hidden="true">${lane}</div></div></div><div class="sr-only"><p>${summary}</p>${found.length ? html`<ul aria-label="Trends">${htmlList(found.map(x => html`<li>${x}</li>`))}</ul>` : ''}<table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const rows = htmlList([...byMonth].map(([m, x]) => html`<tr><td><a tabindex="-1" href="${
+    txHref({ type: 'withdrawal' }, { start: m + '-01', end: days.filter(d => d.iso.startsWith(m)).pop()!.iso })}">${
+    fmtD(m + '-01', { month: 'long', year: 'numeric' })}</a></td><td class="num">${x.d}</td><td class="num">${x.n}</td><td class="num">${
+    money0(x.v)}</td></tr>`));
+  return html`<section class="panel chart ag-card" aria-label="Activity">${
+    heading}<div class="ag-scroll"><div class="ag-wrap${habit ? ' has-habit' : ''}" style="--agm:${
+    activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-body"><div class="ag-runs" aria-hidden="true">${
+    bands}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div>${
+    mark}</div><div class="ag-trends" aria-hidden="true">${lane}</div></div></div><div class="sr-only"><p>${summary}</p>${
+    found.length ? html`<ul aria-label="Trends">${htmlList(found.map(x => html`<li>${x}</li>`))}</ul>` : ''
+    }<table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${
+    rows}</tbody></table></div></section>`;
 }
 
 /* ---------- Daily spending heatmap ---------- */
@@ -386,13 +484,24 @@ function heatmapPanel(cur: Period, groups: Group[]) {
     const iso = addDays(cur.start, i), d = +iso.slice(8, 10), v = by[iso] || 0, fut = iso > t;
     const pct = v ? Math.round(18 + 82 * Math.sqrt(v / max)) : 0;
     const priv = !!LS.get('privacy', false);
-    cells = html`${cells}<button type="button" class="hm-cell${fut ? ' fut' : ''}${iso === t ? ' today' : ''}"${v ? html` style="--p:${pct}%"` : ''} data-tip="${fmtDay(iso) + (v ? ' · ' + (priv ? 'hidden' : money(v)) + ' · ' + cnt[iso] + ' purchase' + (cnt[iso] === 1 ? '' : 's') : fut ? '' : ' · nothing spent')}"${v ? html` tabindex="${iso === stop ? 0 : -1}" data-go="${txHref({ type: 'withdrawal' }, { start: iso, end: iso })}"` : ' disabled'}><span>${d}</span></button>`;
+    cells = html`${cells}<button type="button" class="hm-cell${fut ? ' fut' : ''}${iso === t ? ' today' : ''}"${
+      v ? html` style="--p:${pct}%"` : ''} data-tip="${
+      fmtDay(iso) + (v ? ' · ' + (priv ? 'hidden' : money(v)) + ' · ' + cnt[iso] + ' purchase' + (cnt[iso] === 1 ? '' : 's') : fut ? '' : ' · nothing spent')
+      }"${
+      v ? html` tabindex="${iso === stop ? 0 : -1}" data-go="${txHref({ type: 'withdrawal' }, { start: iso, end: iso })}"` : ' disabled'}><span>${
+      d}</span></button>`;
   }
   // Every month gets six week rows, so the calendar (and the card) is the same height whichever month it shows
   for (let i = lead + dim; i < 42; i++) cells = html`${cells}<span class="hm-cell pad"></span>`;
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   const passed = t >= cur.start && t <= cur.end ? daysBetween(cur.start, t) + 1 : t < cur.start ? 0 : dim, free = Math.max(0, passed - days);
-  return html`<section class="panel">${panelHead('Daily spending', 'Stronger colour means more spent · tap a day to see it')}<div class="hm"><div class="hm-dow">${htmlList(weekOrder(['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(x => html`<span>${x}</span>`))}</div><div class="hm-grid" role="toolbar" data-arrows="7" aria-label="Daily spending">${cells}</div></div><div class="hm-foot"><span>${top ? html`Biggest day: <strong class="num">${money0(top[1])}</strong> on ${fmtDay(top[0])}` : 'No spending yet'}</span><span>${free} no-spend day${free === 1 ? '' : 's'}</span></div></section>`;
+  return html`<section class="panel">${
+    panelHead('Daily spending', 'Stronger colour means more spent · tap a day to see it')}<div class="hm"><div class="hm-dow">${
+    htmlList(weekOrder(['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(x => html`<span>${x}</span>`))
+    }</div><div class="hm-grid" role="toolbar" data-arrows="7" aria-label="Daily spending">${
+    cells}</div></div><div class="hm-foot"><span>${
+    top ? html`Biggest day: <strong class="num">${money0(top[1])}</strong> on ${fmtDay(top[0])}` : 'No spending yet'}</span><span>${
+    free} no-spend day${free === 1 ? '' : 's'}</span></div></section>`;
 }
 
 /* ---------- Money flow (income → spending categories + kept) ---------- */
@@ -415,12 +524,19 @@ function sankeyPanel(sources: FFInsight[], income: number, cats: { name: string,
   if (spend > inc) left.push({ name: 'From savings', v: spend - inc, kind: 'save' });
   if (inc > spend) right.push({ name: 'Kept', v: inc - spend, kind: 'kept' });
   const d: Flow = { left, right, inc, spend };
-  return html`<section class="panel chart sankey" data-sk="${JSON.stringify(d)}">${panelHead('Money flow', html`Where ${cur.all ? 'all your' : cur.label + '’s'} income went · ${matchMedia?.('(hover: none)').matches ? 'tap a band to see its transactions' : 'hover a band for details'}`)}<div class="sk-box">${skFirst(d)}</div>${skTable(d)}</section>`;
+  return html`<section class="panel chart sankey" data-sk="${JSON.stringify(d)}">${
+    panelHead('Money flow', html`Where ${cur.all ? 'all your' : cur.label + '’s'} income went · ${
+      matchMedia?.('(hover: none)').matches ? 'tap a band to see its transactions' : 'hover a band for details'}`)
+    }<div class="sk-box">${
+    skFirst(d)}</div>${skTable(d)}</section>`;
 }
 // The same figures as a table, for keyboard and screen-reader users (and anyone who prefers numbers): a native <details>
 function skTable(d: Flow) {
   const rows = (nodes: FlowNode[], total: number) => htmlList(nodes.map(n => html`<tr><td>${n.name}</td><td class="num">${money0(n.v)}</td><td class="num">${total ? Math.round(n.v / total * 100) + '%' : ''}</td></tr>`));
-  return html`<details class="sk-table"><summary>Show as table</summary><table class="tbl"><thead><tr><th scope="col">Income</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead><tbody>${rows(d.left, d.left.reduce((t, x) => t + x.v, 0))}</tbody><thead><tr><th scope="col">Spending</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead><tbody>${rows(d.right, d.right.reduce((t, x) => t + x.v, 0))}</tbody></table></details>`;
+  return html`<details class="sk-table"><summary>Show as table</summary><table class="tbl"><thead><tr><th scope="col">Income</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead><tbody>${
+    rows(d.left, d.left.reduce((t, x) => t + x.v, 0))
+    }</tbody><thead><tr><th scope="col">Spending</th><th scope="col">Amount</th><th scope="col">Share</th></tr></thead><tbody>${
+    rows(d.right, d.right.reduce((t, x) => t + x.v, 0))}</tbody></table></details>`;
 }
 // Shorten a label with … until it fits in px at the chart's label font
 let skCtx: CanvasRenderingContext2D | null = null;
@@ -467,7 +583,11 @@ function sankeySvg(d: Flow, W: number, fill = 0, minRows = 0) {
   stack(left, xl); stack(right, xr);
   const mh = total * k, my = (H - mh) / 2;
   const col = (n: LaidNode) => ({ in: 'var(--income)', save: 'var(--warn)', out: 'var(--spend)', kept: 'var(--good)' } as Record<string, string>)[n.kind!];
-  const band = (x0: number, y0: number, x1: number, y1: number, h: number) => { const c = (x0 + x1) / 2; return 'M' + x0 + ',' + y0 + 'C' + c + ',' + y0 + ' ' + c + ',' + y1 + ' ' + x1 + ',' + y1 + 'L' + x1 + ',' + (y1 + h) + 'C' + c + ',' + (y1 + h) + ' ' + c + ',' + (y0 + h) + ' ' + x0 + ',' + (y0 + h) + 'Z'; };
+  const band = (x0: number, y0: number, x1: number, y1: number, h: number) => {
+    const c = (x0 + x1) / 2;
+    return 'M' + x0 + ',' + y0 + 'C' + c + ',' + y0 + ' ' + c + ',' + y1 + ' ' + x1 + ',' + y1 + 'L' + x1 + ',' + (y1 + h) + 'C' + c + ',' + (y1 + h) + ' ' + c
+      + ',' + (y0 + h) + ' ' + x0 + ',' + (y0 + h) + 'Z';
+  };
   let links: Html | string = '', nodes: Html | string = '', my1 = my, my2 = my;
   const share = (n: LaidNode, of: number) => of ? ' (' + Math.round(n.v / of * 100) + '%)' : '';
   // Where a band (and its bar) goes when clicked: an income source opens its account, a category its transactions,
@@ -483,7 +603,9 @@ function sankeySvg(d: Flow, W: number, fill = 0, minRows = 0) {
   right.forEach(n => { links = html`${links}<path class="lk" data-mk="${mk('l', n)}" d="${band(xm + NW, my2, xr, n.y, n.h)}" fill="${col(n)}"${act(n)}/>`; my2 += n.h; });
   // Room for a label: beside the chart on a wide card; inside, between its bar and the middle one, on a narrow one
   const room = narrow ? xm - (xl + NW) - 2 * PAD : LW - 14;
-  const label = (n: LaidNode, anchor: string, x: number, nm = fitText(n.name, room, narrow ? 600 : 500)) => html`<text data-mk="${mk('t', n)}" x="${x}" y="${n.ly - 2}" text-anchor="${anchor}" class="sk-name">${nm !== n.name ? html`<title>${n.name}</title>` : ''}${nm}</text><text data-mk="${mk('a', n)}" x="${x}" y="${n.ly + 12}" text-anchor="${anchor}" class="sk-amt amtx">${money0(n.v)}</text>`;
+  const label = (n: LaidNode, anchor: string, x: number, nm = fitText(n.name, room, narrow ? 600 : 500)) => html`<text data-mk="${mk('t', n)}" x="${x}" y="${
+    n.ly - 2}" text-anchor="${anchor}" class="sk-name">${nm !== n.name ? html`<title>${n.name}</title>` : ''}${nm}</text><text data-mk="${mk('a', n)}" x="${
+    x}" y="${n.ly + 12}" text-anchor="${anchor}" class="sk-amt amtx">${money0(n.v)}</text>`;
   // Keep two-line labels apart and inside the chart: centre each on its node, push it below the one above,
   // pull any that run off the bottom back up, then make sure the first one still clears the top edge
   const TOP = 14, BOT = H - 18;

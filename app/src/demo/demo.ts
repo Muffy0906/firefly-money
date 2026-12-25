@@ -39,7 +39,9 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const now = Math.floor(Date.now() / 1000);
   if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Devices
     if (init.method === 'DELETE') { const b = JSON.parse(String(init.body)); signedOut.push(...(b.others ? ['b', 'c'] : [b.id])); return new Response('{"saved":true}', { status: 200, headers: json }); }
-    const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true }, { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false }, { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
+    const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true },
+      { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false },
+      { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
     return new Response(JSON.stringify({ devices: all.filter(d => !signedOut.includes(d.id)) }), { status: 200, headers: json });
   }
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About

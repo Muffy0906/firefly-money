@@ -44,7 +44,10 @@ function paintOut() {
   if (!o) { o = document.createElement('section'); o.id = 'ffOut'; o.className = 'ff-out'; o.setAttribute('role', 'alert'); el('app').appendChild(o); }
   const [title, text] = outText(), open = !!o.querySelector('details[open]');     // it repaints every few seconds: keep the fold as it was
   o.dataset.ff = FF.state;
-  o.innerHTML = String(html`<div class="ff-out-card"><span class="ff-out-ic">${OUT_ICON}</span><h2>${title}</h2><p>${text}</p><button type="button" class="btn primary" data-onclick="App.ffCheck()">Try again</button><p class="ff-out-note">Checking again every few seconds</p><details class="ff-details"${open ? raw(' open') : ''}><summary>Details</summary>${chainHtml()}</details></div>`);
+  o.innerHTML = String(html`<div class="ff-out-card"><span class="ff-out-ic">${OUT_ICON}</span><h2>${title}</h2><p>${
+    text
+    }</p><button type="button" class="btn primary" data-onclick="App.ffCheck()">Try again</button><p class="ff-out-note">Checking again every few seconds</p><details class="ff-details"${
+    open ? raw(' open') : ''}><summary>Details</summary>${chainHtml()}</details></div>`);
 }
 /* ---------- Which part is down: this device → the Money server → Firefly III (and its token) ---------- */
 type Link = 'ok' | 'bad' | 'unknown';

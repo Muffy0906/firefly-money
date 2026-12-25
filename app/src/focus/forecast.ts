@@ -21,7 +21,12 @@ FOCUS_VIEWS.forecast = async (r, paint) => {
     { key: 'safe', label: m.short ? 'Short by' : 'Safe to spend', value: money0(m.short || m.safe), count: m.short || m.safe, bad: !!m.short, sub: m.short ? 'below zero on ' + fmtDay(m.firstNeg || m.minDate) : 'over the next ' + horizonText(m.horizon), chart: balanceLine('fc', m) },
     { key: 'now', label: 'Balance now', value: money0(m.start), count: m.start, bad: m.start < 0 },
     { key: 'low', label: 'Lowest point', value: money0(m.min), count: m.min, bad: m.min < 0, sub: fmtDay(m.minDate) },
-  ], { foot: html`<div class="seg" role="group" aria-label="Time span">${htmlList(RANGES.map(([d, l]) => html`<button type="button" class="${d === m.horizon ? 'on' : ''}" aria-pressed="${d === m.horizon ? 'true' : 'false'}" data-onclick="App.fcSet('days', '${d}')">${l}</button>`))}</div>` })}${cards(
+  ], { foot: html`<div class="seg" role="group" aria-label="Time span">${
+    htmlList(RANGES.map(([d, l]) => html`<button type="button" class="${d === m.horizon ? 'on' : ''}" aria-pressed="${
+      d === m.horizon ? 'true' : 'false'}" data-onclick="App.fcSet('days', '${d}')">${l}</button>`))
+    }</div>` })
+  }${
+  cards(
     card('Going out', out.length || daily ? rows([...out.slice(0, 5).map(row), ...(daily ? [{ name: t('Everyday spending'), sub: 'a month', value: money0(daily) }] : [])]) : none('Nothing scheduled.')),
     card('Coming in', into.length ? rows(into.slice(0, 5).map(row)) : none('Nothing scheduled.')))}`);
 };

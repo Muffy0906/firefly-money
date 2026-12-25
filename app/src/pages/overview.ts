@@ -106,18 +106,29 @@ VIEWS[''] = async (r, paint) => {
     payNow: on('payees') ? read(insight('/insight/expense/expense', p(cur), rsFor(cur))) : none, payPrev: all || !on('payees') ? none : read(insight('/insight/expense/expense', lastMonth, rsFor(prev))),
     piggies: on('goals') ? read(getAll('/piggy-banks').then(ps => ps.map(normPiggy))) : none,
     nw: on('networth') ? coreP.then(() => App.netWorthHistory()).catch(() => null) : null,     // after the main numbers are in, so its requests don't queue ahead of them
-    prevTx: monthOnly || !on('pace') ? none : read(Promise.all([getAll('/transactions', { start: monthRange(vy, vm - 3).start, end: prev.end, type: 'withdrawal' }), refundsIn(monthRange(vy, vm - 3).start, prev.end)]).then(([tx, rs]) => lessRefundTx(tx, rs))),     // three months back: the pace learns from all of them
+    // three months back: the pace learns from all of them
+    prevTx: monthOnly || !on('pace') ? none
+      : read(Promise.all([getAll('/transactions', { start: monthRange(vy, vm - 3).start, end: prev.end, type: 'withdrawal' }),
+          refundsIn(monthRange(vy, vm - 3).start, prev.end)])
+        .then(([tx, rs]) => lessRefundTx(tx, rs))),
     monthCats: on('trends') ? Promise.all(months.map(mo => insight('/insight/expense/category', p(mo), monthsRs).catch(() => null))) : none,
     monthCatsBy: on('trends') && underWay ? Promise.all(months.slice(0, -1).map(mo => insight('/insight/expense/category', samePoint(latest, mo, t0), monthsRs).catch(() => null))) : none,     // the earlier ones up to the same day
     // The activity grid ignores the month at the top: it covers its own range up to today (from Firefly only, nothing when it is down)
-    actTx: on('activity') ? (() => { const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start; return Promise.all([getAll('/transactions', { start: a0, end: t0, type: 'withdrawal' }), refundsIn(a0, t0)]).then(([tx, rs]) => lessRefundTx(tx, rs)).catch(() => null); })() : none,
+    actTx: on('activity') ? (() => {
+      const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start;
+      return Promise.all([getAll('/transactions', { start: a0, end: t0, type: 'withdrawal' }), refundsIn(a0, t0)]).then(([tx, rs]) => lessRefundTx(tx, rs))
+        .catch(() => null);
+    })() : none,
     // Repeating charges come from the past year's spending (from Firefly only, a note when it can't be reached)
     subAudit: on('subs') ? subCharges().then(cs => auditSubs(cs, t0, dismissedSubs())).catch(() => null) : none,
     colors: on('spending', 'recent') ? catColors().then(() => true) : none,
     // The scorecard works from the last 12 months and shows nothing when Firefly is down
     scoreData: scorecardShown() ? loadScore() : none,
     // Habits work from the last 13 weeks of purchases, whatever month is showing (from Firefly only, nothing when it is down)
-    habTx: habitsShown() ? getAll('/transactions', { start: addDays(t0, -(HABIT_DAYS - 1)), end: t0, type: 'withdrawal' }).then(tx => tx.map(normGroup).flatMap(g => g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: String(x.date), amount: x.amount, category: x.category || '' })))).catch(() => null) : none,
+    habTx: habitsShown() ? getAll('/transactions', { start: addDays(t0, -(HABIT_DAYS - 1)), end: t0, type: 'withdrawal' })
+      .then(tx => tx.map(normGroup).flatMap(g =>
+        g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: String(x.date), amount: x.amount, category: x.category || '' }))))
+      .catch(() => null) : none,
     tagTotals: on('spending') && tileOpt('spending', 'style') !== 'bars' ? Promise.all([core.catNow, core.noCatNow]).then(([cs, no]) => categoryTagBreakdown(cur.start, cur.end, [
       ...arr(cs).map(x => ({ name: String(x.name), v: absDiff(x) })),
       ...(sumDiff(no) ? [{ name: 'Uncategorized', v: sumDiff(no) }] : []),
@@ -126,7 +137,8 @@ VIEWS[''] = async (r, paint) => {
   // (kept for this page across a redraw that only fits a new column count, so the attention card doesn't lose its row meanwhile)
   let unusual: Flag[] | null = unusualKept && unusualKept.key === (S.pageKey || '') ? unusualKept.u : null;     // odd charges: found after the page is up (below)
   const build = (got: { [K in keyof typeof parts]?: Awaited<(typeof parts)[K]> }) => {
-    const { summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, filed, prog, safe, insights, sparks, dayTx, incomeSrc, payNow, payPrev, piggies, nw, prevTx, monthCats, monthCatsBy, actTx, subAudit, colors, scoreData, habTx, tagTotals } = got;
+    const { summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, filed, prog, safe, insights, sparks,
+      dayTx, incomeSrc, payNow, payPrev, piggies, nw, prevTx, monthCats, monthCatsBy, actTx, subAudit, colors, scoreData, habTx, tagTotals } = got;
     // The placeholder of a card while anything it needs isn't in yet, or a note when it couldn't be read
     const wait = (k: string, ...needs: unknown[]) => gone(...needs) ? html`<section class="panel quiet"><h2>${DASH_NAMES[k] || ''}</h2>${sorry()}</section>` : needs.includes(undefined) ? skeletonPanel(k) : null;
     const nwKey = Object.keys(summary || {}).find(k => k.startsWith('net-worth-in'));
@@ -225,7 +237,14 @@ function fillIn(markup: Html, keep = false) {
   if (v.querySelector('#dash.moving')) return true;      // a card is being dragged: keep what's on screen until the next refresh
   const olds = [...v.querySelectorAll('#dash .w')] as HTMLElement[], news = [...t.content.querySelectorAll<HTMLElement>('#dash .w')];
   if (olds.map(w => w.dataset.w).join() !== news.map(w => w.dataset.w).join()) return false;      // a card came or went: redraw it all
-  olds.forEach((o, i) => { if (keep && news[i].querySelector('.sk') && !o.querySelector('.sk')) return; if (!sameTile(o, news[i])) { if (o.querySelector('.sk')) { const n = news[i]; n.classList.add('pop'); setTimeout(() => n.classList.remove('pop'), 2600); } o.replaceWith(news[i]); } });     // a card arriving plays its chart in
+  // a card arriving plays its chart in
+  olds.forEach((o, i) => {
+    if (keep && news[i].querySelector('.sk') && !o.querySelector('.sk')) return;
+    if (!sameTile(o, news[i])) {
+      if (o.querySelector('.sk')) { const n = news[i]; n.classList.add('pop'); setTimeout(() => n.classList.remove('pop'), 2600); }
+      o.replaceWith(news[i]);
+    }
+  });
   S.pageHtml = markup;
   bindSwipe();
   if (App.fitSankey) App.fitSankey();
@@ -285,7 +304,9 @@ function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual,
   const items: Html[] = [];
   const n = uncat && uncat.meta && uncat.meta.pagination ? uncat.meta.pagination.total : 0;
   const [ny, nm] = nowMonth(), lastMonth = monthRange(ny, nm - 1), cur = monthRange(ny, nm);
-  if (!future && !S.all && S.y === ny && S.m === nm && todayIso() < addDays(cur.start, 7)) items.push(html`<a class="row" href="#/reports" data-onclick="event.preventDefault();App.reportMonth(${lastMonth.y},${lastMonth.m})"><span class="name">${t('Your {month} report is ready', { month: lastMonth.label })}</span><span class="neutral">See it →</span></a>`);
+  if (!future && !S.all && S.y === ny && S.m === nm && todayIso() < addDays(cur.start, 7))
+    items.push(html`<a class="row" href="#/reports" data-onclick="event.preventDefault();App.reportMonth(${lastMonth.y},${lastMonth.m})"><span class="name">${
+      t('Your {month} report is ready', { month: lastMonth.label })}</span><span class="neutral">See it →</span></a>`);
   const nd = drafts().length;
   if (nd) items.push(html`<a class="row" href="#/transactions"><span class="name">${nd} draft${nd === 1 ? '' : 's'} to finish</span><span class="neutral">Open →</span></a>`);
   const forYou = filed ? t('{count} filed for you', { count: filed }) : '';
@@ -301,15 +322,27 @@ function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual,
   if (!future) budgets.forEach(b => {
     const lim = limits[String(b.id)], spent = spentSum(b);
     if (lim && lim.amount && spent > lim.amount) items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name" data-ui>${b.attributes.name} is over budget</span><span class="num up">${money0(spent - lim.amount)} over</span></a>`);
-    else if (lim && lim.amount && spent >= lim.amount * budgetAlert() / 100) items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name">◔ ${b.attributes.name} is at ${pctLabel(spent / lim.amount * 100)}</span><span class="num">${money0(lim.amount - spent)} left</span></a>`);
+    else if (lim && lim.amount && spent >= lim.amount * budgetAlert() / 100)
+      items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name">◔ ${b.attributes.name} is at ${
+        pctLabel(spent / lim.amount * 100)}</span><span class="num">${money0(lim.amount - spent)} left</span></a>`);
   });
   if (!items.length) return gaps ? html`<section class="panel quiet"><h2>Needs attention</h2>${sorry()}</section>` : html`<section class="panel attention">${panelHead('Needs attention', 'Quick things to tidy up')}<p class="all-clear"><span aria-hidden="true">✓</span> All caught up</p></section>`;
   // The most urgent first (overdue, over budget, unusual, uncategorized), then upcoming and routine ones, so last month's report or a draft never pushes a deadline behind "more"
-  const rank = (h: unknown) => { const t = String(h), row = (href: string) => t.startsWith('<a class="row" href="#/' + href + '"'); return /<span class="up">overdue since/.test(t) ? 0 : /is over budget<\/span>/.test(t) ? 1 : t.startsWith('<a class="row odd"') ? 2 : row('review') ? (/>Categorize →</.test(t) ? 3 : 8) : row('bills') ? 4 : row('reports') ? 7 : /^<a class="row" href="#\/transactions"><span class="name">\d+ drafts? to finish/.test(t) ? 6 : 5; };
+  const rank = (h: unknown) => {
+    const t = String(h), row = (href: string) => t.startsWith('<a class="row" href="#/' + href + '"');
+    return /<span class="up">overdue since/.test(t) ? 0 : /is over budget<\/span>/.test(t) ? 1 : t.startsWith('<a class="row odd"') ? 2
+      : row('review') ? (/>Categorize →</.test(t) ? 3 : 8) : row('bills') ? 4 : row('reports') ? 7
+      : /^<a class="row" href="#\/transactions"><span class="name">\d+ drafts? to finish/.test(t) ? 6 : 5;
+  };
   items.sort((a, b) => rank(a) - rank(b));
   // Two rows at most, so the card is the same height from month to month; the rest open from the heading
   const more = items.length - 2;
-  return html`<section class="panel attention"${keepHeight('attention')}><div class="panel-head"><h2>Needs attention</h2>${more > 0 ? html`<button type="button" class="link" data-onclick="App.attMore(this)">${more} more</button>` : ''}</div>${gaps ? html`<p class="lead sorry">Not everything could be checked. <button type="button" class="link" data-onclick="App.reload()">Try again</button></p>` : html`<p class="lead">Quick things to tidy up</p>`}<div class="list">${htmlList(items.slice(0, 2))}${more > 0 ? html`<div class="att-more" hidden>${htmlList(items.slice(2))}</div>` : ''}</div></section>`;
+  return html`<section class="panel attention"${keepHeight('attention')}><div class="panel-head"><h2>Needs attention</h2>${
+    more > 0 ? html`<button type="button" class="link" data-onclick="App.attMore(this)">${more} more</button>` : ''}</div>${
+    gaps ? html`<p class="lead sorry">Not everything could be checked. <button type="button" class="link" data-onclick="App.reload()">Try again</button></p>`
+      : html`<p class="lead">Quick things to tidy up</p>`
+    }<div class="list">${
+    htmlList(items.slice(0, 2))}${more > 0 ? html`<div class="att-more" hidden>${htmlList(items.slice(2))}</div>` : ''}</div></section>`;
 }
 // The bento's number tiles: net worth with its trend, what was spent against last month, what came in and was kept
 // until: the end of a past month being looked at, so the change and the line stop there like the big number does
@@ -317,7 +350,13 @@ function networthTile(netWorth: number, pts: NetWorthPoint[] | null | undefined,
   if (pts && until) pts = pts.filter(p => p.date <= until);
   const d = pts && pts.length > 1 ? netWorth - pts[0].net : null;
   const line = pts === undefined ? html`<div class="sk"></div>` : pts && pts.length > 1 ? nwLine(pts, d! >= 0 ? 'var(--good)' : 'var(--spend)') : '';
-  return html`<section class="panel stat nw"${pts === undefined ? keepHeight('networth') : ''}><div class="panel-head"><a class="eyebrow nw-tl" href="#/timeline" title="Open the timeline">Net worth<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>${nwGear()}</div>${nwOptsForm()}<div class="big num go-num${netWorth < 0 ? ' negative' : ''}" data-count="${netWorth}" data-go="#/accounts" title="See your accounts">${money0(netWorth)}</div><div class="sub-s">${d === null ? html`&nbsp;` : html`<span class="${d >= 0 ? 'down' : 'up'}">${d >= 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span> over ${nwWords()}`}</div>${line}</section>`;
+  return html`<section class="panel stat nw"${
+    pts === undefined ? keepHeight('networth') : ''
+    }><div class="panel-head"><a class="eyebrow nw-tl" href="#/timeline" title="Open the timeline">Net worth<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>${
+    nwGear()}</div>${nwOptsForm()}<div class="big num go-num${netWorth < 0 ? ' negative' : ''}" data-count="${
+    netWorth}" data-go="#/accounts" title="See your accounts">${money0(netWorth)}</div><div class="sub-s">${
+    d === null ? html`&nbsp;` : html`<span class="${d >= 0 ? 'down' : 'up'}">${d >= 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span> over ${nwWords()}`}</div>${
+    line}</section>`;
 }
 // Last month from its start up to the same day of the month as today (the same number of days in, for a custom month start)
 export function samePoint(cur: { start: string }, prev: { start: string, end: string }, today: string) {
@@ -326,14 +365,29 @@ export function samePoint(cur: { start: string }, prev: { start: string, end: st
 }
 function spentTile(spend: number, before: number, prevShort: string, trend: CashMonth[], all: boolean, part = false) {
   const change = before ? (spend - before) / before * 100 : 0, bars = trend.map(t => t.spend);
-  return html`<section class="panel stat"><div class="eyebrow">Spent${part ? ' so far' : ''}</div><div class="stat-v num go-num" data-count="${spend}" data-go="${txHref({ type: 'withdrawal' })}" title="See these expenses">${money0(spend)}</div><div class="sub-s">${all ? 'of all time' : before ? html`<span class="${change > 0 ? 'ink' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(0)}%</span> vs ${prevShort}` : html`&nbsp;`}</div>${all ? '' : sparkBars(bars, Math.max(1, ...bars), trend.map(t => t.label + ' · ' + money0(t.spend)), trend.map(t => t.start && t.end ? txHref({ type: 'withdrawal' }, { start: t.start, end: t.end }) : ''))}</section>`;
+  return html`<section class="panel stat"><div class="eyebrow">Spent${part ? ' so far' : ''}</div><div class="stat-v num go-num" data-count="${
+    spend}" data-go="${txHref({ type: 'withdrawal' })}" title="See these expenses">${money0(spend)}</div><div class="sub-s">${
+    all ? 'of all time'
+      : before ? html`<span class="${change > 0 ? 'ink' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(0)}%</span> vs ${prevShort}`
+      : html`&nbsp;`
+    }</div>${
+    all ? '' : sparkBars(bars, Math.max(1, ...bars), trend.map(t => t.label + ' · ' + money0(t.spend)),
+      trend.map(t => t.start && t.end ? txHref({ type: 'withdrawal' }, { start: t.start, end: t.end }) : ''))
+    }</section>`;
 }
 // What came in, what went out, and what was kept: two bars on the same scale, so a month that ran over shows it at a glance
 function earnedTile(income: number, spend: number, part = false) {
   const kept = income - spend, pct = income > 0 ? Math.round(kept / income * 100) : 0, top = Math.max(income, spend, 1);
-  const bar = (label: string, v: number, c: string) => html`<div class="io-r" data-go="${txHref({ type: c === 'in' ? 'deposit' : 'withdrawal' })}"><span class="io-l">${label}</span><span class="io-t"><i class="${c}" style="width:${(v / top * 100).toFixed(1)}%"></i></span><span class="io-v num">${money0(v)}</span></div>`;
-  const sub = !income && !spend ? 'Nothing came in yet' : kept >= 0 ? html`Kept <span class="down num">${money0(kept)}</span>${income ? html` · <span class="${part ? 'neutral' : ''}"${part ? html` title="Not final: the month isn't over"` : ''}>${pct}%</span>` : ''}` : html`<span class="up num">${money0(-kept)}</span> more out than in`;
-  return html`<section class="panel stat earned"><div class="eyebrow">Earned${part ? ' so far' : ''}</div><div class="stat-v num go-num" data-count="${income}" data-go="${txHref({ type: 'deposit' })}" title="See this income">${money0(income)}</div><div class="sub-s">${sub}</div><div class="io">${bar('In', income, 'in')}${bar('Out', spend, kept < 0 ? 'over' : 'out')}</div></section>`;
+  const bar = (label: string, v: number, c: string) => html`<div class="io-r" data-go="${
+    txHref({ type: c === 'in' ? 'deposit' : 'withdrawal' })}"><span class="io-l">${
+    label}</span><span class="io-t"><i class="${c}" style="width:${(v / top * 100).toFixed(1)}%"></i></span><span class="io-v num">${money0(v)}</span></div>`;
+  const sub = !income && !spend ? 'Nothing came in yet'
+    : kept >= 0 ? html`Kept <span class="down num">${money0(kept)}</span>${
+      income ? html` · <span class="${part ? 'neutral' : ''}"${part ? html` title="Not final: the month isn't over"` : ''}>${pct}%</span>` : ''}`
+    : html`<span class="up num">${money0(-kept)}</span> more out than in`;
+  return html`<section class="panel stat earned"><div class="eyebrow">Earned${part ? ' so far' : ''}</div><div class="stat-v num go-num" data-count="${
+    income}" data-go="${txHref({ type: 'deposit' })}" title="See this income">${money0(income)}</div><div class="sub-s">${sub}</div><div class="io">${
+    bar('In', income, 'in')}${bar('Out', spend, kept < 0 ? 'over' : 'out')}</div></section>`;
 }
 function spendingPanel(cats: CatRow[], future: boolean, all: boolean, count = 6, compare = true, uncat = '', tagTotals?: Map<string, Map<string, number>>, part = false) {
   const cmp = compare && !all, total = cats.reduce((t, c) => t + c.amt, 0);
@@ -343,7 +397,11 @@ function spendingPanel(cats: CatRow[], future: boolean, all: boolean, count = 6,
     return { name: c.name, v: c.amt, color: catColor(c.name), href: c.id ? '#/transactions?category=' + c.id : c.name === 'Uncategorized' ? uncat || undefined : undefined, sub: html`${money0(c.amt)}${vs}`, children: [...(tagTotals?.get(c.name) || new Map())].map(([name, v]) => ({ name, v })) };
   });
   const chart = shareChart(items, html`<span class="eyebrow">Spent</span><strong class="num">${money0(total)}</strong>`, 'Spending by category', { limit: count, ring: tileOpt('spending', 'style') !== 'bars', go: txHref({ type: 'withdrawal' }), rest: '#/categories' });
-  return html`<section class="panel">${panelHead('Where it went', html`Spending by category ${all ? 'of all time' : 'this month'}${cmp ? ', against last month' + (part ? ' up to the same day' : '') : ''}`)}${chart || html`${emptyNote(html`${future ? 'This month hasn’t started yet.' : 'No spending recorded ' + (all ? 'yet.' : 'this month.')}`)}`}</section>`;
+  return html`<section class="panel">${
+    panelHead('Where it went',
+      html`Spending by category ${all ? 'of all time' : 'this month'}${cmp ? ', against last month' + (part ? ' up to the same day' : '') : ''}`)
+    }${
+    chart || html`${emptyNote(html`${future ? 'This month hasn’t started yet.' : 'No spending recorded ' + (all ? 'yet.' : 'this month.')}`)}`}</section>`;
 }
 // A card row: the whole row opens the account; Record payment (owed > 0) opens a transfer to the card for what is owed, like on a bill
 export function payRow(a: Account, v: number, paidOff: boolean, sparks: Record<string, number[]> = {}, nv = v) {      // nv: the same figure in the account's own currency
@@ -354,7 +412,13 @@ export function payRow(a: Account, v: number, paidOff: boolean, sparks: Record<s
 function balancesPanel(title: string, lead: string, items: Account[], val: (a: Account) => number, paidOff: boolean, sparks: Record<string, number[]> = {}, invest: Account[] = []) {
   const rows = htmlList([...items].sort((a, b) => val(b) - val(a)).map(a => payRow(a, val(a), paidOff, sparks, a.nat ? val({ ...a, ...a.nat }) : val(a))));
   const left = [...new Set([...items, ...invest].filter(a => a.unconv).map(a => a.currency))];
-  return html`<section class="panel">${panelHead(title, lead)}${items.length ? html`<div class="total num">${money0(items.reduce((s, a) => s + val(a), 0))}</div>${leavesOut(left)}<div class="list">${rows}</div>` : html`${emptyNote(html`None yet. <a class="link" href="#/accounts">Add an account</a>`)}`}${invest.length ? html`<a class="row" href="#/accounts" style="margin-top:8px;padding-top:12px;border-top:1px solid var(--line);text-decoration:none;color:inherit"><span class="name">${t('Investments')}</span><span class="num neutral" style="text-decoration:none">${money0(invest.reduce((s, a) => s + val(a), 0))}</span></a>` : ''}</section>`;
+  return html`<section class="panel">${panelHead(title, lead)}${
+    items.length ? html`<div class="total num">${money0(items.reduce((s, a) => s + val(a), 0))}</div>${leavesOut(left)}<div class="list">${rows}</div>`
+      : html`${emptyNote(html`None yet. <a class="link" href="#/accounts">Add an account</a>`)}`
+    }${
+    invest.length ? html`<a class="row" href="#/accounts" style="margin-top:8px;padding-top:12px;border-top:1px solid var(--line);text-decoration:none;color:inherit"><span class="name">${
+      t('Investments')}</span><span class="num neutral" style="text-decoration:none">${money0(invest.reduce((s, a) => s + val(a), 0))}</span></a>` : ''
+    }</section>`;
 }
 function loansPanel(loans: Account[], prog: Record<string, LoanHistory> = {}) {
   // The biggest four; the rest are a tap away on Loans, so one long list doesn't set the height of its whole row
@@ -373,9 +437,20 @@ function loansPanel(loans: Account[], prog: Record<string, LoanHistory> = {}) {
     else if (pr.monthly > 0) bits.push(money0(pr.monthly) + '/mo doesn’t cover the interest');
     else if (l.debt) bits.push('no payments in the last 3 months');
     if (!(l.nat || l).debt) bits.push('Paid off');
-    return html`<div style="padding:12px 0;border-top:1px solid var(--line)"><a class="row" href="#/account/${l.id}" style="text-decoration:none"><span class="name">${l.name}</span><span class="num">${acctAmt(l, (l.nat || l).debt, l.debt, money0)}</span></a>${paid ? html`<div class="track"><div class="fill good" style="width:${paid.toFixed(1)}%"></div></div>` : ''}<div class="sub-s">${bits.join(' · ')}</div></div>`;
+    return html`<div style="padding:12px 0;border-top:1px solid var(--line)"><a class="row" href="#/account/${
+      l.id}" style="text-decoration:none"><span class="name">${l.name}</span><span class="num">${acctAmt(l, (l.nat || l).debt, l.debt, money0)}</span></a>${
+      paid ? html`<div class="track"><div class="fill good" style="width:${paid.toFixed(1)}%"></div></div>` : ''}<div class="sub-s">${
+      bits.join(' · ')}</div></div>`;
   }));
-  return html`<section class="panel">${panelHead('Loans', 'Remaining balance and payoff progress', { href: '#/loans', label: 'Plan payoff' })}${loans.length ? html`<div class="total num" style="margin-bottom:4px">${money0(loans.reduce((s, l) => s + l.debt, 0))}</div>${leavesOut([...new Set(loans.filter(l => l.unconv).map(l => l.currency))])}<div class="loan-rows">${rows}${more ? html`<a class="row more" href="#/loans" style="padding:12px 0;border-top:1px solid var(--line)"><span class="name" data-ui>${more} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote(html`No loans. <a class="link" href="#/accounts">Add one</a>`)}`}</section>`;
+  return html`<section class="panel">${panelHead('Loans', 'Remaining balance and payoff progress', { href: '#/loans', label: 'Plan payoff' })}${
+    loans.length ? html`<div class="total num" style="margin-bottom:4px">${money0(loans.reduce((s, l) => s + l.debt, 0))}</div>${
+        leavesOut([...new Set(loans.filter(l => l.unconv).map(l => l.currency))])}<div class="loan-rows">${
+        rows}${
+        more ? html`<a class="row more" href="#/loans" style="padding:12px 0;border-top:1px solid var(--line)"><span class="name" data-ui>${
+          more} more</span><span class="neutral">→</span></a>` : ''
+        }</div>`
+      : html`${emptyNote(html`No loans. <a class="link" href="#/accounts">Add one</a>`)}`
+    }</section>`;
 }
 // How wide the Cash flow chart is drawn: a tile that isn't the full width gets a narrower drawing, so its bars fill the card
 const cashWidth = (tile = false) => window.innerWidth < 600 ? 420 : tile && tileSize('cashflow') !== 'l' ? 560 : window.innerWidth >= 1700 ? 1500 : 960;
@@ -385,20 +460,41 @@ export function cashFlow(trend: CashMonth[], W = cashWidth(), lead?: string) {
   const yy = (v: number) => top + (H - top - bottom) * (1 - v / max);
   const bars = htmlList(trend.map((t, i) => {
     const cx = slot * i + slot / 2;
-    return html`<g class="col"><rect class="hit" x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" data-i="${i}"${t.go ? html` data-go="${t.go}" style="cursor:pointer"` : ''}></rect><rect class="band" x="${slot * i + 4}" y="${top - 6}" width="${slot - 8}" height="${H - bottom - top + 6}" rx="10"></rect><rect data-i="${i}" x="${cx - bw - 3}" y="${yy(t.income)}" width="${bw}" height="${H - bottom - yy(t.income)}" rx="6" fill="var(--income)" class="bar" style="--j:${i};color:var(--income)${t.go ? ';cursor:pointer' : ''}"><title>Earned ${money0(t.income)}</title></rect><rect data-i="${i}" x="${cx + 3}" y="${yy(t.spend)}" width="${bw}" height="${H - bottom - yy(t.spend)}" rx="6" fill="var(--spend)" class="bar" style="--j:${i};color:var(--spend)${t.go ? ';cursor:pointer' : ''}" opacity=".85"><title>Spent ${money0(t.spend)}</title></rect><text x="${cx}" y="${H - 7}" text-anchor="middle">${t.label}</text></g>`;
+    return html`<g class="col"><rect class="hit" x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" data-i="${i}"${
+      t.go ? html` data-go="${t.go}" style="cursor:pointer"` : ''}></rect><rect class="band" x="${slot * i + 4}" y="${top - 6}" width="${slot - 8}" height="${
+      H - bottom - top + 6}" rx="10"></rect><rect data-i="${i}" x="${cx - bw - 3}" y="${yy(t.income)}" width="${bw}" height="${
+      H - bottom - yy(t.income)}" rx="6" fill="var(--income)" class="bar" style="--j:${i};color:var(--income)${t.go ? ';cursor:pointer' : ''}"><title>Earned ${
+      money0(t.income)}</title></rect><rect data-i="${i}" x="${cx + 3}" y="${yy(t.spend)}" width="${bw}" height="${
+      H - bottom - yy(t.spend)}" rx="6" fill="var(--spend)" class="bar" style="--j:${i};color:var(--spend)${
+      t.go ? ';cursor:pointer' : ''}" opacity=".85"><title>Spent ${money0(t.spend)}</title></rect><text x="${cx}" y="${H - 7}" text-anchor="middle">${
+      t.label}</text></g>`;
   }));
   const full = fullMonths(trend), avgS = full.reduce((s, t) => s + t.spend, 0) / full.length, avgK = full.reduce((s, t) => s + t.income - t.spend, 0) / full.length;
   S.chartData = trend;
-  return html`${panelHead('Cash flow', lead ?? html`Earned vs. spent over the last ${n === 6 ? 'six' : n} months · click a month to open it`)}<svg class="flowchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Income and spending by month"><line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${bars}</svg><div style="display:flex;gap:40px;margin-top:20px"><div><div class="eyebrow">Avg. spent / month</div><div class="num" style="font-size:21px">${money0(avgS)}</div></div><div><div class="eyebrow">Avg. kept / month</div><div class="num" style="font-size:21px">${money0(avgK)}</div></div></div><div class="legend"><span><i style="background:var(--income)"></i>Earned</span><span><i style="background:var(--spend)"></i>Spent</span></div>`;
+  return html`${
+    panelHead('Cash flow', lead ?? html`Earned vs. spent over the last ${n === 6 ? 'six' : n} months · click a month to open it`)
+    }<svg class="flowchart" viewBox="0 0 ${
+    W} ${H}" role="img" aria-label="Income and spending by month"><line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" stroke="var(--line)"/>${
+    bars}</svg><div style="display:flex;gap:40px;margin-top:20px"><div><div class="eyebrow">Avg. spent / month</div><div class="num" style="font-size:21px">${
+    money0(avgS)}</div></div><div><div class="eyebrow">Avg. kept / month</div><div class="num" style="font-size:21px">${
+    money0(avgK)
+    }</div></div></div><div class="legend"><span><i style="background:var(--income)"></i>Earned</span><span><i style="background:var(--spend)"></i>Spent</span></div>`;
 }
 // The Cash flow tile drawn as its ⚙ says: bars (cashFlow above), smooth lines, or what was kept each month
 function cashFlowAs(trend: CashMonth[], style: string) {
   const W = cashWidth(true);
   if (style === 'bars') return cashFlow(trend, W);
   const n = trend.length, months = n === 6 ? 'six' : String(n);
-  if (style === 'lines') return html`${panelHead('Cash flow', html`Earned vs. spent over the last ${months} months`)}${twoLines(trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go })), ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Income and spending by month', { w: W, h: 240 })}`;
+  if (style === 'lines')
+    return html`${panelHead('Cash flow', html`Earned vs. spent over the last ${months} months`)}${
+      twoLines(trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go })), ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'],
+        'Income and spending by month', { w: W, h: 240 })
+      }`;
   const full = fullMonths(trend), kept = full.reduce((s, t) => s + t.income - t.spend, 0);
-  return html`${panelHead('Cash flow', html`What you kept each month · ${money0(kept / full.length)} a month on average`)}${barChart(trend.map(t => ({ label: t.label, v: t.income - t.spend, go: t.go })), v => (v < 0 ? '−' : '') + money0(Math.abs(v)), 'Earned minus spent by month', { w: W, h: 220 })}`;
+  return html`${panelHead('Cash flow', html`What you kept each month · ${money0(kept / full.length)} a month on average`)}${
+    barChart(trend.map(t => ({ label: t.label, v: t.income - t.spend, go: t.go })), v => (v < 0 ? '−' : '') + money0(Math.abs(v)),
+      'Earned minus spent by month', { w: W, h: 220 })
+    }`;
 }
 // Spending pace: where this month's running total is against the same day last month, and where it's heading
 function pacePanel(cur: Period, prev: Period, now: { date: string, total: number }[], before: { date: string, total: number }[]) {
@@ -410,7 +506,10 @@ function pacePanel(cur: Period, prev: Period, now: { date: string, total: number
   const spent = a.reduce((s, v) => s + v, 0), then = b.slice(0, sofar).reduce((s, v) => s + v, 0), d = spent - then;
   const range = monthEnd(spent, sofar, dim, past), ahead = range ? range.mid : paceForecast(spent, sofar, dim, b);
   // A likely range once there are 3 months to judge by; before that it is an early guess
-  const spread = range && !range.low && range.hi - range.lo >= 1 ? html` <span class="sub-s" title="Based on how this method did on your last ${range.months} months">(likely ${money0(range.lo)}–${money0(range.hi)})</span>` : range && range.low ? html` <span class="sub-s" title="Only ${range.months} past month${range.months === 1 ? '' : 's'} to go on">(early guess)</span>` : '';
+  const spread = range && !range.low && range.hi - range.lo >= 1 ? html` <span class="sub-s" title="Based on how this method did on your last ${
+      range.months} months">(likely ${money0(range.lo)}–${money0(range.hi)})</span>`
+    : range && range.low ? html` <span class="sub-s" title="Only ${range.months} past month${range.months === 1 ? '' : 's'} to go on">(early guess)</span>`
+    : '';
   const line = !sofar ? 'This month hasn’t started yet.' : !then ? html`<strong class="num">${money0(spent)}</strong> spent so far${ahead ? html` · heading for about <strong class="num">${money0(ahead)}</strong>` : ''}` :
     html`<strong class="num">${money0(spent)}</strong> by day ${sofar}: <span class="${d > 0 ? 'ink' : 'down'}">${money0(Math.abs(d))} ${d > 0 ? 'more' : 'less'}</span> than by this day last month${ahead ? html` · heading for about <strong class="num">${money0(ahead)}</strong>${spread}` : ''}`;
   return html`<section class="panel chart">${panelHead('Spending pace', line)}${sofar ? paceChart(a, b, dim, [cur.short, prev.short], d => { const iso = addDays(cur.start, d - 1); return txHref({ type: 'withdrawal' }, { start: iso, end: iso }); }) : ''}</section>`;
@@ -418,7 +517,11 @@ function pacePanel(cur: Period, prev: Period, now: { date: string, total: number
 // Savings rate: the share of each month's income you kept
 function savingsRate(trend: CashMonth[]) {
   const pts = trend.map(t => ({ label: t.label, v: t.income > 0 ? Math.round((t.income - t.spend) / t.income * 100) : null, go: t.go, part: !!t.end && !!t.start && t.start <= todayIso() && t.end >= todayIso() }));
-  const fm = fullMonths(trend), all = pts.filter(p => p.v != null) as { v: number }[], part = pts.filter((p, i) => p.v != null && fm.includes(trend[i])) as { v: number }[], got = part.length ? part : all, kept = (got === part ? fm : trend).filter(t => t.income > 0), inc = kept.reduce((s, t) => s + t.income, 0), avg = inc > 0 ? Math.round(kept.reduce((s, t) => s + t.income - t.spend, 0) / inc * 100) : 0;      // total kept ÷ total income, not the mean of the monthly percentages
+  // total kept ÷ total income, not the mean of the monthly percentages
+  const fm = fullMonths(trend), all = pts.filter(p => p.v != null) as { v: number }[],
+    part = pts.filter((p, i) => p.v != null && fm.includes(trend[i])) as { v: number }[], got = part.length ? part : all,
+    kept = (got === part ? fm : trend).filter(t => t.income > 0), inc = kept.reduce((s, t) => s + t.income, 0),
+    avg = inc > 0 ? Math.round(kept.reduce((s, t) => s + t.income - t.spend, 0) / inc * 100) : 0;
   return html`${panelHead('Savings rate', html`${got.length ? html`How much of each month’s income you kept · <strong>${avg}%</strong> on average` : 'Shows up once income is recorded'}`)}${got.length ? barChart(pts, v => v + '%', 'Share of income kept each month') : ''}`;
 }
 // The latest transactions. The last day's total is left out when some of that day isn't in the list
@@ -439,9 +542,19 @@ function trendsPanel(labels: string[], months: (FFInsight[] | null)[], ranges: P
   const rows = htmlList(top.map(r => {
     const now = r.v[r.v.length - 1], usual = r.usual >= .5 ? r.usual : 0, d = usual ? (now - usual) / usual * 100 : now >= 1 ? 100 : 0;      // (no usual yet: most of it comes later in the month)
     const name = r.id ? html`<a href="#/transactions?category=${r.id}" style="text-decoration:none">${r.name}</a>` : r.name;
-    return html`<div class="trend-row"><span class="name">${name}<span class="sub-s">${usual || r.v.slice(0, -1).some(x => x) ? html`<span class="${Math.abs(d) < 5 ? 'neutral' : d > 0 ? 'ink' : 'down'}">${Math.abs(d) < 5 ? t('about usual') : !usual ? t('more than usual') : t('{percentage}% {direction} usual', { percentage: Math.round(Math.abs(d)), direction: t(d > 0 ? 'above' : 'below') })}</span>` : t('new')}</span></span>${sparkBars(r.v, max, r.v.map((v, i) => labels[i] + ' · ' + money0(v)), r.id ? ranges.map(mo => txHref({ category: r.id }, mo)) : undefined)}<span class="num">${money0(now)}</span></div>`;
+    return html`<div class="trend-row"><span class="name">${name}<span class="sub-s">${
+      usual || r.v.slice(0, -1).some(x => x) ? html`<span class="${Math.abs(d) < 5 ? 'neutral' : d > 0 ? 'ink' : 'down'}">${
+        Math.abs(d) < 5 ? t('about usual') : !usual ? t('more than usual')
+          : t('{percentage}% {direction} usual', { percentage: Math.round(Math.abs(d)), direction: t(d > 0 ? 'above' : 'below') })
+        }</span>` : t('new')
+      }</span></span>${
+      sparkBars(r.v, max, r.v.map((v, i) => labels[i] + ' · ' + money0(v)), r.id ? ranges.map(mo => txHref({ category: r.id }, mo)) : undefined)
+      }<span class="num">${
+      money0(now)}</span></div>`;
   }));
-  return html`<section class="panel">${panelHead('Category trends', html`Your biggest categories, ${labels[0]} to ${labels[labels.length - 1]}${soFar ? ' · compared up to the same day' : ''}`)}${rows ? html`<div class="trends">${rows}</div>` : html`${emptyNote('No spending recorded yet.')}`}</section>`;
+  return html`<section class="panel">${
+    panelHead('Category trends', html`Your biggest categories, ${labels[0]} to ${labels[labels.length - 1]}${soFar ? ' · compared up to the same day' : ''}`)}${
+    rows ? html`<div class="trends">${rows}</div>` : html`${emptyNote('No spending recorded yet.')}`}</section>`;
 }
 // Each budget as a ring of how much of it is used, and what's left
 function budgetsMini(budgets: FFBudget[], limits: Record<string, BudgetLimit>, all: boolean, unset = true, cur: Period | null = null) {
@@ -449,7 +562,12 @@ function budgetsMini(budgets: FFBudget[], limits: Record<string, BudgetLimit>, a
     const spent = spentSum(b), lim = limits[String(b.id)];
     const pct = lim && lim.amount ? spent / lim.amount * 100 : 0, cls = !lim || !lim.amount ? '' : pct > 100 ? 'over' : pct >= budgetAlert() ? 'warn' : 'good';
     const sub = lim && lim.amount ? pct > 100 ? html`<span class="up">${money0(spent - lim.amount)} over</span>` : html`${money0(lim.amount - spent)} left` : html`${money0(spent)} spent`;
-    return [pct, html`<a class="bring" href="#/transactions?budget=${b.id}"${lim && lim.amount ? html` aria-label="${b.attributes.name}: ${Math.round(pct)}% of the budget used${pct > 100 ? ', ' + money0(spent - lim.amount) + ' over' : ', ' + money0(lim.amount - spent) + ' left'}"` : ''}>${ring(pct, cls, '', lim && lim.amount ? '' : '–')}<span class="name">${b.attributes.name}</span><span class="sub-s num">${sub}</span></a>`] as [number, Html];
+    return [pct, html`<a class="bring" href="#/transactions?budget=${b.id}"${
+      lim && lim.amount ? html` aria-label="${b.attributes.name}: ${Math.round(pct)}% of the budget used${
+        pct > 100 ? ', ' + money0(spent - lim.amount) + ' over' : ', ' + money0(lim.amount - spent) + ' left'}"` : ''
+      }>${
+      ring(pct, cls, '', lim && lim.amount ? '' : '–')}<span class="name">${b.attributes.name}</span><span class="sub-s num">${
+      sub}</span></a>`] as [number, Html];
   });
   // A glance, not a list: past six budgets the most used come first, and the rest are one tap away
   const shown = entries.length > 6 ? [...entries].sort((x, y) => y[0] - x[0]).slice(0, 6) : entries;
@@ -462,7 +580,14 @@ function budgetsMini(budgets: FFBudget[], limits: Record<string, BudgetLimit>, a
     return p && (p.tone === 'warn' || p.tone === 'over');
   }).length;
   const periodLabel = all ? 'Spent of all time' : cur && !(t >= cur.start && t <= cur.end) ? cur.label : 'This month';
-  return html`<section class="panel">${panelHead('Budgets', html`${periodLabel}${ahead ? html` · <span class="up">${ahead} over or near limit</span>` : ''}`, { href: '#/budgets', label: 'Insights' })}${rows ? html`<div class="brings">${rows}</div>${more > 0 ? html`<a class="link" href="#/budgets" style="display:inline-block;margin-top:12px">${more} more</a>` : ''}` : html`${emptyNote(html`No budgets yet. <a class="link" href="#/budgets">Set up a budget</a>`)}`}</section>`;
+  return html`<section class="panel">${
+    panelHead('Budgets', html`${periodLabel}${ahead ? html` · <span class="up">${ahead} over or near limit</span>` : ''}`,
+      { href: '#/budgets', label: 'Insights' })
+    }${
+    rows ? html`<div class="brings">${rows}</div>${
+        more > 0 ? html`<a class="link" href="#/budgets" style="display:inline-block;margin-top:12px">${more} more</a>` : ''}`
+      : html`${emptyNote(html`No budgets yet. <a class="link" href="#/budgets">Set up a budget</a>`)}`
+    }</section>`;
 }
 // Where the money went by who was paid (Firefly's expense accounts), against last month
 function payeesPanel(now: FFInsight[], prev: FFInsight[], future: boolean, all: boolean, count = 8, compare = true) {
@@ -489,7 +614,11 @@ function goalsPanel(piggies: Piggy[] | undefined, done = true) {
   S.piggyCache = { ...S.piggyCache, ...Object.fromEntries(live.map(p => [p.id, p])) };      // for Add money
   const rows = htmlList(live.sort((a, b) => (a.targetDate || '9999').localeCompare(b.targetDate || '9999')).map(p => {
     const pct = Math.min(100, p.current / p.target * 100), pace = paceBits(p);
-    return html`<div class="cat"><div class="row"><span class="name">${p.name} ${pace.chip}</span><span class="num">${money0(p.current)} <span class="neutral" data-ui>of ${money0(p.target)}</span></span></div><div class="track"><div class="fill good" style="width:${pct.toFixed(1)}%"></div></div><div class="sub" style="display:flex;gap:8px;align-items:baseline"><span data-ui>${pct.toFixed(0)}% saved · ${pace.line}</span>${p.left > 0 ? html`<button class="link" style="margin-left:auto;flex:none" data-onclick="App.piggyMoney('${p.id}',1)">+ Add</button>` : ''}</div></div>`;
+    return html`<div class="cat"><div class="row"><span class="name">${p.name} ${pace.chip}</span><span class="num">${
+      money0(p.current)} <span class="neutral" data-ui>of ${money0(p.target)}</span></span></div><div class="track"><div class="fill good" style="width:${
+      pct.toFixed(1)}%"></div></div><div class="sub" style="display:flex;gap:8px;align-items:baseline"><span data-ui>${
+      pct.toFixed(0)}% saved · ${pace.line}</span>${
+      p.left > 0 ? html`<button class="link" style="margin-left:auto;flex:none" data-onclick="App.piggyMoney('${p.id}',1)">+ Add</button>` : ''}</div></div>`;
   }));
   return html`<section class="panel">${panelHead('Piggy banks', 'What you’re saving for', { href: '#/piggy', label: 'See all' })}<div class="goal-rows">${rows}</div></section>`;
 }
@@ -502,7 +631,11 @@ export function comingBills(bills: FFBill[], days = 45) {
   const nextOf = (b: FFBill) => { const at = b.attributes, nm = String(at.next_expected_match || '').slice(0, 10); return billDueDates(at)[0] || (nm && !billSettled(at, { start: nm, end: nm }).length ? nm : ''); };
   const live = bills.filter(b => b.attributes.active !== false).map(b => ({ b, next: nextOf(b) }));
   const nextById = Object.fromEntries(live.map(x => [String(x.b.id), x.next]));
-  const up = groupBills(live.map(x => x.b)).map(i => { const next = i.parts.map(p => nextById[String(p.id)]).filter(Boolean).sort()[0] || '', due = i.parts.filter(p => next && nextById[String(p.id)] === next); return { i, next, due, pay: due.filter(p => billDueDates(p.attributes)[0]).map(p => String(p.id)), amount: due.reduce((s, p) => s + billAmount(p.attributes), 0) }; })
+  const up = groupBills(live.map(x => x.b)).map(i => {
+    const next = i.parts.map(p => nextById[String(p.id)]).filter(Boolean).sort()[0] || '', due = i.parts.filter(p => next && nextById[String(p.id)] === next);
+    return { i, next, due, pay: due.filter(p => billDueDates(p.attributes)[0]).map(p => String(p.id)),
+      amount: due.reduce((s, p) => s + billAmount(p.attributes), 0) };
+  })
     .filter(x => x.next && x.next <= end).sort((a, b) => a.next.localeCompare(b.next));
   S.billCache = { ...S.billCache, ...Object.fromEntries(up.flatMap(x => x.i.parts.map(p => [String(p.id), p.attributes]))) };      // for Record payment
   return up;
@@ -510,8 +643,21 @@ export function comingBills(bills: FFBill[], days = 45) {
 function billsMini(bills: FFBill[], days = 45, max = 0) {
   const t = todayIso(), up = comingBills(bills, days);
   const more = max && up.length > max ? up.length - max : 0;      // (the tile shows the first few, All bills the rest)
-  const rows = htmlList(up.slice(0, more ? max - 1 : undefined).map(({ i, next, due, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)}</span></span><span class="bill-end"><span class="num">${billMoney(amount, due)}</span>${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')" aria-label="Record a payment for ${i.name}">${recordLabel}</button>` : ''}</span></div>`));
-  return html`<section class="panel">${panelHead('Coming up', html`Bills due in the next ${Math.min(45, days)} days`, { href: '#/bills', label: 'All bills' })}${rows ? html`<div class="list">${rows}${more ? html`<a class="row more" href="#/bills"><span class="name" data-ui>${more + 1} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote('Nothing due soon.')}`}</section>`;
+  const rows = htmlList(up.slice(0,
+    more ? max - 1 : undefined)
+      .map(({ i, next, due, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${
+        next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)
+        }</span></span><span class="bill-end"><span class="num">${
+        billMoney(amount, due)}</span>${
+        pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')" aria-label="Record a payment for ${i.name}">${
+          recordLabel}</button>` : ''
+        }</span></div>`));
+  return html`<section class="panel">${
+    panelHead('Coming up', html`Bills due in the next ${Math.min(45, days)} days`, { href: '#/bills', label: 'All bills' })}${
+    rows ? html`<div class="list">${rows}${
+        more ? html`<a class="row more" href="#/bills"><span class="name" data-ui>${more + 1} more</span><span class="neutral">→</span></a>` : ''}</div>`
+      : html`${emptyNote('Nothing due soon.')}`
+    }</section>`;
 }
 
 function attMore(b: HTMLElement) {

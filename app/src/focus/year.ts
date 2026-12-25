@@ -25,13 +25,21 @@ FOCUS_VIEWS.year = async (r, paint) => {
     return xs.some(m => m.v) ? monthBars(xs, n => did + ' ' + money0(n), did + ' each month', { go: (_, i) => 'report:' + ms[i].start + ':' + ms[i].end, on: done ? -1 : +t.slice(5, 7) - 1 }) : '';
   };
   const nums: Num[] = [
-    { key: 'kept', label: 'Kept', value: money0(kept), count: kept, bad: kept < 0, sub: earned > 0 && kept >= 0 ? Math.round(kept / earned * 100) + '% of income' : '', chart: chart(earnedBy && spentBy ? (i => earnedBy[i] - spentBy[i]) : earnedBy === undefined || spentBy === undefined ? undefined : null, 'Kept') },
+    { key: 'kept', label: 'Kept', value: money0(kept), count: kept, bad: kept < 0,
+      sub: earned > 0 && kept >= 0 ? Math.round(kept / earned * 100) + '% of income' : '',
+      chart: chart(earnedBy && spentBy ? (i => earnedBy[i] - spentBy[i]) : earnedBy === undefined || spentBy === undefined ? undefined : null, 'Kept') },
     { key: 'earned', label: 'Earned', value: money0(earned), count: earned, sub: wasEarned ? against(earned - wasEarned, what, false) : '', chart: chart(earnedBy && (i => earnedBy[i]), 'Earned') },
     { key: 'spent', label: 'Spent', value: money0(spent), count: spent, sub: wasSpent ? against(spent - wasSpent, what) : '', chart: chart(spentBy && (i => spentBy[i]), 'Spent') },
   ];
   const to = (n: number) => html`href="#/year${n === thisY ? '' : '?y=' + n}" aria-label="${n}"`, few = (xs: Share[]) => xs.filter(c => c.v >= 1).slice(0, 5);
   const top = few(cats || []), shops = few(places.filter(p => p.name && !isCashOut({ destination_name: p.name })));
-  paint(html`${head('Year in Money', html`<div class="month"><a class="round" ${to(y - 1)}>${ICON_PREV}</a><span>${y}</span>${done ? html`<a class="round" ${to(y + 1)}>${ICON_NEXT}</a>` : html`<button type="button" class="round" aria-label="${y + 1}" disabled>${ICON_NEXT}</button>`}</div>`)}${numbers('year', nums)}${cards(
+  paint(html`${
+    head('Year in Money', html`<div class="month"><a class="round" ${to(y - 1)}>${ICON_PREV}</a><span>${y}</span>${
+      done ? html`<a class="round" ${to(y + 1)}>${ICON_NEXT}</a>`
+        : html`<button type="button" class="round" aria-label="${y + 1}" disabled>${ICON_NEXT}</button>`
+      }</div>`)
+    }${
+    numbers('year', nums)}${cards(
     card('Where it went', !cats ? waitRows : top.length ? rows(shareRows(top, catHref(x))) : none('Nothing spent yet.'), { link: { href: txHref({ type: 'withdrawal' }, x), label: 'All' } }),
     shops.length ? card('Top places', rows(shareRows(shops, p => '#/account/' + p.id + '?start=' + x.start + '&end=' + x.end))) : '')}`);
   });

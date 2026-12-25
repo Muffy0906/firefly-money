@@ -66,7 +66,12 @@ describe('adding a transaction', () => {
       const path = new URL(String(u), 'http://x').pathname.replace('/api/v1', ''), m = i.method || 'GET'; if (m !== 'GET') calls.push([m, path]);
       if (fail && path.includes(fail) && m === 'POST') return new Response('{"message":"No"}', { status: 422, headers: { 'Content-Type': 'application/json' } });
       if (m === 'DELETE') return new Response(null, { status: 204 });
-      return new Response(JSON.stringify(m === 'GET' ? { data: path === '/accounts' ? ['Card', 'Bank'].map((name, k) => ({ id: String(k + 1), type: 'accounts', attributes: { name, type: 'asset', active: true, currency_code: 'USD', current_balance: '5' } })) : [], meta: { pagination: { total_pages: 1 } } } : { data: { id: '77', attributes: { transactions: [{ transaction_journal_id: '78' }] } } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify(m === 'GET' ? { data: path === '/accounts' ? ['Card',
+              'Bank'].map((name, k) => ({ id: String(k + 1), type: 'accounts',
+                attributes: { name, type: 'asset', active: true, currency_code: 'USD', current_balance: '5' } })) : [],
+            meta: { pagination: { total_pages: 1 } } }
+          : { data: { id: '77', attributes: { transactions: [{ transaction_journal_id: '78' }] } } }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     S.signedIn = true; const own = [{ id: '1', name: 'Card', type: 'asset', currency: 'USD', active: true }, { id: '2', name: 'Bank', type: 'asset', currency: 'USD', active: true }];
     S.lists = { own, accounts: own, byId: { 1: own[0], 2: own[1] }, expense: [], revenue: [], budgets: [], bills: [], categories: [], tags: [], currencies: [], foreign: [] };

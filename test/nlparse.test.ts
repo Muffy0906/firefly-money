@@ -16,7 +16,10 @@ describe('quick add text', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 9, 20, 9));      // Tue 20 Oct 2026
     const own = [acct('1', 'Checking'), acct('2', 'Savings')];
-    S.lists = { own, expense: [{ id: '10', name: 'Starbucks' }], revenue: [{ id: '20', name: 'Acme Payroll' }], categories: [{ id: '5', name: 'Groceries' }, { id: '6', name: 'Eating Out' }, { id: '7', name: 'Eat' }, { id: '8', name: 'Eating' }], budgets: [], bills: [], tags: [{ id: '1', name: 'Work' }, { id: '2', name: 'Weekend trip' }, { id: '3', name: 'Weekend' }, { id: '4', name: 'Wine' }, { id: '5', name: 'Wind' }],
+    S.lists = { own, expense: [{ id: '10', name: 'Starbucks' }], revenue: [{ id: '20', name: 'Acme Payroll' }],
+      categories: [{ id: '5', name: 'Groceries' }, { id: '6', name: 'Eating Out' }, { id: '7', name: 'Eat' }, { id: '8', name: 'Eating' }], budgets: [],
+      bills: [],
+      tags: [{ id: '1', name: 'Work' }, { id: '2', name: 'Weekend trip' }, { id: '3', name: 'Weekend' }, { id: '4', name: 'Wine' }, { id: '5', name: 'Wind' }],
       byId: Object.fromEntries(own.map(a => [a.id, a])) } as never;
     S.form = form();
   });

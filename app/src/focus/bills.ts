@@ -22,7 +22,11 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   await arrive(r, paint, { bills: getAll('/bills', { start: billsFrom(cur.start), end: cur.end }), charges: subCharges().catch(() => null) }, ['bills'], ({ bills, charges }) => {
   const add = { label: 'New bill', click: html`data-onclick="App.billForm()"` };
   if (paint.live) S.billCache = Object.fromEntries(bills.map(b => [String(b.id), b.attributes]));
-  if (!bills.length) return paint(html`${head('Bills', month())}<section class="panel">${emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.', html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)}</section>`);
+  if (!bills.length)
+    return paint(html`${head('Bills', month())}<section class="panel">${
+      emptyState('bills', 'No bills yet', 'Add rent, subscriptions or insurance and Money shows what is due next and keeps your safe-to-spend honest.',
+        html`<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>`)
+      }</section>`);
 
   const active = bills.filter(b => b.attributes.active !== false), { due, rest } = billScope(active, cur, t), monthly = billsMonthly(active, cur, t), { days, sum } = billDays(active, t, cur);
   // Each bill with its next unpaid date in the month (or one still unpaid from before it), '' once it's paid. The parts of a split bill are one row
@@ -38,14 +42,20 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   const n = daysBetween(cur.start, cur.end) + 1, name = (d: string) => fmtD(d, { weekday: 'short', month: 'short', day: 'numeric' });
   const calendar = bars(Array.from({ length: n }, (_, k) => {
     const d = addDays(cur.start, k), xs = days[d] || [];
-    return { label: name(d), v: xs.reduce((s, x) => s + x.amt, 0), on: xs.some(x => x.state !== 'paid'), tip: name(d) + '\n' + (xs.length ? xs.map(x => x.name + (x.amt ? ' ' + money0(x.amt) : '') + (x.state === 'paid' ? ' · Paid' : x.state === 'late' ? ' · Overdue' : '')).join('\n') : 'Nothing due') };
+    return { label: name(d), v: xs.reduce((s, x) => s + x.amt, 0), on: xs.some(x => x.state !== 'paid'),
+      tip: name(d) + '\n' + (xs.length ? xs.map(x =>
+          x.name + (x.amt ? ' ' + money0(x.amt) : '') + (x.state === 'paid' ? ' · Paid' : x.state === 'late' ? ' · Overdue' : '')).join('\n')
+        : 'Nothing due') };
   }), { label: 'What bills come to each day', thin: true, pick: true, ticks: dayTicks(cur.start, n) });
   const ms = monthsTo(vy, vm, 12), known = charges && charges.length ? charges.map(c => String(c.date).slice(0, 10)).sort()[0].slice(0, 8) + '01' : '';
   const year = charges ? ms.filter(m => m.start >= known).map(m => ({ ...m, v: charges.filter(c => { const d = String(c.date).slice(0, 10); return c.billId && c.billId !== '0' && d >= m.start && d <= m.end; }).reduce((s, c) => s + c.amount, 0) })) : [];
   // A month that is over leads with what was paid, unless something still isn't
   const over = cur.end < t && !open.length, monthly12 = charges === undefined ? waitChart : year.length > 1 && year.some(m => m.v) ? monthBars(year, v => 'Paid ' + money0(v), 'Bills paid each month') : '';
   const nums: Num[] = [
-    ...(over ? [] : [{ key: 'due', label: 'Still to pay', value: money0(toPay), count: toPay, sub: !open.length ? (paid.length ? 'All paid' : 'Nothing due') : lates.length ? html`<span class="up">${lates.length} overdue</span>` : open.length + (open.length === 1 ? ' bill' : ' bills'), chart: calendar }]),
+    ...(over ? [] : [{ key: 'due', label: 'Still to pay', value: money0(toPay), count: toPay,
+      sub: !open.length ? (paid.length ? 'All paid' : 'Nothing due') : lates.length ? html`<span class="up">${lates.length} overdue</span>`
+        : open.length + (open.length === 1 ? ' bill' : ' bills'),
+      chart: calendar }]),
     { key: 'paid', label: 'Paid', value: money0(sum.paid), count: sum.paid, sub: paid.length ? paid.length + ' of ' + items.length : '', chart: monthly12 || (over ? calendar : '') },
     { key: 'usual', label: 'Usual month', value: money0(monthly.total), count: monthly.total, sub: monthly.count + (monthly.count === 1 ? ' bill' : ' bills') },
   ];

@@ -51,13 +51,36 @@ VIEWS.rules = async (r, paint) => {
   const ruleHtml = htmlList(S.ruleGroups.map(g => {
     const list = (byGroup[String(g.id)] || []).sort((a, b) => (a.attributes.order || 0) - (b.attributes.order || 0)), shown = list.filter(x => match(x.attributes));
     if (q && !shown.length) return '';
-    return html`<details class="panel flush rulegroup" style="margin-bottom:var(--card-gap)"${q ? ' open' : ''}><summary><div><div class="desc">${g.attributes.title}${g.attributes.active === false ? html` <span class="chip" data-ui>Inactive</span>` : ''}</div><div class="sub-s">${list.length} rule${list.length === 1 ? '' : 's'}${g.attributes.description ? ' · ' + g.attributes.description : ''}</div></div><div style="display:flex;gap:8px" data-onclick="event.preventDefault()"><button class="btn small" data-onclick="App.runRules('group','${g.id}')">Run…</button><button class="btn small" data-onclick="App.ruleForm(null,'${g.id}')">+ Rule</button><button class="btn small" data-onclick="App.groupForm('${g.id}')">Edit</button></div></summary>${shown.length ? html`<table class="tbl"><tbody>${htmlList(shown.map(x => {
+    return html`<details class="panel flush rulegroup" style="margin-bottom:var(--card-gap)"${q ? ' open' : ''}><summary><div><div class="desc">${
+      g.attributes.title}${g.attributes.active === false ? html` <span class="chip" data-ui>Inactive</span>` : ''}</div><div class="sub-s">${
+      list.length} rule${list.length === 1 ? '' : 's'}${
+      g.attributes.description ? ' · ' + g.attributes.description : ''
+      }</div></div><div style="display:flex;gap:8px" data-onclick="event.preventDefault()"><button class="btn small" data-onclick="App.runRules('group','${
+      g.id}')">Run…</button><button class="btn small" data-onclick="App.ruleForm(null,'${
+      g.id}')">+ Rule</button><button class="btn small" data-onclick="App.groupForm('${g.id}')">Edit</button></div></summary>${
+      shown.length ? html`<table class="tbl"><tbody>${htmlList(shown.map(x => {
         const at = x.attributes;
-        return html`<tr${at.active ? '' : html` style="opacity:.55"`}><td class="sel"><input type="checkbox" title="Active" aria-label="Active"${at.active ? ' checked' : ''} data-onchange="App.toggleRule('${x.id}',this.checked)"></td><td data-text="${(at.title + ' ' + ruleSummary(at)).toLowerCase()}"><div class="desc">${at.title}${at.stop_processing ? html` <span class="chip" data-ui>Stops group</span>` : ''}${at.trigger === 'update-journal' ? html` <span class="chip" data-ui>On update</span>` : ''}</div><div class="sub-s">${ruleSummary(at)}</div></td><td class="act"><button class="btn small" data-onclick="App.runRules('rule','${x.id}')">Run…</button> <button class="btn small" data-onclick="App.ruleForm('${x.id}')">Edit</button></td></tr>`;
+        return html`<tr${at.active ? '' : html` style="opacity:.55"`}><td class="sel"><input type="checkbox" title="Active" aria-label="Active"${
+          at.active ? ' checked' : ''} data-onchange="App.toggleRule('${x.id}',this.checked)"></td><td data-text="${
+          (at.title + ' ' + ruleSummary(at)).toLowerCase()}"><div class="desc">${
+          at.title}${at.stop_processing ? html` <span class="chip" data-ui>Stops group</span>` : ''}${
+          at.trigger === 'update-journal' ? html` <span class="chip" data-ui>On update</span>` : ''}</div><div class="sub-s">${
+          ruleSummary(at)}</div></td><td class="act"><button class="btn small" data-onclick="App.runRules('rule','${
+          x.id}')">Run…</button> <button class="btn small" data-onclick="App.ruleForm('${x.id}')">Edit</button></td></tr>`;
       }))}</tbody></table>` : html`<div class="center-empty" style="padding:24px">No rules in this group.</div>`}</details>`;
   }));
   paint(html`${head('Rules', rules.length + ' rule' + (rules.length === 1 ? '' : 's') + ' in ' + groups.length + ' group' + (groups.length === 1 ? '' : 's'),
-      html`<button class="btn" data-fold data-onclick="App.groupForm()">+ New group</button><button class="btn primary" data-add="New rule" data-onclick="App.ruleForm()">+ New rule</button>`)}<div class="toolbar"><form class="search" data-onsubmit="event.preventDefault();App.rulesSearch(this)">${icon('search')}<input type="search" name="q" placeholder="Search rules by name, text or category" value="${r.q.q || ''}" data-oninput="App.liveRuleFilter(this.value)"></form>${q ? html`<a class="link" href="#/rules">Clear</a>` : ''}</div>${ruleHtml || (q ? html`<section class="panel"><div class="center-empty">No rules match.</div></section>` : html`<section class="panel">${emptyState('rules', 'No rules yet', 'A rule files transactions for you: when a description contains “Starbucks”, set the category to Dining. Set it once, never touch it again.', html`<button class="btn primary" data-onclick="App.ruleForm()">+ New rule</button>`)}</section>`)}`);
+      html`<button class="btn" data-fold data-onclick="App.groupForm()">+ New group</button><button class="btn primary" data-add="New rule" data-onclick="App.ruleForm()">+ New rule</button>`)
+      }<div class="toolbar"><form class="search" data-onsubmit="event.preventDefault();App.rulesSearch(this)">${
+      icon('search')}<input type="search" name="q" placeholder="Search rules by name, text or category" value="${
+      r.q.q || ''}" data-oninput="App.liveRuleFilter(this.value)"></form>${q ? html`<a class="link" href="#/rules">Clear</a>` : ''}</div>${
+      ruleHtml || (q ? html`<section class="panel"><div class="center-empty">No rules match.</div></section>`
+        : html`<section class="panel">${
+          emptyState('rules', 'No rules yet',
+            'A rule files transactions for you: when a description contains “Starbucks”, set the category to Dining. Set it once, never touch it again.',
+            html`<button class="btn primary" data-onclick="App.ruleForm()">+ New rule</button>`)
+          }</section>`)
+      }`);
 };
 async function toggleRule(id: string, on: boolean) {
   const at = S.rules![id];
@@ -72,7 +95,17 @@ async function toggleRule(id: string, on: boolean) {
 // data-stop: Firefly's "stop processing" on one condition or action has no field here, so it is only kept (saveRule). One that is switched off gets a box to see it by.
 function condRow(kind: string, t: FFRuleLine, i: number) {
   const list = kind === 't' ? TRIGGERS : ACTIONS, has = list.some(x => x[0] === t.type);
-  return html`<div class="editor-row" data-${kind}="${i}"${t.stop_processing ? html` data-stop="1"` : ''}><select data-f="type" data-onchange="App.ruleRowType(this)">${has ? '' : opt(t.type, t.type, t.type)}${htmlList(list.map(x => opt(x[0], x[1], t.type)))}</select><input type="text" data-f="value" value="${t.value || ''}"${noVal.has(t.type) ? html` disabled placeholder="No value needed"` : html` placeholder="Value"`}><span style="display:flex;gap:8px;align-items:center">${t.active === false ? html`<label class="check" style="margin:0;font-size:12px" title="Switched off in Firefly III"><input type="checkbox" data-f="active">On</label>` : ''}${kind === 't' ? html`<label class="check" style="margin:0;font-size:12px" title="Match when this is NOT true"><input type="checkbox" data-f="prohibited"${t.prohibited ? ' checked' : ''}>Not</label>` : ''}<button type="button" class="x" data-onclick="App.removeRow(this)" aria-label="Remove">${ICON_X}</button></span></div>`;
+  return html`<div class="editor-row" data-${kind}="${i}"${
+    t.stop_processing ? html` data-stop="1"` : ''}><select data-f="type" data-onchange="App.ruleRowType(this)">${
+    has ? '' : opt(t.type, t.type, t.type)}${htmlList(list.map(x => opt(x[0], x[1], t.type)))}</select><input type="text" data-f="value" value="${
+    t.value || ''}"${
+    noVal.has(t.type) ? html` disabled placeholder="No value needed"` : html` placeholder="Value"`}><span style="display:flex;gap:8px;align-items:center">${
+    t.active === false ? html`<label class="check" style="margin:0;font-size:12px" title="Switched off in Firefly III"><input type="checkbox" data-f="active">On</label>` : ''
+    }${
+    kind === 't' ? html`<label class="check" style="margin:0;font-size:12px" title="Match when this is NOT true"><input type="checkbox" data-f="prohibited"${
+      t.prohibited ? ' checked' : ''}>Not</label>` : ''
+    }<button type="button" class="x" data-onclick="App.removeRow(this)" aria-label="Remove">${
+    ICON_X}</button></span></div>`;
 }
 function ruleRowType(sel: HTMLSelectElement) { const inp = sel.parentElement!.querySelector<HTMLInputElement>('[data-f=value]')!; const nv = noVal.has(sel.value); inp.disabled = nv; inp.placeholder = nv ? 'No value needed' : 'Value'; if (nv) inp.value = ''; }
 function ruleForm(id?: string | null, groupId?: string) {
@@ -80,8 +113,25 @@ function ruleForm(id?: string | null, groupId?: string) {
     triggers: [{ type: 'description_contains', value: '' }], actions: [{ type: 'set_category', value: '' }] };
   S.form = { id };
   openDrawer(id ? 'Edit rule' : 'New rule',
-    html`<form id="ruleForm" data-onsubmit="event.preventDefault();App.saveRule()"><label>Name<input type="text" id="r-title" value="${at.title}" required></label><label>Group<select id="r-group">${htmlList(S.ruleGroups!.map(g => opt(g.id, g.attributes.title, String(at.rule_group_id))))}</select></label><label>Runs<select id="r-when">${opt('store-journal', 'When a transaction is added', at.trigger)}${opt('update-journal', 'When a transaction is changed', at.trigger)}${/^(store|update)-journal$/.test(at.trigger) ? '' : opt(at.trigger, at.trigger === 'manual-activation' ? 'Only when you run it' : at.trigger, at.trigger)}</select></label><label>Match<select id="r-strict">${opt('1', 'All of these conditions', at.strict ? '1' : '0')}${opt('0', 'Any of these conditions', at.strict ? '1' : '0')}</select></label><div id="r-trig">${htmlList(at.triggers.filter(t => t.type !== 'user_action' || at.triggers.length === 1).map((t, i) => condRow('t', t, i)))}</div><button type="button" class="btn small" data-onclick="App.ruleAdd('t')" style="margin-bottom:20px">+ Condition</button><div class="eyebrow">Then</div><div id="r-act">${htmlList(at.actions.map((t, i) => condRow('a', t, i)))}</div><button type="button" class="btn small" data-onclick="App.ruleAdd('a')" style="margin-bottom:20px">+ Action</button><label class="check"><input type="checkbox" id="r-stop"${at.stop_processing ? ' checked' : ''}> Stop running the rest of this group when this rule matches</label><label class="check"><input type="checkbox" id="r-active"${at.active ? ' checked' : ''}> Active</label><button type="submit" hidden></button></form>`,
-    html`${id ? html`<button class="btn danger" data-onclick="App.deleteRule('${id}')">Delete</button>` : ''}<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="ruleSave" data-onclick="App.submit('ruleForm')">${id ? 'Save rule' : 'Create rule'}</button>`);
+    html`<form id="ruleForm" data-onsubmit="event.preventDefault();App.saveRule()"><label>Name<input type="text" id="r-title" value="${
+      at.title}" required></label><label>Group<select id="r-group">${
+      htmlList(S.ruleGroups!.map(g => opt(g.id, g.attributes.title, String(at.rule_group_id))))}</select></label><label>Runs<select id="r-when">${
+      opt('store-journal', 'When a transaction is added', at.trigger)}${opt('update-journal', 'When a transaction is changed', at.trigger)}${
+      /^(store|update)-journal$/.test(at.trigger) ? '' : opt(at.trigger, at.trigger === 'manual-activation' ? 'Only when you run it' : at.trigger, at.trigger)
+      }</select></label><label>Match<select id="r-strict">${
+      opt('1', 'All of these conditions', at.strict ? '1' : '0')}${
+      opt('0', 'Any of these conditions', at.strict ? '1' : '0')}</select></label><div id="r-trig">${
+      htmlList(at.triggers.filter(t => t.type !== 'user_action' || at.triggers.length === 1).map((t, i) => condRow('t', t, i)))
+      }</div><button type="button" class="btn small" data-onclick="App.ruleAdd('t')" style="margin-bottom:20px">+ Condition</button><div class="eyebrow">Then</div><div id="r-act">${
+      htmlList(at.actions.map((t, i) => condRow('a', t, i)))
+      }</div><button type="button" class="btn small" data-onclick="App.ruleAdd('a')" style="margin-bottom:20px">+ Action</button><label class="check"><input type="checkbox" id="r-stop"${
+      at.stop_processing ? ' checked' : ''
+      }> Stop running the rest of this group when this rule matches</label><label class="check"><input type="checkbox" id="r-active"${
+      at.active ? ' checked' : ''}> Active</label><button type="submit" hidden></button></form>`,
+    html`${
+      id ? html`<button class="btn danger" data-onclick="App.deleteRule('${id}')">Delete</button>` : ''
+      }<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="ruleSave" data-onclick="App.submit('ruleForm')">${
+      id ? 'Save rule' : 'Create rule'}</button>`);
 }
 function ruleAdd(kind: string) {
   const box = el(kind === 't' ? 'r-trig' : 'r-act'), div = document.createElement('div');
@@ -116,7 +166,10 @@ function groupForm(id?: string) {
   const g = id ? S.ruleGroups!.find(x => String(x.id) === id)!.attributes : { title: '', description: '', active: true };
   S.form = { id };
   openDrawer(id ? 'Edit rule group' : 'New rule group',
-    html`<form id="grpForm" data-onsubmit="event.preventDefault();App.saveGroup()"><label>Name<input type="text" id="g-title" value="${g.title}" required></label><label>Description<input type="text" id="g-desc" value="${g.description || ''}"></label><label class="check"><input type="checkbox" id="g-active"${g.active !== false ? ' checked' : ''}> Active</label><button type="submit" hidden></button></form>`,
+    html`<form id="grpForm" data-onsubmit="event.preventDefault();App.saveGroup()"><label>Name<input type="text" id="g-title" value="${
+      g.title}" required></label><label>Description<input type="text" id="g-desc" value="${
+      g.description || ''}"></label><label class="check"><input type="checkbox" id="g-active"${
+      g.active !== false ? ' checked' : ''}> Active</label><button type="submit" hidden></button></form>`,
     html`${id ? html`<button class="btn danger" data-onclick="App.deleteGroup('${id}')">Delete</button>` : ''}<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="grpSave" data-onclick="App.submit('grpForm')">Save</button>`);
 }
 async function saveGroup() {
@@ -134,7 +187,10 @@ function runRules(kind: string, id: string) {
   S.form = { kind, id };
   const cur = monthRange(S.y, S.m);
   openDrawer('Run “' + name + '”',
-    html`<p class="sub-s" style="margin-top:0">Apply ${kind === 'rule' ? 'this rule' : 'every rule in this group'} to transactions that already exist. Preview first to see what would change.</p><div class="grid2"><label>From<input type="date" id="rr-start" value="${cur.start}"></label><label>To<input type="date" id="rr-end" value="${cur.end}"></label></div><div id="rr-out"></div>`,
+    html`<p class="sub-s" style="margin-top:0">Apply ${
+      kind === 'rule' ? 'this rule' : 'every rule in this group'
+      } to transactions that already exist. Preview first to see what would change.</p><div class="grid2"><label>From<input type="date" id="rr-start" value="${
+      cur.start}"></label><label>To<input type="date" id="rr-end" value="${cur.end}"></label></div><div id="rr-out"></div>`,
     html`<span class="grow"></span><button class="btn" data-onclick="App.previewRules()">Preview matches</button><button class="btn primary" id="rrGo" data-onclick="App.applyRules()">Run now</button>`);
 }
 async function previewRules() {
@@ -143,7 +199,13 @@ async function previewRules() {
   await withAuth(async () => {
     const res = await api<Page<FFGroup>>((kind === 'rule' ? '/rules/' : '/rule-groups/') + id + '/test', { params: { start: el<HTMLInputElement>('rr-start').value, end: el<HTMLInputElement>('rr-end').value, limit: 200 } });
     const gs = arr(res).map(normGroup);
-    out.innerHTML = String(html`<h3 style="font-size:14px">${gs.length} matching transaction${gs.length === 1 ? '' : 's'}</h3>${gs.length ? html`<div class="list">${htmlList(gs.slice(0, 60).map(g => html`<div class="row"><span class="name">${g.title || g.splits[0].description} <span class="sub-s" data-ui>${fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></div>`))}${gs.length > 60 ? html`<p class="sub-s">…and ${gs.length - 60} more</p>` : ''}</div>` : ''}`);
+    out.innerHTML = String(html`<h3 style="font-size:14px">${gs.length} matching transaction${gs.length === 1 ? '' : 's'}</h3>${
+      gs.length ? html`<div class="list">${
+        htmlList(gs.slice(0, 60).map(g => html`<div class="row"><span class="name">${g.title || g.splits[0].description} <span class="sub-s" data-ui>${
+          fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></div>`))
+        }${
+        gs.length > 60 ? html`<p class="sub-s">…and ${gs.length - 60} more</p>` : ''}</div>` : ''
+      }`);
   });
 }
 async function applyRules() {

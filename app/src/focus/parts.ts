@@ -40,7 +40,9 @@ export function numbers(page: string, nums: Num[], o: { tight?: boolean, foot?: 
       ? html`<button type="button" class="fm-num${n === on ? ' on' : ''}" data-k="${n.key}" aria-pressed="${n === on ? 'true' : 'false'}" data-onclick="App.focusPick(this)">${body}</button>`
       : html`<div class="fm-num" data-k="${n.key}">${body}</div>`;
   };
-  return html`<section class="panel fm-top${o.tight ? ' fm-tight' : ''}" data-page="${page}"><div class="fm-nums fm-n${nums.length}">${htmlList(nums.map(one))}</div>${htmlList(charts.map(n => html`<div class="fm-chart" data-k="${n.key}"${n === on ? '' : ' hidden'}>${n.chart}</div>`))}${o.foot ? html`<div class="fm-foot">${o.foot}</div>` : ''}</section>`;
+  return html`<section class="panel fm-top${o.tight ? ' fm-tight' : ''}" data-page="${page}"><div class="fm-nums fm-n${nums.length}">${
+    htmlList(nums.map(one))}</div>${htmlList(charts.map(n => html`<div class="fm-chart" data-k="${n.key}"${n === on ? '' : ' hidden'}>${n.chart}</div>`))}${
+    o.foot ? html`<div class="fm-foot">${o.foot}</div>` : ''}</section>`;
 }
 function focusPick(b: HTMLElement) {
   const card = b.closest<HTMLElement>('.fm-top'), k = b.dataset.k; if (!card || !k) return;
@@ -128,7 +130,17 @@ export function line(id: string, pts: Point[], o: LineOpts): Html | '' {
     if (!p && q == null) return '';
     return html`${hit(p || { label: '', v: null }, edge(i), i === n - 1 ? W - PR : edge(i + 1), base)}${p && p.v != null ? at(i, p.v) : ''}`;
   }));
-  return html`<svg class="lines fm-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}"><defs><linearGradient id="fm-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${frame(s, W, H, y, o.unit)}${o.limit ? html`<line class="fm-lim" x1="0" x2="${W - PR}" y1="${f1(y(o.limit.v))}" y2="${f1(y(o.limit.v))}"/>` : ''}${past.length > 1 ? html`<path class="fm-past" d="${path(past)}" fill="none"/>` : ''}${d ? html`<path class="area" d="${d} L${f1(x(last))} ${floor} L${f1(x(0))} ${floor} Z" fill="url(#fm-${id})"/><path class="draw" pathLength="1" d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${vals.length && !o.ahead ? html`<circle class="pace-dot fm-dot" cx="${f1(x(last))}" cy="${f1(y(vals[last]))}" r="4.5"/>` : ''}${low}${names(n, i => pts[i] ? pts[i].label : '', x, W, H, true, () => false, o.ticks, W < 500 ? 4 : 7)}${hits}</svg>${o.past ? key([[o.past.now, ''], [o.past.name, 'past']]) : o.limit ? key([[o.label, ''], [o.limit.name, 'lim']]) : ''}`;
+  return html`<svg class="lines fm-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}"><defs><linearGradient id="fm-${
+    id
+    }" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>${
+    frame(s, W, H, y, o.unit)}${o.limit ? html`<line class="fm-lim" x1="0" x2="${W - PR}" y1="${f1(y(o.limit.v))}" y2="${f1(y(o.limit.v))}"/>` : ''}${
+    past.length > 1 ? html`<path class="fm-past" d="${path(past)}" fill="none"/>` : ''}${
+    d ? html`<path class="area" d="${d} L${f1(x(last))} ${floor} L${f1(x(0))} ${floor} Z" fill="url(#fm-${id})"/><path class="draw" pathLength="1" d="${
+      d}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''
+    }${
+    vals.length && !o.ahead ? html`<circle class="pace-dot fm-dot" cx="${f1(x(last))}" cy="${f1(y(vals[last]))}" r="4.5"/>` : ''}${low}${
+    names(n, i => pts[i] ? pts[i].label : '', x, W, H, true, () => false, o.ticks, W < 500 ? 4 : 7)}${hits}</svg>${
+    o.past ? key([[o.past.now, ''], [o.past.name, 'past']]) : o.limit ? key([[o.label, ''], [o.limit.name, 'lim']]) : ''}`;
 }
 // The names of what is drawn, when there is more than one thing
 const key = (xs: [string, string][]) => html`<div class="legend fm-key">${htmlList(xs.map(([name, cls]) => html`<span><i class="${cls}"></i>${name}</span>`))}</div>`;
@@ -151,10 +163,21 @@ export function bars(pts: Point[], o: BarOpts): Html | '' {
   const y = (v: number) => PT + (base - PT) * (s.hi - v) / (s.hi - s.lo), zero = y(0), x = (i: number) => slot * i + slot / 2, some = pts.some(p => p.on);
   const body = htmlList(pts.map((p, i) => {
     const v = p.v || 0, cut = !!top && v > top, h = cut ? zero : Math.max(v ? Math.min(3, bw) : 0, Math.abs(y(v) - zero)), l = o.limit && o.limit[i], r = f1(Math.min(bw, h) / 2), end = x(i) > wide - 60;
-    const bar = !v ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${cut ? ' cut' : ''}" style="--r:${r}px;--j:${o.thin ? (i / 4).toFixed(1) : i};transform-origin:50% ${v < 0 ? 0 : 100}%" x="${f1(x(i) - bw / 2)}" y="${f1(v < 0 ? zero : zero - h)}" width="${f1(bw)}" height="${f1(h)}" rx="${r}" ry="${r}"/>`;
-    return html`<g class="fm-col${p.on || (!some && o.thin && !o.pick) ? ' on' : ''}">${bar}${cut ? html`<text class="fm-lowt" x="${f1(x(i) + (end ? -1 : 1) * (bw / 2 + 8))}" y="12" text-anchor="${end ? 'end' : 'start'}">${money0(v)}</text>` : ''}${l ? html`<line class="fm-mark" x1="${f1(x(i) - bw / 2 - 4)}" x2="${f1(x(i) + bw / 2 + 4)}" y1="${f1(y(l))}" y2="${f1(y(l))}"/>` : ''}${hit(p, slot * i, slot * (i + 1), base)}</g>`;
+    const bar = !v ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${cut ? ' cut' : ''}" style="--r:${r}px;--j:${
+      o.thin ? (i / 4).toFixed(1) : i};transform-origin:50% ${v < 0 ? 0 : 100}%" x="${f1(x(i) - bw / 2)}" y="${f1(v < 0 ? zero : zero - h)}" width="${
+      f1(bw)}" height="${f1(h)}" rx="${r}" ry="${r}"/>`;
+    return html`<g class="fm-col${p.on || (!some && o.thin && !o.pick) ? ' on' : ''}">${
+      bar}${
+      cut ? html`<text class="fm-lowt" x="${f1(x(i) + (end ? -1 : 1) * (bw / 2 + 8))}" y="12" text-anchor="${end ? 'end' : 'start'}">${money0(v)}</text>` : ''
+      }${
+      l ? html`<line class="fm-mark" x1="${f1(x(i) - bw / 2 - 4)}" x2="${f1(x(i) + bw / 2 + 4)}" y1="${f1(y(l))}" y2="${f1(y(l))}"/>` : ''}${
+      hit(p, slot * i, slot * (i + 1), base)}</g>`;
   }));
-  return html`<svg class="lines fm-bars${some || o.thin ? '' : ' fm-even'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">${top ? raw('<defs><linearGradient id="fm-cut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".45" stop-color="var(--accent)"/></linearGradient></defs>') : ''}${frame(s, W, H, y, o.unit)}${body}${names(n, i => pts[i].label, x, W, H, false, i => !!pts[i].on, o.ticks)}</svg>${lim.length && o.limitName ? key([[o.name || '', 'on'], [o.limitName, 'mark']]) : ''}`;
+  return html`<svg class="lines fm-bars${some || o.thin ? '' : ' fm-even'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">${
+    top ? raw('<defs><linearGradient id="fm-cut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".45" stop-color="var(--accent)"/></linearGradient></defs>') : ''
+    }${
+    frame(s, W, H, y, o.unit)}${body}${names(n, i => pts[i].label, x, W, H, false, i => !!pts[i].on, o.ticks)}</svg>${
+    lim.length && o.limitName ? key([[o.name || '', 'on'], [o.limitName, 'mark']]) : ''}`;
 }
 
 /* ---------- The lists ---------- */
@@ -169,8 +192,13 @@ export type Row = {
   off?: boolean,                  // done with: quieter
 };
 export function row(r: Row) {
-  const bar = r.pct == null ? '' : html`<span class="track"><span class="fill ${r.tone === undefined ? 'fm-f' : r.tone}" style="width:${Math.max(r.pct > 0 ? 1.5 : 0, Math.min(100, r.pct)).toFixed(1)}%"></span>${r.mark == null ? '' : html`<i class="fm-today" style="left:${Math.max(0, Math.min(100, r.mark)).toFixed(1)}%"></i>`}</span>`;
-  const main = html`${r.lead ? html`<span class="fm-lead">${r.lead}</span>` : ''}<span class="fm-tx"><span class="name">${r.name}</span>${r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span>${r.note ? html`<span class="fm-note sub-s">${r.note}</span>` : ''}${r.value == null ? '' : html`<span class="num">${r.value}</span>`}`;
+  const bar = r.pct == null ? ''
+    : html`<span class="track"><span class="fill ${r.tone === undefined ? 'fm-f' : r.tone}" style="width:${
+      Math.max(r.pct > 0 ? 1.5 : 0, Math.min(100, r.pct)).toFixed(1)}%"></span>${
+      r.mark == null ? '' : html`<i class="fm-today" style="left:${Math.max(0, Math.min(100, r.mark)).toFixed(1)}%"></i>`}</span>`;
+  const main = html`${r.lead ? html`<span class="fm-lead">${r.lead}</span>` : ''}<span class="fm-tx"><span class="name">${r.name}</span>${
+    r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span>${r.note ? html`<span class="fm-note sub-s">${r.note}</span>` : ''}${
+    r.value == null ? '' : html`<span class="num">${r.value}</span>`}`;
   const cls = 'fm-row' + (r.pct == null ? '' : ' fm-barred') + (r.off ? ' fm-off' : '');
   if (r.act) return html`<div class="${cls}">${r.href ? html`<a class="fm-main" href="${r.href}">${main}</a>` : r.click ? html`<button type="button" class="fm-main" ${r.click}>${main}</button>` : html`<span class="fm-main">${main}</span>`}${r.act}${bar}</div>`;
   if (r.href) return html`<a class="${cls}" href="${r.href}">${main}${bar}</a>`;
@@ -180,7 +208,11 @@ export function row(r: Row) {
 // two: side by side on a wide screen, read down the first column and then the second. add: the last row, which makes a new one (plus: false when it only brings more)
 export const rows = (xs: Row[], o: { two?: boolean, add?: { label: string, click: Html, plus?: boolean } } = {}) => {
   const n = xs.length + (o.add ? 1 : 0);
-  return html`<div class="fm-rows${o.two && n > 3 ? ' fm-two' : ''}"${o.two && n > 3 ? html` style="--n:${Math.ceil(n / 2)}"` : ''}>${htmlList(xs.map(row))}${o.add ? html`<button type="button" class="fm-row fm-new" ${o.add.click}><span class="name">${o.add.plus === false ? '' : '+ '}${t(o.add.label)}</span></button>` : ''}</div>`;
+  return html`<div class="fm-rows${o.two && n > 3 ? ' fm-two' : ''}"${o.two && n > 3 ? html` style="--n:${Math.ceil(n / 2)}"` : ''}>${
+    htmlList(xs.map(row))}${
+    o.add ? html`<button type="button" class="fm-row fm-new" ${o.add.click}><span class="name">${
+      o.add.plus === false ? '' : '+ '}${t(o.add.label)}</span></button>` : ''
+    }</div>`;
 };
 export const card = (title: unknown, body: unknown, o: { link?: { href: string, label: string }, aside?: unknown, cls?: string, id?: string } = {}) =>
   html`<section class="panel fm-card${o.cls ? ' ' + o.cls : ''}"${o.id ? html` id="${o.id}"` : ''}><div class="fm-h"><h2>${title}</h2>${o.link ? html`<a class="link" href="${o.link.href}">${o.link.label}</a>` : o.aside || ''}</div>${body}</section>`;

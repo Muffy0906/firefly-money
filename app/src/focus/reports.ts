@@ -31,7 +31,9 @@ FOCUS_VIEWS.reports = async (r, paint) => {
     return xs.some(x => x.v) ? monthBars(xs, n => did + ' ' + money0(n), did + ' each month', M ? {} : { go: (_, i) => 'report:' + ms[i].start + ':' + ms[i].end, on: -1 }) : '';
   };
   const nums: Num[] = [
-    { key: 'kept', label: 'Kept', value: money0(kept), count: kept, bad: kept < 0, sub: earned > 0 && kept >= 0 ? Math.round(kept / earned * 100) + '% of income' : '', chart: chart(earnedBy && spentBy ? (i => earnedBy[i] - spentBy[i]) : inBy === undefined || outBy === undefined ? undefined : null, 'Kept') },
+    { key: 'kept', label: 'Kept', value: money0(kept), count: kept, bad: kept < 0,
+      sub: earned > 0 && kept >= 0 ? Math.round(kept / earned * 100) + '% of income' : '',
+      chart: chart(earnedBy && spentBy ? (i => earnedBy[i] - spentBy[i]) : inBy === undefined || outBy === undefined ? undefined : null, 'Kept') },
     { key: 'earned', label: 'Earned', value: money0(earned), count: earned, sub: typical >= 1 ? against(earned - typical, what, false) : '', chart: chart(earnedBy && (i => earnedBy[i]), 'Earned') },
     { key: 'spent', label: 'Spent', value: money0(spent), count: spent, sub: usually >= 1 ? against(spent - usually, what) : '', chart: chart(spentBy && (i => spentBy[i]), 'Spent') },
   ];

@@ -12,7 +12,10 @@ const move = (mo: Mo) => mo.nw.net - mo.before.net, year = (mo: Mo) => fmtD(new 
 FOCUS_VIEWS.timeline = async (r, paint) => {
   const { ms, all } = await timelineMonths(shown);
   if (!ms.length) return paint(html`${head('Timeline')}<section class="panel">${none('Nothing here yet.')}</section>`);
-  const now = ms[0], old = ms[ms.length - 1], pts = [...ms].reverse().map((mo, i) => ({ label: i === ms.length - 1 ? 'Now' : ms.length > 13 ? year(mo) : fmtD(new Date(mo.y, mo.m, 15), { month: 'short' }), v: mo.nw.net, tip: mo.label + '\nNet worth ' + money0(mo.nw.net), go: 'month:' + mo.y + ':' + mo.m }));
+  const now = ms[0], old = ms[ms.length - 1],
+    pts = [...ms].reverse().map((mo, i) => ({ label: i === ms.length - 1 ? 'Now' : ms.length > 13 ? year(mo)
+        : fmtD(new Date(mo.y, mo.m, 15), { month: 'short' }),
+      v: mo.nw.net, tip: mo.label + '\nNet worth ' + money0(mo.nw.net), go: 'month:' + mo.y + ':' + mo.m }));
   // How far a month usually moves it, and the one that moved it the most (this one isn't over yet)
   const over = ms.filter(mo => !mo.soFar), usual = over.reduce((s, mo) => s + move(mo), 0) / (over.length || 1), best = over.reduce<Mo | null>((b, mo) => !b || move(mo) > move(b) ? mo : b, null);
   const plus = (v: number) => (v > 0 ? '+' : '') + money0(v);

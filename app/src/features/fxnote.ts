@@ -22,13 +22,21 @@ export function fxNote(): Html | string {
   else if (st.missing.length) { cls = 'bad'; text = st.missing.join(', ') + ' not converted: left out of totals'; }
   else if (st.stale) { cls = 'warn'; lead = 'Totals in ' + FX.primary + ' · '; text = 'rates as of ' + when(st.asOf); }
   else { lead = 'Totals in ' + FX.primary + ' · '; text = (st.rows.length === 1 ? rateText(st.rows[0].code, st.rows[0].rate) : st.rows.length + ' exchange rates'); }
-  return html`<button type="button" class="fx-note ${cls}" data-onclick="App.fxInfo(this)" aria-haspopup="dialog" title="Exchange rates used">${cls ? html`<span aria-hidden="true">⚠</span> ` : ''}${lead ? html`<span class="fx-lead">${lead}</span>` : ''}${text}<span class="fx-go" aria-hidden="true"> ›</span></button>`;
+  return html`<button type="button" class="fx-note ${cls}" data-onclick="App.fxInfo(this)" aria-haspopup="dialog" title="Exchange rates used">${
+    cls ? html`<span aria-hidden="true">⚠</span> ` : ''}${lead ? html`<span class="fx-lead">${lead}</span>` : ''}${
+    text}<span class="fx-go" aria-hidden="true"> ›</span></button>`;
 }
 function popHtml(): Html {
   const st = fxStatus();
   const rows = htmlList(st.rows.map(r => html`<div class="row"><span class="name">${rateText(r.code, r.rate)}<br><span class="sub-s${r.old ? ' up' : ''}">${r.old ? 'Last fetched ' : 'Fetched '}${when(r.at)}${r.src ? ' · ' + r.src : ''}</span></span></div>`));
   const none = htmlList(st.missing.map(c => html`<div class="row"><span class="name">${c}<br><span class="sub-s up">No rate could be fetched. Amounts in ${c} are shown as they are and left out of totals.</span></span></div>`));
-  return html`<div class="ff-pop-head"><b>Exchange rates</b></div><p class="sub-s" style="margin-top:0">${st.on ? 'Totals add every account in ' + FX.primary + ', converting other currencies at today’s rate. Each account still shows its own currency.' : 'Converting is switched off, so amounts in other currencies are left out of totals. Turn it back on in Settings → Currencies.'}</p><div class="list">${rows}${none}</div>${st.stale ? html`<p class="sub-s up">The last fetch failed, so these are the last rates that were fetched.</p>` : ''}<p class="sub-s">Rates are fetched once an hour for the currencies your accounts use and kept on this device. Nothing is changed in Firefly III.</p><div class="ff-pop-foot"><a class="btn small" href="#/settings?s=currencies">Settings</a><button type="button" class="btn small primary" id="fxRefresh" data-onclick="App.fxRefresh(this)">Refresh rates</button></div>`;
+  return html`<div class="ff-pop-head"><b>Exchange rates</b></div><p class="sub-s" style="margin-top:0">${
+    st.on ? 'Totals add every account in ' + FX.primary + ', converting other currencies at today’s rate. Each account still shows its own currency.'
+      : 'Converting is switched off, so amounts in other currencies are left out of totals. Turn it back on in Settings → Currencies.'
+    }</p><div class="list">${
+    rows}${none}</div>${
+    st.stale ? html`<p class="sub-s up">The last fetch failed, so these are the last rates that were fetched.</p>` : ''
+    }<p class="sub-s">Rates are fetched once an hour for the currencies your accounts use and kept on this device. Nothing is changed in Firefly III.</p><div class="ff-pop-foot"><a class="btn small" href="#/settings?s=currencies">Settings</a><button type="button" class="btn small primary" id="fxRefresh" data-onclick="App.fxRefresh(this)">Refresh rates</button></div>`;
 }
 // A floating card under the line, like the Firefly III connection one (features/ffstatus.ts)
 let popFor: HTMLElement | null = null;

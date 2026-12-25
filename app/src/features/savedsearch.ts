@@ -22,7 +22,14 @@ export function savedRow(q: Record<string, string>, scope: string) {
   const fresh = !!(text || scope) && !list.some(s => s.q === here);
   if (!list.length && !fresh) return '';
   const name = [text || scope, TYPES[q.type || '']].filter(Boolean).join(' · ');
-  return html`<div class="saved-reports saved-searches" role="group" aria-label="Saved searches">${fresh ? html`<button type="button" class="btn small" data-q="${here}" data-name="${name}" data-onclick="App.saveSearch(this.dataset.q, this.dataset.name)">Save this search</button>` : ''}${htmlList(list.map(s => html`<span class="chip${s.q === here ? ' on' : ''}"><a href="#/transactions?${s.q}">${s.name}</a><button type="button" data-id="${s.id}" aria-label="Remove ${s.name}" data-onclick="App.deleteSearch(this.dataset.id)">${ICON_X}</button></span>`))}</div>`;
+  return html`<div class="saved-reports saved-searches" role="group" aria-label="Saved searches">${
+    fresh ? html`<button type="button" class="btn small" data-q="${here}" data-name="${
+      name}" data-onclick="App.saveSearch(this.dataset.q, this.dataset.name)">Save this search</button>` : ''
+    }${
+    htmlList(list.map(s => html`<span class="chip${s.q === here ? ' on' : ''}"><a href="#/transactions?${s.q}">${
+      s.name}</a><button type="button" data-id="${s.id}" aria-label="Remove ${s.name}" data-onclick="App.deleteSearch(this.dataset.id)">${
+      ICON_X}</button></span>`))
+    }</div>`;
 }
 const methods = {
   saveSearch: (q: string, name: string) => {

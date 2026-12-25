@@ -112,7 +112,9 @@ describe('habits card', () => {
   });
   it('has Spanish for every phrase', () => {
     const cat = es as Record<string, string>;
-    for (const k of ['Habits', 'Habits card', 'Small wins, no pressure', 'Hide for today', 'Everything categorized', 'No-spend days', 'No bills due this week', 'Budgets are on track', 'Categorize {n} expenses', 'Net worth passed {amount} this month.', '{n} weeks in a row']) expect(cat[k], k).toBeTruthy();
+    for (const k of ['Habits', 'Habits card', 'Small wins, no pressure', 'Hide for today', 'Everything categorized', 'No-spend days', 'No bills due this week',
+        'Budgets are on track', 'Categorize {n} expenses', 'Net worth passed {amount} this month.', '{n} weeks in a row'])
+      expect(cat[k], k).toBeTruthy();
   });
 });
 

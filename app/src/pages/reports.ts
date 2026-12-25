@@ -135,7 +135,12 @@ function dailyPanel(buys: Buy[], start: string, end: string, spent: number) {
   buys.forEach(b => { const d = b.date.slice(0, 10); by.set(d, (by.get(d) || 0) + b.amount); });
   if (!by.size) return '';
   const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3), free = Math.max(0, days - by.size);
-  return html`<section class="panel">${panelHead('Average day', html`Over ${days} day${days === 1 ? '' : 's'}`)}<div class="total num">${money0(spent / days)}</div><div class="list"><div class="row"><span class="name">${tr('Days with no purchases')}</span><span class="num">${free}</span></div>${htmlList(top.map(([d, v], i) => html`<a class="row" href="${txHref({ type: 'withdrawal' }, { start: d, end: d })}"><span class="name">${i ? tr('Next biggest') : tr('Biggest day')} · ${fmtDay(d)}</span><span class="num">${money0(v)}</span></a>`))}</div></section>`;
+  return html`<section class="panel">${panelHead('Average day', html`Over ${days} day${days === 1 ? '' : 's'}`)}<div class="total num">${
+    money0(spent / days)}</div><div class="list"><div class="row"><span class="name">${tr('Days with no purchases')}</span><span class="num">${
+    free}</span></div>${
+    htmlList(top.map(([d, v], i) => html`<a class="row" href="${txHref({ type: 'withdrawal' }, { start: d, end: d })}"><span class="name">${
+      i ? tr('Next biggest') : tr('Biggest day')} · ${fmtDay(d)}</span><span class="num">${money0(v)}</span></a>`))
+    }</div></section>`;
 }
 const CMP_LABEL: Record<string, string> = { prev: 'the period before', year: 'the same dates last year' };
 // The report as CSV, rebuilt each time the page is drawn
@@ -188,7 +193,16 @@ function splitCard(id: 'went' | 'came', title: string, good: boolean, splits: Sp
   const now = on.find(w => w.card === picked[id]) || on[0];
   const chart = ({ rows, prev, mid, title: what, all, card }: Split) => shareChart(rows!.map(r => ({ ...r, sub: prev ? html`${money0(r.v)} · ${delta(r.v - (prev.get(r.name) || 0), good)}` : r.sub || money0(r.v) })),
     html`<span class="eyebrow">${mid}</span><strong class="num">${money0(rows!.reduce((s, r) => s + r.v, 0))}</strong>`, what, { limit: pageOpt('reports', 'rows'), ring: pageOpt('reports', 'share') !== 'bars', go: all, more: 'more-' + card });
-  return html`<section class="panel splits" id="${id}"><h2>${title}</h2>${on.length > 1 ? html`<div class="seg" role="group" aria-label="${title}">${htmlList(on.map(w => html`<button type="button" class="${w === now ? 'on' : ''}" aria-pressed="${w === now ? 'true' : 'false'}" data-onclick="App.reportBy('${id}','${w.card}')">${w.label}</button>`))}</div>` : ''}<div class="split-stack">${htmlList(on.map(w => html`<div class="split-by" id="${id}-${w.card}"${w === now ? '' : raw(' hidden')}><h3${on.length > 1 ? raw(' class="on-paper"') : ''}>${w.title}</h3>${w.lead ? html`<p class="lead">${w.lead}</p>` : ''}${w.lost ? sorry() : w.rows ? chart(w) : waitBox(240)}</div>`))}</div></section>`;
+  return html`<section class="panel splits" id="${id}"><h2>${title}</h2>${
+    on.length > 1 ? html`<div class="seg" role="group" aria-label="${title}">${
+      htmlList(on.map(w => html`<button type="button" class="${w === now ? 'on' : ''}" aria-pressed="${
+        w === now ? 'true' : 'false'}" data-onclick="App.reportBy('${id}','${w.card}')">${w.label}</button>`))
+      }</div>` : ''
+    }<div class="split-stack">${
+    htmlList(on.map(w => html`<div class="split-by" id="${id}-${w.card}"${w === now ? '' : raw(' hidden')}><h3${
+      on.length > 1 ? raw(' class="on-paper"') : ''}>${w.title}</h3>${w.lead ? html`<p class="lead">${w.lead}</p>` : ''}${
+      w.lost ? sorry() : w.rows ? chart(w) : waitBox(240)}</div>`))
+    }</div></section>`;
 }
 function reportBy(id: string, card: string) {
   picked[id] = card;
@@ -215,7 +229,36 @@ VIEWS.reports = async (r, paint) => {
   const sameAs = (q: string) => { const o = Object.fromEntries(new URLSearchParams(q)), x = reportRange(o); return x.start === R.start && x.end === R.end && (o.cmp || '') === cmp; };
   const presetBtn = (k: string, l: string) => html`<a class="btn small${R.preset === k ? ' primary' : ''}" href="${hashWith({ preset: k, start: '', end: '' })}">${l}</a>`;
   // The title row and, under it, the period: a month (stepped like on the other pages) or a longer range
-  const top = (off = '', csvOff = off, cmpLost = false) => html`${head('Reports', fmtDate(R.start) + ' – ' + fmtDate(R.end), html`<select data-onchange="App.reportCompare(this.value)" style="width:auto" data-fold aria-label="Compare with"${off}>${opt('', M ? 'vs. usual' : 'No comparison', cmp)}${opt('prev', 'vs. period before', cmp)}${opt('year', 'vs. last year', cmp)}</select><button class="btn" data-fold data-onclick="App.reportSaveOpen()"${off}>Save</button><button class="btn" data-fold data-onclick="App.reportCsv()"${csvOff}>CSV</button><button class="btn" data-fold data-onclick="App.print()"${off}>Print</button>${customizeButton('reports', true)}`)}${C ? html`<p class="sub-s" style="margin:-10px 0 16px">Compared with ${CMP_LABEL[cmp]}: ${fmtDate(C.start)} – ${fmtDate(C.end)}</p>${cmpLost ? sorry() : ''}` : ''}<div class="saved-reports" id="savedReports"${saved.length ? '' : ' hidden'}>${htmlList(saved.map(s => html`<span class="chip${sameAs(s.q) ? ' on' : ''}"><a href="#/reports?${s.q}">${s.name}</a><button type="button" aria-label="Remove ${s.name}" data-onclick="App.deleteReport('${s.id}')">${ICON_X}</button></span>`))}<form class="save-report" id="saveReport" hidden data-onsubmit="event.preventDefault();App.saveReport(this)"><input type="text" name="n" placeholder="Save this report as…" maxlength="40" required><button class="btn small">Save</button></form></div><div class="toolbar period-bar">${M ? html`<div class="period-month">${monthNav(false, M)}<button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-label="Period and comparison" aria-haspopup="dialog"${off}>${ICON_DOWN}</button></div>` : html`<a class="btn small by-month" href="${hashWith({ preset: '', start: '', end: '' })}">By month</a><button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-haspopup="dialog"${off}>${PRESETS[R.preset] || 'Custom dates'}${ICON_DOWN}</button>`}<div class="report-when">${presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${presetBtn('last-12', 'Last 12 months')}<button type="button" class="btn small${R.preset || M ? '' : ' primary'}" data-onclick="App.reportCustom()">Custom…</button></div><form class="range" id="reportRange"${R.preset || M ? ' hidden' : ''} data-onsubmit="event.preventDefault();App.reportsRange(this)"><input type="date" name="s" value="${R.start}" aria-label="From"><span class="neutral">–</span><input type="date" name="e" value="${R.end}" aria-label="To"><button class="btn small">Apply</button></form></div>`;
+  const top = (off = '', csvOff = off, cmpLost = false) => html`${
+    head('Reports', fmtDate(R.start) + ' – ' + fmtDate(R.end),
+      html`<select data-onchange="App.reportCompare(this.value)" style="width:auto" data-fold aria-label="Compare with"${off}>${
+        opt('', M ? 'vs. usual' : 'No comparison', cmp)}${opt('prev', 'vs. period before', cmp)}${
+        opt('year', 'vs. last year', cmp)}</select><button class="btn" data-fold data-onclick="App.reportSaveOpen()"${
+        off}>Save</button><button class="btn" data-fold data-onclick="App.reportCsv()"${
+        csvOff}>CSV</button><button class="btn" data-fold data-onclick="App.print()"${off}>Print</button>${customizeButton('reports', true)}`)
+    }${
+    C ? html`<p class="sub-s" style="margin:-10px 0 16px">Compared with ${CMP_LABEL[cmp]}: ${fmtDate(C.start)} – ${fmtDate(C.end)}</p>${
+      cmpLost ? sorry() : ''}` : ''
+    }<div class="saved-reports" id="savedReports"${
+    saved.length ? '' : ' hidden'}>${
+    htmlList(saved.map(s => html`<span class="chip${sameAs(s.q) ? ' on' : ''}"><a href="#/reports?${s.q}">${
+      s.name}</a><button type="button" aria-label="Remove ${s.name}" data-onclick="App.deleteReport('${s.id}')">${ICON_X}</button></span>`))
+    }<form class="save-report" id="saveReport" hidden data-onsubmit="event.preventDefault();App.saveReport(this)"><input type="text" name="n" placeholder="Save this report as…" maxlength="40" required><button class="btn small">Save</button></form></div><div class="toolbar period-bar">${
+    M ? html`<div class="period-month">${
+        monthNav(false, M)
+        }<button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-label="Period and comparison" aria-haspopup="dialog"${
+        off}>${ICON_DOWN}</button></div>`
+      : html`<a class="btn small by-month" href="${
+        hashWith({ preset: '', start: '', end: '' })
+        }">By month</a><button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-haspopup="dialog"${
+        off}>${PRESETS[R.preset] || 'Custom dates'}${ICON_DOWN}</button>`
+    }<div class="report-when">${
+    presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${
+    presetBtn('last-12', 'Last 12 months')}<button type="button" class="btn small${
+    R.preset || M ? '' : ' primary'}" data-onclick="App.reportCustom()">Custom…</button></div><form class="range" id="reportRange"${
+    R.preset || M ? ' hidden' : ''} data-onsubmit="event.preventDefault();App.reportsRange(this)"><input type="date" name="s" value="${
+    R.start}" aria-label="From"><span class="neutral">–</span><input type="date" name="e" value="${
+    R.end}" aria-label="To"><button class="btn small">Apply</button></form></div>`;
   if (M && M.start > t) return paint(html`${top(' disabled')}<section class="panel"><div class="center-empty">${M.label} hasn’t started yet. Come back at the end of the month.</div></section>`);
   const months: { start: string, end: string, label: string }[] = [];
   for (let [yy, mm] = monthOf(parseIso(R.start)), mr = monthRange(yy, mm); mr.start <= R.end && months.length < 36; mr = monthRange(mr.y, mr.m + 1)) {
@@ -265,7 +308,10 @@ VIEWS.reports = async (r, paint) => {
   // The sources picked as your pay, if any: the first number then counts only those
   const pay = paySources(), paid = paidBy(bySrc, pay), cPaid = cSrc == null ? undefined : paidBy(cSrc, pay);
   csvRows = [['Section', 'Name', 'Amount', ...(C ? ['Compared with ' + C.start + ' to ' + C.end] : [])], ['Totals', 'Period', R.start + ' to ' + R.end],
-    ['Totals', 'Earned', csv(earned, inc), ...(cEarned != null ? [cEarned] : [])], ...(pay.size ? [['Totals', 'Your pay', csv(paid, bySrc), ...(cPaid != null ? [cPaid] : [])]] : []), ['Totals', 'Spent', csv(spent, exp), ...(cSpent != null ? [cSpent] : [])], ['Totals', 'Net', csv(net, inc, exp), ...(cEarned != null && cSpent != null ? [cEarned - cSpent] : [])]];
+    ['Totals', 'Earned', csv(earned, inc), ...(cEarned != null ? [cEarned] : [])],
+    ...(pay.size ? [['Totals', 'Your pay', csv(paid, bySrc), ...(cPaid != null ? [cPaid] : [])]] : []),
+    ['Totals', 'Spent', csv(spent, exp), ...(cSpent != null ? [cSpent] : [])],
+    ['Totals', 'Net', csv(net, inc, exp), ...(cEarned != null && cSpent != null ? [cEarned - cSpent] : [])]];
   if (fees) csvRows.push(...fees.sources.map(x => ['Fees and interest, last 12 months', x.name, x.v]));
   // Each row opens its transactions over the report's dates (a payee or source opens its page for them)
   const rowsOf = (res: FFInsight[], link: string): ShareRow[] => arr(res).map(x => ({ name: x.name, v: absDiff(x), href: !link || !x.id ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));
@@ -278,14 +324,35 @@ VIEWS.reports = async (r, paint) => {
   own.forEach((a, i) => { if (balStart[i] != null && balEnd[i] != null && (balStart[i] || balEnd[i])) csvRows.push(['Account balances', a.name, balEnd[i]!]); });
   const accs = own.map((a, i) => ({ a, s: balStart[i], e: balEnd[i] })).filter((x): x is typeof x & { s: number, e: number } => x.s != null && x.e != null && !!(x.s || x.e));
   const still = accs.filter(x => Math.abs(x.e - x.s) < .005), fold = still.length > 2 && still.length < accs.length;      // (the ones that didn't move go behind one line)
-  const accRows = htmlList((fold ? accs.filter(x => !still.includes(x)) : accs).map(({ a, s, e }) => html`<tr><td class="desc">${a.name}</td><td class="amt hide-s">${money(s)}</td><td class="amt">${money(e)}</td><td class="amt ${e - s > 0 ? 'pos' : e - s < 0 ? 'neg' : 'neutral'}">${e - s > 0 ? '+' : ''}${money(e - s)}</td></tr>`));
+  const accRows = htmlList((fold ? accs.filter(x => !still.includes(x))
+    : accs).map(({ a, s, e }) => html`<tr><td class="desc">${a.name}</td><td class="amt hide-s">${money(s)}</td><td class="amt">${
+      money(e)}</td><td class="amt ${e - s > 0 ? 'pos' : e - s < 0 ? 'neg' : 'neutral'}">${e - s > 0 ? '+' : ''}${money(e - s)}</td></tr>`));
   const kpi = (label: string, of: unknown[], value: Html, sub: Html | string = '') => {      // of: what it's worked out from
     if (gone(...of)) { value = html`<div class="val num">—</div>`; sub = 'can’t be loaded right now'; }
     return html`<div class="kpi"><div class="eyebrow">${label}</div>${value}${sub ? html`<div class="sub-s">${sub}</div>` : ''}</div>`;
   };
   const kpis = () => {
     const first = pay.size ? paid : earned, vs = pay.size ? cPaid : cEarned;
-    return html`<div class="kpis">${kpi(pay.size ? 'Your pay' : 'Earned', [pay.size ? bySrc : inc], html`<a class="val num pos go-num" href="${txHref({ type: 'deposit' }, R)}" title="See this income">${money0(first)}</a>`, usual ? usual.income(first) : oneSoon && !C ? waitNum(110) : html`${vs == null ? '' : html`${vsLine(first, vs, true)} · `}${payLink(pay.size)}`)}${kpi('Spent', [exp], html`<a class="val num go-num" href="${txHref({ type: 'withdrawal' }, R)}" title="See these expenses">${money0(spent)}</a>`, usual ? usual.spending : oneSoon && !C || C && !before ? waitNum(110) : vsLine(spent, cSpent, false))}${kpi('Net', [inc, exp], html`<div class="val num ${net < 0 ? 'neg' : ''}">${money0(net)}</div><div class="sub-s">${earned ? (net / earned * 100).toFixed(0) + '% of income kept' : ''}</div>`, cEarned != null && cSpent != null ? vsLine(net, cEarned - cSpent, true) : '')}${kpi('Moved between accounts', [xfer], html`<a class="val num go-num" href="${txHref({ type: 'transfer' }, R)}" title="See these transfers">${rest ? money0(sumDiff(xfer)) : waitNum(90)}</a>`)}${bals && !gone(bals) && (gone(inc, exp) || [moved, nw].some(v => Math.abs(v - net) >= 1)) ? kpi('Balance change', [bals], html`<div class="val num ${moved < 0 ? 'neg' : 'pos'}">${signed(moved)}</div>`, 'across your accounts' + (money0(nw) === money0(moved) ? '' : ' · net worth ' + signed(nw))) : ''}</div>`;
+    return html`<div class="kpis">${
+      kpi(pay.size ? 'Your pay' : 'Earned', [pay.size ? bySrc : inc],
+        html`<a class="val num pos go-num" href="${txHref({ type: 'deposit' }, R)}" title="See this income">${money0(first)}</a>`,
+        usual ? usual.income(first) : oneSoon && !C ? waitNum(110) : html`${vs == null ? '' : html`${vsLine(first, vs, true)} · `}${payLink(pay.size)}`)
+      }${
+      kpi('Spent', [exp], html`<a class="val num go-num" href="${txHref({ type: 'withdrawal' }, R)}" title="See these expenses">${money0(spent)}</a>`,
+        usual ? usual.spending : oneSoon && !C || C && !before ? waitNum(110) : vsLine(spent, cSpent, false))
+      }${
+      kpi('Net', [inc, exp],
+        html`<div class="val num ${net < 0 ? 'neg' : ''}">${money0(net)}</div><div class="sub-s">${
+          earned ? (net / earned * 100).toFixed(0) + '% of income kept' : ''}</div>`,
+        cEarned != null && cSpent != null ? vsLine(net, cEarned - cSpent, true) : '')
+      }${
+      kpi('Moved between accounts', [xfer],
+        html`<a class="val num go-num" href="${txHref({ type: 'transfer' }, R)}" title="See these transfers">${rest ? money0(sumDiff(xfer)) : waitNum(90)}</a>`)
+      }${
+      bals && !gone(bals) && (gone(inc, exp) || [moved, nw].some(v => Math.abs(v - net) >= 1))
+        ? kpi('Balance change', [bals], html`<div class="val num ${moved < 0 ? 'neg' : 'pos'}">${signed(moved)}</div>`,
+          'across your accounts' + (money0(nw) === money0(moved) ? '' : ' · net worth ' + signed(nw))) : ''
+      }</div>`;
   };
   emptyTables = [];
   const out = txHref({ type: 'withdrawal' }, R), into = txHref({ type: 'deposit' }, R), later = (rows: () => ShareRow[]) => rest ? rows() : null;
@@ -296,9 +363,42 @@ VIEWS.reports = async (r, paint) => {
     { card: 'payee', label: 'Payee', title: 'Spending by payee', mid: 'Spent', rows: later(() => rowsOf(byPayee, '#/account/')), lost: gone(byPayee), prev: byName(cPayee), all: out },
   ]), came = splitCard('came', 'Where it came from', true, [
     { card: 'src', label: 'Source', title: 'Income by source', mid: 'Earned', rows: rowsOf(bySrc, '#/account/'), lost: gone(bySrc), prev: byName(cSrc), all: into },
-    { card: 'inccat', label: 'Category', title: 'Income by category', mid: 'Earned', rows: later(() => inColor([...rowsOf(byIncCat, 'category'), { name: 'Uncategorized', v: sumDiff(noIncCat), href: noneHref('category', R, 'deposit') }])), lost: gone(byIncCat, noIncCat), prev: byName(cIncCat, 'Uncategorized', cNoIncCat), all: into },
+    { card: 'inccat', label: 'Category', title: 'Income by category', mid: 'Earned',
+      rows: later(() => inColor([...rowsOf(byIncCat, 'category'), { name: 'Uncategorized', v: sumDiff(noIncCat), href: noneHref('category', R, 'deposit') }])),
+      lost: gone(byIncCat, noIncCat), prev: byName(cIncCat, 'Uncategorized', cNoIncCat), all: into },
   ]);
-  paint(html`${top('', done ? '' : ' disabled', !!before && before.includes(null))}${one ? one.notes : ''}${pageCard('reports', 'kpis') ? kpis() : ''}${overviewRow(linePts, daily, went, daily ? gone(days, inc, exp) : gone(trend))}<div class="flow report-cols">${came}${one ? one.cards : oneSoon ? html`${waitPanel(200, '', '')}${waitPanel(200, '', '')}` : ''}${pageCard('reports', 'weekday') ? !buys ? waitPanel(180, '', '') : gone(buys) ? lostCard('Spending by weekday') : weekdayPanel(buys, R.start, R.end) : ''}${pageCard('reports', 'daily') ? !buys ? waitPanel(180, '', '') : gone(buys, exp) ? lostCard('Average day') : dailyPanel(buys, R.start, R.end, spent) : ''}${withTrends ? '' : fees ? feesPanel(fees) : fees === undefined && pageCard('reports', 'fees') ? waitPanel(160, '', '') : ''}</div>${months.length > 1 && pageCard('reports', 'months') ? !trend ? waitPanel(240) : gone(trend) ? lostCard('Cash flow') : html`<section class="panel chart" style="margin-bottom:var(--card-gap)">${cashFlow(trend, undefined, 'Earned vs. spent by month · click a month to report on it')}</section>` : ''}${pageCard('reports', 'activity') ? html`<div class="report-gap">${!dayBuys ? waitPanel(180, 'Activity', '') : gone(dayBuys) ? lostCard('Activity') : activityPanel(dayBuys, grid.start, grid.end, null, panelHead('Activity', html`Spending each day, ${fmtDate(grid.start)} – ${fmtDate(grid.end)}`))}</div>` : ''}${done && emptyTables.length ? html`<p class="sub-s report-empty">${tr('Nothing in this period: {list}.', { list: emptyTables.map(t => tr(t)).join(', ') })}</p>` : ''}${trends ?? (withTrends ? waitPanel(200) : '')}${pageCard('reports', 'balances') ? html`<section class="panel flush"><div style="padding:var(--card-pad) var(--card-pad) 8px"><h2 style="font-size:15px;margin:0">Account balances</h2></div>${!bals ? html`<div style="padding:16px">${waitBox(200)}</div>` : gone(bals) ? html`<div style="padding:8px var(--card-pad) var(--card-pad)">${sorry()}</div>` : accRows ? html`<table class="tbl"><thead><tr><th>Account</th><th class="r hide-s">${fmtDate(addDays(R.start, -1))}</th><th class="r">${fmtDate(R.end > t ? t : R.end)}</th><th class="r">Change</th></tr></thead><tbody>${accRows}</tbody></table>${fold ? html`<details class="tx-more bal-still" id="balStill"><summary>No change <span class="chip">${still.length}</span></summary><div class="list">${htmlList(still.map(x => html`<div class="row"><span class="name">${x.a.name}</span><span class="num">${money(x.e)}</span></div>`))}</div></details>` : ''}` : html`<div class="center-empty">No balances.</div>`}</section>` : ''}`);
+  paint(html`${top('', done ? '' : ' disabled', !!before && before.includes(null))}${one ? one.notes : ''}${pageCard('reports', 'kpis') ? kpis() : ''}${
+    overviewRow(linePts, daily, went, daily ? gone(days, inc, exp) : gone(trend))}<div class="flow report-cols">${
+    came}${one ? one.cards : oneSoon ? html`${waitPanel(200, '', '')}${waitPanel(200, '', '')}` : ''}${
+    pageCard('reports', 'weekday') ? !buys ? waitPanel(180, '', '') : gone(buys) ? lostCard('Spending by weekday') : weekdayPanel(buys, R.start, R.end) : ''}${
+    pageCard('reports', 'daily') ? !buys ? waitPanel(180, '', '') : gone(buys, exp) ? lostCard('Average day') : dailyPanel(buys, R.start, R.end, spent) : ''}${
+    withTrends ? '' : fees ? feesPanel(fees) : fees === undefined && pageCard('reports', 'fees') ? waitPanel(160, '', '') : ''}</div>${
+    months.length > 1 && pageCard('reports', 'months') ? !trend ? waitPanel(240) : gone(trend) ? lostCard('Cash flow')
+      : html`<section class="panel chart" style="margin-bottom:var(--card-gap)">${
+        cashFlow(trend, undefined, 'Earned vs. spent by month · click a month to report on it')}</section>` : ''
+    }${
+    pageCard('reports', 'activity') ? html`<div class="report-gap">${
+      !dayBuys ? waitPanel(180, 'Activity', '') : gone(dayBuys) ? lostCard('Activity')
+        : activityPanel(dayBuys, grid.start, grid.end, null, panelHead('Activity', html`Spending each day, ${fmtDate(grid.start)} – ${fmtDate(grid.end)}`))
+      }</div>` : ''
+    }${
+    done && emptyTables.length ? html`<p class="sub-s report-empty">${
+      tr('Nothing in this period: {list}.', { list: emptyTables.map(t => tr(t)).join(', ') })}</p>` : ''
+    }${
+    trends ?? (withTrends ? waitPanel(200) : '')}${
+    pageCard('reports', 'balances') ? html`<section class="panel flush"><div style="padding:var(--card-pad) var(--card-pad) 8px"><h2 style="font-size:15px;margin:0">Account balances</h2></div>${
+      !bals ? html`<div style="padding:16px">${waitBox(200)}</div>`
+        : gone(bals) ? html`<div style="padding:8px var(--card-pad) var(--card-pad)">${sorry()}</div>`
+        : accRows ? html`<table class="tbl"><thead><tr><th>Account</th><th class="r hide-s">${fmtDate(addDays(R.start, -1))}</th><th class="r">${
+          fmtDate(R.end > t ? t : R.end)}</th><th class="r">Change</th></tr></thead><tbody>${accRows}</tbody></table>${
+          fold ? html`<details class="tx-more bal-still" id="balStill"><summary>No change <span class="chip">${
+            still.length}</span></summary><div class="list">${
+            htmlList(still.map(x => html`<div class="row"><span class="name">${x.a.name}</span><span class="num">${money(x.e)}</span></div>`))
+            }</div></details>` : ''
+          }`
+        : html`<div class="center-empty">No balances.</div>`
+      }</section>` : ''
+    }`);
   });
   await each.settle();
 };

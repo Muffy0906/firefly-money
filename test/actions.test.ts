@@ -172,7 +172,10 @@ describe('keys, menus and the calendar', () => {
     press('Enter'); await until(() => S.form?.id === row.dataset.gid); App.closeDrawer(); press('Escape'); expect(view().querySelector('.kfocus')).toBeNull();
     press('?'); expect(text(drawer())).toContain('Keyboard shortcuts'); App.closeDrawer(); localStorage.setItem('money.keys', 'false'); press('?'); expect(drawer().classList.contains('open')).toBe(false);
   });
-  const menu = (t: Element) => { document.dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')); vi.setSystemTime(Date.now() + 2000); t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return [...document.querySelectorAll('.ctxmenu button')].map(text); };
+  const menu = (t: Element) => {
+    document.dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')); vi.setSystemTime(Date.now() + 2000);
+    t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); return [...document.querySelectorAll('.ctxmenu button')].map(text);
+  };
   it('right-click offers what fits the thing under it', async () => {
     await open('transactions?type=withdrawal'); const tx = menu(view().querySelector('tr[data-gid] .desc')!); expect(tx).toEqual(expect.arrayContaining(['Open', 'Again', 'Copy amount', 'Delete']));
     await open('accounts'); expect(menu(view().querySelector('[data-onclick*="#/account/1\'"]')!)).toEqual(expect.arrayContaining(['Open', 'Add transaction', 'Reconcile', 'Edit', 'Delete']));
@@ -201,7 +204,9 @@ describe('signing in, and the connection to Firefly', () => {
     on('DELETE /api/money-session', () => fail(500)); expect(await signOut()).toBe(false); on('DELETE /api/money-session', () => new Response(null, { status: 204 })); expect(await signOut()).toBe(true);
   });
   it('shows the sign-in screen and forgets everything when the session ends', async () => {
-    await open('budgets'); await withAuth(async () => { throw new AuthError('Please sign in again.'); }); expect($('login').hidden).toBe(false); expect($('app').hidden).toBe(true); expect(text($('loginErr'))).toBe('Please sign in again.'); expect(S.lists).toBeNull(); expect(rememberedSignIn()).toBe(false);
+    await open('budgets'); await withAuth(async () => { throw new AuthError('Please sign in again.'); }); expect($('login').hidden).toBe(false);
+    expect($('app').hidden).toBe(true); expect(text($('loginErr'))).toBe('Please sign in again.'); expect(S.lists).toBeNull();
+    expect(rememberedSignIn()).toBe(false);
   });
   it('says which part is down', async () => {
     const pill = document.createElement('button'); pill.className = 'ff-pill'; document.body.append(pill); App.ffPop(pill); const pop = $('ffPop'); expect(pop.hidden).toBe(false);
@@ -220,7 +225,9 @@ describe('the rest of the app', () => {
     await open(''); const names = [...document.querySelectorAll<HTMLElement>('#dash [data-w]')].map(w => w.dataset.w); expect(names).toEqual(expect.arrayContaining(['scorecard', 'goals', 'subs', 'flow', 'heatmap']));
     for (const w of document.querySelectorAll('#dash [data-w]')) expect(text(w), (w as HTMLElement).dataset.w).not.toBe('');
     const b = document.querySelector<HTMLElement>('.dash-more')!; expect($('dashRest').hidden).toBe(true); App.dashMore(b); expect($('dashRest').hidden).toBe(false); App.dashMore(b);
-    expect(await App.activityRedraw()).toBe(true); expect(await App.nwRedraw()).toBe(true); S.dashEdit = true; S.pageKey = ''; await App.reload(); await until(() => document.querySelector('#dash.editing')); expect(document.querySelectorAll('#dash .wopts').length).toBeGreaterThan(0); delete (view() as any).clientWidth;
+    expect(await App.activityRedraw()).toBe(true); expect(await App.nwRedraw()).toBe(true); S.dashEdit = true; S.pageKey = ''; await App.reload();
+    await until(() => document.querySelector('#dash.editing')); expect(document.querySelectorAll('#dash .wopts').length).toBeGreaterThan(0);
+    delete (view() as any).clientWidth;
   });
   it('places tiles freely once a column count is picked', async () => {
     Object.defineProperty(view(), 'clientWidth', { configurable: true, value: 1200 }); localStorage.setItem('money.dash', JSON.stringify({ v: 3, cols: 3 }));
@@ -231,7 +238,9 @@ describe('the rest of the app', () => {
     } finally { delete (view() as any).clientWidth; }
   });
   it('hides an insight for good', async () => {
-    await open(''); await until(() => document.querySelector('.insight')); const c = document.querySelector<HTMLElement>('.insight')!, id = c.dataset.ins!; App.hideInsight(c.querySelector('button') || c); expect(LSget('insightsHidden')[id]).toBeGreaterThan(0); expect(document.querySelector('.insight[data-ins="' + id + '"]')).toBeNull();
+    await open(''); await until(() => document.querySelector('.insight')); const c = document.querySelector<HTMLElement>('.insight')!, id = c.dataset.ins!;
+    App.hideInsight(c.querySelector('button') || c); expect(LSget('insightsHidden')[id]).toBeGreaterThan(0);
+    expect(document.querySelector('.insight[data-ins="' + id + '"]')).toBeNull();
   });
   it('adds older months to the Timeline', async () => {
     history.replaceState(null, '', '#/timeline'); S.pageKey = ''; await App.reload(); const n = () => view().querySelectorAll('#tl > li').length; await until(() => n() > 1); const was = n(); App.tlMore(); await until(() => n() > was);
@@ -276,7 +285,9 @@ describe('saving a transaction', () => {
   });
   it('brings the form back when Firefly fails, and checks whether it was saved after all', async () => {
     await start(tea); let gone = false; on('POST /transactions', () => { gone = true; return fail(500, 'Server error'); }); await save(); await until(() => gone && $('txForm') && error()); expect(error()).toContain('Server error'); expect(S.form.maybeSaved).toBe(true);
-    on('GET /transactions', () => ({ data: [{ id: '1', attributes: { created_at: new Date().toISOString(), transactions: [{ description: 'Tea', amount: '4.50', date: '2026-10-20' }] } }] })); const p = save(); expect(await confirm(false)).toContain('looks already saved'); await p; expect(writes('/transactions')).toHaveLength(1);
+    on('GET /transactions', () => ({ data: [{ id: '1',
+      attributes: { created_at: new Date().toISOString(), transactions: [{ description: 'Tea', amount: '4.50', date: '2026-10-20' }] } }] }));
+    const p = save(); expect(await confirm(false)).toContain('looks already saved'); await p; expect(writes('/transactions')).toHaveLength(1);
   });
   it('puts an edit back with Undo', async () => {
     await open('transactions?type=withdrawal'); const id = view().querySelector<HTMLElement>('tr[data-gid]')!.dataset.gid!, was = S.txMeta[id].g.splits[0].description; await App.editTx(id); await until(() => S.form?.id === id && $('txForm')); put({ description: 'Renamed' }); await save();
@@ -304,14 +315,19 @@ describe('small choices', () => {
     await App.exportData('budgets', b); expect(name).toBe('firefly-budgets-2026-10-20.csv'); expect(b.disabled).toBe(false);
   });
   it('counts only the income sources picked as pay', async () => {
-    await open('reports'); await App.payForm(); const f = $<HTMLFormElement>('payForm'), box = f.querySelector<HTMLInputElement>('input[name=src]')!; f.querySelectorAll<HTMLInputElement>('input[name=src]').forEach(x => { x.checked = x === box; }); App.paySave(f); expect(LSget('recapSources')).toEqual([box.value]);
+    await open('reports'); await App.payForm(); const f = $<HTMLFormElement>('payForm'), box = f.querySelector<HTMLInputElement>('input[name=src]')!;
+    f.querySelectorAll<HTMLInputElement>('input[name=src]').forEach(x => { x.checked = x === box; }); App.paySave(f);
+    expect(LSget('recapSources')).toEqual([box.value]);
   });
   it('sets the net worth range, and goes back to a month', async () => {
     await open(''); App.nwSet('0.1'); expect(toastText()).toContain('3 months to 50 years'); App.nwSet('2'); expect(LSget('nwMonths')).toBe(24); const g = document.querySelector<HTMLElement>('.nw-gear')!; App.nwOpts(g); expect(g.getAttribute('aria-expanded')).toBe('true');
+    const row = g.closest('.panel-head')!.nextElementSibling as HTMLElement; expect(row.className).toBe('nwcust'); expect(row.hidden).toBe(false);     // under the heading it opened from
     App.nwOpen(2026, 5); expect([S.y, S.m]).toEqual([2026, 5]);
   });
   it('changes a loan’s payment, a budget’s months and a reconcile period', async () => {
-    await open('loans'); await App.loanPay('12', '175'); expect(last()).toMatchObject({ method: 'PUT', path: '/accounts/12' }); expect(last().body.notes).toContain('Monthly payment: $175.00'); App.budgetMonth('2026-09', '2026-08,2026-09,2026-10'); expect(LSget('budgetMonths')).toEqual(['2026-08', '2026-10']);
+    await open('loans'); await App.loanPay('12', '175'); expect(last()).toMatchObject({ method: 'PUT', path: '/accounts/12' });
+    expect(last().body.notes).toContain('Monthly payment: $175.00'); App.budgetMonth('2026-09', '2026-08,2026-09,2026-10');
+    expect(LSget('budgetMonths')).toEqual(['2026-08', '2026-10']);
     await open('reconcile/1'); $('rc-start').value = '2026-09-01'; $('rc-bal').value = '10'; App.recDates(); expect(parseHash().q).toMatchObject({ start: '2026-09-01', balance: '10' });
   });
   it('moves a pin on the map, and puts it back', async () => {

@@ -17,7 +17,11 @@ function firstPage() {
   const done = parseHash().name ? null : startBatching();
   void route().finally(() => done?.());
 }
-function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); if (App.reopenKept) void App.reopenKept().catch(() => {}); void aboutServer(); }
+function showApp() {
+  S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage();
+  if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut();
+  if (App.reopenKept) void App.reopenKept().catch(() => {}); void aboutServer();
+}
 // What the server tells only someone signed in: where Firefly is, for "Open Firefly III" in the menu, and whether the password is a short one (Settings → Devices)
 async function aboutServer() {
   try {
@@ -83,7 +87,10 @@ function tryBar(on: boolean, cur = currentTheme()) {
   if (!b) { b = document.createElement('div'); b.id = 'themeTry'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Theme preview'); document.body.appendChild(b); }
   // Redrawn on every pick: each row keeps its scroll, the chosen chip stays in sight and keeps the focus
   const keep = [...b.querySelectorAll('.tt-sw')].map(r => r.scrollLeft), had = b.querySelector('.tt-sw')?.contains(document.activeElement) ? 0 : b.querySelectorAll('.tt-sw')[1]?.contains(document.activeElement) ? 1 : -1;
-  b.innerHTML = String(html`<div class="tt-row"><span class="tt-msg"><strong>${themeLabel(cur)}</strong><span>Preview. Browse, then save.</span></span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>${tryRows(cur)}`);
+  b.innerHTML = String(html`<div class="tt-row"><span class="tt-msg"><strong>${
+    themeLabel(cur)
+    }</strong><span>Preview. Browse, then save.</span></span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>${
+    tryRows(cur)}`);
   b.querySelectorAll<HTMLElement>('.tt-sw').forEach((r, i) => {
     r.scrollLeft = keep[i] || 0;
     const on = r.querySelector<HTMLElement>('.on');

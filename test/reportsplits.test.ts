@@ -9,7 +9,11 @@ vi.setConfig({ testTimeout: 30000 });
 beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
 const titles = () => [...view().querySelectorAll('.panel h2')].map(text), opts = (o: object) => localStorage.setItem('money.pageOpts', JSON.stringify({ reports: o }));
 const ways = (card: string) => [...$(card).querySelectorAll('.seg button')].map(text), shown = (card: string) => [...$(card).querySelectorAll<HTMLElement>('.split-by')].filter(w => !w.hidden).map(w => w.id);
-const csv = async () => { let b: Blob | undefined; URL.createObjectURL = x => { b = x as Blob; return 'blob:x'; }; URL.revokeObjectURL = () => {}; HTMLAnchorElement.prototype.click = () => {}; App.reportCsv(); return new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsText(b!); }); };
+const csv = async () => {
+  let b: Blob | undefined; URL.createObjectURL = x => { b = x as Blob; return 'blob:x'; }; URL.revokeObjectURL = () => {};
+  HTMLAnchorElement.prototype.click = () => {}; App.reportCsv();
+  return new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsText(b!); });
+};
 
 describe('where it went, and where it came from', () => {
   it('are one card each, and a press switches how it is split', async () => {

@@ -157,7 +157,10 @@ export function creepChart(rows: CreepRow[], label: string) {
   const step = (W - pl - pr) / Math.max(1, n - 1);
   const hits = htmlList(rows.map((r, i) => { const a = Math.max(pl, x(i) - step / 2), b = Math.min(W - pr, x(i) + step / 2);
     return html`<rect x="${a.toFixed(1)}" width="${(b - a).toFixed(1)}" y="0" height="${base}" fill="transparent" data-tip="${r.m.label + '\nIncome ' + money0(r.income) + '\nFixed ' + money0(r.fixed) + '\nEveryday ' + money0(r.flex)}" data-go="${txHref({}, r.m as Range)}"/>`; }));
-  return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g>${line(r => r.fixed, CREEP_COLORS[1], 2.2)}${line(r => r.flex, CREEP_COLORS[2], 2.6)}${line(r => r.income, CREEP_COLORS[0], 2.6)}${ticks}${hits}</svg><div class="legend"><span><i style="background:${CREEP_COLORS[0]}"></i>Income</span><span><i style="background:${CREEP_COLORS[1]}"></i>Fixed bills</span><span><i style="background:${CREEP_COLORS[2]}"></i>Everyday spending</span></div>`;
+  return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g>${
+    line(r => r.fixed, CREEP_COLORS[1], 2.2)}${line(r => r.flex, CREEP_COLORS[2], 2.6)}${line(r => r.income, CREEP_COLORS[0], 2.6)}${ticks}${
+    hits}</svg><div class="legend"><span><i style="background:${CREEP_COLORS[0]}"></i>Income</span><span><i style="background:${
+    CREEP_COLORS[1]}"></i>Fixed bills</span><span><i style="background:${CREEP_COLORS[2]}"></i>Everyday spending</span></div>`;
 }
 const chip = (tone: Tone, head: string) => html`<span class="chip ${tone === 'none' ? '' : tone}">${head}</span>`;
 const verdict = (head: string, tone: Tone, text: string) => html`<p class="tr-verdict">${chip(tone, head)} ${text}</p>`;
@@ -166,18 +169,35 @@ const gcls = (v: number | null, upBad: boolean) => v == null || Math.abs(v) < .0
 
 export function creepCard(c: Creep, rows: CreepRow[]): Html {
   const stat = (l: string, v: Html | string, cls = '') => html`<div><dt>${l}</dt><dd class="num ${cls}">${v}</dd></div>`;
-  const stats = c.enough ? html`<dl class="tr-stats">${stat('Income', signed(c.growth.income), gcls(c.growth.income, false))}${stat('Fixed bills', signed(c.growth.fixed), gcls(c.growth.fixed, true))}${stat('Everyday spending', signed(c.growth.flex), gcls(c.growth.flex, true))}${c.shareNow != null && c.shareThen != null ? stat('Everyday share of income', Math.round(c.shareNow * 100) + '% (was ' + Math.round(c.shareThen * 100) + '%)', c.shareNow > c.shareThen + .02 ? 'ink' : '') : ''}</dl>` : '';
-  return html`<section class="panel chart tr-card">${panelHead('Lifestyle creep', 'Income, fixed bills and everyday spending, month by month')}${verdict(c.head, c.tone, c.text)}${c.enough ? foldOnPhone('trCreep', html`${creepChart(rows, 'Income, fixed bills and everyday spending over the last 12 months')}${stats}`) : ''}</section>`;
+  const stats = c.enough ? html`<dl class="tr-stats">${stat('Income', signed(c.growth.income), gcls(c.growth.income, false))}${
+    stat('Fixed bills', signed(c.growth.fixed), gcls(c.growth.fixed, true))}${stat('Everyday spending', signed(c.growth.flex), gcls(c.growth.flex, true))}${
+    c.shareNow != null && c.shareThen != null ? stat('Everyday share of income',
+      Math.round(c.shareNow * 100) + '% (was ' + Math.round(c.shareThen * 100) + '%)', c.shareNow > c.shareThen + .02 ? 'ink' : '') : ''
+    }</dl>` : '';
+  return html`<section class="panel chart tr-card">${panelHead('Lifestyle creep', 'Income, fixed bills and everyday spending, month by month')}${
+    verdict(c.head, c.tone, c.text)}${
+    c.enough ? foldOnPhone('trCreep', html`${creepChart(rows, 'Income, fixed bills and everyday spending over the last 12 months')}${stats}`) : ''}</section>`;
 }
 export function yoyCard(y: Yoy): Html {
   const chg = y.enough ? changeBars(y.rows.map(r => ({ ...r })), 6) : '';
-  return html`<section class="panel tr-card">${panelHead('Year over year', y.title)}${verdict(y.head, y.tone, y.text)}${y.enough ? foldOnPhone('trYoy', html`<div class="tr-vs"><span class="num">${money0(y.now)}</span><span class="sub-s">vs. ${money0(y.prev)} a year ago</span></div>${chg ? html`<h3 class="tr-h">Biggest changes by category</h3>${chg}` : ''}`) : ''}</section>`;
+  return html`<section class="panel tr-card">${panelHead('Year over year', y.title)}${verdict(y.head, y.tone, y.text)}${
+    y.enough ? foldOnPhone('trYoy',
+      html`<div class="tr-vs"><span class="num">${money0(y.now)}</span><span class="sub-s">vs. ${money0(y.prev)} a year ago</span></div>${
+        chg ? html`<h3 class="tr-h">Biggest changes by category</h3>${chg}` : ''}`) : ''
+    }</section>`;
 }
 const pctFmt = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
 export function rhythmCards(r: Rhythm): Html {
   if (!r.enough) return html`<section class="panel tr-card">${panelHead('When you spend', 'Weekdays and parts of the month')}${verdict('Needs more history', 'none', 'This needs a few months of everyday purchases.')}</section>`;
   const bars = (vals: number[], names: string[], label: string) => barChart(vals.map((v, i) => ({ label: names[i], v: Math.round(v * 100) })), pctFmt, label, { w: 320, h: 180 }, true);
-  return html`<section class="panel chart tr-card">${panelHead('Spending by weekday', html`Against a typical day (about ${money0(r.typical)}), everyday spending only`)}${verdict(r.weekHead, r.weekdays.every(v => v < .15) ? 'good' : 'warn', r.weekText)}${foldOnPhone('trDays', bars(r.weekdays, WEEKDAYS, 'Everyday spending on each weekday against a typical day'))}</section><section class="panel chart tr-card">${panelHead('Spending through the month', 'Against a typical day, everyday spending only')}${verdict(r.partHead, r.parts.every(v => v < .1) ? 'good' : 'warn', r.partText)}${foldOnPhone('trParts', bars(r.parts, PARTS, 'Everyday spending in each part of the month against a typical day'))}</section>`;
+  return html`<section class="panel chart tr-card">${
+    panelHead('Spending by weekday', html`Against a typical day (about ${money0(r.typical)}), everyday spending only`)}${
+    verdict(r.weekHead, r.weekdays.every(v => v < .15) ? 'good' : 'warn', r.weekText)}${
+    foldOnPhone('trDays', bars(r.weekdays, WEEKDAYS, 'Everyday spending on each weekday against a typical day'))
+    }</section><section class="panel chart tr-card">${
+    panelHead('Spending through the month', 'Against a typical day, everyday spending only')}${
+    verdict(r.partHead, r.parts.every(v => v < .1) ? 'good' : 'warn', r.partText)}${
+    foldOnPhone('trParts', bars(r.parts, PARTS, 'Everyday spending in each part of the month against a typical day'))}</section>`;
 }
 
 // The last 12 full months of transactions, and the month to compare a year back. A failed request throws: the caller shows no trends.
@@ -194,6 +214,8 @@ export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: b
   if (!want.creep && !want.yoy && !want.rhythm) return '';
   try {
     const t = await loadTrends();
-    return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>${want.creep ? creepCard(t.creep, t.rows) : ''}<div class="flow report-cols">${want.yoy ? yoyCard(t.yoy) : ''}${want.rhythm ? rhythmCards(t.rhythm) : ''}${await also}</div></div>`;
+    return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>${
+      want.creep ? creepCard(t.creep, t.rows) : ''}<div class="flow report-cols">${
+      want.yoy ? yoyCard(t.yoy) : ''}${want.rhythm ? rhythmCards(t.rhythm) : ''}${await also}</div></div>`;
   } catch (e) { return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">Couldn’t load the trends. Try again in a moment.</p>${await also}</div>`; }
 }

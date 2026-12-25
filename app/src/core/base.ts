@@ -120,7 +120,10 @@ export function locale() {
   let pick = '';
   try { pick = raw ? String(JSON.parse(raw) || '') : ''; } catch (e) { /* not JSON */ }
   // With Spanish or German picked and no format chosen, dates and months follow that language too (es-US keeps $1,234.50 and month/day order)
-  const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang.slice(0, 2) ? navigator.language : lang === 'es' ? 'es-US' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE') : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
+  const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang.slice(0, 2)
+      ? navigator.language
+      : lang === 'es' ? 'es-US' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE')
+    : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
   let ok = 'en-US';
   try { ok = Intl.NumberFormat.supportedLocalesOf([want])[0] || 'en-US'; } catch (e) { /* not a locale tag */ }
   locCache = [stamp, ok];
@@ -133,7 +136,10 @@ function fmtFor<T extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, 
   if (!f) { f = make(loc); FMT.set(k, f); }
   return f;
 }
-export const money = (n: number, dec = decimalsOf(S.currency)) => fmtFor('$' + S.currency + dec, loc => new Intl.NumberFormat(loc, { style: 'currency', currency: S.currency, minimumFractionDigits: dec, maximumFractionDigits: dec })).format(!n || Math.abs(n) < 0.5 * 10 ** -dec ? 0 : n);   // a sum that rounds to nothing prints $0.00, never -$0.00
+// a sum that rounds to nothing prints $0.00, never -$0.00
+export const money = (n: number, dec = decimalsOf(S.currency)) => fmtFor('$' + S.currency + dec,
+  loc => new Intl.NumberFormat(loc, { style: 'currency', currency: S.currency, minimumFractionDigits: dec, maximumFractionDigits: dec }))
+    .format(!n || Math.abs(n) < 0.5 * 10 ** -dec ? 0 : n);
 export const money0 = (n: number) => money(n, 0);
 // A short amount for chart axes and notes in the app's currency symbol: $950, $1.2k, $3.4m (millions get mDec decimals)
 export function shortMoney(v: number, mDec = 1) {

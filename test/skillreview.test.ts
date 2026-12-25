@@ -94,7 +94,7 @@ describe('Skill review decisions: navigation, forms, bulk, tokens', () => {
   it('can pause the year story and caps long lists', () => {
     expect(src('pages/year.ts')).toContain('yearPause');
     expect(src('pages/overview.ts')).toContain('more');
-    expect(src('pages/accounts.ts')).toContain('Show all ${ranked.length}');
+    expect(src('pages/accounts.ts')).toMatch(/Show all \$\{\s*ranked\.length\}/);
     expect(src('features/ffstatus.ts')).toContain('ff-details');
   });
   it('uses type tokens and a single eyebrow rule', () => {

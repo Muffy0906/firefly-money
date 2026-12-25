@@ -77,7 +77,14 @@ const stem = (w: string) => w.replace(/(?:ies|es|s)$/, '');
 // The nearest category, payee, tag or budget to a name Money couldn't match: one that contains it (or it contains), then a close spelling
 export function closestTarget(name: string, L: Pool): Target | null {
   const want = stem(normalizeQuestion(name)), pool = targetPool(L);
-  const dist = (a: string, b: string) => { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } } return d[b.length]; };
+  const dist = (a: string, b: string) => {
+    const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  };
   const score = (t: Target) => { const n = stem(normalizeQuestion(t.name)); if (n.includes(want) || want.includes(n)) return 0; const e = dist(want, n); return e <= Math.max(1, Math.floor(Math.min(want.length, n.length) / 4)) ? e : 99; };
   const best = pool.map(t => ({ t, s: score(t) })).filter(x => x.s < 99).sort((a, b) => a.s - b.s)[0];
   return best ? best.t : null;
@@ -100,7 +107,9 @@ export function parseQuestion(q: string, L: Pool, today: string): Question {
   const s = normalizeQuestion(q), range = questionRange(q, today), target = questionTarget(q, L);
   const words = q.replace(/[?!.]/g, '').trim();
   let intent = 'search';
-  if (/\bbills?\b.*\b(before|until|till)\b.*\bpay|\bfacturas?\b.*\b(antes de|hasta|previo a)\b.*\b(cobrar|cobro|paga|nomina|sueldo)\b|\bque pagos?\b.*\b(antes de|hasta)\b.*\b(cobrar|cobro|nomina|sueldo)\b|\bvencen?\b.*\bantes del?\b.*\b(cobro|pago|sueldo|nomina)\b/.test(s) || /\bdue before\b/.test(s)) intent = 'bills';
+  if (/\bbills?\b.*\b(before|until|till)\b.*\bpay|\bfacturas?\b.*\b(antes de|hasta|previo a)\b.*\b(cobrar|cobro|paga|nomina|sueldo)\b|\bque pagos?\b.*\b(antes de|hasta)\b.*\b(cobrar|cobro|nomina|sueldo)\b|\bvencen?\b.*\bantes del?\b.*\b(cobro|pago|sueldo|nomina)\b/.test(s)
+      || /\bdue before\b/.test(s))
+    intent = 'bills';
   else if (/\bsafe to spend\b|\bcan i (spend|afford)\b|\bhow much (can|do) i have\b|\b(seguro para gastar|cuanto puedo gastar|cuanto puedo permitirme gastar|cuanto tengo disponible para gastar|dinero disponible para gastar)\b/.test(s)) intent = 'safe';
   else if (/\bnet worth\b|\bwhat am i worth\b|\bpatrimonio neto\b|\bcuanto valgo\b/.test(s)) intent = 'networth';
   else if (/\bwhy\b|\bwent up\b|\bmore than\b|\bless than\b|\bincrease|\bcompare|\bpor que\b|\bha subido\b|\baumento\b|\bmas que\b|\bmenos que\b|\bcomparar\b/.test(s) && /spen[dt]|spending|cost|expens|gast|gasto|coste|pag/.test(s)) intent = 'why';
@@ -206,7 +215,8 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     }
     const up = now >= was, movers = list.sort((a, b) => up ? b.d - a.d : a.d - b.d).filter(x => up ? x.d > 0 : x.d < 0).slice(0, 5);
     const title = Math.abs(now - was) < 1 ? html`You spent about the same ${r.label}${sofar ? ' so far' : ''} as ${againstLabel} (${money0(now)}).`
-      : html`You spent <strong>${money0(Math.abs(now - was))} ${up ? 'more' : 'less'}</strong> ${r.label}${sofar ? ' so far' : ''} than ${againstLabel}: ${money0(now)} vs ${money0(was)}.${movers.length ? html` Mostly ${up ? 'from' : 'in'} ${movers.slice(0, 2).map(x => x.name).join(' and ')}.` : ''}`;
+      : html`You spent <strong>${money0(Math.abs(now - was))} ${up ? 'more' : 'less'}</strong> ${r.label}${sofar ? ' so far' : ''} than ${againstLabel}: ${
+        money0(now)} vs ${money0(was)}.${movers.length ? html` Mostly ${up ? 'from' : 'in'} ${movers.slice(0, 2).map(x => x.name).join(' and ')}.` : ''}`;
     return { title, lines: movers.map(x => row(x.name, html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'ink' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, '#/transactions?category=' + x.id)),
       how: 'Spending by category ' + fmtDay(p.start) + ' – ' + fmtDay(p.end) + ' compared with ' + fmtDay(before.start) + ' – ' + fmtDay(before.end) + ', biggest changes first.',
       more: { label: 'Compare in Reports', href: '#/reports?' + rangeQ(r) + '&cmp=prev' } };
@@ -221,12 +231,20 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
   }
   if (q.intent === 'bills' || q.intent === 'safe') {
     const m = await forecastModel('', fcHorizon()), buy = q.amount || 0;
-    if (q.intent === 'safe') return { title: buy && !m.short ? buy <= m.safe ? said('Yes: {n} fits in the {amount} that is safe to spend from {account}.', money0(buy), { amount: money0(m.safe), account: m.name }) : said('Not safely: only {n} is safe to spend from {account}, {amount} less than that.', money0(m.safe), { amount: money0(buy - m.safe), account: m.name }) : m.short ? html`Careful: ${m.name} is projected to go <strong>${shortText(m)}</strong>.` : html`About <strong>${money0(m.safe)}</strong> is safe to spend from ${m.name}${m.nextPay ? ' until ' + fmtDay(m.nextPay.date) : ''}.`,
+    if (q.intent === 'safe')
+      return { title: buy && !m.short ? buy <= m.safe ? said('Yes: {n} fits in the {amount} that is safe to spend from {account}.', money0(buy),
+            { amount: money0(m.safe), account: m.name })
+          : said('Not safely: only {n} is safe to spend from {account}, {amount} less than that.', money0(m.safe),
+            { amount: money0(buy - m.safe), account: m.name })
+        : m.short ? html`Careful: ${m.name} is projected to go <strong>${shortText(m)}</strong>.`
+        : html`About <strong>${money0(m.safe)}</strong> is safe to spend from ${m.name}${m.nextPay ? ' until ' + fmtDay(m.nextPay.date) : ''}.`,
       how: 'Balance now (' + money0(m.start) + ') through the lowest point in the next ' + horizonText(m.horizon) + ' (' + money0(m.min) + '), minus your ' + money0(m.buffer) + ' cushion. Bills, recurring payments, card payoffs and loans are counted.',
       more: { label: 'Open the forecast', href: '#/forecast' } };
     const until = m.nextPay ? m.nextPay.date : addDays(todayIso(), 14), due = m.ev.filter(e => !e.off && e.amount < 0 && e.date < until);
     const total = due.reduce((s, e) => s + e.amount, 0);
-    return { title: due.length ? html`${due.length} payment${due.length === 1 ? '' : 's'} totalling <strong>${money0(-total)}</strong> ${due.length === 1 ? 'is' : 'are'} due before ${m.nextPay ? 'your next payday on ' + fmtDay(until) : fmtDay(until)}.` : html`Nothing is due before ${m.nextPay ? 'your next payday on ' + fmtDay(until) : fmtDay(until)}.`,
+    return { title: due.length ? html`${due.length} payment${due.length === 1 ? '' : 's'} totalling <strong>${
+        money0(-total)}</strong> ${due.length === 1 ? 'is' : 'are'} due before ${m.nextPay ? 'your next payday on ' + fmtDay(until) : fmtDay(until)}.`
+      : html`Nothing is due before ${m.nextPay ? 'your next payday on ' + fmtDay(until) : fmtDay(until)}.`,
       lines: due.map(e => row(html`${e.label} <span class="sub-s">${fmtDay(e.date)} · ${e.kind}</span>`, money(e.amount))),
       how: m.nextPay ? 'Payday spotted from deposits that repeat (' + m.nextPay.label + '). Bills, recurring payments, card payoffs and loan payments from ' + m.name + ' before then.' : 'No payday spotted, so this shows the next 14 days.',
       more: { label: 'Open the forecast', href: '#/forecast' } };
@@ -251,7 +269,10 @@ async function askCard(text: string): Promise<Html> {
   const L = await lists(), a = text ? await answer(parseQuestion(text, L, todayIso()), L) : null;
   const tries = html`<div class="ask-examples">${htmlList(examples(L).map(x => html`<button type="button" class="chip" data-q="${x}" data-onclick="App.palAsk(this.dataset.q,this.textContent)">${x}</button>`))}</div>`;
   if (!a) return html`<p class="sub-s">Plain questions, answered from your Firefly data</p>${tries}`;
-  return html`<p class="ask-title">${a.title}</p>${a.lines && a.lines.length ? html`<div class="list">${htmlList(a.lines)}</div>` : ''}<p class="sub-s ask-how">${a.how ? html`<strong>How this was worked out:</strong> ${a.how}` : a.hint}</p>${a.more ? html`<a class="btn small" href="${a.more.href}">${a.more.label}<span aria-hidden="true"> →</span></a>` : ''}${tries}`;
+  return html`<p class="ask-title">${a.title}</p>${
+    a.lines && a.lines.length ? html`<div class="list">${htmlList(a.lines)}</div>` : ''}<p class="sub-s ask-how">${
+    a.how ? html`<strong>How this was worked out:</strong> ${a.how}` : a.hint}</p>${
+    a.more ? html`<a class="btn small" href="${a.more.href}">${a.more.label}<span aria-hidden="true"> →</span></a>` : ''}${tries}`;
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

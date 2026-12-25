@@ -195,14 +195,30 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
     const tags = [...new Set<string>(g.splits.flatMap(s => s.tags))].filter(t => !t.startsWith('Data Import on'));
     const fx = htmlList(g.splits.filter(s => s.fa && s.fc).map(s => html`<span class="chip">${s.fc} ${num(s.fa).toFixed(2)}</span>`));
     const inl = (k: string) => multi || g.type === 'reconciliation' ? '' : html` inl" data-k="${k}" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change ${k}`;
-    const chips = html`<span class="cat-s${inl('category')}">${cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income' : g.type === 'reconciliation' ? 'Reconciliation' : xferLabel(g, opts.accountId)}</span>${fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${tr('{name} budget', { name: b })}</span>`))}${!buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
+    const chips = html`<span class="cat-s${inl('category')}">${
+      cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income'
+        : g.type === 'reconciliation' ? 'Reconciliation' : xferLabel(g, opts.accountId)
+      }</span>${
+      fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${
+      htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${tr('{name} budget', { name: b })}</span>`))}${
+      !buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${
+      htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
     S.txMeta[g.id] = { g, accountId: opts.accountId || '', opts: { select: !!opts.select, accountId: opts.accountId || '' } };
     let dh: Html | '' = '';
     if (day !== lastDay) {
       const close = lastDay ? html`</tbody>` : ''; lastDay = day; const net = byDay[day];
-      dh = html`${close}<tbody class="day" style="--rows:${perDay[day]}"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${dayTitle(day)}</span>${Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
+      dh = html`${close}<tbody class="day" style="--rows:${perDay[day]}"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${
+        dayTitle(day)}</span>${
+        Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
     }
-    return html`${dh}<tr class="click" data-gid="${g.id}" data-day="${day}"${cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${(S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select ${desc}, ${fmtDay(g.date)}"></td>` : ''}<td><div class="txmain">${avatarHtml(g)}<div class="txt"><button type="button" class="desc open-row">${desc}</button><div class="meta">${chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
+    return html`${dh}<tr class="click" data-gid="${g.id}" data-day="${day}"${
+      cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${
+      opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${
+        (S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select ${desc}, ${fmtDay(g.date)}"></td>` : ''
+      }<td><div class="txmain">${
+      avatarHtml(g)}<div class="txt"><button type="button" class="desc open-row">${desc}</button><div class="meta">${
+      chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${
+      inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
   }));
   return html`<table class="tbl feed${opts.select ? ' has-sel' : ''}">${rows}</tbody></table>`;
 }

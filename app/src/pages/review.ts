@@ -61,14 +61,29 @@ export function matchTransfers(groups: Group[], own: Set<string>, skip: Set<stri
 }
 function pairsPanel(pairs: XferPair[]) {
   if (!pairs.length) return '';
-  return html`<section class="panel" id="tdPairs"><div class="panel-head"><h2>Transfers to match</h2><span class="neutral">${pairs.length} found</span></div><p class="lead">These look like one move between your accounts, imported as an expense and an income. Make each one a transfer so it isn’t counted as spending.</p><div class="td-list">${htmlList(pairs.map(p => { const a = p.out.splits[0], b = p.in.splits[0]; return html`<div class="td-row xfer-pair" data-id="${p.id}"><div class="td-who"><span class="txt"><span class="desc">${a.source_name} → ${b.destination_name}</span><span class="sub-s desc">${fmtDay(a.date)} “${a.description}” · ${fmtDay(b.date)} “${b.description}”</span></span><span class="num">${money(p.amount)}</span></div><div class="td-act"><button type="button" class="btn small primary" data-onclick="App.mergeTransfer('${p.id}')">Make a transfer</button><button type="button" class="btn small ghost" data-onclick="App.skipPair('${p.id}')">Not a pair</button></div></div>`; }))}</div></section>`;
+  return html`<section class="panel" id="tdPairs"><div class="panel-head"><h2>Transfers to match</h2><span class="neutral">${
+    pairs.length
+    } found</span></div><p class="lead">These look like one move between your accounts, imported as an expense and an income. Make each one a transfer so it isn’t counted as spending.</p><div class="td-list">${
+    htmlList(pairs.map(p => {
+      const a = p.out.splits[0], b = p.in.splits[0];
+      return html`<div class="td-row xfer-pair" data-id="${p.id}"><div class="td-who"><span class="txt"><span class="desc">${
+        a.source_name} → ${b.destination_name}</span><span class="sub-s desc">${
+        fmtDay(a.date)} “${a.description}” · ${fmtDay(b.date)} “${b.description}”</span></span><span class="num">${
+        money(p.amount)}</span></div><div class="td-act"><button type="button" class="btn small primary" data-onclick="App.mergeTransfer('${
+        p.id}')">Make a transfer</button><button type="button" class="btn small ghost" data-onclick="App.skipPair('${p.id}')">Not a pair</button></div></div>`;
+    }))
+    }</div></section>`;
 }
 async function mergeTransfer(id: string) {
   const p = M?.pairs.find(x => x.id === id); if (!p || !T) return;
   const a = p.out.splits[0], b = p.in.splits[0];
   // A transfer of the same amount between the same two accounts that day may already be there (Firefly isn't asked: this is what was just loaded)
   const have = T.moves.map(normGroup).some(g => g.splits.some(x => x.source_id === a.source_id && x.destination_id === b.destination_id && Math.abs(x.amount - p.amount) < 0.005 && String(x.date).slice(0, 10) === String(a.date).slice(0, 10)));
-  if (!await confirmBox(have ? 'A transfer like this exists' : 'Make this one transfer?', (have ? 'There is already a transfer of ' + money(p.amount) + ' between these accounts on ' + fmtDay(a.date) + '. ' : '') + 'Money adds a transfer of ' + money(p.amount) + ' from ' + a.source_name + ' to ' + b.destination_name + ' on ' + fmtDay(a.date) + ', then deletes the two separate transactions.', have ? 'Make it anyway' : 'Make a transfer')) return;
+  if (!await confirmBox(have ? 'A transfer like this exists' : 'Make this one transfer?',
+      (have ? 'There is already a transfer of ' + money(p.amount) + ' between these accounts on ' + fmtDay(a.date) + '. ' : '') + 'Money adds a transfer of '
+        + money(p.amount) + ' from ' + a.source_name + ' to ' + b.destination_name + ' on ' + fmtDay(a.date) + ', then deletes the two separate transactions.',
+      have ? 'Make it anyway' : 'Make a transfer'))
+    return;
   await withAuth(async () => {
     const files = (await Promise.all([p.out.id, p.in.id].map(g => getAll<FFAttachment>('/transactions/' + g + '/attachments')))).flat();
     const tx: Record<string, unknown> = { type: 'transfer', date: String(a.date).slice(0, 10), amount: String(p.amount), description: a.description || b.description, source_id: a.source_id, destination_id: b.destination_id };
@@ -89,8 +104,15 @@ function skipPair(id: string) { LS.set('xferSkip', [...new Set([...LS.get('xferS
 /* ---------- Unusual charges: a second look, until you say they're fine ---------- */
 function oddPanel(odd: Flag[]) {
   if (!odd.length) return '';
-  const row = ({ charge: c, why }: Flag) => html`<div class="td-row td-odd" data-id="odd:${c.id}"><button type="button" class="td-who review-main" data-onclick="App.editTx('${c.id}')">${nameAvatar(c.payee)}<span class="txt"><span class="desc">${c.payee}</span><span class="sub-s">${fmtDay(c.date)} · ${tr(why)}</span></span><span class="num">${money(c.amount)}</span></button><div class="td-act"><button type="button" class="btn small" data-onclick="App.oddFine('${c.id}')">Looks right</button></div></div>`;
-  return html`<section class="panel" id="tdOdd"><div class="panel-head"><h2>${odd.length} unusual charge${s(odd.length)}</h2>${odd.length > 1 ? html`<button type="button" class="btn small" data-onclick="App.oddFine()">All look right</button>` : ''}</div><p class="lead">From the last 30 days. Tap one to look at it.</p><div class="td-list">${htmlList(odd.map(row))}</div></section>`;
+  const row = ({ charge: c, why }: Flag) => html`<div class="td-row td-odd" data-id="odd:${
+    c.id}"><button type="button" class="td-who review-main" data-onclick="App.editTx('${c.id}')">${nameAvatar(c.payee)}<span class="txt"><span class="desc">${
+    c.payee}</span><span class="sub-s">${fmtDay(c.date)} · ${tr(why)}</span></span><span class="num">${
+    money(c.amount)}</span></button><div class="td-act"><button type="button" class="btn small" data-onclick="App.oddFine('${
+    c.id}')">Looks right</button></div></div>`;
+  return html`<section class="panel" id="tdOdd"><div class="panel-head"><h2>${odd.length} unusual charge${s(odd.length)}</h2>${
+    odd.length > 1 ? html`<button type="button" class="btn small" data-onclick="App.oddFine()">All look right</button>` : ''
+    }</div><p class="lead">From the last 30 days. Tap one to look at it.</p><div class="td-list">${
+    htmlList(odd.map(row))}</div></section>`;
 }
 function oddFine(id?: string) {
   const done = (M?.odd || []).filter(f => !id || f.charge.id === id), ids = done.map(f => f.charge.id); if (!ids.length) return;
@@ -165,33 +187,96 @@ const chosen = (b: Bunch) => b.items.filter(i => !off.has(i.j));
 // One payee: who and how much (opens to its transactions), then the answer
 function payeeRow(b: Bunch, kind: 'ask' | 'ready' | 'filed', act: Html, more: Html | string = '') {
   const xs = b.items.map(partOf), n = xs.length, k = kind === 'ask' ? chosen(b).length : n, x = xs[0];
-  const about = [k < n ? k + ' of ' + many(b) : n > 1 ? many(b) : '', fmtDays(...span(b)), n === 1 && !same(x.description, b.name) ? html`<span class="desc">${x.description}</span>` : '', n === 1 ? html`<span class="acct">${b.type === 'deposit' ? x.destination_name : x.source_name}</span>` : '', b.split ? 'split before' : '', b.names > 1 ? b.names + ' similar names' : ''].filter(Boolean);
-  return html`<div class="td-row" data-id="${kind}:${b.key}" data-kind="${kind}" data-q="${b.key}"><details><summary>${nameAvatar(b.name)}<span class="txt"><span class="desc">${b.name}</span><span class="sub-s">${joinHtml(about, ' · ')}</span></span>${sum(xs, b.type)}</summary><div class="td-in">${htmlList(b.items.map((i, at) => { const p = xs[at], who = label(i.t), text = b.names > 1 && !same(who, p.description) ? who + ' · ' + p.description : p.description || who;
-    return html`<div class="td-tx" data-id="${i.j}">${kind === 'ask' ? html`<input type="checkbox" data-q="${i.j}" data-onchange="App.todoTick(this.dataset.q,this.checked)"${off.has(i.j) ? '' : ' checked'} aria-label="${fmtDay(p.date)} ${text}">` : ''}<span class="sub-s">${fmtDay(p.date)}</span><button type="button" class="link desc" data-onclick="App.editTx('${i.g.id}')">${text}</button>${amount(p.amount, b.type, p.cur ? moneyIn(p.native, p.cur) : undefined)}</div>`; }))}${more}</div></details><div class="td-act">${act}</div></div>`;
+  const about = [k < n ? k + ' of ' + many(b) : n > 1 ? many(b) : '', fmtDays(...span(b)),
+    n === 1 && !same(x.description, b.name) ? html`<span class="desc">${x.description}</span>` : '',
+    n === 1 ? html`<span class="acct">${b.type === 'deposit' ? x.destination_name : x.source_name}</span>` : '', b.split ? 'split before' : '',
+    b.names > 1 ? b.names + ' similar names' : ''].filter(Boolean);
+  return html`<div class="td-row" data-id="${kind}:${b.key}" data-kind="${kind}" data-q="${b.key}"><details><summary>${
+    nameAvatar(b.name)}<span class="txt"><span class="desc">${b.name}</span><span class="sub-s">${joinHtml(about, ' · ')}</span></span>${
+    sum(xs, b.type)}</summary><div class="td-in">${
+    htmlList(b.items.map((i, at) => {
+      const p = xs[at], who = label(i.t), text = b.names > 1 && !same(who, p.description) ? who + ' · ' + p.description : p.description || who;
+    return html`<div class="td-tx" data-id="${i.j}">${
+      kind === 'ask' ? html`<input type="checkbox" data-q="${i.j}" data-onchange="App.todoTick(this.dataset.q,this.checked)"${
+        off.has(i.j) ? '' : ' checked'} aria-label="${fmtDay(p.date)} ${text}">` : ''
+      }<span class="sub-s">${
+      fmtDay(p.date)}</span><button type="button" class="link desc" data-onclick="App.editTx('${i.g.id}')">${text}</button>${
+      amount(p.amount, b.type, p.cur ? moneyIn(p.native, p.cur) : undefined)}</div>`;
+  }))
+    }${
+    more}</div></details><div class="td-act">${act}</div></div>`;
 }
 function askRow(b: Bunch, past: Past, first: boolean) {
   const offers = past.suggest(b.items[0].t), bud = buds.get(b.key) || '';
-  return payeeRow(b, 'ask', html`${htmlList(offers.map((o, i) => html`<button type="button" class="btn small${o.seen ? ' seen' : ''}" data-q="${b.key}" data-cat="${o.cat}" data-onclick="App.todoPick(this.dataset.q,this.dataset.cat)">${first ? html`<span class="neutral kbd-hint">${i + 1}</span>` : ''}<span class="cat">${o.cat}</span></button>`))}<button type="button" class="btn small ghost" data-q="${b.key}" data-onclick="App.todoOther(this,this.dataset.q)">${offers.length ? 'Other…' : 'Pick a category…'}</button>${b.split && b.items.length === 1 ? html`<button type="button" class="btn small ghost" data-onclick="App.editTx('${b.items[0].g.id}')">Split…</button>` : ''}`,
-    html`<div class="td-more">${b.split && b.items.length > 1 ? html`<p class="sub-s">You’ve split one of these before. Open a purchase to split it.</p>` : ''}${b.type === 'withdrawal' ? html`<label>Budget<select data-q="${b.key}" data-onchange="App.todoBudget(this.dataset.q,this.value)">${opt('', 'The usual one', bud)}${opt('0', 'None', bud)}${htmlList(S.lists!.budgets.filter(x => x.active).map(x => opt(x.id, x.name, bud)))}</select></label>` : ''}<label class="check"><input type="checkbox" data-q="${b.key}" data-onchange="App.todoRule(this.dataset.q,this.checked)"${rules.has(b.key) ? ' checked' : ''}> Also make a Firefly rule for these</label><button type="button" class="link" data-q="${b.key}" data-onclick="App.todoLater(this.dataset.q)">Ask later</button></div>`);
+  return payeeRow(b, 'ask', html`${
+    htmlList(offers.map((o, i) => html`<button type="button" class="btn small${o.seen ? ' seen' : ''}" data-q="${b.key}" data-cat="${
+      o.cat}" data-onclick="App.todoPick(this.dataset.q,this.dataset.cat)">${
+      first ? html`<span class="neutral kbd-hint">${i + 1}</span>` : ''}<span class="cat">${o.cat}</span></button>`))
+    }<button type="button" class="btn small ghost" data-q="${
+    b.key}" data-onclick="App.todoOther(this,this.dataset.q)">${offers.length ? 'Other…' : 'Pick a category…'}</button>${
+    b.split && b.items.length === 1 ? html`<button type="button" class="btn small ghost" data-onclick="App.editTx('${b.items[0].g.id}')">Split…</button>` : ''
+    }`,
+    html`<div class="td-more">${
+      b.split && b.items.length > 1 ? html`<p class="sub-s">You’ve split one of these before. Open a purchase to split it.</p>` : ''}${
+      b.type === 'withdrawal' ? html`<label>Budget<select data-q="${b.key}" data-onchange="App.todoBudget(this.dataset.q,this.value)">${
+        opt('', 'The usual one', bud)}${opt('0', 'None', bud)}${
+        htmlList(S.lists!.budgets.filter(x => x.active).map(x => opt(x.id, x.name, bud)))}</select></label>` : ''
+      }<label class="check"><input type="checkbox" data-q="${
+      b.key}" data-onchange="App.todoRule(this.dataset.q,this.checked)"${
+      rules.has(b.key) ? ' checked' : ''}> Also make a Firefly rule for these</label><button type="button" class="link" data-q="${
+      b.key}" data-onclick="App.todoLater(this.dataset.q)">Ask later</button></div>`);
 }
-const readyRow = (b: Bunch) => payeeRow(b, 'ready', html`<button type="button" class="btn small" data-q="${b.key}" data-onclick="App.todoSwap(this,this.dataset.q)" title="Change the category"${filingNow ? ' disabled' : ''}><span class="cat">${swaps.get(b.key) || b.cat}</span><span class="neutral" aria-hidden="true">▾</span></button>`);
+const readyRow = (b: Bunch) => payeeRow(b, 'ready',
+  html`<button type="button" class="btn small" data-q="${b.key}" data-onclick="App.todoSwap(this,this.dataset.q)" title="Change the category"${
+    filingNow ? ' disabled' : ''}><span class="cat">${swaps.get(b.key) || b.cat}</span><span class="neutral" aria-hidden="true">▾</span></button>`);
 const filedRow = (b: Bunch) => payeeRow(b, 'filed', html`<span class="cat">${b.cat}</span><button type="button" class="btn small ghost" data-q="${b.key}" data-onclick="App.todoUndo(this.dataset.q)">Undo</button>`);
-const autoRow = (f: FilingNow | null) => f && html`<label class="set-row td-auto"><span class="set-label"><span>File automatically</span><span class="sub-s" style="display:block">${!f.on ? 'When a payee’s last three went to the same category, Money files the next one too. Each one is listed here and can be undone.' : f.byServer ? 'Money looks for new ones every few minutes, also while it’s closed.' : 'Money looks for new ones when you open this page.'}</span></span><input type="checkbox" class="switch" data-onchange="App.todoAuto(this)"${f.on ? ' checked' : ''}></label>`;
+const autoRow = (f: FilingNow | null) => f
+  && html`<label class="set-row td-auto"><span class="set-label"><span>File automatically</span><span class="sub-s" style="display:block">${
+    !f.on ? 'When a payee’s last three went to the same category, Money files the next one too. Each one is listed here and can be undone.'
+      : f.byServer ? 'Money looks for new ones every few minutes, also while it’s closed.' : 'Money looks for new ones when you open this page.'
+    }</span></span><input type="checkbox" class="switch" data-onchange="App.todoAuto(this)"${
+    f.on ? ' checked' : ''}></label>`;
 function newRow(raw: Raw) {
   const g = normGroup(raw), f = g.splits[0], v = signed(g, ''), cats = [...new Set(g.splits.map(x => x.category).filter(Boolean))], name = g.splits.length > 1 ? g.title || f.description : f.description, who = payeeOf(g).name || '';
-  return html`<div class="review-row" data-id="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${avatarHtml(g)}<span class="txt"><span class="desc">${name}</span><span class="sub-s">${fmtDay(g.date)}${same(who, name) ? '' : html` · <span class="payee">${who}</span>`} · ${g.type === 'transfer' ? 'Transfer' : html`<span class="cat">${cats.join(', ')}</span>`}${toCheck(raw) ? html` · <span class="chip warn">Check amount</span>` : ''}</span></span><span class="num${v < 0 ? '' : v > 0 ? ' pos' : ' neutral'}">${v > 0 ? '+' : ''}${g.cur && g.type !== 'transfer' ? html`${moneyIn(Math.abs(signedNative(g)), g.cur)}${fxEq(v, g.unconv)}` : money(g.type === 'transfer' ? g.total : v)}</span></button></div>`;
+  return html`<div class="review-row" data-id="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${
+    avatarHtml(g)}<span class="txt"><span class="desc">${name}</span><span class="sub-s">${
+    fmtDay(g.date)}${same(who, name) ? '' : html` · <span class="payee">${who}</span>`} · ${
+    g.type === 'transfer' ? 'Transfer' : html`<span class="cat">${cats.join(', ')}</span>`}${
+    toCheck(raw) ? html` · <span class="chip warn">Check amount</span>` : ''}</span></span><span class="num${v < 0 ? '' : v > 0 ? ' pos' : ' neutral'}">${
+    v > 0 ? '+' : ''}${
+    g.cur && g.type !== 'transfer' ? html`${moneyIn(Math.abs(signedNative(g)), g.cur)}${fxEq(v, g.unconv)}` : money(g.type === 'transfer' ? g.total : v)
+    }</span></button></div>`;
 }
 function draw(t: Todo, m: Model) {
   const f = t.filing, count = (list: Bunch[]) => list.reduce((n, b) => n + b.items.length, 0), nReady = count(m.ready), nFiled = count(m.filed), more = m.asks.length - shown;
   const sub = [m.odd.length ? m.odd.length + ' unusual' : '', m.asks.length ? m.asks.length + ' question' + s(m.asks.length) : '', nReady ? nReady + ' to file' : '', m.pairs.length ? m.pairs.length + ' transfer' + s(m.pairs.length) : ''].filter(Boolean).join(' · ');
   const names = m.filed.slice(0, 3).map(b => b.name), rest = m.filed.length - names.length;
-  const filed = nFiled ? html`<section class="panel" id="tdFiled"><div class="panel-head"><h2>${nFiled} filed for you</h2><button type="button" class="btn small" data-onclick="App.todoSeen()">Looks right</button></div><details class="td-fold"><summary><span class="sub-s"><span class="name">${names.join(', ')}</span>${rest ? ' and ' + rest + ' more' : ''}</span></summary><div class="td-list">${htmlList(m.filed.map(filedRow))}</div><p class="sub-s">Undo one and Money won’t file it again.</p></details></section>` : '';
-  const ready = nReady ? html`<section class="panel" id="tdReady"><div class="panel-head"><h2>Ready to file</h2><button type="button" class="btn small primary" data-onclick="App.todoFile()"${filingNow ? ' disabled' : ''}>${filingNow ? 'Filing ' + filingNow.done + ' of ' + filingNow.total + '…' : 'File ' + nReady}</button></div><p class="lead">The last three from each of these went to the same category.</p><div class="td-list">${htmlList(m.ready.slice(0, readyAll ? undefined : READY).map(readyRow))}</div>${readyAll || m.ready.length <= READY ? '' : html`<button type="button" class="btn td-show" data-onclick="App.todoReady()">Show ${m.ready.length - READY} more</button>`}${autoRow(f)}</section>` : '';
-  const asks = m.asks.length ? html`<section class="panel" id="tdAsks"><h2>Which category?</h2><p class="lead" id="tdLead">One answer covers the whole row. Open a row to leave some out.</p><div class="td-list">${htmlList(m.asks.slice(0, shown).map((b, i) => askRow(b, m.past, !i)))}</div>${more > 0 ? html`<button type="button" class="btn td-show" data-onclick="App.todoMore()">Show ${Math.min(more, STEP)} more</button>` : ''}<p class="sub-s td-keys"><span class="kbd-hint">Keys: 1–3 answer the first one, S puts it off.</span><span class="swipe-hint">Swipe a row right for its first suggestion, or left to put it off.</span></p></section>`
+  const filed = nFiled ? html`<section class="panel" id="tdFiled"><div class="panel-head"><h2>${
+    nFiled
+    } filed for you</h2><button type="button" class="btn small" data-onclick="App.todoSeen()">Looks right</button></div><details class="td-fold"><summary><span class="sub-s"><span class="name">${
+    names.join(', ')}</span>${rest ? ' and ' + rest + ' more' : ''}</span></summary><div class="td-list">${
+    htmlList(m.filed.map(filedRow))}</div><p class="sub-s">Undo one and Money won’t file it again.</p></details></section>` : '';
+  const ready = nReady ? html`<section class="panel" id="tdReady"><div class="panel-head"><h2>Ready to file</h2><button type="button" class="btn small primary" data-onclick="App.todoFile()"${
+    filingNow ? ' disabled' : ''}>${
+    filingNow ? 'Filing ' + filingNow.done + ' of ' + filingNow.total + '…' : 'File ' + nReady
+    }</button></div><p class="lead">The last three from each of these went to the same category.</p><div class="td-list">${
+    htmlList(m.ready.slice(0, readyAll ? undefined : READY).map(readyRow))}</div>${
+    readyAll || m.ready.length <= READY ? ''
+      : html`<button type="button" class="btn td-show" data-onclick="App.todoReady()">Show ${m.ready.length - READY} more</button>`
+    }${
+    autoRow(f)}</section>` : '';
+  const asks = m.asks.length ? html`<section class="panel" id="tdAsks"><h2>Which category?</h2><p class="lead" id="tdLead">One answer covers the whole row. Open a row to leave some out.</p><div class="td-list">${
+    htmlList(m.asks.slice(0, shown).map((b, i) => askRow(b, m.past, !i)))}</div>${
+    more > 0 ? html`<button type="button" class="btn td-show" data-onclick="App.todoMore()">Show ${Math.min(more, STEP)} more</button>` : ''
+    }<p class="sub-s td-keys"><span class="kbd-hint">Keys: 1–3 answer the first one, S puts it off.</span><span class="swipe-hint">Swipe a row right for its first suggestion, or left to put it off.</span></p></section>`
     : nReady || m.pairs.length || m.odd.length ? '' : html`<section class="panel" id="tdDone">${doneState('All caught up', 'Every transaction has a category.', nFiled ? 32 : 60)}</section>`;
   const older = t.older ? html`<p class="sub-s td-older">${t.older} older purchase${s(t.older)} ha${t.older === 1 ? 's' : 've'} no category either. <button type="button" class="link" data-onclick="App.todoOlder(this)">Add to this list</button></p>` : '';
   const pins = t.pin ? html`<details class="panel td-fold" id="tdStores"><summary><h2>${t.pin} purchase${s(t.pin)} to pin to a store</h2></summary><div id="storeList"></div></details>` : '';
-  const fresh = m.fresh.length ? html`<details class="panel td-fold" id="tdNew"${m.fresh.some(toCheck) ? ' open' : ''}><summary><h2>${m.fresh.length} new, already with a category</h2></summary><div class="panel-head"><p class="lead">Added since ${fmtDay(since().slice(0, 10))}, by an import or another app.</p><button type="button" class="btn small" data-onclick="App.reviewAll()">Looks right</button></div><div class="review-list">${htmlList(m.fresh.slice(0, 100).map(newRow))}</div></details>` : '';
+  const fresh = m.fresh.length ? html`<details class="panel td-fold" id="tdNew"${m.fresh.some(toCheck) ? ' open' : ''}><summary><h2>${
+    m.fresh.length} new, already with a category</h2></summary><div class="panel-head"><p class="lead">Added since ${
+    fmtDay(since().slice(0, 10))
+    }, by an import or another app.</p><button type="button" class="btn small" data-onclick="App.reviewAll()">Looks right</button></div><div class="review-list">${
+    htmlList(m.fresh.slice(0, 100).map(newRow))}</div></details>` : '';
   return html`${head('To do', sub || 'Nothing left to do')}<div class="todo">${oddPanel(m.odd)}${filed}${ready}${pairsPanel(m.pairs)}${asks}${older}${fresh}${pins}${nReady || !f ? '' : html`<section class="panel" id="tdAuto">${autoRow(f)}</section>`}</div>`;
 }
 

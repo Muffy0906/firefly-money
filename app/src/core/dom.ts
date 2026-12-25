@@ -58,12 +58,31 @@ export const navHidden = (): string[] => { try { const v = JSON.parse(localStora
 export const navOrder = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navOrder') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
 // The three pages in the phone's tab bar (the + and More stay)
 export const TAB_DEFAULT = ['', 'transactions', 'budgets'];
-export const tabPages = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.tabs') || 'null'); if (Array.isArray(v) && v.length === 3) return [...new Set([...v.map(x => FOLDED[x] ?? x).filter(x => NAV.some(n => n[0] === x)), ...TAB_DEFAULT])].slice(0, 3); } catch (e) { /* storage blocked */ } return TAB_DEFAULT; };
-export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); const ord = navOrder(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))]).filter(([title, rs]) => rs.length || !title); };
+export const tabPages = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem('money.tabs') || 'null');
+    if (Array.isArray(v) && v.length === 3)
+      return [...new Set([...v.map(x => FOLDED[x] ?? x).filter(x => NAV.some(n => n[0] === x)), ...TAB_DEFAULT])].slice(0, 3);
+  } catch (e) { /* storage blocked */ }
+  return TAB_DEFAULT;
+};
+export const navGroups = (): [string, string[]][] => {
+  let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ }
+  const hid = navHidden(); const ord = navOrder();
+  return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title,
+      rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))])
+    .filter(([title, rs]) => rs.length || !title);
+};
 // A page's address, its name and its icon. The name is the same in the menu, the phone's tab bar, the search and the page's own title
 export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
-export const hubTabs = (on: string) => { const t = HUBS[hubOf(on)]; return t ? html`<div class="tabs" role="tablist" aria-label="${t[0][1]}">${htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>` : ''; };
+export const hubTabs = (on: string) => {
+  const t = HUBS[hubOf(on)];
+  return t ? html`<div class="tabs" role="tablist" aria-label="${t[0][1]}">${
+    htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${
+      label}</a>`))
+    }</div>` : '';
+};
 // A compact icon toggle for how a page shows its content (list or calendar…), for among the buttons in its title row.
 // Its own buttons are viewBtn()s (the markup keeps a literal App.x() handler).
 export const viewSwitch = (label: string, buttons: Html) => html`<div class="seg vsw" role="group" aria-label="${label}">${buttons}</div>`;
@@ -174,7 +193,10 @@ export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Ht
     d.insertAdjacentHTML('beforeend', String(html`<div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`));
     return;
   }
-  d.innerHTML = String(html`<div class="grab" aria-hidden="true"></div><header>${h ? drawerHeroHtml({ ...h, kicker: title === 'Loading…' ? h.kicker : title }) : html`<h2>${title}</h2>`}<button class="round" type="button" data-onclick="App.closeDrawerAsk()" aria-label="Close">${ICON_X}</button></header><div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`);
+  d.innerHTML = String(html`<div class="grab" aria-hidden="true"></div><header>${
+    h ? drawerHeroHtml({ ...h, kicker: title === 'Loading…' ? h.kicker : title }) : html`<h2>${title}</h2>`
+    }<button class="round" type="button" data-onclick="App.closeDrawerAsk()" aria-label="Close">${
+    ICON_X}</button></header><div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`);
   if (!wasOpen) { S.drawerReturn = document.activeElement as HTMLElement | null; d.removeAttribute('data-dirty'); }
   d.setAttribute('aria-label', String(title === 'Loading…' && h ? h.name : title));
   d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); d.inert = false; el('app').inert = true; el('scrim').classList.add('open');      // the page behind can't be tabbed into while the drawer is up
@@ -234,14 +256,26 @@ export function monthNav(all = true, shown?: ReturnType<typeof monthRange>, fold
   const r = shown || monthRange(S.y, S.m), [ny, nm] = nowMonth();
   const ahead = (r.y - ny) * 12 + (r.m - nm);
   const isNow = ahead >= 12;   // allow planning up to a year ahead
-  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small go-today" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small go-all" style="margin-left:8px"${fold ? raw(' data-fold') : ''} data-onclick="App.allTime()">All time</button>` : ''}</div>`;
+  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${
+    ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${
+    r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`
+    }</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${
+    isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${
+    ahead !== 0 ? html`<button class="btn small go-today" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>`
+      : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`
+    }${
+    all ? html`<button class="btn small go-all" style="margin-left:8px"${fold ? raw(' data-fold') : ''} data-onclick="App.allTime()">All time</button>` : ''
+    }</div>`;
 }
 // On a phone the actions marked data-fold live behind a ⋯ beside the title, and the one marked data-add="name" is a plain "New" there:
 // the only + on a phone's screen is the round one that adds a transaction
 function headTools(actions: string) {
   const add = /data-add="([^"]*)"/.exec(actions), fold = /<[^>]* data-fold[ >]/.test(actions);
   if (!add && !fold) return '';
-  return html`<div class="head-tools">${fold ? html`<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">${icon('more')}</button>` : ''}${add ? html`<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="${raw(add[1])}">New</button>` : ''}</div>`;
+  return html`<div class="head-tools">${
+    fold ? html`<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">${icon('more')}</button>` : ''
+    }${
+    add ? html`<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="${raw(add[1])}">New</button>` : ''}</div>`;
 }
 // A short list to pick from, in the bottom sheet. A pick closes the sheet first, then runs.
 type Pick = { label: string, on?: boolean, run: () => void };
@@ -249,7 +283,12 @@ let picks: Pick[] = [];
 export function openMenu(title: string, groups: { head?: string, items: Pick[] }[]) {
   picks = groups.flatMap(g => g.items);
   let i = 0;
-  openDrawer(title, html`${htmlList(groups.map(g => html`${g.head ? html`<h3 class="pick-h">${g.head}</h3>` : ''}<div class="pick-list">${htmlList(g.items.map(x => html`<button type="button" class="pick-row${x.on ? ' on' : ''}"${x.on === undefined ? '' : html` aria-pressed="${String(x.on)}"`} data-onclick="App.menuPick(${i++})">${x.label}</button>`))}</div>`))}`);
+  openDrawer(title, html`${
+    htmlList(groups.map(g => html`${g.head ? html`<h3 class="pick-h">${g.head}</h3>` : ''}<div class="pick-list">${
+      htmlList(g.items.map(x => html`<button type="button" class="pick-row${x.on ? ' on' : ''}"${
+        x.on === undefined ? '' : html` aria-pressed="${String(x.on)}"`} data-onclick="App.menuPick(${i++})">${x.label}</button>`))
+      }</div>`))
+    }`);
 }
 function menuPick(i: number) { const p = picks[i]; closeDrawer(); if (p) p.run(); }
 const headActions = () => [...document.querySelectorAll<HTMLElement>('#view > .head .actions [data-fold]')].filter(b => b.matches('a, button:not(:disabled)'));
@@ -261,7 +300,10 @@ export function head(title: string | Html, sub: string | Html = '', actions?: st
   // The slot under the title is always there (same height with or without a subtitle), so every page's content starts at the same y.
   // The rate note (features/fxnote.ts, when an account is in another currency) shares the slot
   const tools = headTools(String(actions || ''));
-  return html`<div class="head"><div class="head-text">${tools ? html`<div class="head-row"><h1>${title}</h1>${tools}</div>` : html`<h1>${title}</h1>`}<div class="sub-slot">${sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
+  return html`<div class="head"><div class="head-text">${
+    tools ? html`<div class="head-row"><h1>${title}</h1>${tools}</div>` : html`<h1>${title}</h1>`}<div class="sub-slot">${
+    sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${
+    hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
 }
 /* ---------- Empty states: a drawn icon, what the page is for, and the one thing to do next ---------- */
 const EMPTY_ICONS: Record<string, string> = {
@@ -274,7 +316,11 @@ const EMPTY_ICONS: Record<string, string> = {
 };
 export function emptyState(kind: keyof typeof EMPTY_ICONS | string, title: string, text: string, actions?: string | Html) {
   const d = EMPTY_ICONS[kind] || EMPTY_ICONS.list;
-  return html`<div class="empty-state"><div class="es-ic" aria-hidden="true">${raw(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`)}</div><h2>${title}</h2><p>${text}</p>${actions ? html`<div class="es-act">${actions}</div>` : ''}</div>`;
+  return html`<div class="empty-state"><div class="es-ic" aria-hidden="true">${
+    raw(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${
+      d}</svg>`)
+    }</div><h2>${
+    title}</h2><p>${text}</p>${actions ? html`<div class="es-act">${actions}</div>` : ''}</div>`;
 }
 export const opt = (v: string | number, label: string | number, sel: unknown) => html`<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${label}</option>`;
 

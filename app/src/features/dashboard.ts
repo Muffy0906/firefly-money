@@ -18,7 +18,9 @@ const DASH_WIDE = ['flow', 'cashflow', 'recent'];
 export const DASH_NAMES: Record<string, string> = { safe: 'Safe to spend', attention: 'Needs attention', spending: 'Where it went', budgets: 'Budgets', cash: 'Cash & savings', cards: 'Credit cards',
   loans: 'Loans', bills: 'Coming up', heatmap: 'Daily spending', activity: 'Activity', flow: 'Money flow', cashflow: 'Cash flow', recent: 'Recent transactions',
   payees: 'Top payees', income: 'Income sources', goals: 'Piggy banks', networth: 'Net worth', pace: 'Spending pace', savings: 'Savings rate',
-  trends: 'Category trends', subs: 'Repeating charges', habits: 'Habits', scorecard: 'Money personality', scSavings: 'Savings rating', scConsistency: 'Consistency rating', scBills: 'Bills on time rating', scCushion: 'Cushion rating', scTidiness: 'Tidiness rating', scDebt: 'Debt rating', spent: 'Spent', earned: 'Earned', insights: 'Insights' };
+  trends: 'Category trends', subs: 'Repeating charges', habits: 'Habits', scorecard: 'Money personality', scSavings: 'Savings rating',
+  scConsistency: 'Consistency rating', scBills: 'Bills on time rating', scCushion: 'Cushion rating', scTidiness: 'Tidiness rating', scDebt: 'Debt rating',
+  spent: 'Spent', earned: 'Earned', insights: 'Insights' };
 // One line on each card, for the Add cards list in Customize
 const DASH_ABOUT: Record<string, string> = { safe: 'What you can spend until payday', attention: 'Drafts, bills due, budgets running out',
   spending: 'Spending by category', budgets: 'How each budget is doing', cash: 'Bank account balances', cards: 'What you owe on each card',
@@ -26,7 +28,10 @@ const DASH_ABOUT: Record<string, string> = { safe: 'What you can spend until pay
   cashflow: 'Earned vs. spent by month', recent: 'Your latest transactions', payees: 'Who you paid the most', income: 'Where your money came from',
   goals: 'What you’re saving for', networth: 'Net worth over time', pace: 'This month’s spending against last month, day by day',
   savings: 'How much of your income you kept, month by month', trends: 'Your biggest categories over the last months',
-  spent: 'What you spent, against last month', earned: 'What came in and how much you kept', insights: 'What changed this month', subs: 'What subscriptions and other regular charges cost, price rises and quiet ones', habits: 'Streaks, this week’s challenges and a short to-do', scorecard: 'Your money personality, with a way to share it', scSavings: 'How much of what came in you kept', scConsistency: 'How steady your monthly spending is', scBills: 'How many bills were paid when due',
+  spent: 'What you spent, against last month', earned: 'What came in and how much you kept', insights: 'What changed this month',
+  subs: 'What subscriptions and other regular charges cost, price rises and quiet ones', habits: 'Streaks, this week’s challenges and a short to-do',
+  scorecard: 'Your money personality, with a way to share it', scSavings: 'How much of what came in you kept',
+  scConsistency: 'How steady your monthly spending is', scBills: 'How many bills were paid when due',
   scCushion: 'How many months your cash and savings cover', scTidiness: 'How many purchases have a category', scDebt: 'Whether what you owe is going down' };
 // A new Overview starts with these, in this order; the rest are one tap away under Customize → Add cards
 // (what to act on first: what is safe to spend and what needs attention. Then the numbers, then the charts with the lists,
@@ -193,14 +198,18 @@ function phoneCards(cards: [Size, unknown][]) {
   let used = 0; const cut = cards.findIndex(([z]) => (used += z === 's' ? 1 : 2) > PHONE_SLOTS);
   if (cut < 0 || cut >= cards.length - 1) return htmlList(cards.map(c => c[1]));
   const more = cards.length - cut;
-  return html`${htmlList(cards.slice(0, cut).map(c => c[1]))}<div class="dash-rest" id="dashRest"${S.dashMore ? '' : ' hidden'}>${htmlList(cards.slice(cut).map(c => c[1]))}</div><button type="button" class="btn dash-more" data-more="${more}" data-onclick="App.dashMore(this)">${S.dashMore ? 'Show fewer' : 'Show ' + more + ' more'}</button>`;
+  return html`${htmlList(cards.slice(0, cut).map(c => c[1]))}<div class="dash-rest" id="dashRest"${S.dashMore ? '' : ' hidden'}>${
+    htmlList(cards.slice(cut).map(c => c[1]))}</div><button type="button" class="btn dash-more" data-more="${more}" data-onclick="App.dashMore(this)">${
+    S.dashMore ? 'Show fewer' : 'Show ' + more + ' more'}</button>`;
 }
 function dashMore(b: HTMLElement) {
   S.dashMore = !S.dashMore; el('dashRest').hidden = !S.dashMore;
   b.textContent = S.dashMore ? 'Show fewer' : 'Show ' + b.dataset.more + ' more';
   if (!S.dashMore) el('dash').scrollIntoView({ block: 'start' });
 }
-function dashButton() { return S.dashEdit ? '' : html`<button class="btn small dash-edit" data-onclick="App.dashEdit(true)" title="Move, resize or hide cards" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`; }
+function dashButton() {
+  return S.dashEdit ? '' : html`<button class="btn small dash-edit" data-onclick="App.dashEdit(true)" title="Move, resize or hide cards" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
+}
 function dashboard(W: [string, unknown][]) {
   const L = dashLayout(), keys = W.map(w => w[0]), map = Object.fromEntries(W), wide = L.wide || DASH_WIDE, edit = !!S.dashEdit, n = dashCount(L);
   const grid = gridMode(L), units = bentoUnits(), wideScreen = viewWidth() >= 700, order = dashOrder(L, keys), on = (k: string) => !!map[k] && !tileOff(L, k);
@@ -229,13 +238,33 @@ function dashboard(W: [string, unknown][]) {
   const card = (k: string) => {
     const body = map[k]; if (!body || tileOff(L, k)) return '';     // cards that are off wait in Customize's Add cards list
     const g = spot[k], z = sizeOf(L, k), name = DASH_NAMES[k] || k;
-    if (grid) return html`<div class="w ${z}" data-w="${k}" data-gx="${g.x}" data-gy="${g.y}" data-gw="${g.w}"${g.float ? html` data-float="1"` : ''} style="grid-column:${g.x + 1} / span ${g.w};grid-row:${g.y + 1} / span ${g.h}">${edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashWide('${k}')">${g.w === GRID ? 'Narrow' : 'Wide'}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${tileOptsPanel(k)}<span class="rsz" title="Drag to resize" aria-hidden="true"></span>` : ''}${body}</div>`;
-    return html`<div class="w ${z}" data-w="${k}"${span[k] ? html` style="grid-column:span ${span[k]}"` : ''}>${edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashMove('${k}', -1)" aria-label="Move ${name} up" title="Move up">↑</button><button type="button" class="wbtn" data-onclick="App.dashMove('${k}', 1)" aria-label="Move ${name} down" title="Move down">↓</button><button type="button" class="wbtn" data-onclick="App.dashSize('${k}')" title="Change its size">Size: ${sizeLabel(z, units)}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${tileOptsPanel(k)}` : ''}${body}</div>`;
+    if (grid)
+      return html`<div class="w ${z}" data-w="${k}" data-gx="${g.x}" data-gy="${g.y}" data-gw="${g.w}"${
+        g.float ? html` data-float="1"` : ''} style="grid-column:${g.x + 1} / span ${g.w};grid-row:${g.y + 1} / span ${g.h}">${
+        edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${
+          optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashWide('${k}')">${
+          g.w === GRID ? 'Narrow' : 'Wide'}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${
+          tileOptsPanel(k)}<span class="rsz" title="Drag to resize" aria-hidden="true"></span>` : ''
+        }${
+        body}</div>`;
+    return html`<div class="w ${z}" data-w="${k}"${span[k] ? html` style="grid-column:span ${span[k]}"` : ''}>${
+      edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${
+        optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashMove('${k}', -1)" aria-label="Move ${
+        name} up" title="Move up">↑</button><button type="button" class="wbtn" data-onclick="App.dashMove('${k}', 1)" aria-label="Move ${
+        name} down" title="Move down">↓</button><button type="button" class="wbtn" data-onclick="App.dashSize('${k}')" title="Change its size">Size: ${
+        sizeLabel(z, units)}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${tileOptsPanel(k)}` : ''
+      }${
+      body}</div>`;
   };
   const tiles = order.filter(on).map(k => [sizeOf(L, k), card(k)] as [Size, unknown]).filter(t => t[1]);
   const body = grid ? htmlList(keys.map(card)) : edit || wideScreen ? htmlList(tiles.map(t => t[1])) : phoneCards(tiles);
   const offs = keys.filter(k => map[k] && tileOff(L, k));
-  return html`<div class="dash-wrap" data-n="${n}" style="--n:${n}">${edit ? dashBar({ grid, units, wideScreen, cols: String(L.cols || ''), colChoices: DASH_COLS, adds: offs.map(k => ({ key: k, name: DASH_NAMES[k] || k, about: DASH_ABOUT[k] || '', preview: tilePreview(k) })) }) : ''}<div class="cards ${grid ? 'grid' : 'bento'}${edit ? ' editing' : ''}" id="dash" data-n="${n}" data-mode="${grid ? 'grid' : 'bento'}" data-units="${units}" style="--units:${units};--cols:${units * BENTO_SUB}"${L.cols ? html` data-cols="${String(L.cols)}"` : ''}>${body}</div></div>`;
+  return html`<div class="dash-wrap" data-n="${n}" style="--n:${n}">${
+    edit ? dashBar({ grid, units, wideScreen, cols: String(L.cols || ''), colChoices: DASH_COLS,
+      adds: offs.map(k => ({ key: k, name: DASH_NAMES[k] || k, about: DASH_ABOUT[k] || '', preview: tilePreview(k) })) }) : ''
+    }<div class="cards ${
+    grid ? 'grid' : 'bento'}${edit ? ' editing' : ''}" id="dash" data-n="${n}" data-mode="${grid ? 'grid' : 'bento'}" data-units="${units}" style="--units:${
+    units};--cols:${units * BENTO_SUB}"${L.cols ? html` data-cols="${String(L.cols)}"` : ''}>${body}</div></div>`;
 }
 // Keep the change `mut` makes, and while customizing on a phone the tile order on the page (hidden tiles are not on it,
 // so they keep their place in the order)
@@ -354,7 +383,13 @@ function dashCancel() { if (dashBefore !== null) LS.set('dash', JSON.parse(dashB
 function dashReset() { LS.set('dash', {}); dashRedraw(); }
 // A window resize that changes how many columns fit redraws the overview with that count's arrangement
 addEventListener('resize', (() => { let t = 0; return () => { clearTimeout(t); t = window.setTimeout(() => {
-  const d = el('dash'); if (d && !d.classList.contains('moving') && (Number(d.dataset.n) !== dashCount(dashLayout()) || (d.dataset.mode === 'grid') !== gridMode(dashLayout()) || Number(d.dataset.units) !== bentoUnits())) { PAGES.clear(); route({ quiet: true, relayout: true }); }     // (the page key stays, so the redraw patches the tiles in place: no new chart nodes, no entrance replay)
+  // (the page key stays, so the redraw patches the tiles in place: no new chart nodes, no entrance replay)
+  const d = el('dash');
+  if (d && !d.classList.contains('moving')
+    && (Number(d.dataset.n) !== dashCount(dashLayout()) || (d.dataset.mode === 'grid') !== gridMode(dashLayout())
+      || Number(d.dataset.units) !== bentoUnits())) {
+    PAGES.clear(); route({ quiet: true, relayout: true });
+  }
 }, 200); }; })());
 // Moving cards in Customize: pointer events, so it works the same with a mouse, a pen or a finger. A mouse can pick a
 // card up anywhere on it; touch uses the ⠿ handle so the page still scrolls. The card follows the pointer as a floating

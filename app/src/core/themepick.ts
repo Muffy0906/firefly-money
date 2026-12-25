@@ -46,7 +46,9 @@ const modeTarget = (m: string) => { const a = accents()[m]; return (m === 'light
 // border-box origin: otherwise the gradient tiles under the 2px border and a sliver of the opposite colour shows at the edge
 export function themeButtons() {
   const cur = currentTheme(), mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
-  const chip = (k: string, name: string, on: boolean, to = k) => html`<button type="button" role="radio" class="tp${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${full.get(k) || name}" data-onclick="App.tryTheme('${to}')"><span class="tp-sw" style="background:${sw.get(k) || ''};background-origin:border-box"></span><span class="tp-name">${name}</span></button>`;
+  const chip = (k: string, name: string, on: boolean, to = k) => html`<button type="button" role="radio" class="tp${on ? ' on' : ''}" aria-checked="${
+    on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${full.get(k) || name}" data-onclick="App.tryTheme('${
+    to}')"><span class="tp-sw" style="background:${sw.get(k) || ''};background-origin:border-box"></span><span class="tp-name">${name}</span></button>`;
   const row = (label: string, items: any) => html`<div class="tp-group" role="radiogroup" aria-label="${label}"><div class="tp-head" aria-hidden="true">${label}</div><div class="tp-grid">${items}</div></div>`;
   const acc = ACCENTS[mode];
   return html`<div class="tpick">${row('Mode', htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k)))))}${acc ? row('Accent', htmlList(acc.map(([k, name]) => chip(k, name, k === cur)))) : ''}</div>`;
@@ -54,9 +56,14 @@ export function themeButtons() {
 // The preview bar's short picker: the same modes and accents, in two rows
 export function tryRows(cur: string) {
   const mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
-  const chip = (k: string, name: string, on: boolean, to: string, text: boolean) => html`<button type="button" role="radio" class="tt-chip${text ? ' tt-mode' : ''}${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${text ? name : full.get(k) || name}" title="${text ? name : full.get(k) || name}" data-onclick="App.tryTheme('${to}')"><span class="tt-dot" style="background:${sw.get(k) || ''};background-origin:border-box"></span>${text ? name : ''}</button>`;
+  const chip = (k: string, name: string, on: boolean, to: string, text: boolean) => html`<button type="button" role="radio" class="tt-chip${
+    text ? ' tt-mode' : ''}${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${
+    text ? name : full.get(k) || name}" title="${text ? name : full.get(k) || name}" data-onclick="App.tryTheme('${
+    to}')"><span class="tt-dot" style="background:${sw.get(k) || ''};background-origin:border-box"></span>${text ? name : ''}</button>`;
   const acc = ACCENTS[mode];
-  return html`<div class="tt-sw" role="radiogroup" aria-label="Mode">${htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k), true)))}</div>${acc ? html`<div class="tt-sw" role="radiogroup" aria-label="Accent">${htmlList(acc.map(([k, name]) => chip(k, name, k === cur, k, false)))}</div>` : ''}`;
+  return html`<div class="tt-sw" role="radiogroup" aria-label="Mode">${
+    htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k), true)))}</div>${
+    acc ? html`<div class="tt-sw" role="radiogroup" aria-label="Accent">${htmlList(acc.map(([k, name]) => chip(k, name, k === cur, k, false)))}</div>` : ''}`;
 }
 // Arrow keys move through each row (modes, accents) as a radio group (and pick the one you land on); Tab leaves the group
 document.addEventListener('keydown', e => {

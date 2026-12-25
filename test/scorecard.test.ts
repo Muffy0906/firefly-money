@@ -230,6 +230,8 @@ describe('placement', () => {
     const phrases = [...all.grades.flatMap(g => [g.name, g.rating, g.action, g.reason.replace(/\d+/g, '{n}')]), all.person.label, all.person.line, all.person.nudge];
     const keys = Object.keys(cat);
     for (const p of phrases) expect(keys.some(k => k === p || new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.*') + '$').test(p)), p).toBe(true);
-    for (const k of ['Money scorecard', 'Money scorecard card', 'Money scorecard page', 'Your money personality', 'Dipping', 'Improving', 'Holding', 'Strong', 'Steady', 'Building', 'Needs attention', 'Share your scorecard', 'Save image', '{pct}% of dining happens Fri–Sun']) expect(cat[k], k).toBeTruthy();
+    for (const k of ['Money scorecard', 'Money scorecard card', 'Money scorecard page', 'Your money personality', 'Dipping', 'Improving', 'Holding', 'Strong',
+        'Steady', 'Building', 'Needs attention', 'Share your scorecard', 'Save image', '{pct}% of dining happens Fri–Sun'])
+      expect(cat[k], k).toBeTruthy();
   });
 });
