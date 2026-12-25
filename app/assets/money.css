@@ -3430,12 +3430,6 @@ html[data-theme="soft"] .tabbar :is(a, button.more).on { background: var(--deep)
 
 /* page head */
 html[data-theme="soft"] :is(h1, h2, h3, .big, .kpi .val, .total, .stat-v, .brand) { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }
-html[data-theme="soft"] .head .head-text { display: flex; flex-direction: column; overflow: visible; }
-html[data-theme="soft"] .head .sub-slot { order: -1; margin-bottom: 8px; }
-html[data-theme="soft"] .head :is(.sub-slot, .sub) { display: block; height: auto; min-height: 0; max-height: none; overflow: visible; -webkit-line-clamp: unset; }
-html[data-theme="soft"] .head .sub { margin: 0; white-space: normal; line-height: 1.6; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .02em; }
-html[data-theme="soft"] .head .sub::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--line); }
-html[data-theme="soft"] h1 { font-size: 36px; line-height: 1.25; overflow: visible; }
 
 /* figures, titles and names lead; supporting text stays quiet */
 html[data-theme="soft"] :is(.panel h2, .panel-head h2) { font-size: 18px; line-height: 1.3; color: var(--text); }
@@ -3452,7 +3446,6 @@ html[data-theme="soft"] :is(.row .num, .tbl .amt, .row .amt, .bill-end .num) { f
 html[data-theme="soft"] td.amt .sub-s { font-weight: 400; color: var(--muted); }
 html[data-theme="soft"] :is(.tbl th, .tbl tr.bills-group td) { font-family: var(--mono); font-size: var(--fs-xs); }
 @media (max-width: 700px) {
-  html[data-theme="soft"] h1 { font-size: 32px; }
   html[data-theme="soft"] .panel :is(.stat-v, .stat-v *), html[data-theme="soft"] .stat-v, html[data-theme="soft"] :is(.panel .big.num, .total.num) { font-size: 28px; }
   html[data-theme="soft"] :is(.panel h2, .panel-head h2) { font-size: 16px; }
   html[data-theme="soft"] td.amt { font-size: 14px; }
@@ -3489,7 +3482,6 @@ html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; heig
   html[data-theme="soft"] .txbar .tabs a { padding-inline: 12px; font-size: 14px; }
 }
 /* nothing clipped or off centre */
-html[data-theme="soft"] .head h1 { white-space: normal; overflow-wrap: anywhere; }
 html[data-theme="soft"] :is(.side > .ff-pill, .ff-pill.wide) { padding-right: 16px; }
 html[data-theme="soft"] .ff-pill.wide { padding-left: 16px; }
 html[data-theme="soft"] .side .nav a { padding-right: 4px; white-space: nowrap; }
@@ -3662,11 +3654,7 @@ html.focus-mode .td-in { padding-left: 0; }
 @media (min-width: 601px) { html.focus-mode .rulegroup summary .btn:not(:hover, :focus-visible) { background: none; border-color: transparent; box-shadow: none; } }
 html.focus-mode #rc-kpis > .kpi { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } html.focus-mode #rc-kpis > .kpi::before, html.focus-mode #rc-kpis > .kpi::after { content: none; }
 
-/* ---------- Soft writes its line over the title, in type of its own, and puts changes in tinted pills: here the line stands under the name, like everywhere ---------- */
-html[data-theme="soft"].focus-mode { --fm-h1: 45px; }
-html[data-theme="soft"].focus-mode .head:not(:has(.fm-stay)) .sub-slot { order: 0; margin: 0; }
-@media (min-width: 901px) { html[data-theme="soft"].focus-mode .head:not(:has(.fm-stay)) .sub-slot { min-height: 28px; } }
-html[data-theme="soft"].focus-mode .head .sub:has(> .fm-alert) { padding: 4px 0; font-family: inherit; font-size: var(--fs-sm); line-height: 20px; letter-spacing: 0; } html[data-theme="soft"].focus-mode .head .sub:has(> .fm-alert)::before { content: none; }
+/* ---------- Soft puts changes in tinted pills; Focus mode shows bare arrows ---------- */
 html[data-theme="soft"].focus-mode .sub-s .fm-ar { padding: 0; background: none; }
 html[data-theme="soft"].focus-mode .fm-nums .fm-num > .big.num { font-size: clamp(36px, 13cqi, 56px); }
 
