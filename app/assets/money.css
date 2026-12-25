@@ -3457,8 +3457,8 @@ html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 600; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-700.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-400.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("fonts/jetbrains-mono-latin-500.woff2") format("woff2"); }
-html[data-theme="soft"] { --bg: #dde2ea; --text: #141c27; --muted: #3a4758; --accent: #364f6a; --on-accent: #ffffff;
-  --panel: #e7ecf3; --deep: #d5dbe5; --well: #d3dae4;
+html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --accent: #364f6a; --on-accent: #ffffff;
+  --panel: #e7ecf3; --deep: #ced5df; --well: #d3dae4;
   --line: #c9d2de; --faint: #d3dae4; --hi: #ffffff; --lo: #9dabc0; --rim: rgba(255, 255, 255, .65);
   --good: #00a85a; --spend: #5d7390; --income: #a9b7ca; --warn: #ee8a00; --alarm: #e5203a; --good-t: #006b35; --spend-t: #b80020; --warn-t: #8a4500;
   --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
