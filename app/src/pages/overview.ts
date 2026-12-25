@@ -643,8 +643,7 @@ export function comingBills(bills: FFBill[], days = 45) {
 function billsMini(bills: FFBill[], days = 45, max = 0) {
   const t = todayIso(), up = comingBills(bills, days);
   const more = max && up.length > max ? up.length - max : 0;      // (the tile shows the first few, All bills the rest)
-  const rows = htmlList(up.slice(0,
-    more ? max - 1 : undefined)
+  const rows = htmlList(up.slice(0, more ? max - 1 : undefined)
       .map(({ i, next, due, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${
         next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)
         }</span></span><span class="bill-end"><span class="num">${

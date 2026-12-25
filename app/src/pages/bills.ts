@@ -171,9 +171,9 @@ VIEWS.bills = async (r, paint) => {
           : paidN ? html` <span class="sub-s">${paidN} of ${paidN + dues.length} paid</span>` : ''
         }${
         tail}`
-      : (next => html`<span class="chip">${next ? 'Next ' + fmtDate(next) : at.end_date && String(at.end_date).slice(0, 10) < t ? 'Ended' : 'Next —'}</span>${
-          tail}`)(nextBillDate(at,
-        cur.start > t ? cur.start : t));
+      : (next => html`<span class="chip">${
+          next ? 'Next ' + fmtDate(next) : at.end_date && String(at.end_date).slice(0, 10) < t ? 'Ended' : 'Next —'
+          }</span>${tail}`)(nextBillDate(at, cur.start > t ? cur.start : t));
   };
   const unconverted = (amount: string) => html`${amount}<div class="sub-s">not converted</div>`;
   const amtOf = (at: At<FFBill>) => {
