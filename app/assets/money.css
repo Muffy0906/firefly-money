@@ -393,6 +393,8 @@
   .bk-set { flex: 1 1 100%; order: 5; }
   .bk-set > summary { display: inline-flex; cursor: pointer; list-style: none; min-height: 36px; align-items: center; }
   .bk-set > summary::-webkit-details-marker { display: none; }
+  .rulegroup summary .desc { font-size: var(--fs-lg); font-weight: 600; }
+  .rulegroup summary .desc + .sub-s { margin-top: 4px; }
   .bk-fields { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; align-items: center; }
   .bk-fields :is(input, select) { width: 100% !important; min-width: 0; }
   .extra { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px var(--card-pad); margin-top: var(--card-gap); }
