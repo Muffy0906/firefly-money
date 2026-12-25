@@ -471,7 +471,8 @@
   .tx-tools > label.btn { position: relative; margin: 0; color: var(--text); }
   .tx-tools > label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .tx-files { margin: -8px 0 20px; }
-  .saved-searches { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .saved-searches > * { flex: none; }
+  .saved-searches { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -16px -16px -8px; padding: 16px 16px 24px; pointer-events: none; }   /* room so button shadows aren't cut at the scroller edge; the margins cancel it out */
+  .saved-searches > * { flex: none; pointer-events: auto; }
   /* Settings → About: recent problems and slowest calls */
   .row .name.prob { display: flex; flex-direction: column; gap: 4px; min-width: 0; white-space: normal; }
   .row .prob code { font-size: var(--fs-xs); white-space: normal; overflow-wrap: anywhere; }
