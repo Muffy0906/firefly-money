@@ -1704,6 +1704,7 @@
   /* ---------- Forecast what-ifs ---------- */
   .whatif { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1.2fr auto; gap: 8px; align-items: center; }
   @media (max-width: 800px) { .whatif { grid-template-columns: 1fr 1fr; } .whatif input[name=label] { grid-column: 1 / -1; } }
+  @media (max-width: 360px) { .whatif input[name=date] { grid-column: 1 / -1; } }
 
   /* ---------- To do: new ones that already have a category ---------- */
   .review-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -3024,6 +3025,8 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
 .td-in { padding: 4px 0 8px 48px; }
 .td-tx { display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: var(--fs-sm); }
 .td-tx input { flex: none; width: auto; margin: 0; }
+@media (pointer: coarse) { .td-tx input[type=checkbox] { width: 24px; height: 24px; } }
+.fc-one .name { white-space: normal; }
 .td-tx .sub-s { flex: none; min-width: 46px; }
 .td-tx .link { flex: 1; min-width: 0; padding: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .td-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-top: 8px; }
@@ -3042,7 +3045,7 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
 .td-fold[open] > summary { margin-bottom: 12px; }
 #tdFiled .sub-s { margin: 0; }
 @media (hover: none) { .swipe-hint { display: block; } .daycards > .swipe-hint { margin: 0 0 12px; padding: 0; } }
-@media (max-width: 900px) { .td-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .td-act { padding-left: 48px; min-height: 0; padding-bottom: 4px; } .td-in { padding-left: 0; } .td-tx { min-height: 44px; } .xfer-pair .td-act { padding-left: 0; } }
+@media (max-width: 900px) { .td-row .txt > * { white-space: normal; overflow-wrap: anywhere; } .td-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .td-act { padding-left: 48px; min-height: 0; padding-bottom: 4px; } .td-in { padding-left: 0; } .td-tx { min-height: 44px; } .xfer-pair .td-act { padding-left: 0; } }
 @media (max-width: 480px) { .td-act [data-cat]:nth-child(3) { display: none; } }      /* so a question's answers fit on one line; Other has them all */
 @media (prefers-reduced-motion: reduce) { .td-row, .td-row summary::after, .td-fold > summary::after { transition: none; } }
 
@@ -3238,6 +3241,8 @@ html.compact .drawer .list.menu .row:first-child { padding-top: 8px; }
   .panel.flush .tbl:not(.feed) :is(th, td):first-child { padding-left: 12px; }
   .panel.flush .tbl:not(.feed) :is(th, td):is(:last-child, :has(+ .hide-s:last-child)) { padding-right: 12px; }
   .tbl.bills-tbl .act .btn { padding-inline: 12px; }
+  .tbl:not(.feed):has(.sel) :is(th, td):not(:first-child):not(:last-child) { padding-left: 4px; padding-right: 4px; }     /* a tick, a name and two amounts */
+  .tbl:not(.feed):has(.sel) .amt { font-size: var(--fs-sm); }
   .tbl.bills-tbl :is(th, td):not(:first-child):not(:last-child) { padding-left: 4px; padding-right: 4px; }
   .tbl.bills-tbl td:first-child .chip { white-space: normal; }     /* the due-date chip wraps so the Pay now / Edit buttons stay inside the card */
 }
@@ -3820,3 +3825,4 @@ html.privacy .fm-lowt { filter: blur(7px); }
 @media (max-width: 600px) { .rc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rc-fields > :last-child { grid-column: 1 / -1; }
   .editor-row { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 16px; } .editor-row > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 900px) { #view > .pg > label.check, .cleanup .row.check { min-height: 44px; } }
+@media (max-width: 360px) { .head .head-row { gap: 8px; } }
