@@ -42,11 +42,11 @@ function tapThrough(node: HTMLElement) {
     e.preventDefault(); hit.click();
   });
 }
-// The labels share one size, the biggest that fits beside the +: 12px, then 11px. Past that the longest is cut short
+// The labels share one size, the biggest that fits beside the +: 12px, then 11px. Past that the bar shows only the icons
 function fitTabs(tb: HTMLElement) {
   const over = () => [...tb.querySelectorAll('.half')].some(h => h.scrollWidth > h.clientWidth);
-  tb.classList.remove('snug', 'tight');
-  for (const size of ['snug', 'tight']) if (over()) tb.classList.add(size);
+  tb.classList.remove('snug', 'icons');
+  for (const size of ['snug', 'icons']) if (over()) tb.classList.add(size);
 }
 function movePill() {
   const tb = el('tabbar'), on = tb.querySelector<HTMLElement>('a.on, button.more.on'), pill = tb.querySelector<HTMLElement>('.tab-pill');
