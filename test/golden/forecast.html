@@ -529,12 +529,12 @@ Chance below zero  under 1%" aria-label="Nov 18, Balance  $5,910.61, Chance belo
 </div>
 </div>
 </section>
-<section class="panel" style="margin-bottom:var(--card-gap)">
-<div class="panel-head">
+<details class="panel td-fold" data-shut="" style="margin-bottom:var(--card-gap)">
+<summary>
 <h2>Based on these months</h2>
-<label class="check" style="margin:0">
+</summary>
+<label class="check" style="margin:0 0 8px">
 <input type="checkbox" checked="" data-onchange="App.fcEveryday(this.checked)"> Everyday spending</label>
-</div>
 <p class="lead">Tap a month to use it or leave it out. They set the usual pay, variable payments and everyday spending.</p>
 <div class="picks" role="group" aria-label="Months used">
 <button type="button" class="" aria-pressed="" data-month="2025-10" data-onclick="App.fcMonth(this.dataset.month)">Oct 2025</button>
@@ -589,7 +589,7 @@ Chance below zero  under 1%" aria-label="Nov 18, Balance  $5,910.61, Chance belo
 </span>
 </div>
 </div>
-</section>
+</details>
 <section class="panel" style="margin-bottom:var(--card-gap)">
 <h2>What if…</h2>
 <p class="lead">Try a purchase, a raise or a new subscription and see where the balance goes. The dashed line is the forecast without them.</p>

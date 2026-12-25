@@ -380,9 +380,10 @@ function basisPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
     fmtDate(o.date)}</div></span><span style="display:flex;gap:12px;align-items:center"><span class="num">${
     money(o.amount)}</span><button type="button" class="btn small" data-payee="${o.payee}" data-amount="${
     o.amount.toFixed(2)}" data-onclick="App.fcExpect(this.dataset.payee, this.dataset.amount)">Expect again</button></span></div>`));
-  return html`<section class="panel" style="margin-bottom:var(--card-gap)"><div class="panel-head"><h2>Based on these months</h2><label class="check" style="margin:0"><input type="checkbox"${
+  // Folded on every visit (data-shut: the router closes it when the page is put away); it stays open while you change it
+  return html`<details class="panel td-fold" data-shut style="margin-bottom:var(--card-gap)"><summary><h2>Based on these months</h2></summary><label class="check" style="margin:0 0 8px"><input type="checkbox"${
     b.everyday ? ' checked' : ''
-    } data-onchange="App.fcEveryday(this.checked)"> Everyday spending</label></div><p class="lead">Tap a month to use it or leave it out. They set the usual pay, variable payments and everyday spending.${
+    } data-onchange="App.fcEveryday(this.checked)"> Everyday spending</label><p class="lead">Tap a month to use it or leave it out. They set the usual pay, variable payments and everyday spending.${
     b.custom ? html` <button type="button" class="link" data-onclick="App.fcMonthsReset()">Use the last 6 months</button>` : ''
     }</p><div class="picks" role="group" aria-label="Months used">${
     months}</div>${
@@ -393,7 +394,7 @@ function basisPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
     }${
     big ? html`<h2 style="font-size:15px;margin:0 0 4px">Large one-offs not counted</h2><p class="lead">Is one of these coming again? Add it as a what-if.</p><div class="list">${
       big}</div>` : ''
-    }</section>`;
+    }</details>`;
 }
 /* The next 30 days as a calendar (same cells as Daily spending): shade = chance of being below zero, dots = money in/out, ring = tightest day */
 function cashCalPanel(m: Awaited<ReturnType<typeof forecastModel>>) {

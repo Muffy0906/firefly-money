@@ -91,6 +91,7 @@ function stashPage(feed: State['feed']) {
   unstepLabel(v); unpick(v);
   if (!S.pageLive || !S.pageKey || !S.pageCacheable || !v.firstChild) return;
   const scroll = scrollY, frag = document.createDocumentFragment();
+  v.querySelectorAll<HTMLDetailsElement>('details[data-shut][open]').forEach(d => { d.open = false; });
   while (v.firstChild) frag.appendChild(v.firstChild);
   PAGES.delete(S.pageKey);
   PAGES.set(S.pageKey, { frag, scroll, feed, html: S.pageHtml, chart: S.chartData });
