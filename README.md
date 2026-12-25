@@ -30,7 +30,7 @@ It's a small static web app (TypeScript bundled into one script) served by a sma
 </p>
 <p>
   <img src="docs/screenshots/phone-overview.png" width="24%" alt="Phone overview">
-  <img src="docs/screenshots/phone-overview-charts.png" width="24%" alt="Phone overview: activity, money personality and net worth">
+  <img src="docs/screenshots/phone-overview-charts.png" width="24%" alt="Phone overview: spending by category, budgets and upcoming bills">
   <img src="docs/screenshots/phone-transactions.png" width="24%" alt="Phone transactions">
   <img src="docs/screenshots/phone-edit-sheet.png" width="24%" alt="Phone edit sheet">
 </p>

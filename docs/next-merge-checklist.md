@@ -36,4 +36,4 @@
 - [ ] Rebase `next` on `main` (the "Speed up Firefly fetches" PR touches `api.ts`); re-run CI.
 - [ ] Merge with a normal merge commit (not squash) so the stages stay readable; tag the previous main as the rollback point (the 2.9.0 image).
 - [ ] Update `unraid/` and TrueNAS descriptions if they mention nginx (none did when checked).
-- [ ] Retake the README pictures (`python3 dev/smoke_test.py --shots docs/screenshots`): most still show the old menu.
+- [x] Retake the README pictures (`python3 dev/smoke_test.py --shots docs/screenshots`): done 25 Dec 2026.
