@@ -9,6 +9,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# One build at a time for each branch: two pushes close together must not let the older build take the tag
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
