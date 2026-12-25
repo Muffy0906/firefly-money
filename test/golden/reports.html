@@ -1,20 +1,34 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Reports</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">Oct 1, 2026 – Oct 31, 2026</p>
 </div>
 </div>
 <div class="actions">
-<select data-onchange="App.reportCompare(this.value)" style="width:auto" aria-label="Compare with">
+<select data-onchange="App.reportCompare(this.value)" style="width:auto" data-fold="" aria-label="Compare with">
 <option value="" selected="">vs. usual</option>
 <option value="prev">vs. period before</option>
 <option value="year">vs. last year</option>
 </select>
-<button class="btn" data-onclick="App.reportSaveOpen()">Save</button>
-<button class="btn" data-onclick="App.reportCsv()">CSV</button>
-<button class="btn" data-onclick="App.print()">Print</button>
-<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('reports')" title="Charts and cards on this page" aria-label="Customize">
+<button class="btn" data-fold="" data-onclick="App.reportSaveOpen()">Save</button>
+<button class="btn" data-fold="" data-onclick="App.reportCsv()">CSV</button>
+<button class="btn" data-fold="" data-onclick="App.print()">Print</button>
+<button class="btn dash-edit page-cust" data-fold="" data-onclick="App.pageCustomize('reports')" title="Charts and cards on this page" aria-label="Customize">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
 <path d="M4 7h10M18 7h2M4 17h4M12 17h8">
 </path>
@@ -39,7 +53,8 @@
 <button class="btn small">Save</button>
 </form>
 </div>
-<div class="toolbar">
+<div class="toolbar period-bar">
+<div class="period-month">
 <div class="month">
 <button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">
 <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -58,6 +73,13 @@
 </svg>
 </button>
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
+</div>
+<button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-label="Period and comparison" aria-haspopup="dialog">
+<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 6l5 5 5-5">
+</path>
+</svg>
+</button>
 </div>
 <div class="report-when">
 <a class="btn small" href="#/reports?preset=last-3">Last 3 months</a>

@@ -1,12 +1,22 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Accounts</h1>
+<div class="head-tools">
+<button type="button" class="btn primary" data-onclick="App.headAdd()" aria-label="New account">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">$423,830.16 total</p>
 </div>
 </div>
 <div class="actions">
-<button class="btn primary" data-onclick="App.accountForm(null,'asset')">+ New account</button>
+<button class="btn primary" data-add="New account" data-onclick="App.accountForm(null,'asset')">+ New account</button>
 </div>
 </div>
 <div class="tabs">

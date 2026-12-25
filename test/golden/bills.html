@@ -1,6 +1,26 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Bills</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn primary" data-onclick="App.headAdd()" aria-label="New bill">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">About $170 a month across 5 active bills</p>
 </div>
@@ -24,7 +44,7 @@
 </svg>
 </button>
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
-<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+<button class="btn small" style="margin-left:8px" data-fold="" data-onclick="App.allTime()">All time</button>
 </div>
 <div class="seg vsw" role="group" aria-label="View">
 <button type="button" class="on" aria-pressed="true" aria-label="List" title="List" data-onclick="App.billsView('list')">
@@ -42,7 +62,7 @@
 </svg>
 </button>
 </div>
-<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>
+<button class="btn primary" data-add="New bill" data-onclick="App.billForm()">+ New bill</button>
 </div>
 </div>
 <label class="check" style="margin:-8px 0 20px">

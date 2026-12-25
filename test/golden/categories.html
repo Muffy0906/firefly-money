@@ -1,6 +1,26 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Categories &amp; tags</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn primary" data-onclick="App.headAdd()" aria-label="New category">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">How your spending is grouped</p>
 </div>
@@ -24,9 +44,9 @@
 </svg>
 </button>
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
-<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+<button class="btn small" style="margin-left:8px" data-fold="" data-onclick="App.allTime()">All time</button>
 </div>
-<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('categories')" title="Charts and cards on this page" aria-label="Customize">
+<button class="btn dash-edit page-cust" data-fold="" data-onclick="App.pageCustomize('categories')" title="Charts and cards on this page" aria-label="Customize">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
 <path d="M4 7h10M18 7h2M4 17h4M12 17h8">
 </path>
@@ -37,7 +57,7 @@
 </svg>
 <span>Customize</span>
 </button>
-<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>
+<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>
 </div>
 </div>
 <div class="tabs" role="tablist" aria-label="Categories &amp; rules">

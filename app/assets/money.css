@@ -3171,14 +3171,14 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
   html.head-roll #view > .head > .actions { box-sizing: border-box; width: calc(100% + 48px); flex: none; max-width: none; margin: -32px -32px -20px -16px; padding: 32px 32px 20px 16px;
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade, 16px)); mask-image: linear-gradient(to bottom, transparent, #000 var(--fade, 16px)); }
   html.head-roll #view > .head h1 { transform-origin: left center; }
-  html.head-roll #view > .head :is(h1, .sub-slot, .actions > *) { animation: roll-title 1s linear both paused; animation-delay: calc(var(--hs, 0) / var(--roll) * -1s); }
+  html.head-roll #view > .head :is(h1, .sub-slot, .actions > *, .head-tools) { animation: roll-title 1s linear both paused; animation-delay: calc(var(--hs, 0) / var(--roll) * -1s); }
   html.head-roll #view > .head h1 { --roll: 78; }
   html.head-roll #view > .head .sub-slot { --roll: 24; animation-name: roll-sub; }
-  html.head-roll #view > .head .actions > * { --roll: var(--hn); animation-name: roll-actions; }
+  html.head-roll #view > .head :is(.actions > *, .head-tools) { --roll: var(--hn); animation-name: roll-actions; }
   @supports (animation-timeline: --pg) and (timeline-scope: --pg) {
-    html.head-roll #view > .head :is(h1, .sub-slot, .actions > *) { animation-duration: auto; animation-delay: 0s; animation-play-state: running; animation-timeline: --pg; animation-range: 0px 78px; }
+    html.head-roll #view > .head :is(h1, .sub-slot, .actions > *, .head-tools) { animation-duration: auto; animation-delay: 0s; animation-play-state: running; animation-timeline: --pg; animation-range: 0px 78px; }
     html.head-roll #view > .head .sub-slot { animation-range: 0px 24px; }
-    html.head-roll #view > .head .actions > * { animation-range: 0px var(--hd); }
+    html.head-roll #view > .head :is(.actions > *, .head-tools) { animation-range: 0px var(--hd); }
   }
 }
 
@@ -3717,4 +3717,48 @@ html.privacy .fm-lowt { filter: blur(7px); }
   html[data-theme="neumorph"] .fill { background: linear-gradient(90deg, oklch(68.8% 0.217 34.1), oklch(77.9% 0.146 39.9)); }
   html[data-theme="neumorph"] .fill.good { background: linear-gradient(90deg, oklch(72.1% 0.167 161.8), oklch(79.4% 0.159 163.2)); }
 }
+}
+
+/* ---------- Phones: one row of controls above a page. Secondary actions are behind ⋯ beside the title, the main one is a + there, and on Reports the periods and comparison are behind the month ---------- */
+.head-tools, .period-more { display: none; }
+.period-month { display: contents; }
+.pick-h { margin: 16px 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.pick-h:first-child { margin-top: 0; }
+.pick-list { display: flex; flex-direction: column; }
+.pick-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pick-row:last-child { border-bottom: 0; }
+.pick-row.on { font-weight: 600; }
+.pick-row.on::after { content: "✓"; color: var(--accent); }
+@media screen and (max-width: 600px) {
+  .head .head-text:has(.head-tools) { flex: 1 1 100%; }
+  .head .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .head .head-row h1 { flex: 0 1 auto; min-width: 0; }
+  .head-tools { display: flex; flex: none; gap: 8px; pointer-events: auto; }
+  html:not(#_) .head .head-tools > .btn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  .head-tools svg { width: 20px; height: 20px; }
+  html:not(#_) .head .actions [data-fold], html:not(#_) .head .actions [data-add] { display: none; }
+  .head .actions:not(:has(> :not([data-fold], [data-add]))) { display: none; }
+  .head .actions:has([data-fold]) .month .ml { display: none; }
+  .head .actions:has([data-fold]) .month .ms { display: inline; }
+  .head .actions:has([data-fold]) .month .today-gap { display: none; }
+  .head .actions:has([data-fold]) .month span { min-width: 76px; }
+  .head .actions:has(.fc-pick) { flex-wrap: nowrap; }
+
+  .head .actions > .fc-pick { flex: 1 1 0; width: auto !important; }
+  .period-bar .report-when, .period-bar .by-month, .period-bar .month .today-gap { display: none; }
+  /* ‹ December 2026 ⌄ ›: the chevron stands between the name and the next arrow, and its tap area covers the name */
+  .period-month { display: flex; align-items: center; width: 100%; }
+  .period-month .month { display: contents; }
+  .period-month .month > button[aria-label="Previous month"] { order: 1; margin-right: auto; }
+  .period-month .month > span { order: 2; min-width: 0; }
+  .period-month .period-more { order: 3; margin-right: auto; }
+  .period-month .month > button[aria-label="Next month"] { order: 4; }
+  .period-month .month > .btn.small { order: 5; }
+  .period-bar .period-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; }
+  html:not(#_) .period-month .period-more { position: relative; min-width: 28px; padding: 0 8px; border: 0; background: none; box-shadow: none; }
+  .period-month .period-more::before { content: ""; position: absolute; inset: 0 0 0 -132px; }
+  html:not(.shell) #view > .head:first-child:has(.head-tools) { padding-right: 0; }
+  html:not(.shell) #view > .head:first-child:has(.head-tools) > :first-child { padding-right: 52px; }
+  html.shell:not(.ab-row) #view > .head:has(.head-tools) { padding-right: 0; }
+  html.shell:not(.ab-row) #view > .head:has(.head-tools) > :first-child { padding-right: 48px; }
 }

@@ -10,6 +10,7 @@ const ICONS: Record<string, Html> = {
   transactions: html`<path class="p1" d="M4 7h13M13 3l4 4-4 4"/><path class="p2" d="M20 17H7M11 13l-4 4 4 4"/>`,
   accounts: html`<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path class="p1" d="M7 15h3"/>`,
   budgets: html`<circle cx="12" cy="12" r="9"/><path class="p1" d="M12 3v9l6 5"/>`,
+  plus: html`<path d="M12 5v14M5 12h14"/>`,
   more: html`<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>`,
   categories: html`<path class="p1" d="M4 4h7v7H4z"/><path class="p2" d="M13 4h7v7h-7z"/><path class="p3" d="M4 13h7v7H4z"/><path class="p4" d="M13 13h7v7h-7z"/>`,
   bills: html`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path class="p1" pathLength="1" d="M9 8h6"/><path class="p2" pathLength="1" d="M9 12h6"/>`,
@@ -223,20 +224,43 @@ const svgIcon = (d: string, w = 1.8) => raw(`<svg viewBox="0 0 16 16" width="14"
 export const ICON_X = svgIcon('M3.5 3.5l9 9M12.5 3.5l-9 9');
 export const ICON_PREV = svgIcon('M10 3L5 8l5 5');
 export const ICON_NEXT = svgIcon('M6 3l5 5-5 5');
+export const ICON_DOWN = svgIcon('M3 6l5 5 5-5');
 // Today keeps its place (hidden) in the current month, so the arrows don't jump when you step to another month
 // all: whether to offer All time (not on an account's page, which has its own All time tab)
 // shown: the month to show whatever is picked (Reports, which counts All time as this month)
-export function monthNav(all = true, shown?: ReturnType<typeof monthRange>) {
+// fold: on a phone All time goes into the title row's ⋯ (see head)
+export function monthNav(all = true, shown?: ReturnType<typeof monthRange>, fold = false) {
   if (S.all && !shown) return html`<div class="month"><span>All time</span><button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">By month</button></div>`;
   const r = shown || monthRange(S.y, S.m), [ny, nm] = nowMonth();
   const ahead = (r.y - ny) * 12 + (r.m - nm);
   const isNow = ahead >= 12;   // allow planning up to a year ahead
-  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>` : ''}</div>`;
+  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small" style="margin-left:8px"${fold ? raw(' data-fold') : ''} data-onclick="App.allTime()">All time</button>` : ''}</div>`;
 }
+// On a phone the actions marked data-fold live behind a ⋯ beside the title, and the one marked data-add="name" is a + there
+function headTools(actions: string) {
+  const add = /data-add="([^"]*)"/.exec(actions), fold = /<[^>]* data-fold[ >]/.test(actions);
+  if (!add && !fold) return '';
+  return html`<div class="head-tools">${fold ? html`<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">${icon('more')}</button>` : ''}${add ? html`<button type="button" class="btn primary" data-onclick="App.headAdd()" aria-label="${raw(add[1])}">${icon('plus')}</button>` : ''}</div>`;
+}
+// A short list to pick from, in the bottom sheet. A pick closes the sheet first, then runs.
+type Pick = { label: string, on?: boolean, run: () => void };
+let picks: Pick[] = [];
+export function openMenu(title: string, groups: { head?: string, items: Pick[] }[]) {
+  picks = groups.flatMap(g => g.items);
+  let i = 0;
+  openDrawer(title, html`${htmlList(groups.map(g => html`${g.head ? html`<h3 class="pick-h">${g.head}</h3>` : ''}<div class="pick-list">${htmlList(g.items.map(x => html`<button type="button" class="pick-row${x.on ? ' on' : ''}"${x.on === undefined ? '' : html` aria-pressed="${String(x.on)}"`} data-onclick="App.menuPick(${i++})">${x.label}</button>`))}</div>`))}`);
+}
+function menuPick(i: number) { const p = picks[i]; closeDrawer(); if (p) p.run(); }
+const headActions = () => [...document.querySelectorAll<HTMLElement>('#view > .head .actions [data-fold]')].filter(b => b.matches('a, button:not(:disabled)'));
+function headMore() {
+  openMenu(document.querySelector('#view > .head h1')?.textContent || '', [{ items: headActions().map(b => ({ label: b.getAttribute('aria-label') || b.textContent!.trim(), run: () => b.click() })) }]);
+}
+function headAdd() { document.querySelector<HTMLElement>('#view > .head .actions [data-add]')?.click(); }
 export function head(title: string | Html, sub: string | Html = '', actions?: string | Html) {
   // The slot under the title is always there (same height with or without a subtitle), so every page's content starts at the same y.
   // The rate note (features/fxnote.ts, when an account is in another currency) shares the slot
-  return html`<div class="head"><div class="head-text"><h1>${title}</h1><div class="sub-slot">${sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
+  const tools = headTools(String(actions || ''));
+  return html`<div class="head"><div class="head-text">${tools ? html`<div class="head-row"><h1>${title}</h1>${tools}</div>` : html`<h1>${title}</h1>`}<div class="sub-slot">${sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
 }
 /* ---------- Empty states: a drawn icon, what the page is for, and the one thing to do next ---------- */
 const EMPTY_ICONS: Record<string, string> = {
@@ -256,6 +280,9 @@ export const opt = (v: string | number, label: string | number, sel: unknown) =>
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
   closeDrawer,
+  headAdd,
+  headMore,
+  menuPick,
 };
 Object.assign(App, methods);
 type Methods = typeof methods;

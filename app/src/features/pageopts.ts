@@ -80,7 +80,7 @@ export function pageCard(page: string, id: string): boolean {
   return typeof v === 'boolean' ? v : !!o.def;
 }
 // The header button (the same one the Overview's Customize uses: an icon on a phone)
-export const customizeButton = (page: string) => html`<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('${page}')" title="Charts and cards on this page" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
+export const customizeButton = (page: string, fold = false) => html`<button class="btn dash-edit page-cust"${fold ? raw(' data-fold') : ''} data-onclick="App.pageCustomize('${page}')" title="Charts and cards on this page" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
 
 const SWITCH = raw('type="checkbox" class="switch" role="switch"');
 function sheet(page: string) {
