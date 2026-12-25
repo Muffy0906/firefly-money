@@ -7,6 +7,8 @@ Shared pieces live in `app/src/core/ui.ts` (plus `head()`, `emptyState()`, `opt(
 | `panelHead(title, lead?, link?)` | Heading and lead of a panel; `link` puts a link beside the heading | `h2` + `p.lead` (or `.panel-head`) |
 | `panel(title, lead, body, { link, cls, style })` | A whole simple panel | `section.panel` |
 | `kpi(label, value, sub?, cls?)` | A figure with a caption; `sub` null leaves the line out | `.kpi` |
+| `foldOnPhone(id, body, label?)` | On a phone the body waits behind “Details”, so a card shows its headline; on a wider screen it shows whole | `details.tx-more` |
+| `listMore(id, rows, first)` | A list’s first rows, with the others behind “Show 5 more” | `.list` + `details.tx-more` |
 | `emptyNote(text)` | One muted line inside a panel | `p.empty` |
 | `leavesOut(codes)` | Under a total: the currencies left out of it for want of an exchange rate | `p.sub-s.fx-left` |
 | `doneState(title, text, pad?)` | Tick, title and line: nothing left to do | `.center-empty` |

@@ -18,11 +18,12 @@ const ONE = 'For one month';
 export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
   reports: { title: 'Reports', opts: [
     { id: 'trend', label: 'Earned vs. spent', hint: 'How the top chart draws the period', def: 'lines', choices: [['lines', 'Lines'], ['bars', 'Bars'], ['net', 'What you kept']] },
-    { id: 'share', label: 'Breakdowns', hint: 'The category, budget, tag and payee cards', def: 'donut', choices: STYLE_SHARE },
-    { id: 'rows', label: 'Rows in each breakdown', def: 12, choices: [[6, '6'], [8, '8'], [12, '12'], [20, '20']] },
+    { id: 'share', label: 'Breakdowns', hint: 'Where it went and where it came from', def: 'donut', choices: STYLE_SHARE },
+    { id: 'rows', label: 'Rows in each breakdown', hint: 'The others open under Everything else', def: 6, choices: [[6, '6'], [8, '8'], [12, '12'], [20, '20']] },
     { id: 'usual', label: 'A usual month', hint: 'What one month is compared with', def: 3, choices: [[1, 'Last month'], [3, 'The 3 months before'], [6, 'The 6 months before'], [12, 'The 12 months before']] },
     { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
-    on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'), on('ring', 'Where it went'),
+    on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'),
+    on('bycat', 'Where it went, by category'), on('bud', 'Where it went, by budget'), on('tag', 'Where it went, by tag'), on('payee', 'Where it went, by payee'),
     on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Payees up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
     on('months', 'Cash flow by month', true, 'For periods longer than a month'),
     on('activity', 'Activity grid', true, 'A year of days, stronger colour when you spend more'),
@@ -31,8 +32,8 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     on('creep', 'Lifestyle creep', true, 'Income against fixed and everyday spending over 12 months'),
     on('yoy', 'Year over year', true, 'This month against the same month last year'),
     on('rhythm', 'When you spend', true, 'Which weekdays and parts of the month cost most'),
-    on('cat', 'Spending by category', true, 'The smaller ones, or all of them when comparing or with “Where it went” off'), on('bud', 'Spending by budget'), on('tag', 'Spending by tag'), on('inccat', 'Income by category'),
-    on('payee', 'Top payees'), on('src', 'Income by source'), on('fees', 'Fees and interest', true, 'The last 12 months, whatever dates are picked'), on('balances', 'Account balances'),
+    on('src', 'Where it came from, by source'), on('inccat', 'Where it came from, by category'),
+    on('fees', 'Fees and interest', true, 'The last 12 months, whatever dates are picked'), on('balances', 'Account balances'),
   ] },
   categories: { title: 'Categories', opts: [
     { id: 'chart', label: 'Chart', hint: 'Shown above the table', def: 'none', choices: [['none', 'None'], ['donut', 'Donut and bars'], ['bars', 'Bars only'], ['change', 'Change vs. last month']] },

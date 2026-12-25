@@ -203,6 +203,26 @@
   .cleanup .row.check { justify-content: flex-start; align-items: center; gap: 12px; margin: 0; cursor: pointer; }
   .cleanup .btn { margin-top: 16px; }
   .report-empty { margin: -4px 4px 20px; }
+  /* Reports: one card for where the money went and one for where it came from, split the way you pick (pages/reports.ts splitCard) */
+  .splits { display: flex; flex-direction: column; }
+  #view .splits > h2 { margin-bottom: 12px; }
+  #view .splits > .seg { flex: none; align-self: flex-start; flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; }
+  #view .splits > .seg button { flex: none; padding-inline: 12px; white-space: nowrap; }
+  @media (max-width: 374px) { #view .splits > .seg button { padding-inline: 8px; } }
+  .split-stack { flex: 1; display: grid; }
+  .split-by { min-width: 0; }
+  .split-by > h3 { margin: 0 0 12px; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+  .split-by > .on-paper { display: none; }
+  /* Beside the chart the card keeps the height of its longest list, so the row stays put when you switch */
+  @media (min-width: 901px) {
+    .report-top .split-by { grid-area: 1 / 1; }
+    .report-top .split-by[hidden] { display: block !important; visibility: hidden; }
+    .report-top > .panel.chart { max-height: 760px; }
+  }
+  .panel > .list + .tx-more { margin: 4px 0 0; }
+  .fold-in { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
+  :is(.tr-card, .binsight, .mh) > .tx-more { margin: 0; }
+  .bal-still { margin: 0; padding: 0 var(--card-pad) 8px; }
   /* Reports: what it went on (categories, budgets, tags) on the left, who it went to or came from on the right */
   .report-cols:empty { display: none; }
   .report-gap:not(:empty) { margin-bottom: 20px; } html.compact .report-gap:not(:empty) { margin-bottom: 16px; }
@@ -283,8 +303,8 @@
      doesn't cut off the shadows of what's inside */
   @supports (interpolate-size: allow-keywords) { @media (prefers-reduced-motion: no-preference) {
     :root { interpolate-size: allow-keywords; }
-    :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)::details-content { height: 0; overflow: clip; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete; }
-    :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)[open]::details-content { height: auto; overflow: visible; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete, overflow 0s var(--dur-slow) allow-discrete; }
+    :is(.set-more, .rulegroup, .td-fold, .tx-more, .part-more, .split-tax, .sk-table)::details-content { height: 0; overflow: clip; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete; }
+    :is(.set-more, .rulegroup, .td-fold, .tx-more, .part-more, .split-tax, .sk-table)[open]::details-content { height: auto; overflow: visible; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete, overflow 0s var(--dur-slow) allow-discrete; }
   } }
   .set-more > summary > :first-child { flex: 1; }
   .set-body { padding: 0 0 16px; }
@@ -613,15 +633,23 @@
   .part .track { margin: 0; height: 5px; }
   .part .track .fill { opacity: 1; }
   .part .num { text-align: right; color: var(--muted); font-size: var(--fs-xs); }
+  /* The row for everything else opens in place to list it (charts.ts shareChart, more) */
+  .part-more > summary { cursor: pointer; list-style: none; border-radius: var(--r-xs); }
+  .part-more > summary::-webkit-details-marker { display: none; }
+  .part-more > summary .sub-s::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform var(--t-hover, .15s); }
+  .part-more[open] > summary .sub-s::after { transform: translateY(1px) rotate(-135deg); }
+  .part-more > .parts { padding-top: 12px; }
+  .share:has(> .parts > .part-more) { align-items: start !important; }
   /* a ring chart in a page card (Categories, Reports, Recap): once the card is wide enough the ring sits on the left
      and its list on the right, the pair centred, so the card stays short and the bars stay close to their names.
      The Overview tiles have their own rules (.cards .share). */
-  .panel:has(> .share):not(.cards .panel) { container-type: inline-size; }
+  .panel:has(> .share):not(.cards .panel), .split-by { container-type: inline-size; }
   @container (min-width: 420px) {
-    .panel:not(.cards .panel) > .share { display: grid; grid-template-columns: clamp(140px, 34%, 220px) minmax(0, 560px); justify-content: center; align-items: center; gap: clamp(20px, 4cqi, 48px); margin-top: 8px; }
-    .panel:not(.cards .panel) > .share .donut { width: 100%; margin: 0; }
-    .panel:not(.cards .panel) > .share .part { grid-template-columns: 10px minmax(0, 220px) minmax(0, 1fr) 38px; }
+    :is(.panel:not(.cards .panel), .split-by) > .share { display: grid; grid-template-columns: clamp(140px, 34%, 220px) minmax(0, 560px); justify-content: center; align-items: center; gap: clamp(20px, 4cqi, 48px); margin-top: 8px; }
+    :is(.panel:not(.cards .panel), .split-by) > .share .donut { width: 100%; margin: 0; }
   }
+  /* (narrower than this the names would take the bars' room) */
+  @container (min-width: 560px) { :is(.panel:not(.cards .panel), .split-by) > .share .part { grid-template-columns: 10px minmax(0, 220px) minmax(0, 1fr) 38px; } }
   /* Change bars (charts.ts changeBars): out from a middle line, less to the left, more to the right */
   .chg { display: flex; flex-direction: column; gap: 12px; }
   .chg-row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 8fr) 76px; gap: 12px; align-items: center; font-size: var(--fs-sm); }
@@ -1591,7 +1619,7 @@
     html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     *, *::before, *::after { -webkit-print-color-adjust: exact; print-color-adjust: exact; text-shadow: none !important; }
     html { --edge: 0px !important; }
-    .side, .head .actions, .toolbar, .drawer, .scrim, .toast, .undo, .tabbar, .fab, .search-btn, .demo-badge, .tip, .ptr, .offline, .saved-reports, .save-report { display: none !important; }
+    .skip, .side, .head .actions, .toolbar, .drawer, .scrim, .toast, .undo, .tabbar, .fab, .search-btn, .demo-badge, .tip, .ptr, .offline, .saved-reports, .save-report { display: none !important; }
     .app { display: block; }
     main, main#view { padding: 14mm 12mm !important; max-width: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     :is(.panel, .kpi, .insight, .extra, .split, .dash-bar, .daycards tbody.day) { box-shadow: none !important; animation: none !important; }
@@ -1600,6 +1628,10 @@
     .flow.on { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto !important; row-gap: 20px !important; margin-bottom: 20px !important; }
     .flow > * { grid-column: 1 / -1 !important; grid-row: auto !important; }
     .panel-head, .panel .lead, .panel h2 { break-after: avoid; } .donut { break-inside: avoid; }
+    /* every split of a card, one after another, and what is folded opened out (reports.ts) */
+    .split-stack { display: block; } .splits > .seg { display: none; } .split-by > .on-paper { display: block; }
+    .split-by, .report-top .split-by[hidden] { display: block !important; visibility: visible; margin-bottom: 20px; }
+    :is(.tx-more, .part-more)::details-content { transition: none !important; }
     /* WebKit prints a stop-opacity gradient as a solid block: flat tint instead */
     :is(.area, .soft) { fill: currentColor; fill-opacity: .16; animation: none !important; }
     :is(.draw, .fill, .seg, .bar) { animation: none !important; } .fill { box-shadow: none !important; }
@@ -2548,7 +2580,7 @@
   /* ---------- Rings and donuts use the room their card has, and sit in the middle of it ---------- */
   .donut { width: min(240px, 72%); }
   @container (min-width: 420px) {
-    .panel:not(.cards .panel) > .share { grid-template-columns: clamp(140px, 34%, 260px) minmax(0, 560px); }
+    :is(.panel:not(.cards .panel), .split-by) > .share { grid-template-columns: clamp(140px, 34%, 260px) minmax(0, 560px); }
   }
   /* a long list beside a ring in a half-width card leaves the ring small and alone: put the ring on top of it */
   @container (min-width: 420px) and (max-width: 640px) {

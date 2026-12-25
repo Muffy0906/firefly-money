@@ -195,8 +195,9 @@ describe('what couldn’t be read isn’t shown as $0', () => {
   it('in a report, on its cards and in its CSV', async () => {
     on('GET /insight/expense/total', () => fail(500)); on('GET /insight/expense/tag', () => fail(500)); on('GET /accounts', x => x.q.date ? fail(500) : demo('/accounts', x.q));
     await open('reports'); expect(kpi('Earned')).toMatch(/\$\d/);
-    for (const k of ['Spent', 'Net', 'Balance change']) expect(kpi(k)).toBe(k + '—can’t be loaded right now');
-    expect(panel('Earned vs. spent')).toContain('Couldn’t load this.'); expect(panel('Where it went')).toContain('Couldn’t load this.'); expect(panel('Account balances')).toContain('Couldn’t load this.');
+    for (const k of ['Spent', 'Net']) expect(kpi(k)).toBe(k + '—can’t be loaded right now');
+    const by = (k: string) => text(document.getElementById('went-' + k)); expect(by('tag')).toContain('Couldn’t load this.'); expect(by('bycat')).toContain('Dining'); expect(by('bud')).toContain('Food');
+    expect(kpi('Balance change')).toBe(''); expect(panel('Earned vs. spent')).toContain('Couldn’t load this.'); expect(panel('Account balances')).toContain('Couldn’t load this.');
     const out = await csv(); expect(out).toContain('Totals,Spent,Not loaded'); expect(out).toContain('Totals,Net,Not loaded'); expect(out).toContain('Spending by tag,Not loaded'); expect(out).toMatch(/Totals,Earned,\d/); expect(out).not.toMatch(/Spent,0\.00/);
   });
   it('in a month’s recap: nobody is a new payee, and no category is new, when the months before are missing', async () => {

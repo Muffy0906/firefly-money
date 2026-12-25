@@ -1,6 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { money0 } from '../core/base';
 import { type Share, barChart, shareChart, twoLines } from './charts';
+import { foldOnPhone } from '../core/ui';
 import type { Tone } from './budgetinsight';
 
 /* ================= Money health: runway, debt payoff, fees and interest =================
@@ -123,7 +124,7 @@ export function feesPanel(f: Fees): Html | string {
   const rows = f.sources.map(s => ({ ...s, sub: money0(s.v) }));
   const chart = shareChart(rows, '', 'Fees and interest by payee', { limit: 5, ring: false });
   return html`<section class="panel mh" aria-label="Fees and interest"><header class="mh-head"><div><h2>Fees and interest</h2><p class="lead">Last 12 months · ${f.count} charge${f.count === 1 ? '' : 's'}</p></div><strong class="num mh-total">${money0(f.total)}</strong></header>
-<dl class="bi-stats">${stat('Per month', money0(f.avg))}${stat('Interest', money0(f.interest))}${stat('Fees', money0(f.fees))}${f.biggest ? stat('Biggest', money0(f.biggest.amount) + ' · ' + f.biggest.what) : ''}</dl>
+${foldOnPhone('trFees', html`<dl class="bi-stats">${stat('Per month', money0(f.avg))}${stat('Interest', money0(f.interest))}${stat('Fees', money0(f.fees))}${f.biggest ? stat('Biggest', money0(f.biggest.amount) + ' · ' + f.biggest.what) : ''}</dl>
 <div class="bi-chart"><h3>Month by month</h3>${barChart(f.months.map(m => ({ label: m.label, v: m.v })), v => money0(v), 'Fees and interest paid in each of the last 12 months')}</div>
-<div class="bi-chart"><h3>Biggest sources</h3>${chart}</div></section>`;
+<div class="bi-chart"><h3>Biggest sources</h3>${chart}</div>`)}</section>`;
 }

@@ -19,7 +19,7 @@ describe('page options (Customize on each page)', () => {
   it('keeps a choice and falls back when it is no longer one of them', () => {
     save({ reports: { trend: 'bars', rows: 7, usual: 6, 'show.balances': false } });
     expect(pageOpt('reports', 'trend')).toBe('bars');
-    expect(pageOpt('reports', 'rows')).toBe(12);
+    expect(pageOpt('reports', 'rows')).toBe(6);
     expect(pageCard('reports', 'balances')).toBe(false);
     expect(pageOpt('reports', 'usual')).toBe(6);
   });

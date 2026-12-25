@@ -2,7 +2,7 @@
    money.css, so a pattern changes in one place. Docs: docs/ui-components.md. Like head() and emptyState() in dom.ts,
    they return html``: put the result in html`` or String() it, never join it with +. Handlers stay literal
    data-on* strings in the calling page (App.x(...)), so the helpers take pre-built html for anything with one. */
-import { type Html, html } from './html';
+import { type Html, html, htmlList } from './html';
 import { t } from './spanish';
 
 type Link = { href: string; label: string };
@@ -15,6 +15,15 @@ export const panelHead = (title: string | Html, lead?: string | Html, link?: Lin
 // A whole panel: heading, lead, body. cls adds classes (chart, flush, quiet), style is written inline as before
 export const panel = (title: string | Html, lead: string | Html | undefined, body: unknown, o: { link?: Link; cls?: string; style?: string } = {}) =>
   html`<section class="panel${o.cls ? ' ' + o.cls : ''}"${o.style ? html` style="${o.style}"` : ''}>${panelHead(title, lead, o.link)}${body}</section>`;
+
+// On a phone a card of figures and charts shows its headline, and the rest is a tap away; on a wider screen it shows whole
+export const foldOnPhone = (id: string, body: unknown, label = 'Details') => innerWidth <= 600 ? html`<details class="tx-more" id="${id}"><summary>${label}</summary><div class="fold-in">${body}</div></details>` : html`${body}`;
+
+// A list with its first rows out and the others behind "Show 5 more"
+export const listMore = (id: string, rows: unknown[], first: number) => {
+  const n = rows.length > first + 1 ? first : rows.length;
+  return html`<div class="list">${htmlList(rows.slice(0, n))}</div>${n < rows.length ? html`<details class="tx-more" id="${id}"><summary>${t('Show {count} more', { count: rows.length - n })}</summary><div class="list">${htmlList(rows.slice(n))}</div></details>` : ''}`;
+};
 
 // One line of muted text inside a panel: nothing to show here
 export const emptyNote = (text: string | Html) => html`<p class="empty">${text}</p>`;

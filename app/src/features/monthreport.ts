@@ -13,7 +13,7 @@ import { type Refund, insight } from './refunds';
 import { barChart } from './charts';
 import { pageCard, pageOpt } from './pageopts';
 import { type Mover, chargesOf, lessRefundCharges, trends } from './unusual';
-import { emptyNote, panelHead, said } from '../core/ui';
+import { emptyNote, listMore, panelHead, said } from '../core/ui';
 
 /* ================= One month's report =================
    What Reports adds when it covers one month: a few plain sentences on top, the month against a usual one, and cards
@@ -110,7 +110,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
 
   // A few plain sentences up top
   const notes: Html[] = [], noNew = gone(payees, D.payees);
-  if (earned && net !== null) notes.push(net >= 0 ? said('You kept {n} of what came in ({amount}).', Math.round(net / earned * 100) + '%', { amount: money0(net) }) : said('You spent {n} more than came in.', money0(-net)));
+  if (earned && net !== null && !shows('kpis')) notes.push(net >= 0 ? said('You kept {n} of what came in ({amount}).', Math.round(net / earned * 100) + '%', { amount: money0(net) }) : said('You spent {n} more than came in.', money0(-net)));
   const mover = cats.filter(x => usual.get(x.name)).sort((a, b) => Math.abs(over(b)) - Math.abs(over(a)))[0];
   if (mover && Math.abs(over(mover)) >= 25) notes.push(said(over(mover) > 0 ? '{name} was {n} above usual.' : '{name} was {n} below usual.', money0(Math.abs(over(mover))), { name: mover.name === 'Uncategorized' ? tr('Uncategorized') : mover.name }));
   if (bigDay) notes.push(html`Your biggest day was ${fmtDay(bigDay[0])}: ${money0(bigDay[1])}.`);
@@ -121,7 +121,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
     shows('weeks') && html`<section class="panel chart">${panelHead('Week by week', 'What you spent each week')}${gone(D.spends) ? sorry() : weekBars(splits, cur, days) || emptyNote('No purchases.')}</section>`,
     shows('buys') && gone(D.spends) ? html`<section class="panel"><h2>Biggest purchases</h2>${sorry()}</section>` : shows('buys') && html`<section class="panel">${panelHead('Biggest purchases', html`${splits.length} purchase${splits.length === 1 ? '' : 's'} in all`)}${buys.length ? html`<div class="list">${htmlList(buys.map(s => html`<button type="button" class="row" data-onclick="App.editTx('${s.gid}')">${who(s.destination_name || s.description, html`${s.description}<br><span class="sub-s">${fmtDay(s.date)}${s.category ? ' · ' + s.category : ''}</span>`)}<span class="num">${money(s.amount)}</span></button>`))}</div>` : emptyNote('No purchases.')}</section>`,
     shows('merchants') && !gone(D.spends, D.refunds) && merchants(trends(lessRefundCharges(chargesOf(groups), D.refunds), soFar ? t : cur.end), soFar),
-    shows('fresh') && html`<section class="panel">${panelHead('New payees', 'Paid this month and not in the year before')}${noNew ? sorry() : fresh.length ? html`<div class="list">${htmlList(fresh.slice(0, 6).map(x => html`<a class="row" href="#/account/${x.id}">${who(x.name)}<span class="num">${money(absDiff(x))}</span></a>`))}</div>` : emptyNote('No new payees. Same places as always.')}</section>`,
+    shows('fresh') && html`<section class="panel">${panelHead('New payees', 'Paid this month and not in the year before')}${noNew ? sorry() : fresh.length ? listMore('moreFresh', fresh.map(x => html`<a class="row" href="#/account/${x.id}">${who(x.name)}<span class="num">${money(absDiff(x))}</span></a>`), 4) : emptyNote('No new payees. Same places as always.')}</section>`,
     shows('bills') && html`<section class="panel"><div class="panel-head"><h2>Bills</h2><a class="link" href="#/bills?view=calendar">Calendar</a></div>${gone(D.bills) ? sorry() : bills.length ? html`<p class="lead">${bills.filter(xs => xs.every(x => x.state === 'paid')).length} of ${bills.length} paid</p><div class="list"><div class="row"><span class="name">${tr('Paid')}</span><span class="num pos">${money0(billSum.paid)}</span></div><div class="row"><span class="name">${tr('Still due')}</span><span class="num">${money0(billSum.due)}</span></div>${late.length ? html`<div class="row"><span class="name">${tr('Overdue: {names}', { names: late.map(x => x.name).join(', ') })}</span><span class="num neg">${money0(billSum.late)}</span></div>` : ''}</div>` : emptyNote('No bills due this month.')}</section>`,
   ].filter(Boolean);
   return {
@@ -129,7 +129,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
     spending: vsUsual(spent - total(later), total(usual)),
     catLead: !past.length ? undefined : html`Each category against ${k === 1 ? 'last month' : 'a usual month'}${soFar ? ' up to the same day' : ''}`,
     notes: notes.length && shows('notes') ? html`<section class="panel report-notes"><ul>${htmlList(notes.map(n => html`<li>${n}</li>`))}</ul></section>` : '',
-    cards: cards.length ? html`<div class="flow report-cols">${joinHtml(cards, '')}</div>` : '',
+    cards: joinHtml(cards, ''),
   };
 }
 const who = (name: string, text: Html | string = name) => html`<span class="name" style="display:flex;gap:12px;align-items:center">${nameAvatar(name, 'sm')}<span>${text}</span></span>`;
@@ -143,8 +143,8 @@ function weekBars(splits: { day: string, amount: number }[], cur: Month, days: n
 // Merchants you spent clearly more or less at than in the three months before (features/unusual.ts). Nothing when none stands out
 function merchants({ risers, fallers }: { risers: Mover[], fallers: Mover[] }, soFar: boolean) {
   const row = (m: Mover) => html`<a class="row" href="${m.payeeId ? '#/account/' + m.payeeId : '#/transactions'}">${who(m.payee, html`${m.payee}<br><span class="sub-s">${tr(soFar ? 'Usually {amount} by now' : 'Usually about {amount}', { amount: money0(m.base) })}</span>`)}<span class="num ${m.delta > 0 ? 'ink' : 'down'}" style="text-align:right">${m.delta > 0 ? '▲' : '▼'} ${money0(Math.abs(m.delta))}<span class="sub-s" style="display:block">${soFar ? tr('{amount} so far', { amount: money0(m.now) }) : money0(m.now)}</span></span></a>`;
-  const all = [...risers, ...fallers];
-  return all.length ? html`<section class="panel">${panelHead('Payees up and down', soFar ? 'This month so far against the same days of the last 3 months' : 'Against the average of the 3 months before')}<div class="list">${htmlList(all.map(row))}</div></section>` : '';
+  const all = [...risers, ...fallers].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));      // the biggest change first, either way
+  return all.length ? html`<section class="panel">${panelHead('Payees up and down', soFar ? 'This month so far against the same days of the last 3 months' : 'Against the average of the 3 months before')}${listMore('moreMovers', all.map(row), 5)}</section>` : '';
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

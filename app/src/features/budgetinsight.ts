@@ -1,6 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { money0 } from '../core/base';
 import { daysBetween } from '../core/helpers';
+import { foldOnPhone } from '../core/ui';
 import { budgetMonthsChart, budgetPaceChart } from './charts';
 import { PACE_TEXT, budgetOutlook, paceStatus, pickMonths } from './budgetpredict';
 
@@ -99,5 +100,5 @@ export function budgetCard(b: { id: string, name: string, active: boolean }, ins
   const cur = ins.months[ins.months.length - 1], now = cum(cur.daily).slice(0, ins.live ? ins.gone : ins.len);
   const history = ins.months.filter(used).length > 1 ? html`<div class="bi-chart"><h3>Month by month</h3>${budgetMonthsChart(pts, alertPct, 'Spent and budgeted by month for ' + b.name)}<div class="legend"><span><i style="background:var(--good)"></i>Within</span><span><i style="background:var(--warn)"></i>Near the limit</span><span><i style="background:var(--alarm)"></i>Over</span><span><i class="lg-lim"></i>Budget</span></div></div>` : '';
   const pace = ins.live || ins.usual.length ? html`<div class="bi-chart"><h3>Pace through the month</h3>${budgetPaceChart(now, ins.usual, cur.limit, ins.len, ins.live && ins.ahead != null ? ins.ahead : 0, [cur.short, 'Usual'], 'Spending through the month for ' + b.name)}<div class="legend"><span><i class="lg-ln" style="--c:var(--accent);--w:2.6px"></i>${cur.short}</span>${ins.live && ins.ahead ? html`<span><i class="lg-ln" style="--c:var(--accent);--w:2px;--s:dotted;--o:.7"></i>Expected</span>` : ''}${ins.usual.length ? html`<span><i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.8"></i>Usual (${plural(ins.learned, 'month')})</span>` : ''}${cur.limit ? html`<span><i class="lg-ln" style="--c:var(--warn);--w:1.5px;--s:dashed"></i>Budget</span>` : ''}</div></div>` : '';
-  return html`<article class="panel binsight"${b.active ? '' : html` style="opacity:.6"`}><header><a class="desc" href="#/transactions?budget=${b.id}">${b.name}</a>${ins.head ? html`<span class="chip ${ins.tone === 'over' ? 'bad' : ins.tone === 'none' ? '' : ins.tone}">${ins.head}</span>` : ''}</header><p class="bi-verdict">${ins.text}</p>${stats.length ? html`<dl class="bi-stats">${htmlList(stats)}</dl>` : ''}${history}${pace}</article>`;
+  return html`<article class="panel binsight"${b.active ? '' : html` style="opacity:.6"`}><header><a class="desc" href="#/transactions?budget=${b.id}">${b.name}</a>${ins.head ? html`<span class="chip ${ins.tone === 'over' ? 'bad' : ins.tone === 'none' ? '' : ins.tone}">${ins.head}</span>` : ''}</header><p class="bi-verdict">${ins.text}</p>${foldOnPhone('bi' + b.id, html`<dl class="bi-stats">${htmlList(stats)}</dl>${history}${pace}`)}</article>`;
 }
