@@ -3945,6 +3945,10 @@ html.privacy .fm-lowt { filter: blur(7px); }
 .rc-fields input { box-sizing: border-box; height: 44px; }
 .grid2.ends { align-items: end; }     /* one label can wrap: the fields still line up */
 .grid2 :is(input:not([type=checkbox], [type=radio]), select) { box-sizing: border-box; min-height: 44px; }     /* a date box is taller than a number box by itself */
+/* An iPhone draws date boxes itself, wider than their row and unlike the other fields, and pick lists shorter than text boxes */
+input[type=date] { -webkit-appearance: none; appearance: none; box-sizing: border-box; min-width: 0; text-align: left; }
+input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
+.drawer :where(label > input:not([type=checkbox], [type=radio], [type=color], [type=range], [type=file]), label > select) { box-sizing: border-box; height: 44px; }
 @media (max-width: 600px) { .rc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rc-fields > :last-child { grid-column: 1 / -1; }
   .editor-row { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 16px; } .editor-row > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 900px) { #view > .pg > label.check, .cleanup .row.check { min-height: 44px; } }
