@@ -4,7 +4,7 @@
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
 import { NotFound, createMockApi } from './mockapi';
 
-// The demo looks like a fresh install: the default theme and the default Overview. It starts over on every page load, for every
+// The demo looks like a fresh install with the Soft theme: the default Overview, nothing else changed. It starts over on every page load, for every
 // visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
 // (this runs before boot.js reads the theme), and the data is made up in memory, so a reload always shows the same starting point.
 window.MONEY_DEMO = true;
@@ -18,6 +18,7 @@ try { navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.u
 try {
   if (lang) localStorage.setItem('money.lang', lang);
   if (skh) localStorage.setItem('money.skh', skh);
+  localStorage.setItem('moneyTheme', 'soft');   // the demo opens in Soft; an install still follows your system
 } catch (e) { /* storage blocked */ }
 
 const handle = createMockApi();
