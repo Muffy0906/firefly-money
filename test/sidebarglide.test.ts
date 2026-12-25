@@ -5,9 +5,13 @@ const css = readFileSync('app/assets/money.css', 'utf8');
 const prefs = readFileSync('app/src/features/prefs.ts', 'utf8');
 
 describe('Sidebar fold: the page resizes with the rail', () => {
-  it('animates the grid column and the rail on one duration and easing', () => {
-    expect(css).toContain('.app { transition: grid-template-columns var(--dur-slow) var(--ease-glide); }');
+  it('slides the page with a transform on the rail\'s duration and easing, never by relaying it out', () => {
+    expect(css).not.toMatch(/transition: grid-template-columns/);
     expect(css).toContain('.side { transition: padding var(--dur-slow) var(--ease-glide); }');
+    expect(css).toContain('--ease-glide: cubic-bezier(.32, .72, 0, 1)');
+    expect(css).toContain('--dur-slow: .35s');
+    expect(prefs).toContain("duration: 350, easing: 'cubic-bezier(.32, .72, 0, 1)'");
+    expect(prefs).toContain('transform: `translateX(${dx}px)`');
   });
   it('does not freeze the page at a fixed width during the fold', () => {
     expect(css).not.toContain('--glide-w');

@@ -303,7 +303,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   const lead = leadDays(parseIso(days[0].iso));    // blank cells before the first day, so each row is one weekday
   const t = todayIso();
   let cells: Html | string = '';
-  for (let i = 0; i < lead; i++) cells = html`${cells}<span class="ag-c pad"></span>`;
+  for (let i = 0; i < lead; i++) cells = html`${cells}<b class="ag-c pad"></b>`;
   const trends = activityTrends(days, lead);
   const { runs, habit } = weekdayTrends(days, lead);
   const day = (i: number) => fmtD(days[i].iso, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -319,7 +319,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
     const at = trends.findIndex(x => i >= x.from && i <= x.to), tr = at < 0 ? '' : ' t' + at;
     const run = runs.findIndex(x => x.days.includes(i)), inRun = run < 0 ? '' : ' r' + run, inHabit = habit && (lead + i) % 7 === habit.row ? ' wd' : '';
     const tip = fmtD(d.iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (d.v ? ' · ' + money(d.v) + ' · ' + d.n + ' purchase' + (d.n === 1 ? '' : 's') : ' · nothing spent');
-    cells = html`${cells}<span class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${run < 0 ? tip : tip + '\n' + rowTold[run]}"${run < 0 ? '' : html` data-hl="r${run}"`}${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></span>`;
+    cells = html`${cells}<b class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${run < 0 ? tip : tip + '\n' + rowTold[run]}"${run < 0 ? '' : html` data-hl="r${run}"`}${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></b>`;
   });
   // A month label over the column where each month's first week begins
   const cols = Math.ceil((lead + days.length) / 7);

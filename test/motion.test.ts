@@ -16,8 +16,8 @@ describe('motion tokens', () => {
     expect(css).not.toMatch(/#app \{[^}]*filter/);
   });
   it('heavy-theme ambient motion pauses during transitions, sheets and scrolling', () => {
-    expect(css).toMatch(/\[class\*="vt-"\], \.scrolling, \.sheet-open\)\[data-theme="interstellar"\] #sky/);
-    expect(css).toMatch(/\[class\*="vt-"\], \.scrolling, \.sheet-open\)\[data-theme="glass"\] body::after/);
+    expect(css).toMatch(/\.vt-drawer-close, \.scrolling, \.sheet-open\)\[data-theme="interstellar"\] #sky/);
+    expect(css).toMatch(/\.vt-drawer-close, \.scrolling, \.sheet-open\)\[data-theme="glass"\] body::after/);
   });
 });
 

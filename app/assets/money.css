@@ -1137,9 +1137,13 @@
   /* Moving light under blurred glass makes the browser re-blur every blurred surface on every frame. Pause it while scrolling
      (the cards and sidebar lose their live blur below, with the Frosted ones). */
   html.scrolling[data-theme="glass"] body::after { animation-play-state: paused; }
+  /* (Class names and element names only: an attribute match on html's class, or a bare *, makes the browser restyle every
+     element on the page whenever any class on html changes.) */
   /* Heavy themes: ambient motion (glass light, Interstellar sky) pauses while a page, sheet or theme transition runs or the page scrolls, so the blurred surfaces are not re-blurred every frame on top of it. */
-  html:is([class*="vt-"], .scrolling, .sheet-open)[data-theme="glass"] body::after,
-  html:is([class*="vt-"], .scrolling, .sheet-open)[data-theme="interstellar"] #sky :is(*, *::before, *::after) { animation-play-state: paused; }
+  html:is(.vt-page, .vt-prefs, .vt-theme, .vt-dash, .vt-ins, .vt-drawer-open, .vt-drawer-close, .scrolling, .sheet-open)[data-theme="glass"] body::after,
+  html:is(.vt-page, .vt-prefs, .vt-theme, .vt-dash, .vt-ins, .vt-drawer-open, .vt-drawer-close, .scrolling, .sheet-open)[data-theme="interstellar"] #sky :is(div, i, svg, path),
+  html:is(.vt-page, .vt-prefs, .vt-theme, .vt-dash, .vt-ins, .vt-drawer-open, .vt-drawer-close, .scrolling, .sheet-open)[data-theme="interstellar"] #sky :is(div, i, svg)::before,
+  html:is(.vt-page, .vt-prefs, .vt-theme, .vt-dash, .vt-ins, .vt-drawer-open, .vt-drawer-close, .scrolling, .sheet-open)[data-theme="interstellar"] #sky :is(div, i, svg)::after { animation-play-state: paused; }
   /* ---------- Alignment: centered labels, even controls, room to breathe ---------- */
   .btn { justify-content: center; text-align: center; }
   .round { display: inline-grid; place-items: center; padding: 0; flex: none; }
@@ -2040,8 +2044,8 @@
      row narrows instead of wrapping, and the group headings shrink to their divider line. Labels go quickly on the
      way in and come back once there's room on the way out, so text never slides across an icon. */
   @media (min-width: 901px) {
-    .app { transition: grid-template-columns var(--dur-slow) var(--ease-glide); }
     html.side-glide .app { overflow-x: clip; }
+    html.side-right.side-glide .side { justify-self: end; }     /* its width slides from the screen's edge */
     .side { transition: padding var(--dur-slow) var(--ease-glide); }
     .brand { flex: none; transition: padding var(--dur-slow) var(--ease-glide), gap var(--dur-slow) var(--ease-glide); }
     .brand > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -3486,9 +3490,9 @@ html[data-theme="soft"] .side .nav a.on::before, html[data-theme="soft"] .side .
 html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
 @media (min-width: 901px) {
   html[data-theme="soft"].side-mini .side { padding-inline: 0; }
-  html[data-theme="soft"].side-mini .side > * { margin-inline: auto; padding-inline: 0; }
+  html[data-theme="soft"].side-mini .side > :is(div, nav, button, a) { margin-inline: auto; padding-inline: 0; }
   html[data-theme="soft"].side-mini .side .nav { align-items: center; }
-  html[data-theme="soft"].side-mini .side :is(.nav a > span, .side-search > span, .side-search kbd, .brand > span, .toggles > * > span) { display: none; }
+  html[data-theme="soft"].side-mini .side :is(.nav a > span, .side-search > span, .side-search kbd, .brand > span, .toggles > :is(button, a) > span) { display: none; }
   html[data-theme="soft"].side-mini .side :is(.nav a, .side-search) { width: 46px; height: 46px; min-height: 46px; margin-inline: auto; padding: 0; gap: 0; justify-content: center; }
   html[data-theme="soft"].side-mini .side .brand { display: flex; justify-content: center; width: 48px; margin: 0 auto 12px; padding: 0; }
   html[data-theme="soft"].side-mini .side .side-tg { display: grid; place-items: center; position: static; width: 40px; height: 36px; margin: 0; opacity: 1; visibility: visible; }
