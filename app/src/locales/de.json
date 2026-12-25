@@ -3665,7 +3665,6 @@
   "Nothing due in {month}.": "Nichts fällig im {month}.",
   "Paid early": "Früher bezahlt",
   "{count} parts": "{count} Teile",
-  "Pay all": "Alle zahlen",
   "Parts": "Teile",
   "Amounts are in {code}.": "Die Beträge sind in {code}.",
   "Amounts are in {code}, shown beside the {main} value at today’s rate.": "Die Beträge sind in {code}, daneben der Wert in {main} zum heutigen Kurs.",

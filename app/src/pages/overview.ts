@@ -479,7 +479,7 @@ function goalsPanel(piggies: Piggy[], done = true) {
   }));
   return html`<section class="panel">${panelHead('Savings goals', 'Piggy bank progress', { href: '#/piggy', label: 'All goals' })}<div class="goal-rows">${rows}</div></section>`;
 }
-// The bills due from now on (and those already late), soonest first. The parts of a split bill are one: the earliest date, the total, all of them to pay
+// The bills due from now on (and those already late), soonest first. A split bill is one row for its next installment only: that date, that amount, that one to pay
 export function comingBills(bills: ApiData[], days = 45) {
   // A bill with no due date in the window falls back to Firefly's "next expected" date, which can be months
   // away, so only keep dates that really fall within the days this card is about (45 at most: what's fetched).
@@ -488,7 +488,7 @@ export function comingBills(bills: ApiData[], days = 45) {
   const nextOf = (b: ApiData) => { const at = b.attributes, nm = String(at.next_expected_match || '').slice(0, 10); return billDueDates(at)[0] || (nm && !billSettled(at, { start: nm, end: nm }).length ? nm : ''); };
   const live = bills.filter(b => b.attributes.active !== false).map(b => ({ b, next: nextOf(b) }));
   const nextById = Object.fromEntries(live.map(x => [String(x.b.id), x.next]));
-  const up = groupBills(live.map(x => x.b)).map(i => { const ds = i.parts.map(p => nextById[String(p.id)]).filter(Boolean).sort(); return { i, next: ds[0] || '', pay: i.parts.filter(p => billDueDates(p.attributes)[0]).map(p => String(p.id)), amount: i.parts.filter(p => nextById[String(p.id)]).reduce((s, p) => s + billAmount(p.attributes), 0) }; })
+  const up = groupBills(live.map(x => x.b)).map(i => { const next = i.parts.map(p => nextById[String(p.id)]).filter(Boolean).sort()[0] || '', due = i.parts.filter(p => next && nextById[String(p.id)] === next); return { i, next, pay: due.filter(p => billDueDates(p.attributes)[0]).map(p => String(p.id)), amount: due.reduce((s, p) => s + billAmount(p.attributes), 0) }; })
     .filter(x => x.next && x.next <= end).sort((a, b) => a.next.localeCompare(b.next));
   S.billCache = { ...S.billCache, ...Object.fromEntries(up.flatMap(x => x.i.parts.map(p => [String(p.id), p.attributes]))) };      // for Pay now
   return up;
@@ -496,7 +496,7 @@ export function comingBills(bills: ApiData[], days = 45) {
 function billsMini(bills: ApiData[], days = 45, max = 0) {
   const t = todayIso(), up = comingBills(bills, days);
   const more = max && up.length > max ? up.length - max : 0;      // (the tile shows the first few, All bills the rest)
-  const rows = htmlList(up.slice(0, more ? max - 1 : undefined).map(({ i, next, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)}${i.parts.length > 1 ? ' · ' + i.parts.length + ' parts' : ''}</span></span><span class="bill-end"><span class="num">${money(amount)}</span>${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')">${pay.length > 1 ? 'Pay all' : 'Pay now'}</button>` : ''}</span></div>`));
+  const rows = htmlList(up.slice(0, more ? max - 1 : undefined).map(({ i, next, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)}</span></span><span class="bill-end"><span class="num">${money(amount)}</span>${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')">Pay now</button>` : ''}</span></div>`));
   return html`<section class="panel">${panelHead('Coming up', html`Bills due in the next ${Math.min(45, days)} days`, { href: '#/bills', label: 'All bills' })}${rows ? html`<div class="list">${rows}${more ? html`<a class="row more" href="#/bills"><span class="name" data-ui>${more + 1} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote('Nothing due soon.')}`}</section>`;
 }
 

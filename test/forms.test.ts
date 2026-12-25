@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, S } from '../app/src/core/base';
 import { $, confirm, drawer, fail, fill, freshApp, on, open, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
+import { comingBills } from '../app/src/pages/overview';
 
 vi.setConfig({ testTimeout: 30000 });      // a busy computer is slower, not broken
 beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
@@ -124,6 +125,11 @@ describe('bills', () => {
     expect(S.form).toMatchObject({ type: 'withdrawal' }); expect(S.form.splits[0]).toMatchObject({ description: 'StreamFlix', bill: '1', amount: '15.49' });
     await App.billPayAll('1,2'); expect(S.form.splits.map((s: any) => s.bill)).toEqual(['1', '2']); expect(writes()).toEqual([]);
     await App.cardPay('3'); expect(S.form).toMatchObject({ type: 'transfer', dst: '3' }); expect(writes()).toEqual([]);
+  });
+  it('lists only the next installment of a split bill as coming up', () => {
+    const part = (id: string, n: number, date: string) => ({ id, attributes: { name: `Sofa (part ${n}/3)`, currency_code: 'USD', amount_min: '40', amount_max: '40', pay_dates: [date] } });
+    const [row] = comingBills([part('91', 1, '2026-10-25'), part('92', 2, '2026-11-25'), part('93', 3, '2026-12-25')]);
+    expect(row).toMatchObject({ next: '2026-10-25', amount: 40, pay: ['91'] });
   });
   it('takes a suggested subscription, ignores one, and raises a bill whose price went up', async () => {
     await open('bills'); S.subs = [{ payee: 'Tea Club', payeeId: '900', min: 9, max: 9, next: '2026-11-01', freq: 'monthly', skip: 0, last: '2026-10-01' }] as never;

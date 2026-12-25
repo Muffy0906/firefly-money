@@ -3665,7 +3665,6 @@
   "Nothing due in {month}.": "{month}没有到期款项。",
   "Paid early": "提前支付",
   "{count} parts": "{count} 部分",
-  "Pay all": "全部支付",
   "Parts": "部分",
   "Amounts are in {code}.": "金额以 {code} 计。",
   "Amounts are in {code}, shown beside the {main} value at today’s rate.": "金额以 {code} 计，旁边显示按今日汇率换算的 {main} 价值。",
