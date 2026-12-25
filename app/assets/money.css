@@ -3464,10 +3464,22 @@ html[data-theme="soft"] .chip { border-color: transparent; border-radius: 999px;
 html[data-theme="soft"] .track { background: var(--well); border-radius: 999px; box-shadow: var(--in-s); }
 html[data-theme="soft"] :is(.ag-c, .hm-cell, .legend i, .panel i) { border-radius: 999px; }
 html[data-theme="soft"] :is(rect.bar, rect.band, rect.sk-node) { rx: 12px; ry: 12px; }
-html[data-theme="soft"] .sbars rect.bar { rx: 5px; ry: 5px; }
+html[data-theme="soft"] .sbars rect.bar { rx: calc(8px / var(--sx, 1)); ry: calc(8px / var(--sy, 1)); }
 html[data-theme="soft"] :is(.side, .tabbar, .insight, .side-search) svg rect { rx: 5px; ry: 5px; }
 html[data-theme="soft"] .insight .ic { position: relative; width: 46px; height: 46px; color: var(--accent); background: var(--panel); border: 1px solid var(--rim); border-radius: 50%; box-shadow: var(--up-s); }
 html[data-theme="soft"] .insight .ic::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; box-shadow: var(--in-s); }
+
+/* charts stand out like the cards, lit from the same corner. The shadow goes on the whole drawing: Safari ignores a filter on a shape inside one */
+html[data-theme="soft"] { --lift: drop-shadow(3px 4px 4px color-mix(in srgb, var(--lo) 85%, transparent)) drop-shadow(-2px -2px 3px var(--hi)); }
+html[data-theme="soft"] #view :is(svg.sbars, svg.mini-line, svg.spark) { filter: var(--lift); overflow: visible; }
+/* charts with labels: only the lines and bars lift, not the words. An SVG filter (index.html), which Safari does apply to shapes */
+html[data-theme="soft"] #view :is(svg.lines > path, svg.lines rect.bar, svg.barchart rect.bar, svg.flowchart :is(path, rect.bar, rect.sk-node)) { filter: url(#soft-lift); }
+/* donuts and rings are drawn turned a quarter left, so their shadow is given turned a quarter right */
+html[data-theme="soft"] :is(.donut, .ring) > svg { filter: drop-shadow(-4px 3px 4px color-mix(in srgb, var(--lo) 85%, transparent)) drop-shadow(2px -2px 3px var(--hi)); }
+/* filled bars are rounded pills: light along the top, shade underneath, and a shadow onto their track */
+html[data-theme="soft"] .track > .fill { border-radius: 999px; background-image: linear-gradient(rgba(255, 255, 255, .34), transparent 50%, rgba(20, 28, 39, .2)); box-shadow: 2px 1px 4px rgba(35, 50, 72, .4); }
+html[data-theme="soft"] .ag-c:is(.l1, .l2, .l3, .l4) { box-shadow: 1px 2px 3px var(--lo), -1px -1px 2px var(--hi); }
+html[data-theme="soft"] .ag-c:not(.l1, .l2, .l3, .l4, .pad, .fut) { box-shadow: var(--in-s); }
 
 /* trends pop: clear green, red and amber, with arrows and status pills on a tint of their own colour */
 html[data-theme="soft"] .fill { opacity: 1; }
