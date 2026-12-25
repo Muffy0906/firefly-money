@@ -523,6 +523,175 @@
   @media (max-width: 520px) {
     .whatsnew .btns .btn { flex: 1; padding: 12px 16px; }
   }
+  /* What's new: the pictures (features/showcase.ts). A hero in Soft's own colours whatever your theme (.wn-soft, see "Soft"), then a drawn tile per change */
+  @property --wn-cut { syntax: "<number>"; inherits: true; initial-value: 1; }
+  dialog.wn-show { width: min(860px, calc(100vw - 32px)); }
+  .wn-show .wn-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .wn-show .btns { padding: 16px 24px; border-top: 1px solid var(--line); }
+  .wn-hero { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; align-items: center; padding: 32px; }
+  .wn-hero > .wn-stage { margin-right: 32px; }   /* clear of the close button */
+  .wn-ground { position: absolute; inset: 0; background: var(--bg); }
+  .wn-hero > :is(.wn-say, .wn-stage) { position: relative; }
+  .wn-say { color: var(--text); font-family: var(--font); }
+  .whatsnew .wn-hero h3 { margin: 8px 0 12px; font-family: var(--display); font-size: calc(32px * var(--ts)); line-height: 1.1; text-wrap: balance; }
+  .wn-hero .eyebrow { color: var(--muted); }
+  .wn-hero .wn-say > p { margin: 0 0 20px; color: var(--muted); font-size: var(--fs-md); line-height: 1.5; }
+  .wn-hero .wn-say > .wn-hint { margin: 12px 0 0; font-size: var(--fs-xs); }
+  .whatsnew .wn-hero .wn-x { position: absolute; top: 16px; right: 16px; z-index: 2; background: var(--panel); border-color: transparent; border-radius: var(--r-pill); color: var(--text); box-shadow: var(--up-s); }
+  .wn-hero .wn-try { min-height: 48px; padding: 12px 32px; background: var(--accent); border: 0; cursor: pointer; font-family: inherit; border-radius: var(--r-pill); color: var(--on-accent); font-size: var(--fs-base); font-weight: 600; box-shadow: var(--up-s); transition: box-shadow .18s; }
+  .wn-hero .wn-try:active { box-shadow: var(--in-s); }
+  .wn-hero :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* Both looks lie on top of each other; Soft is cut off left of the handle. The handle runs 32px inside the edges, like the invisible slider's thumb under it */
+  .wn-stage { --at: calc(32px + (100% - 64px) * var(--wn-cut)); height: 296px; border-radius: var(--r-xl); overflow: hidden; isolation: isolate; box-shadow: 7px 7px 16px #9dabc0, -7px -7px 16px #ebeef2;   transition: --wn-cut .9s var(--ease-glide); }
+  .wn-stage.held { transition: none; }
+  .wn-stage > div { position: absolute; inset: 0; }
+  .wn-both > .wn-new { clip-path: inset(0 0 0 var(--at)); }
+  .wn-grip { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; display: grid; place-items: center; pointer-events: none; box-shadow: 0 0 8px rgba(20, 28, 39, .35); }
+  .wn-grip svg { flex: none; width: 24px; height: 24px; margin: 0 -11px; padding: 8px; border-radius: var(--r-pill); background: #fff; color: #141c27; box-shadow: 0 2px 8px rgba(20, 28, 39, .3); box-sizing: content-box; }
+  .whatsnew .wn-stage input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; touch-action: pan-y; }
+  .wn-stage input::-webkit-slider-runnable-track { height: 100%; }
+  .wn-stage input::-webkit-slider-thumb { -webkit-appearance: none; width: 64px; height: 296px; }
+  .wn-stage input::-moz-range-thumb { width: 64px; height: 100%; border: 0; }
+  .wn-stage:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; }
+  /* The small Overview. In your own theme its cards are flat with a line round them, in Soft they are raised */
+  .wn-app { box-sizing: border-box; height: 100%; padding: 16px; display: grid; grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / 1fr 1fr; gap: 12px; background: var(--bg); color: var(--text); font-family: var(--font); }
+  .wn-app > strong { grid-column: 1 / -1; font-size: var(--fs-base); font-weight: 600; }
+  .wn-new .wn-app { gap: 16px; }
+  .wn-card { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: linear-gradient(var(--panel), var(--panel)) var(--bg); }
+  .wn-app .wn-card { position: relative; display: flex; flex-direction: column; padding: 8px 12px 12px; overflow: hidden; }
+  .wn-new .wn-card { border-color: var(--rim); border-radius: var(--r-md); box-shadow: 4px 4px 10px var(--lo), -4px -4px 10px var(--hi); }
+  .wn-show :is(.wn-card, .wn-calm div, .wn-long) > span { overflow: hidden; color: var(--muted); font-size: var(--fs-2xs); line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+  .wn-show :is(.wn-card, .wn-calm div) > b { font-size: var(--fs-base); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .wn-app .wn-net { grid-column: 1 / -1; }
+  .wn-net svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; }
+  .wn-show .edge { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .wn-show .fill { fill: var(--accent); fill-opacity: .12; }
+  .wn-days { flex: 1; min-height: 0; margin-top: 8px; display: flex; align-items: flex-end; gap: 4px; }
+  .wn-days i { flex: 1; border-radius: var(--r-pill); background: var(--accent); opacity: .85; }
+  .wn-gauge { height: 8px; margin-top: 12px; border-radius: var(--r-pill); background: var(--faint); overflow: hidden; }
+  .wn-new .wn-gauge { box-shadow: var(--in-s); }
+  .wn-gauge i { display: block; width: 64%; height: 100%; border-radius: inherit; background: var(--accent); }
+  .wn-plus { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+  .wn-plus svg { width: 20px; height: 20px; }
+  .wn-app .wn-plus { position: absolute; right: 12px; bottom: 12px; }
+  .wn-app em { position: absolute; top: 12px; padding: 4px 12px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-2xs); font-style: normal; font-weight: 600; }
+  .wn-yours em { left: 12px; }
+  .wn-new em { right: 12px; }
+  .wn-yours .wn-app > strong { opacity: 0; }   /* its label stands there */
+  /* The tiles: two wide ones, then three to a row */
+  .whatsnew .wn-tiles { list-style: none; margin: 0; padding: 24px 24px 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 20px; }
+  .wn-tile { grid-column: span 2; display: flex; flex-direction: column; align-items: flex-start; }
+  .wn-tile.two { grid-column: span 3; }
+  .wn-tile > strong { margin-top: 12px; font-size: var(--fs-base); font-weight: 600; line-height: 1.3; }
+  .whatsnew .wn-tile > p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.45; }
+  .wn-tile > .btn { margin-top: 12px; }
+  .wn-pic { position: relative; box-sizing: border-box; align-self: stretch; height: 152px; padding: 16px; border-radius: var(--r-lg); background: var(--faint); overflow: hidden; font-size: var(--fs-xs); }
+  .wn-show .wn-ln { display: block; height: 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--muted) 30%, transparent); }
+  .wn-show .wn-ln:nth-child(3n + 1) { width: 72%; }
+  .wn-show .wn-ln:nth-child(3n) { width: 86%; }
+  .wn-pic :is(i, em, u, s) { font-style: normal; text-decoration: none; }
+  .wn-busy, .wn-calm { position: absolute; inset: 16px; display: grid; }
+  .wn-busy { grid-template: 1fr 1fr / repeat(4, 1fr); gap: 8px; opacity: 0; }
+  .wn-busy .wn-card { padding: 12px 8px; display: grid; align-content: start; gap: 8px; }
+  .wn-calm { grid-template: auto minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); gap: 12px; align-content: center; }
+  .wn-calm div { display: grid; align-content: end; min-width: 0; }
+  .wn-show .wn-calm div > span { white-space: normal; }
+  .wn-show .wn-calm div > b { font-size: calc(20px * var(--ts)); }
+  .wn-calm svg { grid-column: 1 / -1; width: 100%; height: 100%; min-height: 0; }
+  .wn-page { display: grid; gap: 12px; }
+  .wn-page .wn-ln { height: 12px; }
+  .wn-bar { position: absolute; left: 50%; bottom: 16px; width: min(264px, calc(100% - 32px)); height: 56px; margin-left: max(-132px, calc(-50% + 16px)); display: grid; grid-template-columns: 1fr 48px 1fr; align-items: center; }
+  .wn-bar .wn-half { position: relative; display: flex; align-items: center; justify-content: space-around; height: 100%; border: 1px solid var(--line); background: linear-gradient(var(--panel), var(--panel)) var(--bg); color: var(--muted); }
+  .wn-half.l { margin-right: -24px; padding: 0 28px 0 8px; border-right: 0; border-radius: var(--r-pill) 0 0 var(--r-pill); }
+  .wn-half.r { margin-left: -24px; padding: 0 8px 0 28px; border-left: 0; border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+  .wn-half svg { position: relative; z-index: 1; width: 20px; height: 20px; }
+  .wn-half svg:first-child { color: var(--text); }
+  .wn-half s { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 44%; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .wn-bar .wn-plus { z-index: 1; margin: auto; }
+  .whatsnew .wn-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .wn-rows li { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; height: 27px; padding: 0 4px 0 12px; border-radius: var(--r-sm); background: linear-gradient(var(--panel), var(--panel)) var(--bg); white-space: nowrap; }
+  .wn-rows li > span { overflow: hidden; text-overflow: ellipsis; }
+  .wn-rows b { padding-right: 8px; font-weight: 600; }
+  .wn-rows em { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--faint); font-size: var(--fs-2xs); }
+  .wn-rows em.on { background: var(--accent); color: var(--on-accent); }
+  .wn-rows em svg { width: 12px; height: 12px; stroke-width: 3; }
+  .wn-menu { position: absolute; left: 32%; top: 34px; display: grid; min-width: 128px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-sm); background: linear-gradient(var(--panel), var(--panel)) var(--bg); box-shadow: 0 8px 24px rgba(20, 20, 18, .16); transform-origin: 0 0; white-space: nowrap; }
+  .wn-menu span { padding: 4px 12px; border-radius: var(--r-xs); line-height: 1.5; }
+  .wn-menu .on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .wn-hand { position: absolute; left: calc(32% - 10px); top: 24px; width: 20px; height: 20px; }
+  .wn-hand svg { width: 100%; height: 100%; fill: var(--panel); }
+  .pic-short { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .wn-long { display: grid; align-content: start; gap: 4px; min-width: 0; }
+  .wn-sheet { display: grid; gap: 4px; padding: 8px; border-radius: var(--r-xs); background: linear-gradient(var(--panel), var(--panel)) var(--bg); }
+  .wn-long.now .wn-ln:nth-child(n + 6) { opacity: 0; }
+  .wn-long.now .wn-sheet { clip-path: inset(0 0 40px round var(--r-xs)); }
+  .pic-trust { display: grid; align-content: center; gap: 8px; }
+  .pic-trust .wn-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 12px; }
+  .pic-trust .wn-card > span { grid-column: 1 / -1; }
+  .wn-show .pic-trust .wn-card > b { font-size: var(--fs-sm); }
+  .wn-show .pic-trust .was > b { color: var(--muted); text-decoration: line-through; }
+  .pic-trust u { font-size: var(--fs-2xs); text-decoration: underline; text-underline-offset: 2px; }
+  .wn-words { height: 100%; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 8px; }
+  .wn-words i { padding: 4px 12px; border-radius: var(--r-pill); background: linear-gradient(var(--panel), var(--panel)) var(--bg); }
+  .wn-words hr { flex-basis: 100%; height: 0; margin: 0; border: 0; }
+  .wn-words i:first-child { padding: 8px 20px; background: var(--accent); color: var(--on-accent); font-size: var(--fs-base); font-weight: 600; }
+  .wn-net3 { height: 100%; display: flex; align-items: center; justify-content: center; }
+  .wn-net3 i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-sm); background: linear-gradient(var(--panel), var(--panel)) var(--bg); }
+  .wn-net3 i.on { width: 60px; height: 60px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); }
+  .wn-net3 svg { width: 24px; height: 24px; }
+  .wn-net3 s { position: relative; flex: 0 1 40px; height: 2px; background: color-mix(in srgb, var(--muted) 40%, transparent); }
+  .wn-net3 s::after { content: ""; position: absolute; left: calc(50% - 4px); top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .wn-also { padding: 28px 24px 24px; }
+  .wn-also strong { font-size: var(--fs-md); font-weight: 600; }
+  .whatsnew .wn-also ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .wn-also li { padding: 4px 12px; border-radius: var(--r-pill); background: var(--faint); font-size: var(--fs-sm); }
+  /* Each drawing holds its first moment until it is played (.play), then stays at its last */
+  @media (prefers-reduced-motion: no-preference) {
+    .wn-pic :is(.wn-busy, .wn-calm, .wn-half, .wn-half s, .wn-bar .wn-plus, .wn-page, .next .on, .wn-menu, .wn-hand, .now .wn-ln, .now .wn-sheet, .wn-card.now, .wn-words i, .wn-net3 s::after) { animation-duration: .5s; animation-timing-function: var(--ease-enter); animation-fill-mode: both; animation-play-state: paused; }
+    .wn-net3 s::after { animation: wn-dot .7s var(--ease-glide) .2s both paused; }
+    .wn-pic.play :is(*, .wn-net3 s::after), .wn-pic.play .wn-net3 s::after { animation-play-state: running; }
+    .wn-pic .wn-busy { animation-name: wn-clear; animation-delay: .6s; }
+    .wn-pic .wn-calm { animation-name: wn-in; animation-delay: .9s; }
+    .wn-pic .wn-bar :is(.wn-half, .wn-plus), .wn-pic .wn-page { animation-duration: 3.2s; animation-delay: .3s; animation-timing-function: linear; }
+    .wn-pic .wn-half.l { animation-name: wn-fold-l; }
+    .wn-pic .wn-half.r { animation-name: wn-fold-r; }
+    .wn-pic .wn-bar .wn-plus { animation-name: wn-corner; }
+    .wn-pic .wn-page { animation-name: wn-scrolled; }
+    .wn-pic .next .on { animation-name: wn-in; animation-delay: .5s; }
+    .wn-pic .wn-hand { animation-name: wn-reach; }
+    .wn-pic .wn-menu { animation-name: wn-open; animation-duration: .25s; animation-delay: .6s; }
+    .wn-pic .now .wn-ln:nth-child(n + 6) { animation-name: wn-gone; animation-delay: .5s; }
+    .wn-pic .now .wn-sheet { animation-name: wn-tall; animation-delay: .6s; }
+    .wn-pic .wn-card.now { animation-name: wn-in; animation-delay: .4s; }
+    .wn-pic .wn-words i { animation-name: wn-in; }
+    .wn-pic .wn-words i:nth-child(n + 2) { animation-delay: .15s; }
+    .wn-pic .wn-words i:nth-child(n + 5) { animation-delay: .3s; }
+    .wn-net3 s:last-of-type::after { animation-delay: .9s; }
+  }
+  @keyframes wn-clear { from { opacity: 1; } to { opacity: 0; transform: scale(.94); } }
+  @keyframes wn-gone { from { opacity: 1; } }
+  @keyframes wn-tall { from { clip-path: inset(0 0 0 round 10px); } }
+  @keyframes wn-open { from { opacity: 0; transform: scale(.9); } }
+  @keyframes wn-reach { from { opacity: 0; transform: translate(48px, 72px); } }
+  @keyframes wn-dot { from { transform: translateX(-20px); opacity: 0; } to { transform: none; } }
+  @keyframes wn-fold-l { 0%, 12% { opacity: 1; transform: none; } 28%, 62% { opacity: 0; transform: translateX(60%) scaleX(.4); } 78%, 100% { opacity: 1; transform: none; } }
+  @keyframes wn-fold-r { 0%, 12% { opacity: 1; transform: none; } 28%, 62% { opacity: 0; transform: translateX(20%) scaleX(.4); } 78%, 100% { opacity: 1; transform: none; } }
+  @keyframes wn-corner { 0%, 12% { transform: none; } 28%, 62% { transform: translateX(108px); } 78%, 100% { transform: none; } }
+  @keyframes wn-scrolled { 0%, 12% { transform: none; } 45%, 62% { transform: translateY(-48px); } 85%, 100% { transform: none; } }
+  @media (max-width: 720px) {
+    .wn-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 20px; }
+    .whatsnew .wn-hero h3 { padding-right: 32px; font-size: calc(28px * var(--ts)); }
+    .wn-hero .wn-try { width: 100%; }
+    .wn-hero > .wn-stage { margin: 0; }
+    .wn-hero .wn-say > .wn-hint { text-align: center; }
+    .wn-stage { height: 264px; }
+    .whatsnew .wn-tiles { padding: 24px 20px 0; grid-template-columns: minmax(0, 1fr); }
+    .wn-tile, .wn-tile.two { grid-column: auto; }
+    .wn-also { padding: 28px 20px 24px; }
+    .wn-show .btns { padding: 12px 20px; }
+  }
+  @media (max-width: 520px) { .wn-show .btns { flex-wrap: nowrap; } .whatsnew.wn-show .btns .btn { min-width: 0; padding-inline: 8px; } dialog.wn-show { width: calc(100vw - 16px); max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }
+  @media (prefers-reduced-motion: reduce) { .wn-stage { transition: none; } }
   @media (prefers-reduced-motion: reduce) { dialog[open], dialog[open]::backdrop { animation: none; } }
   /* A dialog closes at once; a copy of it fades out where it stood (closeDialog, core/motion.ts) */
   dialog.ghost.ghost { position: fixed; inset: auto; margin: 0; max-width: none; max-height: none; z-index: 90; pointer-events: none; animation: none; }
@@ -3510,6 +3679,7 @@ html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 600; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-700.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-400.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("fonts/jetbrains-mono-latin-500.woff2") format("woff2"); }
+.wn-soft,
 html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --accent: #364f6a; --on-accent: #ffffff;
   --panel: #e7ecf3; --deep: #ced5df; --well: #d3dae4;
   --line: #c9d2de; --faint: #d3dae4; --hi: color-mix(in srgb, var(--bg), #ffffff 55%); --lo: #9dabc0; --rim: rgba(255, 255, 255, .4);

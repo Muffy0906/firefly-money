@@ -49,7 +49,7 @@ async function check(mobile: boolean): Promise<string[]> {
   await page.waitForFunction(fn(PAINTED), null, { timeout: 15000 });
   if (await page.evaluate("localStorage.getItem('moneyKey')")) errors.push('the password saved by an older version was not deleted');
   if (!mobile) {      // someone updating from an older version sees What's new once
-    try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .btn.primary'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
+    try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .wn-done'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
     catch { errors.push("What's new did not open and close after an update"); }
     await goto(page, '');
     await page.evaluate('Promise.all([loadLazy(), loadFocus()])');      // the rarely used pages and Focus mode's add their handlers to App when they load

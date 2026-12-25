@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { App } from '../app/src/core/base';
 import { appVersion } from '../app/src/features/whatsnew';
+import de from '../app/src/locales/de.json';
+import es from '../app/src/locales/es.json';
+import it_ from '../app/src/locales/it.json';
+import zhCN from '../app/src/locales/zh-cn.json';
+import zhTW from '../app/src/locales/zh-tw.json';
+import { freshApp, startApp, stopApp, text, until } from './support/app';
 
 describe('appVersion', () => {
   it('reads the version from a release image stamp', () => {
@@ -26,5 +33,51 @@ describe('What\'s new sheet fits the phone frame', () => {
     const rule = css.match(/dialog\.whatsnew \{[^}]*\}/)![0];
     expect(rule).not.toContain('max-height');
     expect(css).toMatch(/\.whatsnew \.wn-list \{[^}]*overflow-y: auto/);
+  });
+});
+
+describe('What\'s new in 3.0, with its pictures', () => {
+  const news = () => document.getElementById('whatsNew') as HTMLDialogElement;
+  const openNews = async () => { App.whatsNew(true); await until(() => news().open, 'What’s new'); await new Promise(r => setTimeout(r)); };      // (its buttons work a moment after)
+  beforeAll(async () => { await startApp(); await import('../app/src/core/events'); await import('../app/src/core/login'); }, 60000);
+  beforeEach(freshApp);
+  afterEach(() => { news().close(); App.cancelTheme(); });
+  afterAll(stopApp);
+
+  it('tries the Soft theme on without saving it, and gives the old one back', async () => {
+    App.setTheme('dark'); await openNews();
+    news().querySelector<HTMLElement>('.wn-try')!.click();
+    expect(news().open).toBe(false);
+    expect([document.documentElement.dataset.theme, localStorage.getItem('moneyTheme')]).toEqual(['soft', 'dark']);
+    expect(text(document.getElementById('themeTry'))).toContain('Soft');
+    App.cancelTheme();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+  it('has nothing to try or compare when Soft is on already', async () => {
+    App.setTheme('soft'); await openNews();
+    expect(news().querySelector('.wn-try, .wn-stage input')).toBeNull();
+    expect(text(news())).toContain('You’re already using it.');
+  });
+  it('moves the handle with the slider', async () => {
+    App.setTheme('light'); await openNews();
+    const range = news().querySelector<HTMLInputElement>('.wn-stage input')!;
+    range.value = '60'; range.dispatchEvent(new Event('input'));
+    expect(news().querySelector<HTMLElement>('.wn-stage')!.style.getPropertyValue('--wn-cut')).toBe('0.6');
+  });
+  it('turns Focus mode on from its picture, and doesn’t offer it again', async () => {
+    await openNews();
+    [...news().querySelectorAll('button')].find(b => text(b) === 'Turn on Focus mode')!.click();
+    await until(() => document.documentElement.classList.contains('focus-mode'), 'Focus mode');
+    await openNews();
+    expect(text(news())).not.toContain('Turn on Focus mode');
+    await App.focusMode(false);
+  });
+  it('has every one of its texts in every language', async () => {
+    App.setTheme('light'); await openNews();
+    const walk = document.createTreeWalker(news(), NodeFilter.SHOW_TEXT), said: string[] = [];
+    while (walk.nextNode()) if (!walk.currentNode.parentElement!.closest('[data-user-content]')) said.push(walk.currentNode.nodeValue!.trim());
+    const texts = [...new Set([...said, 'You’re already using it.', 'Compare your theme with Soft'])].filter(s => /\p{L}/u.test(s)).map(s => s.replace(/\d+\.\d+\.\d+/, '{version}'));
+    expect(texts.length).toBeGreaterThan(30);
+    for (const words of [es, de, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
   });
 });
