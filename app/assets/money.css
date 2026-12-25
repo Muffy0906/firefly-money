@@ -3987,12 +3987,12 @@ input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 /* The narrowest phones: tighter padding inside controls, so words aren't cut off or pushed to a second line */
 @media (max-width: 360px) {
   html:not(#_) #view .seg button, html:not(#_) #view .seg a { padding-inline: 8px; }
-  html:not(#_) input[type=date], html:not(#_) .head .actions .fc-pick, html:not(#_) .head .actions select { padding-inline: 10px; }
+  html:not(#_) input[type=date], html:not(#_) .head .actions .fc-pick, html:not(#_) .head .actions select { padding-inline: 8px; }
   .head .actions .month { gap: 4px; }
   .head .actions .month .ml { display: none; }
   .head .actions .month .ms { display: inline; }
   .head .actions .month .btn { padding-inline: 8px; margin-left: 0; }
   html:not(#_) .head .actions .month span { min-width: 68px; }
-  html:not(#_) #view .txbar .tabs a { padding-inline: 6px; font-size: var(--fs-sm); }
+  html:not(#_) #view .txbar .tabs a { padding-inline: 4px; font-size: var(--fs-sm); }
   .txbar { gap: 4px; }
 }
