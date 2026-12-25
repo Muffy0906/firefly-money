@@ -23,12 +23,12 @@ export function setupText(s: Setup): string {
 }
 const title = (kind: Kind, message: string) => (kind === 'bug' ? 'Problem' : 'Idea') + (message.trim() ? ': ' + message.trim().split('\n')[0].slice(0, 60) : '');
 
-// The repository takes issues through its forms only, so each value goes into one of the form's fields (by its id)
-export function githubUrl(kind: Kind, message: string, details: string, s: Setup): string {
+// The repository takes issues through its forms only, so each value goes into one of the form's fields (by its id).
+// The forms require only the message, and nothing is sent beyond it and the details as shown.
+export function githubUrl(kind: Kind, message: string, details: string): string {
   const msg = message.trim();
   const q: Record<string, string> = kind === 'bug'
-    ? { template: 'bug_report.yml', title: title(kind, msg), what: (msg ? msg + '\n\n' : '') + details, version: s.version,
-      device: 'Screen ' + s.screen + ', window ' + s.window, browser: s.browser, currency: s.currency + ', ' + s.language }
+    ? { template: 'bug_report.yml', title: title(kind, msg), what: (msg ? msg + '\n\n' : '') + details }
     : { template: 'feature_request.yml', title: title(kind, msg), problem: msg, extra: details };
   return REPO + '/issues/new?' + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 }
@@ -60,7 +60,7 @@ export function feedbackBody(about: { version?: string, api_version?: string }) 
 
 const methods = {
   feedbackSet: (k: 'kind' | 'message' | 'details', v: string) => { if (k === 'kind') draft.kind = v === 'idea' ? 'idea' : 'bug'; else draft[k] = v; },
-  feedbackSend: () => { window.open(githubUrl(draft.kind, draft.message, draft.details ?? setupText(now), now), '_blank', 'noopener'); },
+  feedbackSend: () => { window.open(githubUrl(draft.kind, draft.message, draft.details ?? setupText(now)), '_blank', 'noopener'); },
 };
 Object.assign(App, methods);
 type Methods = typeof methods;
