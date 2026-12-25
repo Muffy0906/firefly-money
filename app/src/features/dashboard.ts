@@ -213,7 +213,7 @@ function dashMore(b: HTMLElement) {
   rest.classList.add('closing');
   tiles.forEach(t => { t.inert = true; t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }); });
   scrollOver(pg, Math.max(0, d.getBoundingClientRect().top - pg.getBoundingClientRect().top + pg.scrollTop - 100), () => {       // (100: with the row above it in sight)
-    rest.classList.remove('closing'); tiles.forEach(t => { t.inert = false; t.getAnimations().forEach(a => a.cancel()); });
+    rest.classList.remove('closing'); tiles.forEach(t => { t.inert = false; t.getAnimations?.().forEach(a => a.cancel()); });
   });
 }
 function dashButton() {

@@ -183,8 +183,9 @@ VIEWS[''] = async (r, paint) => {
       ['savings', wait('savings', trend) ?? html`<section class="panel chart">${savingsRate(trend!)}</section>`],
       ['subs', !tileOn('subs') ? 'off' : wait('subs', subAudit) ?? subAuditTile(subAudit && !Array.isArray(subAudit) ? subAudit : null)],
       ['habits', !habitsShown() ? (!tileOn('habits') && habitsOn() ? 'off' : '') : wait('habits', habTx, bills, budgets, limits, nw, piggies) ?? habitsTile(habTx, arr(bills), arr(budgets), limits!, future, nw, piggies, t0)],
-      ['scorecard', scoreCard('scorecard', scoreData !== undefined, () => scorecardTile(scoreData as Score | null))],
-      ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, scoreData !== undefined, () => scoreTile(g, scoreData as Score | null))]),
+      // (one just added in Customize has no score to draw yet: it is asked for next)
+      ['scorecard', scoreCard('scorecard', scoreData !== undefined && asked.has('scorecard'), () => scorecardTile(scoreData as Score | null))],
+      ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, scoreData !== undefined && asked.has(k), () => scoreTile(g, scoreData as Score | null))]),
       ['trends', wait('trends', monthCats, monthCatsBy) ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months, underWay ? monthCatsBy! : null)],
     ];
     // off: not drawn, only offered under Add cards; a card that was off when the data was asked for waits for its own

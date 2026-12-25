@@ -84,4 +84,10 @@ describe('Customize', () => {
     App.dashHide('payees'); await until(() => order().includes('payees') && !document.querySelector('#dash [data-w="payees"] .sk'), 'Top payees');
     expect(read().length).toBeGreaterThan(0); expect(text(document.querySelector('#dash [data-w="payees"]'))).toContain('payees');
   });
+  it('every card there is can be added, one right after another', async () => {
+    const offered = () => [...document.querySelectorAll<HTMLElement>('.add-card[data-id]')].map(b => b.dataset.id!), all = offered(); expect(all).toContain('scorecard');
+    for (const k of all) { App.dashHide(k); await until(() => order().includes(k), k); }
+    await until(() => !offered().length && !document.querySelector('#dash .sk'), 'every card to fill in');
+    App.dashCols('3'); expect(document.querySelector('#dash.grid.editing')).not.toBeNull();
+  });
 });
