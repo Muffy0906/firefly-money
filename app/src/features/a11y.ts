@@ -1,5 +1,5 @@
-import { el } from '../core/base';
-import { closeDrawer } from '../core/dom';
+import { App, el } from '../core/base';
+import { closeDrawer, drawerDirty } from '../core/dom';
 import { escape } from '../core/html';
 
 /* ---------- Accessibility glue: current page/tab marked for screen readers, keyboard on clickable rows, skip link, Menu sheet ---------- */
@@ -41,6 +41,16 @@ document.addEventListener('keydown', e => {
 addEventListener('hashchange', () => {
   const d = el('drawer');
   if (d.classList.contains('open') && d.querySelector('.sheet-search')) closeDrawer();
+});
+
+// Nor may anything else opened over a page stay on top of the one Back or Forward leads to: the search, What's new, a
+// question (answered with its Cancel) or a sheet. Something typed but not saved stays (features/txform.ts sees to its own).
+// Only entries the router has numbered are ones gone back to; a link to a new page has no state yet.
+addEventListener('popstate', e => {
+  if (!e.state?.n) return;
+  App.closePalette?.(); document.querySelector<HTMLElement>('#confirm[open] .btn[value="no"]')?.click();
+  document.querySelector<HTMLDialogElement>('#whatsNew[open]')?.close();
+  if (el('drawer').classList.contains('open') && !document.getElementById('txForm') && !drawerDirty()) closeDrawer();
 });
 
 // Skip link: jump past the sidebar to the page. (A plain #view link would be read as a route by the router.)

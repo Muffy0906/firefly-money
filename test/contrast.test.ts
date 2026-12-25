@@ -70,4 +70,14 @@ describe('theme contrast (WCAG AA, 4.5:1)', () => {
       expect(bad).toEqual([]);
     });
   }
+  it('a Delete button and its question read in every theme', () => {
+    const [, bg, fg] = /#confirm \.btn\.primary\.danger \{ background: (#[0-9a-f]{6});[^}]*[ ;]color: (#[0-9a-f]{3,6});/.exec(css) || [];
+    expect(ratio(parse(fg)!, parse(bg)!)).toBeGreaterThan(4.5);
+    // the text ones take the spend colour meant for text (checked per theme above), not the chart one
+    expect(css).toMatch(/\.btn\.danger \{ color: var\(--spend-t\); \}/);
+    expect(css).toMatch(/\.ctxmenu button\.danger \{ color: var\(--spend-t\); \}/);
+  });
+  it('menus that open over the page are solid, also where panels are see-through', () => {
+    for (const m of ['ctxmenu', 'foot-menu']) expect(css).toMatch(new RegExp('\\.' + m + ' \\{[^}]*background: linear-gradient\\(var\\(--panel\\), var\\(--panel\\)\\) var\\(--bg\\)'));
+  });
 });

@@ -172,7 +172,9 @@ function openMenu(t: Element, x: number, y: number) {
   const menu = layer.firstElementChild as HTMLElement, w = menu.offsetWidth, h = menu.offsetHeight;
   // Beside the pointer, on whichever side has room
   menu.style.left = Math.max(8, x + w + 8 > innerWidth ? x - w : x) + 'px';
-  menu.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
+  // and clear of the phone's status bar and home bar (the layer's padding is the safe area)
+  const safe = getComputedStyle(layer), top = parseFloat(safe.paddingTop) || 0, bottom = parseFloat(safe.paddingBottom) || 0;
+  menu.style.top = Math.max(8 + top, Math.min(innerHeight - h - 8 - bottom, y)) + 'px';
   openedAt = Date.now();
   // A keyboard or mouse starts on the first action; a finger shouldn't find one already lit
   if (matchMedia('(pointer: coarse)').matches) { menu.tabIndex = -1; menu.focus({ preventScroll: true }); }
