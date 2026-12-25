@@ -82,6 +82,33 @@ describe('quick add text', () => {
     const sp = S.form.splits[0];
     expect(sp.amount).toBe(''); expect(sp.description).toBe(''); expect(S.form.date).toBe('2026-10-20'); expect(S.form.nlChips).toBe('');
   });
+  it('takes a known payee only by whole words, or a long enough start of one', () => {
+    S.lists!.expense = [{ id: '1', name: 'Elm Grove Rentals' }, { id: '2', name: 'SQ *BEAN THERE COFFEE' }, { id: '3', name: 'Starbucks' }] as never;
+    const payee = (words: string) => { nlParse(words); return S.form.splits[0].description; };
+    expect(payee('rent 900')).toBe('Rent');
+    expect(payee('coffee 4.50')).toBe('Coffee');
+    expect(payee('bean there 4.50')).toBe('SQ *BEAN THERE COFFEE');
+    expect(payee('starb 4.50')).toBe('Starbucks');
+    expect(payee("sam's diner 9")).toBe("Sam's Diner");
+  });
+  it('ignores punctuation after a word, and “bucks” after the amount', () => {
+    nlParse('Pizza 4.50.');
+    expect(S.form.splits[0].amount).toBe('4.50'); expect(S.form.splits[0].description).toBe('Pizza');
+    nlParse('pizza 20 bucks');
+    expect(S.form.splits[0].description).toBe('Pizza');
+    nlParse('7 eleven 8');
+    expect(S.form.splits[0].amount).toBe('8');
+  });
+  it('does not take a short start of a word, or one word of a loan, for an account', () => {
+    const own = [acct('1', 'Checking'), acct('3', 'Cashback Card'), { ...acct('4', 'Car loan'), type: 'liability' }];
+    S.lists = { ...S.lists!, own, byId: Object.fromEntries(own.map(a => [a.id, a])) } as never;
+    nlParse('5 cash car wash');
+    expect(S.form.main).toBe('1'); expect(S.form.type).toBe('withdrawal'); expect(S.form.splits[0].description).toBe('Cash Car Wash');
+  });
+  it('moves money to the one account named after “to”', () => {
+    nlParse('move 200 to savings');
+    expect(S.form.type).toBe('transfer'); expect(S.form.src).toBe('1'); expect(S.form.dst).toBe('2');
+  });
   it('leaves an existing transaction alone', () => {
     S.form = { ...form(), id: '9' }; nlParse('12 starbucks');
     expect(S.form.splits[0].amount).toBe('');

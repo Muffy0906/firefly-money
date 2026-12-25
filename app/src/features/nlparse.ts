@@ -12,32 +12,47 @@ import { collectTx, renderTxForm } from './txform';
 /* ---------- Natural-language quick add ---------- */
 const FILLER = new Set(['on', 'with', 'via', 'using', 'at', 'for', 'to', 'from', 'paid', 'spent', 'bought', 'got', 'and', 'the', 'a', 'my', 'in']);
 const GENERIC = new Set(['card', 'checking', 'savings', 'saving', 'account', 'bank', 'credit', 'debit', 'loan', 'gold', 'the']);
+// A short start of a word is usually just a word ("cash" is not "Cashback Card"), so it takes five letters
 function nlAccount(tok: string) {
   const L = S.lists!, w = tok.toLowerCase(); if (w.length < 3) return null;
   const pool = L.own.filter(a => isAsset(a) || isLiab(a));
   const full = pool.filter(a => a.name.toLowerCase() === w); if (full.length) return full[0];
-  const hits = pool.filter(a => a.name.toLowerCase().split(/[\s\-–]+/).some(x => x.startsWith(w) && (!GENERIC.has(w) || x === w)));
+  const hits = pool.filter(a => a.name.toLowerCase().split(/[\s\-–]+/).some(x => x === w || (w.length >= 5 && !GENERIC.has(w) && x.startsWith(w))));
   return hits.length === 1 ? hits[0] : hits.find(a => a.name.toLowerCase().startsWith(w)) || null;
+}
+// The payee already in Firefly that the words mean. Only whole words count, so "rent" is not "Elm Grove Rentals" and
+// "coffee" is not whichever shop has Coffee somewhere in its name
+function nlPayee(pool: Account[], text: string) {
+  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), q = norm(text), tight = q.replace(/ /g, '');
+  if (!q) return undefined;
+  const names = pool.map(a => ({ a, n: norm(a.name) })).sort((x, y) => x.n.length - y.n.length);
+  const exact = names.find(x => x.n === q) || names.find(x => x.n.replace(/ /g, '') === tight);
+  const words = exact || names.find(x => x.n.startsWith(q + ' ')) || (q.includes(' ') ? names.find(x => (' ' + x.n + ' ').includes(' ' + q + ' ')) : undefined);
+  if (words) return words.a;
+  const starts = q.length >= 5 ? names.filter(x => x.n.startsWith(q)) : [];      // half typed: only when one payee fits
+  return starts.length === 1 ? starts[0].a : undefined;
 }
 export function nlParse(text: string, submit?: boolean) {
   const f = S.form; if (!f || f.id) return;
   collectTx();
   if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, main: f.main, src: f.src, dst: f.dst, defMain: f.defMain, catPre: f.catPre, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
-  const base = f.nlBase, L = S.lists!, ws = (smsToQuick(text) ?? text).trim().match(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g) || [], used = new Set(), out: any = {};
+  const base = f.nlBase, L = S.lists!, ws = (smsToQuick(text) ?? text).trim().match(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g)?.map(w => /^[#@]?["']/.test(w) ? w : w.replace(/(?<=[^.,!?;:])[.,!?;:]+$/, '')) || [], used = new Set(), out: any = {};
   // dates first (so "sep 12" isn't read as an amount of 12)
   for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); if (/^(last|this|next)$/i.test(ws[i - 1] || '')) used.add(i - 1); } }
   // With several numbers, the one written like money ("$45", "45.20") is the amount. Otherwise the first that doesn't count
   // something ("3 friends", "for 2")
   const nums = ws.flatMap((w, i) => { const n = used.has(i) || !/^\p{Sc}?\d[\d.,]*\p{Sc}?$/u.test(w) ? null : parseAmount(w); return n != null && n > 0 ? [{ n, i }] : []; });
   const counts = (i: number) => /^(\p{L}{2,}s|people|of)$/iu.test(ws[i + 1] || '') || /^(for|with|x)$/i.test(ws[i - 1] || '');
-  const amt = nums.find(x => /\p{Sc}|[.,]\d\d?\p{Sc}?$/u.test(ws[x.i])) || nums.find(x => !counts(x.i)) || nums[0];
-  if (amt) { out.amount = Number.isInteger(amt.n) || /\.\d{3,}$/.test(String(amt.n)) ? String(amt.n) : amt.n.toFixed(2); used.add(amt.i); }
+  // "7 eleven 8": a number that opens the text and another that closes it — the closing one is the price
+  const ends = nums.length > 1 && nums[0].i === 0 && nums[nums.length - 1].i === ws.length - 1 ? nums[nums.length - 1] : undefined;
+  const amt = nums.find(x => /\p{Sc}|[.,]\d\d?\p{Sc}?$/u.test(ws[x.i])) || ends || nums.find(x => !counts(x.i)) || nums[0];
+  if (amt) { out.amount = Number.isInteger(amt.n) || /\.\d{3,}$/.test(String(amt.n)) ? String(amt.n) : amt.n.toFixed(2); used.add(amt.i); if (/^(dollars?|bucks|euros?|pounds|rupees)$/i.test(ws[amt.i + 1] || '')) used.add(amt.i + 1); }
   // "got paid 500 from Alex", "Alex paid me 500": money in, though "paid" alone is an expense
   ws.forEach((w, i) => { const two = (w + ' ' + (ws[i + 1] || '')).toLowerCase(); if (!used.has(i) && (two === 'got paid' || two === 'paid me')) { out.type = 'deposit'; used.add(i); used.add(i + 1); } });
   ws.forEach((w, i) => {
     const lw = w.toLowerCase();
     if (used.has(i)) return;
-    if (/^(income|salary|paycheck|payday|refund|received|deposit|earned)$/.test(lw)) { out.type = 'deposit'; used.add(i); if (!/^(received|earned)$/.test(lw)) out.kw = lw[0].toUpperCase() + lw.slice(1); if (/^(salary|paycheck)$/.test(lw)) out.catHint = 'Salary'; }
+    if (/^(income|salary|paycheck|payday|refund|received|deposit|earned)$/.test(lw)) { out.type = 'deposit'; used.add(i); if (!/^(received|earned)$/.test(lw)) out.kw ||= lw[0].toUpperCase() + lw.slice(1); if (/^(salary|paycheck)$/.test(lw)) out.catHint = 'Salary'; }
     else if (/^(transfer|transferred|moved|move)$/.test(lw)) { out.type = 'transfer'; used.add(i); }
     else if (w[0] === '#' && w.length > 1) {
       const q = w.slice(1).replace(/^["']|["']$/g, ''), key = q.toLowerCase();
@@ -57,6 +72,9 @@ export function nlParse(text: string, submit?: boolean) {
     // "cashback card": the next word of the same account's name is part of it, not of the payee
     if (prev && prev.name.toLowerCase().split(/[\s\-–]+/).includes(word)) { at[i] = prev; used.add(i); return; }
     const a = nlAccount(word); if (!a || accs.some(x => x.a.id === a.id)) return;
+    // one word of a loan's name is too little ("car wash", "with Sam"): it takes "from"/"to" or more of the name
+    const parts = a.name.toLowerCase().split(/[\s\-–]+/);
+    if (isLiab(a) && a.name.toLowerCase() !== word && !/^(from|to)$/i.test(ws[i - 1] || '') && !parts.includes((ws[i + 1] || '').toLowerCase()) && !parts.includes((ws[i - 1] || '').toLowerCase())) return;
     accs.push({ a, i, from: /^from$/i.test(ws[i - 1] || ''), to: /^to$/i.test(ws[i - 1] || '') }); at[i] = a; used.add(i);
   });
   // "for groceries" → category if it names one
@@ -66,9 +84,9 @@ export function nlParse(text: string, submit?: boolean) {
   let payee = payeeWords.map(w => w.replace(/^["']|["']$/g, '')).join(' ').replace(/[,.]$/, '');
   const type = out.type || base.type;
   if (payee) {
-    const pool = type === 'deposit' ? L.revenue : L.expense, q = payee.toLowerCase();
-    const hit = pool.find(a => a.name.toLowerCase() === q) || pool.find(a => a.name.toLowerCase().startsWith(q)) || pool.find(a => a.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(q.replace(/[^a-z0-9]/g, '')) && q.length >= 4);
-    payee = hit ? hit.name : payee.replace(/\b\w/g, c => c.toUpperCase());
+    const pool = type === 'deposit' ? L.revenue : L.expense;
+    const hit = nlPayee(pool, payee);
+    payee = hit ? hit.name : payee.replace(/(^|[\s-])\p{Ll}/gu, c => c.toUpperCase());
   }
   // rebuild the form from the base + what was understood
   f.type = type; f.date = out.date || base.date;
@@ -85,9 +103,11 @@ export function nlParse(text: string, submit?: boolean) {
   f.defMain = accs.length ? '' : base.defMain;
   f.catPre = out.category || out.catHint ? undefined : base.catPre;
   if (type === 'transfer') {
-    const from = accs.find(x => x.from) || accs.find(x => !x.to) || accs[0], to = accs.find(x => x !== from);
+    // "move 200 to savings" names only where it goes: it comes from the account the form had
+    const from = accs.find(x => x.from) || accs.find(x => !x.to), to = accs.find(x => x !== from);
     if (from) f.src = from.a.id; if (to) f.dst = to.a.id;
-    if (!payee && from && to) sp.description = 'Transfer to ' + to.a.name;
+    if (f.src === f.dst) f.src = '';
+    if (!payee && to) sp.description = 'Transfer to ' + to.a.name;
   } else if (accs[0]) f.main = accs[0].a.id;
   const chip = (l: string, v: string) => html`<span class="nlchip"><em>${l}</em>${v}</span>`;
   f.nl = text;
