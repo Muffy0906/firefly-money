@@ -33,7 +33,7 @@ async function firstTxDay(): Promise<string> {
   const head = await api('/transactions', { params: { ...q, page: 1, limit: 1 }, fresh: true });
   const last = (head && head.meta && head.meta.pagination && head.meta.pagination.total_pages) || 1;
   const res = last > 1 ? await api('/transactions', { params: { ...q, page: last, limit: 1 }, fresh: true }) : head;
-  const d = String(res && res.data && res.data[0] && res.data[0].attributes.transactions[0].date || '').slice(0, 10);
+  const d = String(res && res.data && res.data[0] && res.data[0].attributes.transactions![0].date || '').slice(0, 10);
   return d || firstOpened() || todayIso();
 }
 async function netWorthHistory(): Promise<NetWorthPoint[]> {

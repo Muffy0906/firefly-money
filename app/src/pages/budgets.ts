@@ -2,7 +2,7 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin } from '../core/auth';
-import { App, S, arr, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type ApiData, type Period, viewPeriod, spentSum } from '../core/base';
+import { App, S, arr, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type Period, viewPeriod, spentSum } from '../core/base';
 import { inPrimary, isForeign } from '../core/fx';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, emptyState } from '../core/dom';
@@ -15,6 +15,7 @@ import { normGroup } from '../core/feed';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote, foldOnPhone, kpi } from '../core/ui';
 import { PACE_TEXT, budgetOutlook, paceStatus, pickMonths } from '../features/budgetpredict';
+import type { At, FFAvailable, FFBudget, FFLimit, Page } from '../core/firefly';
 
 /* ================= Budgets ================= */
 const AUTO_PERIODS = [['weekly', 'Week', '/wk'], ['monthly', 'Month', '/mo'], ['quarterly', 'Quarter', '/qtr'], ['half_year', 'Half year', '/6 mo'], ['yearly', 'Year', '/yr']];
@@ -62,8 +63,8 @@ export function limitTotal(parts: LimitPart[], per: { start: string, end: string
 }
 export async function budgetLimits(cur: Period, L: Lists) {
   const parts: Record<string, LimitPart[]> = {}, out: Record<string, BudgetLimit> = {};
-  const take = (bid: string, x: ApiData) => {
-    const at = x.attributes || {};
+  const take = (bid: string, x: FFLimit) => {
+    const at: Partial<At<FFLimit>> = x.attributes || {};
     (parts[String(bid)] = parts[String(bid)] || []).push({ id: String(x.id), amount: inPrimary(at.amount, at.currency_code), start: String(at.start || '').slice(0, 10), end: String(at.end || '').slice(0, 10), ...(isForeign(at.currency_code) ? { cur: String(at.currency_code) } : {}) });
   };
   const done = () => { Object.entries(parts).forEach(([bid, ps]) => { out[bid] = { id: ps.length === 1 ? ps[0].id : '', amount: limitTotal(ps, cur), parts: ps }; }); return out; };
@@ -72,7 +73,7 @@ export async function budgetLimits(cur: Period, L: Lists) {
     all.forEach(x => take(x.attributes.budget_id, x));
   } catch (e) {
     Object.keys(parts).forEach(k => delete parts[k]);
-    await Promise.all(L.budgets.map(b => getAll('/budgets/' + b.id + '/limits', { start: cur.start, end: cur.end }).then(ls => ls.forEach(x => take(b.id, x)))));      // (failing here too: the amounts aren't known, which is not the same as none being set)
+    await Promise.all(L.budgets.map(b => getAll<FFLimit>('/budgets/' + b.id + '/limits', { start: cur.start, end: cur.end }).then(ls => ls.forEach(x => take(b.id, x)))));      // (failing here too: the amounts aren't known, which is not the same as none being set)
   }
   return done();
 }
@@ -81,13 +82,13 @@ export async function budgetLimits(cur: Period, L: Lists) {
 export async function budgetHistory(y: number, m: number, n: number, L: Lists) {
   const per = Array.from({ length: n }, (_, i) => monthRange(y, m - (n - 1 - i))), start = per[0].start, end = per[n - 1].end;
   const parts: Record<string, LimitPart[]> = {};
-  const take = (bid: string, x: ApiData) => {
-    const at = x.attributes || {};
+  const take = (bid: string, x: FFLimit) => {
+    const at: Partial<At<FFLimit>> = x.attributes || {};
     (parts[String(bid)] = parts[String(bid)] || []).push({ id: String(x.id), amount: inPrimary(at.amount, at.currency_code), start: String(at.start || '').slice(0, 10), end: String(at.end || '').slice(0, 10), ...(isForeign(at.currency_code) ? { cur: String(at.currency_code) } : {}) });
   };
   const limitsP = getAll('/budget-limits', { start, end }).then(all => all.forEach(x => take(x.attributes.budget_id, x))).catch(async () => {
     Object.keys(parts).forEach(k => delete parts[k]);
-    await Promise.all(L.budgets.map(b => getAll('/budgets/' + b.id + '/limits', { start, end }).then(ls => ls.forEach(x => take(b.id, x)))));
+    await Promise.all(L.budgets.map(b => getAll<FFLimit>('/budgets/' + b.id + '/limits', { start, end }).then(ls => ls.forEach(x => take(b.id, x)))));
   });
   const [txs, , rs] = await Promise.all([getAll('/transactions', { start, end, type: 'withdrawal' }), limitsP, refundsIn(start, end)]);
   const days = per.map(p => daysBetween(p.start, p.end) + 1), daily: Record<string, number[][]> = {};
@@ -108,9 +109,10 @@ export async function budgetHistory(y: number, m: number, n: number, L: Lists) {
   return out;
 }
 // A budget (from /budgets for a period) as its page and form use it, with the period's amount
-export const normBudget = (b: ApiData, limits: Record<string, BudgetLimit>) => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false, notes: b.attributes.notes || '',
+export const normBudget = (b: FFBudget, limits: Record<string, BudgetLimit>) => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false, notes: b.attributes.notes || '',
   auto: b.attributes.auto_budget_type && b.attributes.auto_budget_type !== 'none' ? b.attributes.auto_budget_type : '', autoAmt: num(b.attributes.auto_budget_amount), autoPeriod: b.attributes.auto_budget_period || 'monthly',
   spent: spentSum(b), lim: limits[String(b.id)] as BudgetLimit | undefined });
+export type BudgetRow = ReturnType<typeof normBudget>;
 VIEWS.budgets = async (r, paint) => {
   const L = await lists();
   const cur = viewPeriod(r), all = !!cur.all;   // All time shows what was spent; amounts are set per month
@@ -123,7 +125,7 @@ VIEWS.budgets = async (r, paint) => {
     res: Promise.all([api('/budgets', { params: { start: cur.start, end: cur.end } }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur)),
     lims: (all ? {} : budgetLimits(cur, L)) as Promise<Record<string, BudgetLimit>>,
     noBudget: insight('/insight/expense/no-budget', { start: cur.start, end: cur.end }, rs).catch(() => null),
-    avail: (all ? { data: [] } : api('/available-budgets', { params: { start: cur.start, end: cur.end } }).catch(() => ({ data: [] }))) as Promise<ApiData>,
+    avail: (all ? { data: [] } : api('/available-budgets', { params: { start: cur.start, end: cur.end } }).catch(() => ({ data: [] }))) as Promise<Page<FFAvailable>>,
     history: needHist ? budgetHistory(cur.y!, cur.m!, pageOpt('budgets', 'months'), L).catch(e => { if (e instanceof AuthError) throw e; return null; }) : null,
   };
   await arrive(r, paint, parts, ['res'], ({ res, lims, noBudget, avail, history }) => {
@@ -196,7 +198,7 @@ async function saveBudget() {
   const id = S.form.id, name = el<HTMLInputElement>('b-name').value.trim();
   if (!name) return formError('Give the budget a name.');
   await busy(el('budSave'), async () => {
-    const body: any = { name, notes: el<HTMLTextAreaElement>('b-notes').value };
+    const body: Record<string, unknown> = { name, notes: el<HTMLTextAreaElement>('b-notes').value };
     const auto = el<HTMLSelectElement>('b-auto').value, autoAmt = num(el<HTMLInputElement>('b-autoamt').value);
     if (auto !== 'none' && !(autoAmt > 0)) throw new Error('Set the monthly amount for the auto-budget.');
     body.auto_budget_type = auto;

@@ -1,12 +1,13 @@
 import { Html, html, htmlList, raw } from '../core/html';
 import { activityTrends, weekdayTrends } from './agtrends';
 import { getAll } from '../core/api';
-import { absDiff, type ApiData, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
+import { absDiff, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
 import { SERIES, normGroup, signed, type Group } from '../core/feed';
 import { addDays, LS, daysBetween } from '../core/helpers';
 import type { Account } from '../core/lists';
 import { panelHead } from '../core/ui';
 import { t } from '../core/spanish';
+import type { FFInsight } from '../core/firefly';
 
 /* ---------- Shapes the charts share: smooth lines, donuts and progress rings ---------- */
 // A smooth line through the points. Monotone (as d3's curveMonotoneX), so it never bulges past a peak or dips
@@ -401,7 +402,7 @@ function heatmapPanel(cur: Period, groups: Group[]) {
 type FlowNode = { name: string, v: number, id?: string, kind?: string };
 type LaidNode = FlowNode & { h: number, slot: number, x: number, y: number, ly: number };
 type Flow = { left: FlowNode[], right: FlowNode[], inc: number, spend: number };
-function sankeyPanel(sources: ApiData[], income: number, cats: { name: string, amt: number, id?: string }[], cur: Period) {
+function sankeyPanel(sources: FFInsight[], income: number, cats: { name: string, amt: number, id?: string }[], cur: Period) {
   let left: FlowNode[] = sources.map(x => ({ name: x.name, v: absDiff(x), id: x.id ? String(x.id) : undefined })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   if (!left.length && income > 0) left = [{ name: 'Income', v: income }];
   if (left.length > 4) { const rest = left.slice(3); left = left.slice(0, 3); left.push({ name: rest.length + ' other sources', v: rest.reduce((s, x) => s + x.v, 0) }); }

@@ -6,6 +6,7 @@ import { type Account, isAsset, isLiab, lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
 import { insight, refundsIn } from '../features/refunds';
 import { type NetWorthPoint, netWorthOn } from '../features/networth';
+import type { FFInsight } from '../core/firefly';
 
 /* ================= Timeline =================
    Your money as a story, one month at a time down a line: the newest month on top, and older ones load as you
@@ -48,7 +49,7 @@ async function load(k: number, n: number): Promise<Month[]> {
   const rs = refundsIn(oldest.start, ranges[0].end);
   const [pts, flows] = await Promise.all([
     netWorthOn([...ends, prevEnd]),
-    Promise.all(ranges.map(r => Promise.all([insight('/insight/income/total', r, rs), insight('/insight/expense/total', r, rs), insight('/insight/expense/category', r, rs).catch(() => [])]))),
+    Promise.all(ranges.map(r => Promise.all([insight('/insight/income/total', r, rs), insight('/insight/expense/total', r, rs), insight('/insight/expense/category', r, rs).catch((): FFInsight[] => [])]))),
   ]);
   return ranges.map((r, i) => {
     const [inc, exp, cats] = flows[i], earned = sumDiff(inc), spent = sumDiff(exp), nw = pts[i], before = pts[i + 1];
@@ -97,7 +98,7 @@ async function oldestTx() {
   const q = { start: ALL_START, end: todayIso(), limit: 1 }, one = await api('/transactions', { params: { ...q, page: 1 } });
   const pages = (one && one.meta && one.meta.pagination && one.meta.pagination.total_pages) || 1;
   const last = pages > 1 ? await api('/transactions', { params: { ...q, page: pages } }) : one, g = arr(last)[0];
-  return g ? String(g.attributes.transactions[0].date).slice(0, 10) : '';
+  return g ? String(g.attributes.transactions![0].date).slice(0, 10) : '';
 }
 const firstAccount = (accts: Account[]) => accts.filter(a => (isAsset(a) || isLiab(a)) && a.openingDate).sort((a, b) => a.openingDate.localeCompare(b.openingDate))[0];
 

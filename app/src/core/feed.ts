@@ -1,10 +1,11 @@
 import { Html, html, htmlList } from './html';
-import { type ApiData, approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from './base';
+import { approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from './base';
 import { convertToPrimary, isForeign } from './fx';
 import { LS, daysBetween } from './helpers';
 import { logoImg } from './logo';
 import { t as tr } from './spanish';
 import { hoursText, learnRate, lensOn } from './worklens';
+import type { FFGroup } from './firefly';
 
 /* ================= Transactions: normalize ================= */
 // One split (Firefly "transaction") of a group, in the shape the app uses
@@ -22,9 +23,9 @@ export type Split = {
 // A transaction group: what the app calls a transaction. type and date are its first split's.
 // cur: the one foreign currency all its splits are in ('' when they're in the main currency or mixed), nativeTotal their sum in it
 export type Group = { id: string, title: string, type: string, date: string, splits: Split[], total: number, cur?: string, nativeTotal?: number, unconv?: boolean };
-export function normGroup(g: ApiData): Group {
-  const a = g.attributes || {};
-  const splits: Split[] = (a.transactions || []).map((t: ApiData) => { const foreign = isForeign(t.currency_code), conv = foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
+export function normGroup(g: FFGroup): Group {
+  const a: Partial<FFGroup['attributes']> = g.attributes || {};
+  const splits: Split[] = (a.transactions || []).map(t => { const foreign = isForeign(t.currency_code), conv = foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
     jid: String(t.transaction_journal_id), type: t.type, date: t.date, amount: conv ?? 0, native: num(t.amount), cur: foreign ? String(t.currency_code).toUpperCase() : '', ...(conv == null ? { unconv: true } : {}), description: t.description || '',
     source_id: String(t.source_id || ''), source_name: t.source_name || '', source_type: t.source_type || '',
     destination_id: String(t.destination_id || ''), destination_name: t.destination_name || '', destination_type: t.destination_type || '',

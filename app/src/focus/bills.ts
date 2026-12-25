@@ -1,7 +1,7 @@
 import { html } from '../core/html';
 import { getAll } from '../core/api';
 import { arrive } from '../core/arrive';
-import { type ApiData, S, fmtD, fmtDay, money, money0, num, todayIso, viewPeriod, viewYM } from '../core/base';
+import { S, fmtD, fmtDay, money, money0, num, todayIso, viewPeriod, viewYM } from '../core/base';
 import { emptyState } from '../core/dom';
 import { isForeign } from '../core/fx';
 import { addDays, daysBetween } from '../core/helpers';
@@ -12,6 +12,7 @@ import { billRises } from '../features/subs';
 import { billAmount, billDays, billDueDates, billMoney, billPaidIn, billScope, billSettled, billsFrom, billsMonthly, carriedDue, nextBillDate, subCharges } from '../pages/bills';
 import { arrow, bars, card, cards, head, month, monthsTo, more, none, type Num, numbers, type Row, rows, short, waitChart } from './parts';
 import { dayTicks, late, monthBars, when } from './data';
+import type { At, FFBill } from '../core/firefly';
 
 /* Bills: what is still to pay this month and on which days it falls, then the bills themselves, the next one first. */
 FOCUS_VIEWS.bills = async (r, paint) => {
@@ -25,7 +26,7 @@ FOCUS_VIEWS.bills = async (r, paint) => {
 
   const active = bills.filter(b => b.attributes.active !== false), { due, rest } = billScope(active, cur, t), monthly = billsMonthly(active, cur, t), { days, sum } = billDays(active, t, cur);
   // Each bill with its next unpaid date in the month (or one still unpaid from before it), '' once it's paid. The parts of a split bill are one row
-  const dueOf = (at: ApiData) => billDueDates(at, cur)[0] || (billPaidIn(at, cur).length || billSettled(at, cur).length ? '' : carriedDue(at, cur, t));
+  const dueOf = (at: At<FFBill>) => billDueDates(at, cur)[0] || (billPaidIn(at, cur).length || billSettled(at, cur).length ? '' : carriedDue(at, cur, t));
   const items = groupBills(due).map(i => {
     const open = i.parts.map(p => ({ p, d: dueOf(p.attributes) })).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d));
     return { i, open: open.map(x => String(x.p.id)), next: open.length ? open[0].d : '', amount: (open.length ? open.map(x => x.p) : i.parts).reduce((s, p) => s + billAmount(p.attributes), 0) };
@@ -56,7 +57,7 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   const openRow = (x: typeof items[0]): Row => ({ name: x.i.name, sub: late(x.next), note: rose(x.i), value: billMoney(x.amount, x.i.parts, money0), ...link(x.i),
     act: html`<button type="button" class="btn small" data-onclick="App.billPayAll('${x.open.join(',')}')" aria-label="Record a payment for ${x.i.name}">Record</button>` });
   const paidRow = (x: typeof items[0]): Row => {
-    const on = x.i.parts.flatMap(p => billPaidIn(p.attributes, cur).map((q: ApiData) => String(q.date).slice(0, 10))).sort().pop();
+    const on = x.i.parts.flatMap(p => billPaidIn(p.attributes, cur).map(q => String(q.date).slice(0, 10))).sort().pop();
     return { name: x.i.name, sub: on ? fmtDay(on) : 'Paid early', note: rose(x.i), value: billMoney(x.amount, x.i.parts, money0), ...link(x.i) };
   };
   const restRow = (i: BillItem): Row => { const d = nextBillDate(i.parts[0].attributes, cur.start > t ? cur.start : t); return { name: i.name, sub: d ? when(d) : '', value: billMoney(i.parts.reduce((s, p) => s + billAmount(p.attributes), 0), i.parts, money0), ...link(i) }; };

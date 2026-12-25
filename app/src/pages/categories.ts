@@ -2,7 +2,7 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin, withAuth } from '../core/auth';
-import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type ApiData, type Period, viewPeriod, viewYM, txHref } from '../core/base';
+import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type Period, viewPeriod, viewYM, txHref } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, ICON_X, monthNav, openDrawer, toast, emptyState } from '../core/dom';
 import { daysBetween } from '../core/helpers';
 import { catColor } from '../core/feed';
@@ -14,6 +14,7 @@ import { categoryTagBreakdown, changeBars, shareChart } from '../features/charts
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote } from '../core/ui';
 import { samePoint } from './overview';
+import type { FFInsight, Listed } from '../core/firefly';
 
 /* ================= Categories & tags ================= */
 VIEWS.categories = async (r, paint) => {
@@ -21,15 +22,15 @@ VIEWS.categories = async (r, paint) => {
   const [vy, vm] = viewYM(r), cur = viewPeriod(r), all = !!cur.all, prev = monthRange(vy, vm - 1), p = (x: Period) => ({ start: x.start, end: x.end });
   // While this month is under way, it is compared with last month up to the same day
   const t0 = todayIso(), part = !all && cur.start <= t0 && t0 <= cur.end;
-  const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: ApiData) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
+  const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: FFInsight[]) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
   const parts = {
-    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<ApiData>,
-    inNow: insight('/insight/income/category', p(cur)).catch(() => null) as Promise<ApiData>, colors: kind === 'donut' || kind === 'bars' ? catColors() : Promise.resolve(),
+    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<FFInsight[]>,
+    inNow: insight('/insight/income/category', p(cur)).catch(() => null), colors: kind === 'donut' || kind === 'bars' ? catColors() : Promise.resolve(),
     // (the donut's outer ring: loading a month ahead leaves it out)
     tags: (kind === 'donut' && !r.at ? spNowP.then(x => categoryTagBreakdown(cur.start, cur.end, named(x))).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
   };
   await arrive(r, paint, parts, ['spNow', 'colors'], ({ spNow, spPrev, inNow, tags: tagsIn }) => {
-  const by = (res: ApiData) => Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)]));
+  const by = (res: Listed<FFInsight>) => Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)]));
   const a = by(spNow), b = by(spPrev), c = by(inNow);
   const cats = L.categories.map(x => ({ ...x, now: a[x.id] || 0, prev: b[x.id] || 0, inc: c[x.id] || 0 })).sort((x, y) => y.now - x.now || x.name.localeCompare(y.name));
   // Customize: the order, whether empty ones are listed, which columns, and a chart above the table

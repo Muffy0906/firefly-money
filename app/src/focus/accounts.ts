@@ -12,6 +12,7 @@ import { rangePeriod, txRange } from '../pages/transactions';
 import { card, cards, delta, editBtn, feed, head, line, month, monthsTo, more, none, type Num, numbers, type Row, rows, short } from './parts';
 import { BY_PAYEE, BY_SOURCE, inList, monthBars, nextDay, shareRows, worthLine } from './data';
 import { ranking } from './ranking';
+import type { FFAccount, FFGroup, One } from '../core/firefly';
 
 /* Accounts: what you're worth, what you own and what you owe, each over time, then every account with what is in it.
    Payees and income sources are tabs beside it: the month's biggest first. */
@@ -71,11 +72,11 @@ const PER = 50;
 FOCUS_VIEWS.account = async (r, paint) => {
   if (!r.id) { location.replace('#/accounts'); return; }
   await lists();
-  const a = normAccount((await api('/accounts/' + r.id)).data), t = todayIso(), range = r.at ? null : txRange(r.q), mine = isAsset(a) || isLiab(a), byMonth = isAsset(a);
+  const a = normAccount((await api<One<FFAccount>>('/accounts/' + r.id)).data), t = todayIso(), range = r.at ? null : txRange(r.q), mine = isAsset(a) || isLiab(a), byMonth = isAsset(a);
   const cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r), [vy, vm] = byMonth && !range ? viewYM(r) : [+t.slice(0, 4), +t.slice(5, 7) - 1], ms = monthsTo(vy, vm, 12);
   // Read through to today, as an earlier balance is today's less what has happened since
   const first = cur.start < ms[0].start ? cur.start : ms[0].start, last = [cur.end, ms[11].end, t].sort()[2];
-  const groups = balanceMoves((await getAll('/accounts/' + r.id + '/transactions', { start: first, end: last, ...(mine ? { type: 'all' } : {}) })).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const groups = balanceMoves((await getAll<FFGroup>('/accounts/' + r.id + '/transactions', { start: first, end: last, ...(mine ? { type: 'all' } : {}) })).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   if (r.at) return;
   const day = (g: Group) => String(g.date).slice(0, 10), inside = (x: { start: string, end: string }) => groups.filter(g => day(g) >= x.start && day(g) <= x.end), year = { start: ms[0].start, end: ms[11].end };
   const list = byMonth || range ? inside(cur) : inside(year);

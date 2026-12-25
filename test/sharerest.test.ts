@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shareChart } from '../app/src/features/charts';
 import { normGroup, txRows } from '../app/src/core/feed';
+import { raw } from './support/raw';
 
 describe('the smaller parts of a breakdown', () => {
   const rows = [50, 20, 10, 8, 6, 3, 2, 1].map((v, i) => ({ name: 'C' + (i + 1), v }));
@@ -20,7 +21,7 @@ describe('the smaller parts of a breakdown', () => {
 });
 describe('the height kept for a day that is off screen', () => {
   it('follows how many rows the day has', () => {
-    const g = (id: string, date: string) => normGroup({ id, attributes: { transactions: [{ type: 'withdrawal', date, amount: '5', description: 'x', tags: [] }] } });
+    const g = (id: string, date: string) => normGroup(raw({ id, attributes: { transactions: [{ type: 'withdrawal', date, amount: '5', description: 'x', tags: [] }] } }));
     const h = String(txRows([g('1', '2026-10-02'), g('2', '2026-10-02'), g('3', '2026-10-01')]));
     expect([...h.matchAll(/--rows:(\d+)/g)].map(m => m[1])).toEqual(['2', '1']);
   });

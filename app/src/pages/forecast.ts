@@ -1,6 +1,6 @@
 import { html, htmlList, type Html } from '../core/html';
 import { AuthError, getAll } from '../core/api';
-import { type ApiData, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
+import { App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
 import { head, ICON_X, opt, toast } from '../core/dom';
 import { type Group, normGroup } from '../core/feed';
 import { LS, addDays, bizDay, daysBetween, monthsFrom } from '../core/helpers';
@@ -16,6 +16,7 @@ import { projectMonthly, usualDay, type Hist } from '../features/projections';
 import { leavesOut, panelHead } from '../core/ui';
 import { bigLimit, cardEstimates, dayProfile, chosenMonths, spendMonths, typicalMonth, weeklySpend } from '../features/everyday';
 import { median } from '../features/predict';
+import type { At, FFBill, FFSplit } from '../core/firefly';
 
 /* ================= Safe-to-spend forecast ================= */
 type Income = { name: string, amount: number, p: { kind: 'semimonthly', days: [number, number] } | { kind: 'every', n: number } | { kind: 'monthly', day: number }, last: string, salary: boolean };
@@ -97,7 +98,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   recs.forEach(r => {
     const at = r.attributes; if (at.active === false) return;
     if (bills.some(b => b.attributes.active !== false && sameName(String(b.attributes.name), String(at.title)))) return;      // the same payment is already a bill: count it once
-    const t = (at.transactions || [])[0] || {}, occ: string[] = (at.repetitions || []).flatMap((x: ApiData) => x.occurrences || []).map((d: string) => String(d).slice(0, 10));
+    const t: Partial<FFSplit> = (at.transactions || [])[0] || {}, occ = (at.repetitions || []).flatMap(x => x.occurrences || []).map(d => String(d).slice(0, 10));
     // a transfer between two of the accounts in view moves money inside them: it isn't money out or in
     const sign = accIds.includes(String(t.source_id)) ? (accIds.includes(String(t.destination_id)) ? 0 : -1) : accIds.includes(String(t.destination_id)) ? 1 : 0;
     if (sign) recurDates([...new Set(occ)].sort(), to, at.repeat_until ? String(at.repeat_until).slice(0, 10) : '').forEach(d => add(d, at.title, 'Recurring', sign * inPrimary(t.amount, t.currency_code), 'rec' + r.id));
@@ -189,7 +190,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   ev.sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
   // base: the same balance without the what-ifs, to show what they change
   let bal = start, min = start, minDate = from, base = start, minBase = start, firstNeg = '';
-  const byDay: any = {}, baseDay: any = {};
+  const byDay: Record<string, number> = {}, baseDay: Record<string, number> = {};
   ev.forEach(e => {
     e.off = excluded.has(e.key); if (!e.off) { bal += e.amount; if (e.kind !== 'What if') base += e.amount; }
     e.after = bal; byDay[e.date] = bal; baseDay[e.date] = base; if (bal < min) { min = bal; minDate = e.date; } if (bal < 0 && !firstNeg) firstNeg = e.date; minBase = Math.min(minBase, base);
@@ -216,7 +217,7 @@ export type FcLoan = { id: string, name: string, debt: number, plan: { amount: n
   last: { d: string, a: number, from: string } | null, pays: { d: string, a: number, bill?: string }[] };
 type Scheduled = { date: string, label: string, kind: string, amount: number, series: string };
 const norm = (s: unknown) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-export function loanBills(loans: FcLoan[], bills: ApiData[]) {
+export function loanBills(loans: FcLoan[], bills: FFBill[]) {
   const out: Record<string, string> = {}, billIds = new Set(bills.map(b => String(b.id)));
   loans.forEach(l => l.pays.forEach(p => { if (p.bill && billIds.has(String(p.bill)) && !out[p.bill]) out[p.bill] = l.id; }));
   const linked = new Set(Object.values(out));
@@ -238,11 +239,11 @@ export function billPayers(splits: { bill_id: string, source_id: string, date: s
   splits.forEach(s => { if (s.bill_id && (!out[s.bill_id] || String(s.date) > out[s.bill_id].d)) out[s.bill_id] = { from: s.source_id, d: String(s.date) }; });
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.from]));
 }
-export function scheduledPayments(o: { from: string, to: string, accIds: string[], loans: FcLoan[], bills: ApiData[], payers: Record<string, string> }) {
+export function scheduledPayments(o: { from: string, to: string, accIds: string[], loans: FcLoan[], bills: FFBill[], payers: Record<string, string> }) {
   const { from, to, accIds } = o, out: Scheduled[] = [], done = new Set<string>();
   const add = (date: string, label: string, kind: string, amount: number, series: string) => { if (date >= from && date <= to && amount) out.push({ date, label, kind, amount, series }); };
   // A bill's dates up to the end, with any still unpaid from before today counted today (once each: overdue)
-  const billDates = (at: ApiData) => billDatesTo(at, to).map(d => ({ d: d < from ? from : d, late: d < from }));
+  const billDates = (at: At<FFBill>) => billDatesTo(at, to).map(d => ({ d: d < from ? from : d, late: d < from }));
   const links = loanBills(o.loans, o.bills.filter(b => b.attributes.active !== false));
   o.loans.forEach(l => {
     const h = l.last, p = l.plan;

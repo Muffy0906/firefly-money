@@ -3,9 +3,11 @@ import { billAmountOf, billCurrencies, billPayload, tidyErrors, type BillInput }
 import { billPart, groupBills } from '../app/src/features/billparts';
 import { moneyIn, S } from '../app/src/core/base';
 import { readFileSync } from 'node:fs';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 const ok: BillInput = { name: 'School Fees', min: '100000', max: '', date: '2026-12-05', freq: 'monthly', every: '1', end: '', ext: '', group: '', notes: '', active: true, currency: 'INR' };
-const mk = (id: string, name: string, cur: string) => ({ id, attributes: { name, amount_min: '1', amount_max: '1', currency_code: cur, repeat_freq: 'monthly', pay_dates: [], paid_dates: [] } });
+const mk = (id: string, name: string, cur: string) => raw<FFBill>({ id, attributes: { name, amount_min: '1', amount_max: '1', currency_code: cur, repeat_freq: 'monthly', pay_dates: [], paid_dates: [] } });
 
 describe('bill form payload', () => {
   it('sends the currency and amounts as strings, and no null dates when the bill has none', () => {

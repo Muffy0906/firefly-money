@@ -1,7 +1,7 @@
 import { Html, html, htmlList, joinHtml } from '../core/html';
 import { t as tr } from '../core/spanish';
 import { getAll } from '../core/api';
-import { type ApiData, App, absDiff, arr, fmtDay, money, money0, monthRange, type Range, sumDiff, todayIso, txHref } from '../core/base';
+import { App, absDiff, arr, fmtDay, money, money0, monthRange, type Range, sumDiff, todayIso, txHref } from '../core/base';
 import { closeDrawer, openDrawer } from '../core/dom';
 import { gone, sorry } from '../core/arrive';
 import { nameAvatar, normGroup } from '../core/feed';
@@ -14,6 +14,7 @@ import { barChart } from './charts';
 import { pageCard, pageOpt } from './pageopts';
 import { type Mover, chargesOf, lessRefundCharges, trends } from './unusual';
 import { emptyNote, listMore, panelHead, said } from '../core/ui';
+import type { FFBill, FFGroup, FFInsight, Listed } from '../core/firefly';
 
 /* ================= One month's report =================
    What Reports adds when it covers one month: a few plain sentences on top, the month against a usual one, and cards
@@ -32,7 +33,7 @@ const soFarOf = (cur: Month) => { const t = todayIso(), soFar = cur.end >= t; re
 // Income sources picked for the first tile ("Earned" counts every deposit; picking only your pay shows what it really is).
 // Saved on this device; none picked = every deposit.
 export const paySources = () => new Set((LS.get('recapSources', []) as unknown[]).map(String));
-export const paidBy = (res: ApiData, on: Set<string>) => arr(res).filter(x => on.has(String(x.id))).reduce((a, x) => a + absDiff(x), 0);
+export const paidBy = (res: Listed<FFInsight>, on: Set<string>) => arr(res).filter(x => on.has(String(x.id))).reduce((a, x) => a + absDiff(x), 0);
 export const payLink = (n: number) => html`<button type="button" class="link" data-onclick="App.payForm()">${n ? n + ' source' + (n === 1 ? '' : 's') : 'Count only my pay'}</button>`;
 async function payForm() {
   const L = await lists(), on = paySources();
@@ -46,7 +47,7 @@ function paySave(f: HTMLFormElement) {
 
 /* ---------- What it reads, besides the report's own numbers ---------- */
 // (past: the usual months that could be read. What the cards need goes through the page's read(), so one that fails says so, see core/arrive.ts)
-type MonthData = { before: ApiData, sources: ApiData, past: [ApiData, ApiData][], payees: ApiData, spends: ApiData[], bills: ApiData[], refunds: Refund[] };
+type MonthData = { before: FFInsight[], sources: FFInsight[], past: [FFInsight[], FFInsight[]][], payees: FFInsight[], spends: FFGroup[], bills: FFBill[], refunds: Refund[] };
 export async function loadMonth(cur: Month, rs: Promise<Refund[]>, read: <T>(p: Promise<T>) => Promise<T>): Promise<MonthData> {
   const k = usualOver(), { soFar, days } = soFarOf(cur), last = addDays(cur.start, -1), before = { start: monthRange(cur.y, cur.m - k).start, end: last };
   const g = (path: string, p: Range) => insight(path, p, rs), quiet = (path: string, p: Range) => g(path, p).catch(() => []);      // quiet: no comparison without it
@@ -73,7 +74,7 @@ const vsUsual = (now: number, then: number, up = 'up') => {
 };
 type CatRow = { name: string, v: number };
 // (net: null when what was earned or spent couldn't be read)
-export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats, payees }: { earned: number, spent: number, net: number | null, cats: CatRow[], payees: ApiData }) {
+export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats, payees }: { earned: number, spent: number, net: number | null, cats: CatRow[], payees: FFInsight[] }) {
   const t = todayIso(), k = usualOver(), { soFar, days } = soFarOf(cur), groups = D.spends.map(normGroup);
   const splits = groups.flatMap(g => g.splits.filter(s => s.type === 'withdrawal').map(s => ({ ...s, gid: g.id, day: String(s.date).slice(0, 10) }))).filter(s => s.day >= cur.start && s.day <= cur.end);
   // Months with no spending don't pull the average down. Income isn't compared until the month is over: paydays come in lumps, so half a month says little.

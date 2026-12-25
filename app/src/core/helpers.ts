@@ -1,4 +1,4 @@
-import { type ApiData, App, isoDate, parseIso } from './base';
+import { App, isoDate, parseIso } from './base';
 
 /* Small shared helpers: dates, local settings, downloads. */
 export function saveBlob(blob: Blob, name: string) {
@@ -9,7 +9,7 @@ export function saveBlob(blob: Blob, name: string) {
 export const addDays = (iso: string, n: number) => { const d = parseIso(iso); d.setDate(d.getDate() + n); return isoDate(d); };
 export const fmtSize = (b: number) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b > 1024 ? Math.round(b / 1024) + ' KB' : (b || 0) + ' B';
 export const LS = {
-  get(k: string, d?: unknown): ApiData { try { const v = localStorage.getItem('money.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  get(k: string, d?: unknown): any { try { const v = localStorage.getItem('money.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem('money.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } if (App.prefChanged) App.prefChanged(k); },
 };
 // Transactions that needn't show as new on To do (pages/review.ts): ones you added yourself or have already dealt with

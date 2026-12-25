@@ -3,6 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { App, S } from '../app/src/core/base';
 import { $, confirm, drawer, fail, fill, freshApp, on, open, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
 import { comingBills } from '../app/src/pages/overview';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 vi.setConfig({ testTimeout: 30000 });      // a busy computer is slower, not broken
 beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
@@ -128,7 +130,7 @@ describe('bills', () => {
     await App.cardPay('3'); expect(S.form).toMatchObject({ type: 'transfer', dst: '3' }); expect(writes()).toEqual([]);
   });
   it('lists only the next installment of a split bill as coming up', () => {
-    const part = (id: string, n: number, date: string) => ({ id, attributes: { name: `Sofa (part ${n}/3)`, currency_code: 'USD', amount_min: '40', amount_max: '40', pay_dates: [date] } });
+    const part = (id: string, n: number, date: string) => raw<FFBill>({ id, attributes: { name: `Sofa (part ${n}/3)`, currency_code: 'USD', amount_min: '40', amount_max: '40', pay_dates: [date] } });
     const [row] = comingBills([part('91', 1, '2026-10-25'), part('92', 2, '2026-11-25'), part('93', 3, '2026-12-25')]);
     expect(row).toMatchObject({ next: '2026-10-25', amount: 40, pay: ['91'] });
   });
@@ -214,17 +216,17 @@ describe('reconcile', () => {
   it('works out the difference as rows are ticked, and marks them', async () => {
     await open('reconcile/3'); expect(String(S.pageHtml)).toContain('Ticked balance');     // part of the page, not filled in after it slides in
     expect($('rc-actions').querySelector<HTMLButtonElement>('.primary')!.disabled).toBe(true);
-    App.recAll(true); const n = S.rec.checked.size; expect(n).toBeGreaterThan(1); expect(text($('rc-actions'))).toContain('Mark ' + n + ' as reconciled');
-    const box = view().querySelector<HTMLInputElement>('input[data-rec]')!; box.checked = false; App.recTick(box); expect(S.rec.checked.size).toBe(n - 1);
+    App.recAll(true); const n = S.rec!.checked.size; expect(n).toBeGreaterThan(1); expect(text($('rc-actions'))).toContain('Mark ' + n + ' as reconciled');
+    const box = view().querySelector<HTMLInputElement>('input[data-rec]')!; box.checked = false; App.recTick(box); expect(S.rec!.checked.size).toBe(n - 1);
     App.recAll(false); box.checked = true; App.recTick(box);
-    $('rc-bal').value = '1'; App.recCalc(); expect(text($('rc-kpis'))).toContain('Difference'); expect(S.rec.diff).not.toBe(0);
+    $('rc-bal').value = '1'; App.recCalc(); expect(text($('rc-kpis'))).toContain('Difference'); expect(S.rec!.diff).not.toBe(0);
     const p = App.recFinish(); expect(await confirm()).toContain('isn’t zero'); await p; await saved('1 transaction reconciled'); expect(last().body.transactions[0].reconciled).toBe(true);
   });
   it('offers an adjustment for what is left over', async () => {
-    await open('reconcile/1'); $('rc-bal').value = '0'; App.recCalc(); const d = S.rec.diff!; expect(d).toBeLessThan(0);
+    await open('reconcile/1'); $('rc-bal').value = '0'; App.recCalc(); const d = S.rec!.diff!; expect(d).toBeLessThan(0);
     // Firefly's own type for it, with the account on one side only, so it is neither spending nor income
     const p = App.recAdjust(); expect(await confirm()).toContain('doesn’t count as spending or income'); await p; await saved('Adjustment added');
-    expect(last()).toMatchObject({ method: 'POST', path: '/transactions', body: { transactions: [{ type: 'reconciliation', amount: String(Math.abs(d)), date: S.rec.end, reconciled: true, source_id: '1' }] } });
+    expect(last()).toMatchObject({ method: 'POST', path: '/transactions', body: { transactions: [{ type: 'reconciliation', amount: String(Math.abs(d)), date: S.rec!.end, reconciled: true, source_id: '1' }] } });
     expect(last().body.transactions[0].destination_id).toBeUndefined();
   });
 });

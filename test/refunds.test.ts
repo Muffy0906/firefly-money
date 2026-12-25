@@ -28,9 +28,9 @@ describe('refunds come off spending', () => {
   it('takes refunds off a budget’s spending without changing the cached answer', () => {
     const b = { id: '2', attributes: { name: 'Fun', spent: [{ sum: '-100', currency_code: 'USD' }] } };
     const [out] = budgetsLessRefunds([b], [refund({})], range);
-    expect(out.attributes.spent.reduce((s: number, x: { sum: string }) => s + +x.sum, 0)).toBe(-70);
+    expect(out.attributes.spent!.reduce((s, x) => s + +x.sum, 0)).toBe(-70);
     expect(b.attributes.spent).toHaveLength(1);
-    expect(budgetsLessRefunds([b], [refund({ amount: 500 })], range)[0].attributes.spent.reduce((s: number, x: { sum: string }) => s + +x.sum, 0)).toBe(0);
+    expect(budgetsLessRefunds([b], [refund({ amount: 500 })], range)[0].attributes.spent!.reduce((s, x) => s + +x.sum, 0)).toBe(0);
     expect(budgetsLessRefunds([b], [refund({ date: '2026-09-30' })], range)).toEqual([b]);      // another month's
   });
   it('doesn’t say what a budget spent when it can’t tell which budget a refund is for', () => {

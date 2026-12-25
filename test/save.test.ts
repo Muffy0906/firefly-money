@@ -6,6 +6,7 @@ import { normGroup, txRows } from '../app/src/core/feed';
 import { saveParts } from '../app/src/core/save';
 import '../app/src/features/bulk';
 import '../app/src/features/picker';
+import { raw } from './support/raw';
 
 vi.mock('../app/src/core/router', async orig => ({ ...(await orig<typeof import('../app/src/core/router')>()), route: vi.fn(async () => {}) }));
 
@@ -42,7 +43,7 @@ describe('saving a change to a split from a filtered list', () => {
     expect(puts).toEqual([]);
   });
   // What a category, tag or search list gives: only the part that matches
-  const shown = () => normGroup(group([parts[1]]));
+  const shown = () => normGroup(raw(group([parts[1]])));
   it('the category chip in a row changes that part only', async () => {
     document.body.innerHTML = '<div id="view"></div><div id="pickpop" hidden></div><div id="toast"></div>';
     document.getElementById('view')!.innerHTML = String(txRows([shown()]));

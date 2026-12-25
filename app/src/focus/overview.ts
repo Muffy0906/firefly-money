@@ -1,7 +1,7 @@
 import { html } from '../core/html';
 import { api, getAll } from '../core/api';
 import { apart, arrive, gone, sorry } from '../core/arrive';
-import { type ApiData, App, arr, fmtDay, money0, monthRange, spentSum, todayIso, viewPeriod, viewYM } from '../core/base';
+import { App, arr, fmtDay, money0, monthRange, spentSum, todayIso, viewPeriod, viewYM } from '../core/base';
 import { billsWindow, isAsset, isLiab } from '../core/lists';
 import { budgetsLessRefunds, refundsIn } from '../features/refunds';
 import { gettingStarted } from '../features/started';
@@ -14,6 +14,7 @@ import { FOCUS_VIEWS } from '../core/router';
 import { LS, daysBetween } from '../core/helpers';
 import { card, cards, delta, head, line, month, none, type Num, numbers, rows, waitChart, waitRows, waitValue } from './parts';
 import { balanceLine, catHref, changeRows, dayPoints, dayTicks, earnedIn, late, lastMonthSoFar, running, shareRows, sharesIn, span, spentDays, spentIn, unstarted, worthLine } from './data';
+import type { FFBudget } from '../core/firefly';
 
 /* Overview: how this month is going, what is safe to spend and what you're worth, each with its trend; where the money
    went and what is due next. A month that is over shows what was kept and what changed instead. Anything that can't wait
@@ -25,7 +26,7 @@ FOCUS_VIEWS[''] = async (r, paint) => {
   const spentP = read(spentIn(cur, rs));
   const parts = {
     spent: spentP, before: spentIn(then, rs).catch(() => 0), earned: read(earnedIn(cur, rs)), cats: read(sharesIn(cur, [then], rs)), bills: read(getAll('/bills', billsWindow())),
-    budgets: (live ? read(Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur))) : []) as Promise<ApiData[]>,
+    budgets: (live ? read(Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur))) : []) as Promise<FFBudget[]>,
     limits: (live ? read(budgetLimits(cur, L)) : {}) as Promise<Record<string, BudgetLimit>>,
     days: Promise.all([spentDays(cur), spentDays(prev)]).catch(() => null),
     safe: (live ? forecastModel(LS.get('fcAccount', ''), fcHorizon()).catch(() => null) : null) as Promise<Awaited<ReturnType<typeof forecastModel>> | null>,

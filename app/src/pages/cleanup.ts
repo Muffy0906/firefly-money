@@ -1,11 +1,12 @@
 import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { withAuth } from '../core/auth';
-import { App, arr, type ApiData } from '../core/base';
+import { App, arr } from '../core/base';
 import { confirmBox, head, toast, backLink } from '../core/dom';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { doneState } from '../core/ui';
+import type { At, FFGroup, FFRecurrence, Page } from '../core/firefly';
 
 /* ================= Clean up: payees, income sources, categories, tags and budgets that nothing uses =================
    One pass over every transaction and recurring transaction narrows it down; then each candidate is asked for its
@@ -23,13 +24,13 @@ const KINDS: [Kind, string, string][] = [
 const ownPath = (k: Kind, x: Item) => k === 'payees' || k === 'sources' ? '/accounts/' + x.id : '/' + k + '/' + encodeURIComponent(x.id);
 export type Used = { accounts: Set<string>, categories: Set<string>, budgets: Set<string>, tags: Set<string> };
 // What the transactions and recurring transactions use: account, category and budget ids, and tag names
-export function usedBy(groups: ApiData[]): Used {
+export function usedBy(groups: (FFGroup | FFRecurrence)[]): Used {
   const u: Used = { accounts: new Set(), categories: new Set(), budgets: new Set(), tags: new Set() };
-  groups.forEach(g => ((g.attributes || {}).transactions || []).forEach((s: ApiData) => {
+  groups.forEach(g => ((g.attributes || {} as At<FFGroup>).transactions || []).forEach(s => {
     [s.source_id, s.destination_id].forEach(id => id != null && u.accounts.add(String(id)));
     if (s.category_id != null) u.categories.add(String(s.category_id));
     if (s.budget_id != null) u.budgets.add(String(s.budget_id));
-    (s.tags || []).forEach((t: unknown) => u.tags.add(String(t).toLowerCase()));
+    (s.tags || []).forEach(t => u.tags.add(String(t).toLowerCase()));
   }));
   return u;
 }
@@ -60,7 +61,7 @@ VIEWS.cleanup = async (r, paint) => {
   const keep = new Set<string>();
   for (let i = 0; i < all.length; i += 6) {
     progress('Double-checking ' + Math.min(i + 6, all.length) + ' of ' + all.length + ' unused items…', 35 + Math.round(60 * i / all.length));
-    await Promise.all(all.slice(i, i + 6).map(({ k, x }) => api(ownPath(k, x) + '/transactions', { params: { limit: 1, page: 1 }, fresh: true })
+    await Promise.all(all.slice(i, i + 6).map(({ k, x }) => api<Page<FFGroup>>(ownPath(k, x) + '/transactions', { params: { limit: 1, page: 1 }, fresh: true })
       .then(res => { if (arr(res).length) keep.add(k + ':' + x.id); }).catch(e => { if (e instanceof AuthError) throw e; keep.add(k + ':' + x.id); })));
   }
   found = Object.fromEntries((Object.keys(cand) as Kind[]).map(k => [k, cand[k].filter(x => !keep.has(k + ':' + x.id)).sort((a, b) => a.name.localeCompare(b.name))])) as Record<Kind, Item[]>;

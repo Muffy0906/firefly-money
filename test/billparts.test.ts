@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { billDays, billDueDates, billDues, billScope, billSettled } from '../app/src/pages/bills';
 import { billPart, groupBills } from '../app/src/features/billparts';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 type Pay = { date: string, amount: string, cur?: string, fa?: string, fc?: string };
-const bill = (id: string, name: string, pay: string[], paid: Pay[] = [], more: Record<string, unknown> = {}) => ({
+const bill = (id: string, name: string, pay: string[], paid: Pay[] = [], more: Record<string, unknown> = {}) => raw<FFBill>({
   id, attributes: { name, amount_min: '500', amount_max: '500', currency_code: 'USD', repeat_freq: 'monthly', pay_dates: pay.map(d => d + 'T00:00:00-06:00'),
     paid_dates: paid.map(p => ({ transaction_group_id: 'g' + id + p.date, date: p.date + 'T00:00:00-06:00', amount: p.amount, currency_code: p.cur || 'USD', foreign_amount: p.fa, foreign_currency_code: p.fc })), ...more },
 });

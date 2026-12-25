@@ -15,6 +15,7 @@ import { savedRow } from '../features/savedsearch';
 import { type Lists, lists } from '../core/lists';
 import { VIEWS, hashWith, loadLazy } from '../core/router';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
+import type { FFGroup, Page } from '../core/firefly';
 
 /* ================= Transactions page ================= */
 VIEWS.transactions = async (r, paint) => {
@@ -31,12 +32,12 @@ VIEWS.transactions = async (r, paint) => {
     html`${search || range ? '' : monthNav()}${onMap ? '' : customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`);
   if (onMap) {
     if (r.at) return;      // (the months either side come with the purchases loaded already)
-    const [groups] = await Promise.all([getAll(endpoint, { start: cur.start, end: cur.end, type: 'withdrawal' }), loadLazy()]);
+    const [groups] = await Promise.all([getAll<FFGroup>(endpoint, { start: cur.start, end: cur.end, type: 'withdrawal' }), loadLazy()]);
     return App.txMap(groups.map(normGroup), cur.all ? '' : cur.label, !!paint.live, (sum, body) => paint(html`${title(sum)}${body}`));
   }
   const query = amountQuery(search) + (type !== 'all' ? ' transaction_type:' + type : '');
   const load = (pg: number) => search ? api('/search/transactions', { params: { query, search: query, page: pg, limit: PAGE_SIZE } })
-    : api(endpoint, { params: { start: cur.start, end: cur.end, type, page: pg, limit: PAGE_SIZE } });
+    : api<Page<FFGroup>>(endpoint, { params: { start: cur.start, end: cur.end, type, page: pg, limit: PAGE_SIZE } });
   // The month strip loads on its own and is filled in when it's ready, so it never holds up the list
   const stripOn = !search && !scope && !range && !cur.all && pageCard('transactions', 'strip'), stripKey = cur.start + '|' + cur.end + '|' + pageOpt('transactions', 'bars');
   // Another month's strip that isn't ready yet: keep showing the one on screen (dimmed) so it can change in place
@@ -46,13 +47,13 @@ VIEWS.transactions = async (r, paint) => {
   const res = await load(page);
   // loading a month ahead: keep its strip ready too (without touching the colours of the month on screen)
   if (r.at) { if (stripOn) await monthStrip(cur, stripKey).then(h => keepStrip(stripKey, h)).catch(() => {}); return; }
-  const groups = arr(res).map(normGroup), pg = (res && res.meta && res.meta.pagination) || {};
+  const groups = arr(res).map(normGroup), pg: Partial<NonNullable<NonNullable<Page<FFGroup>['meta']>['pagination']>> = (res && res.meta && res.meta.pagination) || {};
   if (paint.live) S.txPage = groups;
   const found = search ? nameRow(search, L) : '';
   const pages = pg.total_pages || 1, total = pg.total ?? groups.length;
   // Filtered by a tag, budget, category or bill: the net of every transaction in the period (all pages, not just this one)
   // Adding them up can take every page of them, so the list doesn't wait for it: the total lands in its place when it is ready
-  const netP = !(scope && !search && groups.length) ? null : (pages > 1 ? getAll(endpoint, { start: cur.start, end: cur.end, type }).then(a => a.map(normGroup)) : Promise.resolve(groups))
+  const netP = !(scope && !search && groups.length) ? null : (pages > 1 ? getAll<FFGroup>(endpoint, { start: cur.start, end: cur.end, type }).then(a => a.map(normGroup)) : Promise.resolve(groups))
     .then(every => every.reduce((t, g) => t + signed(g), 0)).catch(() => null);
   const hold = paint.wait ?? 250, net = !netP ? null : !paint.live || hold === Infinity ? await netP : await Promise.race([netP, sleep(hold).then(() => undefined)]);
   const netHtml = (v: number | null | undefined) => html`<span id="txnet">${v === undefined ? html`${waitNum(110)} · ` : v === null ? '' : html`<strong class="num${v > 0 ? ' pos' : ''}">Total ${v > 0 ? '+' : ''}${money(v)}</strong> · `}</span>`;

@@ -1,12 +1,13 @@
 import { html } from '../core/html';
 import { getAll } from '../core/api';
-import { type ApiData, absDiff, arr, fmtD, fmtDate, fmtDay, isoDate, money0, sumDiff, todayIso, txHref } from '../core/base';
+import { absDiff, arr, fmtD, fmtDate, fmtDay, isoDate, money0, sumDiff, todayIso, txHref } from '../core/base';
 import { normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { t } from '../core/spanish';
 import { insight, lessRefundTx, type Refund, refundsIn } from '../features/refunds';
 import { nwMonths } from '../features/networth';
 import { arrow, bars, delta, goMonth, line, type Row } from './parts';
+import type { FFInsight } from '../core/firefly';
 
 /* The figures more than one Focus page needs. All of them come from the same requests as the usual pages (with refunds
    taken off spending the same way), so both layouts always agree and share what is already loaded. */
@@ -61,7 +62,7 @@ export async function sharesIn(x: Span, was: Span[], rs?: Promise<Refund[]>, by:
   const of = (r: Span) => Promise.all([insight(by.path, span(r), rs), by.none ? insight(by.none, span(r), rs) : []]);
   const [now, ...got] = await Promise.all([of(x), ...was.map(w => of(w).catch(() => null))]), then = got.filter(p => p !== null), m = new Map<string, Share>(), none = was.length && !then.length ? NaN : 0;
   const used = then.filter(([xs, none]) => arr(xs).length || sumDiff(none)).length || 1;      // (a month before there was anything doesn't pull the average down)
-  const put = (rows: ApiData, k: 'v' | 'was', part = 1) => arr(rows).forEach(c => { const id = String(c.id), e = m.get(id) || { name: String(c.name), id, v: 0, was: none }; e[k] += absDiff(c) / part; m.set(id, e); });
+  const put = (rows: FFInsight[], k: 'v' | 'was', part = 1) => arr(rows).forEach(c => { const id = String(c.id), e = m.get(id) || { name: String(c.name), id, v: 0, was: none }; e[k] += absDiff(c) / part; m.set(id, e); });
   put(now[0], 'v'); then.forEach(p => put(p[0], 'was', used));
   const un = sumDiff(now[1]), unWas = then.reduce((s, p) => s + sumDiff(p[1]), none) / used;
   if (un || unWas) m.set('', { name: t('Uncategorized'), id: '', v: un, was: unWas });

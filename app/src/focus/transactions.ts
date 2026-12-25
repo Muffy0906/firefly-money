@@ -1,7 +1,7 @@
 import { type Html, html } from '../core/html';
 import { READ_MS, api, getAll, sleep } from '../core/api';
 import { arrive } from '../core/arrive';
-import { type ApiData, App, PAGE_SIZE, S, arr, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
+import { App, PAGE_SIZE, S, arr, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
 import { backLink, head as pageHead } from '../core/dom';
 import { type Group, type Split, normGroup } from '../core/feed';
 import { FOCUS_VIEWS, hashWith, loadLazy, type Paint, type RouteInfo } from '../core/router';
@@ -16,6 +16,7 @@ import { type BudgetLimit, budgetHistory, budgetLimits } from '../pages/budgets'
 import { type TxScope, rangePeriod, txBar, txRange, txScope } from '../pages/transactions';
 import { arrow, bars, delta, editBtn, feed, head, iconLink, month, monthsTo, type Num, numbers, waitChart, waitValue } from './parts';
 import { dayTicks, earnedIn, inList, monthBars, perDay, spentDays, spentIn, usualOf } from './data';
+import type { FFBill, FFGroup } from '../core/firefly';
 
 /* Transactions: what the month came to over its spending day by day, then the list with only who, what for and how much.
    One category, budget, tag or bill is a page of its own: its trend over the last year and what it is made of. */
@@ -63,8 +64,8 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   const range = r.at ? null : txRange(r.q), cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r), [vy, vm] = range ? monthOf(parseIso(range.end)) : viewYM(r);
   const ms = monthsTo(vy, vm, 12), known = sc.name !== '#' + sc.id, budget = sc.kind === 'budget' && known, per = monthsTo(vy, vm, 1)[0];
   const parts = {
-    res: getAll(sc.endpoint, { start: cur.start < ms[0].start ? cur.start : ms[0].start, end: cur.end > ms[11].end ? cur.end : ms[11].end }),
-    bill: (sc.kind === 'bill' && known ? getAll('/bills', billsWindow()).then(bs => bs.find(b => String(b.id) === sc.id) || null).catch(() => null) : null) as Promise<ApiData | null>,
+    res: getAll<FFGroup>(sc.endpoint, { start: cur.start < ms[0].start ? cur.start : ms[0].start, end: cur.end > ms[11].end ? cur.end : ms[11].end }),
+    bill: (sc.kind === 'bill' && known ? getAll('/bills', billsWindow()).then(bs => bs.find(b => String(b.id) === sc.id) || null).catch(() => null) : null) as Promise<FFBill | null>,
     history: (budget ? budgetHistory(vy, vm, 6, L).then(h => h[sc.id] || null).catch(() => null) : null) as Promise<BMonth[] | null>,
     limits: (budget ? budgetLimits(per, L).catch(() => null) : null) as Promise<Record<string, BudgetLimit> | null>,
   };
@@ -96,7 +97,7 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   if (paint.live) {
     S.feed = { next: 2, pages: Math.ceil(list.length / PER), opts: {}, more: async n => list.slice((n - 1) * PER, n * PER) };
     if (limits) S.budgetLimits = limits;
-    if (bill) S.billCache = { ...S.billCache, [sc.id]: at };
+    if (bill) S.billCache = { ...S.billCache, [sc.id]: at! };
   }
   const edit = !known ? '' : sc.kind === 'category' ? editBtn(html`data-onclick="App.categoryForm('${sc.id}')"`) : sc.kind === 'budget' ? editBtn(html`data-onclick="App.budgetForm('${sc.id}')"`) : sc.kind === 'bill' ? editBtn(html`data-onclick="App.billForm('${sc.id}')"`) : '';
   paint(html`${backLink(...FROM[sc.kind])}${head(sc.name, html`${range || at ? '' : month()}${edit}`)}${numbers('one', nums)}${feed(list.slice(0, PER), { empty: at ? 'Nothing in the last 12 months.' : 'Nothing in ' + cur.label + '.', more: list.length > PER })}`);
@@ -107,6 +108,6 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
 async function mapPage(r: RouteInfo, paint: Paint, sc: TxScope) {
   if (r.at) return;
   const range = txRange(r.q), cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r);
-  const [groups] = await Promise.all([getAll(sc.endpoint, { start: cur.start, end: cur.end, type: 'withdrawal' }), loadLazy()]);
+  const [groups] = await Promise.all([getAll<FFGroup>(sc.endpoint, { start: cur.start, end: cur.end, type: 'withdrawal' }), loadLazy()]);
   return App.txMap(groups.map(normGroup), cur.label, !!paint.live, (sum, body) => paint(html`${pageHead(sc.name || (range ? cur.label : 'Map'), sum, html`${iconLink('viewlist', 'List', hashWith({ view: '' }))}${range ? '' : month()}`)}${body}`));
 }

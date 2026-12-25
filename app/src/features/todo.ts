@@ -77,7 +77,7 @@ export const pastOf = (groups: RawGroup[], today: string) => {
 type New = RawPart & { tags?: string[] | null };
 const tagged = (g: RawGroup, tag: string) => parts(g).some((t: New) => (t.tags || []).some(x => String(x).toLowerCase() === tag));
 export const toCheck = (g: RawGroup) => tagged(g, 'check amount');
-export function newOnes(queue: RawGroup[], log: Filed[]): RawGroup[] {
+export function newOnes<G extends RawGroup>(queue: G[], log: Filed[]): G[] {
   const filed = new Set(log.map(e => e.g));
   const out = queue.filter(g => toCheck(g) || !(filed.has(String(g.id)) || tagged(g, 'apple pay') || parts(g).some(t => isMoney(t) && !t.category_name)));
   return [...out.filter(toCheck), ...out.filter(g => !toCheck(g))];

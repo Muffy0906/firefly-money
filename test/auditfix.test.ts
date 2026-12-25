@@ -4,9 +4,11 @@ import { money } from '../app/src/core/base';
 import { billDatesTo, billDays, billDueDates, billPaidIn, billsFrom } from '../app/src/pages/bills';
 import { scheduledPayments } from '../app/src/pages/forecast';
 import { trends } from '../app/src/features/unusual';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 // Firefly's own shapes: paid_dates only inside the range asked, pay_dates every date after the latest payment in it
-const bill = (freq: string, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => ({
+const bill = (freq: string, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => raw<FFBill>({
   id: '1', attributes: { name: 'Rent', amount_min: '100', amount_max: '100', repeat_freq: freq, skip: 0, active: true, date: '2026-01-01',
     pay_dates: pay.map(d => d + 'T00:00:00-04:00'), paid_dates: paid.map(d => ({ transaction_group_id: 'g' + d, date: d + 'T00:00:00-04:00' })), ...more } });
 const NOV = { start: '2026-11-01', end: '2026-11-30' };

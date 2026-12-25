@@ -11,14 +11,17 @@ import { VIEWS, route } from '../core/router';
 import { INTEREST_RE, debtInsight, debtPanel, interestPaid } from '../features/moneyhealth';
 import { kpi } from '../core/ui';
 import { t } from '../core/spanish';
+import type { FFGroup } from '../core/firefly';
 
 /* ---------- Loan history (payments into each loan) ---------- */
 // strict: a loan whose payments can't be read is an error, not a loan nothing is paid on
+type Pay = { d: string, a: number, from: string, bill: string };
+export type LoanHistory = { borrowed: number, paid: number, pays: Pay[], last: Pay | null, monthly: number, interest: number, pct: number | null };
 export async function loanHistory(loans: Account[], strict = false) {
-  const out: any = {};
+  const out: Record<string, LoanHistory> = {};
   await Promise.all(loans.map(async l => {
-    const groups = (await getAll('/accounts/' + l.id + '/transactions').catch(e => { if (strict) throw e; return []; })).map(normGroup);
-    const pays: { d: string, a: number, from: string, bill: string }[] = [];
+    const groups = (await getAll<FFGroup>('/accounts/' + l.id + '/transactions').catch((e): FFGroup[] => { if (strict) throw e; return []; })).map(normGroup);
+    const pays: Pay[] = [];
     let borrowed = Math.abs(l.opening), repaid = 0, charged = 0;
     groups.forEach(g => g.splits.forEach(s => {
       if (s.type === 'opening balance') return;
@@ -128,7 +131,7 @@ async function loanPay(id: string, v: string) {
   });
 }
 function loanFixed(id: string) {
-  const p = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', fixed: {} }), m = (S.loanModel || []).find((x: LoanModel) => x.id === id);
+  const p = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', fixed: {} }), m = (S.loanModel || []).find(x => x.id === id);
   p.fixed = { ...p.fixed, [id]: !(m && m.fixed) }; LS.set('loanPlan', p); route();
 }
 function loanSet(k: string, v: string) { const p = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', target: '' }); p[k] = k === 'extra' ? Math.max(0, num(v)) : v; LS.set('loanPlan', p); route(); }

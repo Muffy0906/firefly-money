@@ -1,9 +1,11 @@
 import { type Html, html, htmlList } from '../core/html';
-import { type ApiData, App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
+import { App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
 import { ICON_X, vt, vtName } from '../core/dom';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, ordinal } from '../core/lists';
 import { insight, refundsIn } from './refunds';
+import type { FFBudget } from '../core/firefly';
+import type { BudgetLimit } from '../pages/budgets';
 
 // A card's next payment day on or after today: its day this month, or next month's, each clamped to the month's length
 export function cardDue(now: Date, day: number) {
@@ -24,7 +26,7 @@ const INS_ICON: Record<string, Html> = {
   spark: html`<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`,
   check: html`<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>`,
 };
-type InsightArgs = { cur: Period, future: boolean, budgets: ApiData[], limits: Record<string, ApiData>, cards: Account[], trend: { label: string, income: number, spend: number }[], max?: number };
+type InsightArgs = { cur: Period, future: boolean, budgets: FFBudget[], limits: Record<string, BudgetLimit>, cards: Account[], trend: { label: string, income: number, spend: number }[], max?: number };
 async function insightCards({ cur: period, future, budgets, limits, cards, trend, max }: InsightArgs) {
   if (future) return '';
   const cur = period as Period & { y: number, m: number };     // always one month here: not shown for all time or the future

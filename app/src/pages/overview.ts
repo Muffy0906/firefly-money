@@ -4,7 +4,7 @@ import { api, getAll } from '../core/api';
 import { apart, arrive, gone, sorry } from '../core/arrive';
 import { paceForecast } from '../features/projections';
 import { monthEnd } from '../features/predict';
-import { ALL_START, App, S, absDiff, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, num, sumDiff, todayIso, txHref, type ApiData, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
+import { ALL_START, App, S, absDiff, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, num, sumDiff, todayIso, txHref, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
 import { head, monthNav, toast } from '../core/dom';
 import { type Group, acctAmt, catColor, normGroup, txRows } from '../core/feed';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
@@ -26,11 +26,12 @@ import { groupBills } from '../features/billparts';
 import { auditSubs } from '../features/subaudit';
 import { subAuditTile } from '../features/subauditview';
 import { type BudgetLimit, budgetLimits, budgetPace } from './budgets';
-import { loanHistory, monthlyRate } from './loans';
+import { type LoanHistory, loanHistory, monthlyRate } from './loans';
 import { type Piggy, normPiggy, paceBits } from './piggy';
 import { INVEST_RE } from '../features/moneyhealth';
 import { budgetsLessRefunds, insight, lessRefundTx, refundsIn } from '../features/refunds';
 import { panelHead, emptyNote, leavesOut } from '../core/ui';
+import type { FFBill, FFBudget, FFGroup, FFInsight, FFPreference, FFSummary, One, Page } from '../core/firefly';
 
 /* ================= Overview ================= */
 type CatRow = { name: string, id?: string, amt: number, prev: number };
@@ -75,9 +76,9 @@ VIEWS[''] = async (r, paint) => {
   const rsFor = (x: { start: string, end: string }) => x.start >= span.start && x.end <= span.end ? monthsRs : undefined;
   // Every card is drawn as soon as what it needs is in (core/arrive.ts); the ones still waiting show placeholders
   // Only what the cards on the page need: a card that's off (Customize → Add cards) costs no requests
-  const none = Promise.resolve([] as any), noTags = () => new Map<string, Map<string, number>>();
+  const none = Promise.resolve([] as never[]), noTags = () => new Map<string, Map<string, number>>();
   const core = {
-    summary: api('/summary/basic', { params: p(cur) }).catch(() => ({})),
+    summary: api<FFSummary>('/summary/basic', { params: p(cur) }).catch((): FFSummary => ({})),
     catNow: read(insight('/insight/expense/category', p(cur), rsFor(cur))), catPrev: all ? [] : read(insight('/insight/expense/category', lastMonth, rsFor(prev))),
     noCatNow: read(insight('/insight/expense/no-category', p(cur), rsFor(cur))), noCatPrev: all ? [] : read(insight('/insight/expense/no-category', lastMonth, rsFor(prev))),
     trend: read(Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', p(mo), monthsRs), insight('/insight/expense/total', p(mo), monthsRs)])
@@ -132,13 +133,13 @@ VIEWS[''] = async (r, paint) => {
     const computedNW = own.filter(a => isAsset(a) && a.netWorth).reduce((s, a) => s + a.balance, 0) - loans.filter(l => l.netWorth).reduce((s, l) => s + l.debt, 0);
     // Firefly's own net worth figure only counts the main currency (or converts with its stored rates), so with accounts
     // in other currencies the figure is worked out here from balances converted at today's rate (core/fx.ts)
-    const netWorth = nwKey && !own.some(a => a.nat) ? num(summary[nwKey].monetary_value) : computedNW;
+    const netWorth = nwKey && !own.some(a => a.nat) ? num(summary![nwKey].monetary_value) : computedNW;
     const nil = { income: 0, spend: 0 }, last = (all ? allTot : trend && trend[trend.length - 1]) || nil, before = all || !trend || trend.length < 2 ? nil : soFar ? { spend: prevSoFar || 0 } : trend[trend.length - 2];
 
     // categories
     const cats = new Map<string, CatRow>(), catsIn = [catNow, catPrev, noCatNow, noCatPrev];
-    arr(catNow).forEach(x => cats.set(x.name, { name: x.name, id: x.id, amt: absDiff(x), prev: 0 }));
-    arr(catPrev).forEach(x => { const c = cats.get(x.name) || { name: x.name, id: x.id, amt: 0, prev: 0 }; c.prev = absDiff(x); cats.set(x.name, c); });
+    arr<FFInsight>(catNow).forEach(x => cats.set(x.name, { name: x.name, id: x.id, amt: absDiff(x), prev: 0 }));
+    arr<FFInsight>(catPrev).forEach(x => { const c = cats.get(x.name) || { name: x.name, id: x.id, amt: 0, prev: 0 }; c.prev = absDiff(x); cats.set(x.name, c); });
     const un = sumDiff(noCatNow), unP = sumDiff(noCatPrev);
     if (un || unP) cats.set('Uncategorized', { name: 'Uncategorized', amt: un, prev: unP });
 
@@ -230,7 +231,7 @@ function fillIn(markup: Html, keep = false) {
   if (App.fitSankey) App.fitSankey();
   return true;
 }
-function activityTile(tx: ApiData[] | null, range: string, today: string) {
+function activityTile(tx: FFGroup[] | null, range: string, today: string) {
   if (!tx) return quietPanel('activity', 'Firefly isn’t answering, so nothing is shown.');
   const buys = tx.map(normGroup).flatMap(g => g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: String(x.date), amount: x.amount })));
   const first = buys.reduce((m, b) => !m || b.date.slice(0, 10) < m ? b.date.slice(0, 10) : m, '');
@@ -241,7 +242,7 @@ const scorecardShown = () => SC_KEYS.some(tileOn) && scorecardOn();
 // A score card: nothing when the scorecard is switched off in Settings, 'off' (offered under Add cards) when not added, else its loading placeholder or the card
 const scoreCard = (k: string, slow: unknown, card: () => Html) => !scorecardOn() ? '' : !tileOn(k) ? 'off' : slow ? card() : skeletonPanel(k);
 const habitsShown = () => tileOn('habits') && habitsOn() && !habitsHiddenToday();
-function habitsTile(buys: Buy[] | null | undefined, bills: ApiData[], budgets: ApiData[], limits: Record<string, BudgetLimit>, future: boolean, nw: NetWorthPoint[] | null | undefined, goals: Piggy[] | null | undefined, today: string) {
+function habitsTile(buys: Buy[] | null | undefined, bills: FFBill[], budgets: FFBudget[], limits: Record<string, BudgetLimit>, future: boolean, nw: NetWorthPoint[] | null | undefined, goals: Piggy[] | null | undefined, today: string) {
   if (!buys) return quietPanel('habits', 'Firefly isn’t answering, so nothing is shown.');
   const week = addDays(today, 7), live = bills.filter(b => b.attributes.active !== false);
   const lim = budgets.filter(b => limits[String(b.id)] && limits[String(b.id)].amount);
@@ -278,9 +279,9 @@ function skeletonPanel(k: string) {
   return html`<section class="panel sk-panel" aria-busy="true"${known ? html` style="height:${known}px;min-height:0;flex:1 0 ${known}px"` : ''}><h2>${DASH_NAMES[k] || ''}</h2><p class="lead">&nbsp;</p><div class="sk"${known ? '' : html` style="height:${SK_FALLBACK[k] || 120}px"`}></div></section>`;
 }
 // How many were filed for you lately (core/filing.ts), asked only when that's switched on
-const filedLately = () => LS.get('filingOn', false) ? api('/preferences/money_filing').then(r => (JSON.parse(r.data.attributes.data).log as { t: number }[]).filter(e => e.t > Date.now() / 1000 - 14 * 86400).length).catch(() => 0) : 0;
+const filedLately = () => LS.get('filingOn', false) ? api<One<FFPreference>>('/preferences/money_filing').then(r => (JSON.parse(r.data.attributes.data as string).log as { t: number }[]).filter(e => e.t > Date.now() / 1000 - 14 * 86400).length).catch(() => 0) : 0;
 // gaps: something it looks at couldn't be read, so it never says that all is well
-function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual, gaps }: { uncat: ApiData, filed: number, uncatQ: string, bills: ApiData[], budgets: ApiData[], limits: Record<string, BudgetLimit>, future: boolean, unusual?: Flag[] | null, gaps?: boolean }) {
+function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual, gaps }: { uncat: Page<FFGroup> | null | undefined, filed: number, uncatQ: string, bills: FFBill[], budgets: FFBudget[], limits: Record<string, BudgetLimit>, future: boolean, unusual?: Flag[] | null, gaps?: boolean }) {
   const items: Html[] = [];
   const n = uncat && uncat.meta && uncat.meta.pagination ? uncat.meta.pagination.total : 0;
   const [ny, nm] = nowMonth(), lastMonth = monthRange(ny, nm - 1), cur = monthRange(ny, nm);
@@ -345,21 +346,21 @@ function spendingPanel(cats: CatRow[], future: boolean, all: boolean, count = 6,
   return html`<section class="panel">${panelHead('Where it went', html`Spending by category ${all ? 'of all time' : 'this month'}${cmp ? ', against last month' + (part ? ' up to the same day' : '') : ''}`)}${chart || html`${emptyNote(html`${future ? 'This month hasn’t started yet.' : 'No spending recorded ' + (all ? 'yet.' : 'this month.')}`)}`}</section>`;
 }
 // A card row: the whole row opens the account; Record payment (owed > 0) opens a transfer to the card for what is owed, like on a bill
-export function payRow(a: Account, v: number, paidOff: boolean, sparks: any = {}, nv = v) {      // nv: the same figure in the account's own currency
+export function payRow(a: Account, v: number, paidOff: boolean, sparks: Record<string, number[]> = {}, nv = v) {      // nv: the same figure in the account's own currency
   const main = html`<span class="name">${a.name}</span>${sparks[a.id] ? App.sparkline(sparks[a.id], paidOff) : ''}<span class="num">${paidOff && !v ? html`<span class="down">Paid off</span>` : acctAmt(a, nv, v)}</span>`;
   if (!(paidOff && v > 0)) return html`<a class="row" href="#/account/${a.id}">${main}</a>`;
   return html`<div class="row payrow"><a class="rowmain" href="#/account/${a.id}">${main}</a><button type="button" class="btn small primary" data-onclick="App.cardPay('${a.id}')" aria-label="Record a payment to ${a.name}">${recordLabel}</button></div>`;
 }
-function balancesPanel(title: string, lead: string, items: Account[], val: (a: Account) => number, paidOff: boolean, sparks: any = {}, invest: Account[] = []) {
+function balancesPanel(title: string, lead: string, items: Account[], val: (a: Account) => number, paidOff: boolean, sparks: Record<string, number[]> = {}, invest: Account[] = []) {
   const rows = htmlList([...items].sort((a, b) => val(b) - val(a)).map(a => payRow(a, val(a), paidOff, sparks, a.nat ? val({ ...a, ...a.nat }) : val(a))));
   const left = [...new Set([...items, ...invest].filter(a => a.unconv).map(a => a.currency))];
   return html`<section class="panel">${panelHead(title, lead)}${items.length ? html`<div class="total num">${money0(items.reduce((s, a) => s + val(a), 0))}</div>${leavesOut(left)}<div class="list">${rows}</div>` : html`${emptyNote(html`None yet. <a class="link" href="#/accounts">Add an account</a>`)}`}${invest.length ? html`<a class="row" href="#/accounts" style="margin-top:8px;padding-top:12px;border-top:1px solid var(--line);text-decoration:none;color:inherit"><span class="name">${t('Investments')}</span><span class="num neutral" style="text-decoration:none">${money0(invest.reduce((s, a) => s + val(a), 0))}</span></a>` : ''}</section>`;
 }
-function loansPanel(loans: Account[], prog: any = {}) {
+function loansPanel(loans: Account[], prog: Record<string, LoanHistory> = {}) {
   // The biggest four; the rest are a tap away on Loans, so one long list doesn't set the height of its whole row
   const sorted = [...loans].sort((a, b) => b.debt - a.debt), more = sorted.length > 4 ? sorted.length - 3 : 0;
   const rows = htmlList(sorted.slice(0, more ? 3 : undefined).map(l => {
-    const pr = prog[l.id] || {}, paid = l.debt ? pr.pct ?? null : null;
+    const pr = prog[l.id] || {} as LoanHistory, paid = l.debt ? pr.pct ?? null : null;
     // The same amortization the loan planner uses (payment minus interest each month), not a plain debt ÷ payment
     // guess, so the two pages don't show a different payoff time for the same loan.
     const rate = monthlyRate(l);
@@ -427,9 +428,9 @@ function recentRows(got: Group[]) {
 }
 // Category trends: the biggest categories over the chart's months, this month against their usual. soFar: the earlier months
 // up to the same day, while this one is under way (part of a month is always below a whole one)
-function trendsPanel(labels: string[], months: (ApiData[] | null)[], ranges: Period[], soFar: (ApiData[] | null)[] | null) {
+function trendsPanel(labels: string[], months: (FFInsight[] | null)[], ranges: Period[], soFar: (FFInsight[] | null)[] | null) {
   if (months.length && !months[months.length - 1]) return html`<section class="panel">${panelHead('Category trends', '')}${emptyNote('Couldn’t load the trends. Try again in a moment.')}</section>`;
-  const by = new Map<string, { id?: string, v: number[], usual: number }>(), row = (c: ApiData) => by.get(c.name) || by.set(c.name, { id: c.id, v: Array(months.length).fill(0), usual: 0 }).get(c.name)!;
+  const by = new Map<string, { id?: string, v: number[], usual: number }>(), row = (c: FFInsight) => by.get(c.name) || by.set(c.name, { id: c.id, v: Array(months.length).fill(0), usual: 0 }).get(c.name)!;
   months.forEach((cs, i) => cs && arr(cs).forEach(c => { row(c).v[i] += absDiff(c); }));
   const past = (soFar || months.slice(0, -1)).filter(x => x != null);      // (a month that didn't load isn't a month without spending)
   past.forEach(cs => arr(cs).forEach(c => { row(c).usual += absDiff(c) / past.length; }));
@@ -443,7 +444,7 @@ function trendsPanel(labels: string[], months: (ApiData[] | null)[], ranges: Per
   return html`<section class="panel">${panelHead('Category trends', html`Your biggest categories, ${labels[0]} to ${labels[labels.length - 1]}${soFar ? ' · compared up to the same day' : ''}`)}${rows ? html`<div class="trends">${rows}</div>` : html`${emptyNote('No spending recorded yet.')}`}</section>`;
 }
 // Each budget as a ring of how much of it is used, and what's left
-function budgetsMini(budgets: ApiData[], limits: Record<string, BudgetLimit>, all: boolean, unset = true, cur: Period | null = null) {
+function budgetsMini(budgets: FFBudget[], limits: Record<string, BudgetLimit>, all: boolean, unset = true, cur: Period | null = null) {
   const entries = budgets.filter(b => b.attributes.active !== false && (unset || all || limits[String(b.id)])).map(b => {
     const spent = spentSum(b), lim = limits[String(b.id)];
     const pct = lim && lim.amount ? spent / lim.amount * 100 : 0, cls = !lim || !lim.amount ? '' : pct > 100 ? 'over' : pct >= budgetAlert() ? 'warn' : 'good';
@@ -464,7 +465,7 @@ function budgetsMini(budgets: ApiData[], limits: Record<string, BudgetLimit>, al
   return html`<section class="panel">${panelHead('Budgets', html`${periodLabel}${ahead ? html` · <span class="up">${ahead} over or near limit</span>` : ''}`, { href: '#/budgets', label: 'Insights' })}${rows ? html`<div class="brings">${rows}</div>${more > 0 ? html`<a class="link" href="#/budgets" style="display:inline-block;margin-top:12px">${more} more</a>` : ''}` : html`${emptyNote(html`No budgets yet. <a class="link" href="#/budgets">Set up a budget</a>`)}`}</section>`;
 }
 // Where the money went by who was paid (Firefly's expense accounts), against last month
-function payeesPanel(now: ApiData[], prev: ApiData[], future: boolean, all: boolean, count = 8, compare = true) {
+function payeesPanel(now: FFInsight[], prev: FFInsight[], future: boolean, all: boolean, count = 8, compare = true) {
   const before = Object.fromEntries(prev.map(x => [String(x.id), absDiff(x)]));
   const rows = now.map(x => ({ id: String(x.id), name: x.name, amt: absDiff(x), prev: before[String(x.id)] || 0 })).filter(x => x.amt > 0);
   const total = rows.reduce((t, x) => t + x.amt, 0);
@@ -476,13 +477,13 @@ function payeesPanel(now: ApiData[], prev: ApiData[], future: boolean, all: bool
   const chart = shareChart(items, html`<span class="eyebrow">Paid</span><strong class="num">${money0(total)}</strong>`, 'Spending by payee', { limit: count, other: 'Everyone else', ring: tileOpt('payees', 'style') !== 'bars', go: txHref({ type: 'withdrawal' }) });
   return html`<section class="panel">${panelHead('Top payees', html`Who you paid the most ${all ? 'of all time' : 'this month'}`)}${chart || html`${emptyNote(html`${future ? 'This month hasn’t started yet.' : 'No spending recorded ' + (all ? 'yet.' : 'this month.')}`)}`}</section>`;
 }
-function incomePanel(sources: ApiData[], all: boolean) {
+function incomePanel(sources: FFInsight[], all: boolean) {
   const rows = sources.map(x => ({ id: String(x.id), name: x.name, v: absDiff(x) })).filter(x => x.v > 0);
   const total = rows.reduce((t, x) => t + x.v, 0);
   const chart = shareChart(rows.map(x => ({ name: x.name, v: x.v, href: '#/account/' + x.id, sub: money(x.v) })), html`<span class="eyebrow">Earned</span><strong class="num">${money0(total)}</strong>`, 'Income by source', { go: txHref({ type: 'deposit' }) });
   return html`<section class="panel">${panelHead('Income sources', html`Where your money came from ${all ? 'of all time' : 'this month'}`)}${chart || html`${emptyNote(html`No income recorded ${all ? 'yet.' : 'this month.'}`)}`}</section>`;
 }
-function goalsPanel(piggies: Piggy[], done = true) {
+function goalsPanel(piggies: Piggy[] | undefined, done = true) {
   const live = (piggies || []).filter(p => p.active && p.target > 0 && (done || p.current < p.target));
   if (!live.length) return '';
   S.piggyCache = { ...S.piggyCache, ...Object.fromEntries(live.map(p => [p.id, p])) };      // for Add money
@@ -493,12 +494,12 @@ function goalsPanel(piggies: Piggy[], done = true) {
   return html`<section class="panel">${panelHead('Piggy banks', 'What you’re saving for', { href: '#/piggy', label: 'See all' })}<div class="goal-rows">${rows}</div></section>`;
 }
 // The bills due from now on (and those already late), soonest first. A split bill is one row for its next installment only: that date, that amount, that one to pay
-export function comingBills(bills: ApiData[], days = 45) {
+export function comingBills(bills: FFBill[], days = 45) {
   // A bill with no due date in the window falls back to Firefly's "next expected" date, which can be months
   // away, so only keep dates that really fall within the days this card is about (45 at most: what's fetched).
   const end = addDays(todayIso(), Math.min(45, days));
   // A date a payment already covered (paid early, or in parts) is not coming up, even when Firefly still expects it
-  const nextOf = (b: ApiData) => { const at = b.attributes, nm = String(at.next_expected_match || '').slice(0, 10); return billDueDates(at)[0] || (nm && !billSettled(at, { start: nm, end: nm }).length ? nm : ''); };
+  const nextOf = (b: FFBill) => { const at = b.attributes, nm = String(at.next_expected_match || '').slice(0, 10); return billDueDates(at)[0] || (nm && !billSettled(at, { start: nm, end: nm }).length ? nm : ''); };
   const live = bills.filter(b => b.attributes.active !== false).map(b => ({ b, next: nextOf(b) }));
   const nextById = Object.fromEntries(live.map(x => [String(x.b.id), x.next]));
   const up = groupBills(live.map(x => x.b)).map(i => { const next = i.parts.map(p => nextById[String(p.id)]).filter(Boolean).sort()[0] || '', due = i.parts.filter(p => next && nextById[String(p.id)] === next); return { i, next, due, pay: due.filter(p => billDueDates(p.attributes)[0]).map(p => String(p.id)), amount: due.reduce((s, p) => s + billAmount(p.attributes), 0) }; })
@@ -506,7 +507,7 @@ export function comingBills(bills: ApiData[], days = 45) {
   S.billCache = { ...S.billCache, ...Object.fromEntries(up.flatMap(x => x.i.parts.map(p => [String(p.id), p.attributes]))) };      // for Record payment
   return up;
 }
-function billsMini(bills: ApiData[], days = 45, max = 0) {
+function billsMini(bills: FFBill[], days = 45, max = 0) {
   const t = todayIso(), up = comingBills(bills, days);
   const more = max && up.length > max ? up.length - max : 0;      // (the tile shows the first few, All bills the rest)
   const rows = htmlList(up.slice(0, more ? max - 1 : undefined).map(({ i, next, due, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)}</span></span><span class="bill-end"><span class="num">${billMoney(amount, due)}</span>${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')" aria-label="Record a payment for ${i.name}">${recordLabel}</button>` : ''}</span></div>`));

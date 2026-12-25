@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SAVED_WINDOW_MS, looksSaved } from '../app/src/features/txform';
+import { raw } from './support/raw';
+import type { FFGroup } from '../app/src/core/firefly';
 
 const now = Date.parse('2026-11-03T12:00:00Z');
 const group = (createdAgo: number, tx: Record<string, unknown>[] = [{ description: 'Lunch', amount: '12.50', date: '2026-11-03T00:00:00+00:00' }]) =>
-  ({ id: '1', attributes: { created_at: new Date(now - createdAgo).toISOString(), transactions: tx } });
+  raw<FFGroup>({ id: '1', attributes: { created_at: new Date(now - createdAgo).toISOString(), transactions: tx } });
 const body = (tx: Record<string, unknown>[] = [{ description: 'Lunch', amount: '12.5', date: '2026-11-03' }]) => ({ transactions: tx });
 
 describe('already saved after a lost reply', () => {
@@ -20,6 +22,6 @@ describe('already saved after a lost reply', () => {
     const two = [{ description: 'A', amount: '1', date: '2026-11-03' }, { description: 'B', amount: '2', date: '2026-11-03' }];
     expect(looksSaved([group(8000, [two[0]])], body(two), now)).toBe(false);
     expect(looksSaved([group(8000, two)], body(two), now)).toBe(true);
-    expect(looksSaved([{ id: '2', attributes: { transactions: two } }], body(two), now)).toBe(false);
+    expect(looksSaved([raw({ id: '2', attributes: { transactions: two } })], body(two), now)).toBe(false);
   });
 });

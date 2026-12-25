@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { billDays, billDues, billDueDates, billPayInfo } from '../app/src/pages/bills';
 import { FX, fxSetup } from '../app/src/core/fx';
 import { S } from '../app/src/core/base';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 type Pay = { date: string, amount: string, cur?: string, fa?: string, fc?: string };
-const bill = (cur: string, min: string, pay: string[], paid: Pay[]) => ({
+const bill = (cur: string, min: string, pay: string[], paid: Pay[]) => raw<FFBill>({
   id: '1', attributes: { name: 'School Fees', amount_min: min, amount_max: min, currency_code: cur, repeat_freq: 'monthly', pay_dates: pay.map(d => d + 'T00:00:00-06:00'),
     paid_dates: paid.map(p => ({ transaction_group_id: 'g' + p.date + p.amount, date: p.date + 'T00:00:00-06:00', amount: p.amount, currency_code: p.cur, foreign_amount: p.fa, foreign_currency_code: p.fc })) },
 });
@@ -39,7 +41,7 @@ describe('bill payments in the bill’s own currency', () => {
   });
   it('a missing foreign amount falls back to the rate and is flagged approximate', () => {
     const at = bill('USD', '500', ['2026-12-01'], [{ date: '2026-11-28', amount: '42500', cur: 'INR' }]).attributes;
-    expect(billPayInfo(at, at.paid_dates[0])).toEqual({ v: 500, approx: true });
+    expect(billPayInfo(at, at.paid_dates![0])).toEqual({ v: 500, approx: true });
     expect(billDues(at)[0]).toMatchObject({ state: 'paid', approx: true });
     const part = bill('INR', '100000', ['2026-12-01'], [{ date: '2026-11-28', amount: '300', cur: 'USD' }]).attributes;
     expect(billDues(part)[0]).toMatchObject({ state: 'part', got: 25500, approx: true });

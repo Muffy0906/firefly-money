@@ -2,7 +2,7 @@ import { Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { arrive, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
-import { absDiff, type ApiData, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
+import { absDiff, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, backLink } from '../core/dom';
 import { type Group, acctAmt, balanceMoves, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
 import { sumPrimary } from '../core/fx';
@@ -10,10 +10,11 @@ import { logoDomain, setLogoSite } from '../core/logo';
 import { LS, addDays, daysBetween } from '../core/helpers';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists, normAccount, planText, stripPlan, withPlan } from '../core/lists';
 import { VIEWS, hashWith, route } from '../core/router';
-import { loanHistory } from './loans';
+import { type LoanHistory, loanHistory } from './loans';
 import { INTEREST_RE, runway, runwayPanel } from '../features/moneyhealth';
 import { insight } from '../features/refunds';
 import { emptyNote, panelHead, kpi } from '../core/ui';
+import type { At, FFAccount, FFGroup, FFInsight, One } from '../core/firefly';
 
 /* ================= Accounts ================= */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -42,9 +43,9 @@ VIEWS.accounts = async (r, paint) => {
   // Payees and income sources show how much went through each one in the period picked at the top
   const flow = tab === 'expense' || tab === 'revenue', cur = period();
   const parts = {
-    hist: (tab === 'liabilities' ? loanHistory(L.accounts.filter(isLiab)) : {}) as Promise<Record<string, any>>,
+    hist: (tab === 'liabilities' ? loanHistory(L.accounts.filter(isLiab)) : {}) as Promise<Record<string, LoanHistory>>,
     runwayHtml: (tab === 'assets' ? runwayCard(L.accounts) : '') as Promise<Html | string>,
-    flows: (flow ? insight(tab === 'expense' ? '/insight/expense/expense' : '/insight/income/revenue', { start: cur.start, end: cur.end }).catch(() => null) : []) as Promise<ApiData>,      // (null: the names still show, without amounts)
+    flows: (flow ? insight(tab === 'expense' ? '/insight/expense/expense' : '/insight/income/revenue', { start: cur.start, end: cur.end }).catch(() => null) : []) as Promise<FFInsight[] | null>,      // (null: the names still show, without amounts)
   };
   await arrive(r, paint, parts, [], ({ hist, runwayHtml, flows }) => {
   const prog = hist || {}, sums: Record<string, number> = {};
@@ -68,7 +69,7 @@ VIEWS.accounts = async (r, paint) => {
     const t = groupTotal(items, x => Math.max(0, -x.balance)); total = t.text + ' owed in total' + t.note;
   } else if (tab === 'liabilities') {
     cols = html`<th>Name</th><th class="hide-s">Paid off</th><th class="hide-s">Interest</th><th class="r">Remaining</th>`;
-    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span><div class="sub-s" data-ui style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${pr.pct.toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.paid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
+    row = a => { const pr = prog[a.id] || {} as LoanHistory; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span><div class="sub-s" data-ui style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${pr.pct.toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.paid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
     const paid = items.reduce((t, a) => t + ((prog[a.id] || {}).interest || 0), 0);
     const t = groupTotal(items, x => x.debt); total = t.text + ' owed in total' + t.note + (paid >= 1 ? ' · ' + money0(paid) + ' interest paid so far' : '');
   } else {
@@ -87,7 +88,7 @@ VIEWS.accounts = async (r, paint) => {
 VIEWS.account = async (r, paint) => {
   if (!r.id) { location.replace('#/accounts'); return; }      // no account in the address: back to the list, not an error screen
   await lists();
-  const accRes = await api('/accounts/' + r.id);
+  const accRes = await api<One<FFAccount>>('/accounts/' + r.id);
   const a = normAccount(accRes.data);
   // ?start=&end=: the dates a chart's bar covered (a month of a payee's year, a report's range)
   const dates = !r.at && /^\d{4}-\d\d-\d\d$/.test(r.q.start || '') && /^\d{4}-\d\d-\d\d$/.test(r.q.end || '') ? { start: r.q.start, end: r.q.end } : null;
@@ -104,8 +105,8 @@ VIEWS.account = async (r, paint) => {
   const own = isAsset(a) || isLiab(a);
   // Its name and balance show at once; the transactions, and what is worked out from them, follow
   const parts = {
-    txs: getAll('/accounts/' + r.id + '/transactions', { ...(period.start ? { start: period.start, end: period.end } : {}), ...(own ? { type: 'all' } : {}) }),      // 'all' has the adjustments too (see balanceMoves)
-    year: (own ? null : getAll('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<ApiData[] | null>,
+    txs: getAll<FFGroup>('/accounts/' + r.id + '/transactions', { ...(period.start ? { start: period.start, end: period.end } : {}), ...(own ? { type: 'all' } : {}) }),      // 'all' has the adjustments too (see balanceMoves)
+    year: (own ? null : getAll<FFGroup>('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<FFGroup[] | null>,
   };
   await arrive(r, paint, parts, [], ({ txs, year }) => {
   const groups = balanceMoves((txs || []).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
@@ -239,7 +240,7 @@ function balanceChart(groups: Group[], a: Account, range: string) {
 }
 async function accountForm(id: string | null, kind: string) {
   const L = await lists();
-  const a = id ? (L.byId[id] || normAccount((await api('/accounts/' + id)).data)) : null;
+  const a = id ? (L.byId[id] || normAccount((await api<One<FFAccount>>('/accounts/' + id)).data)) : null;
   S.form = { kind: kind || 'asset', id, name: a ? a.name : '', direction: a ? a.direction : '' };
   const k = S.form.kind;
   const kinds = [['asset', 'Bank account'], ['card', 'Credit card'], ['liability', 'Loan or debt'], ['expense', 'Payee'], ['revenue', 'Income source']];
@@ -278,7 +279,7 @@ async function accountForm(id: string | null, kind: string) {
 }
 async function saveAccount() {
   const { kind, id, name, direction } = S.form, v = (x: string) => el<Field>(x) ? el<Field>(x).value.trim() : '';
-  const b: any = { name: v('a-name'), notes: v('a-notes') };
+  const b: Partial<At<FFAccount>> = { name: v('a-name'), notes: v('a-notes') };
   if (!b.name) return formError('Give the account a name.');
   const site = v('a-site').toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0];
   if (site && !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,12}$/.test(site)) return formError('The website should look like walmart.com.');
@@ -311,13 +312,13 @@ async function saveAccount() {
   else if (curSel && curSel !== (S.lists && S.lists.byId[id] ? S.lists.byId[id].currency : curSel)) b.currency_code = curSel;
   if (id) { b.active = el<HTMLInputElement>('a-active').checked; if (el<HTMLInputElement>('a-networth')) b.include_net_worth = el<HTMLInputElement>('a-networth').checked; delete b.type; }
   await busy(el('accSave'), async () => {
-    const res = id ? await api('/accounts/' + id, { method: 'PUT', body: b }) : await api('/accounts', { method: 'POST', body: b });
-    setLogoSite(b.name, site, name);
+    const res = id ? await api<One<FFAccount>>('/accounts/' + id, { method: 'PUT', body: b }) : await api('/accounts', { method: 'POST', body: b });
+    setLogoSite(b.name!, site, name);
     // Firefly leaves the opening balance in the account's old currency; saving puts it in the account's own
     const aid = id || (res && res.data ? String(res.data.id) : ''), code = b.currency_code || (id && S.lists && S.lists.byId[id] ? S.lists.byId[id].currency : '');
     if (aid && code && (kind === 'asset' || kind === 'card' || kind === 'liability')) {
       try {
-        const fix = openingRepairs((await getAll('/accounts/' + aid + '/transactions', { type: 'opening_balance' })).map(normGroup), code);
+        const fix = openingRepairs((await getAll<FFGroup>('/accounts/' + aid + '/transactions', { type: 'opening_balance' })).map(normGroup), code);
         for (const f of fix) await api('/transactions/' + f.id, { method: 'PUT', body: f.body });
       } catch (e) { invalidate(); closeDrawer(); route(); return toast('Account saved, but its opening balance is still in the old currency: ' + (e as Error).message); }
     }

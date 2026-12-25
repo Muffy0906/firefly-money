@@ -1,10 +1,11 @@
-import { type ApiData, S, arr, todayIso } from './base';
+import { S, arr, todayIso } from './base';
 import { LS } from './helpers';
 import { tidyErrors } from '../features/billform';
 import { progPages, progReq } from './progress';
 import { batchOpen, batching, viaBatch } from './batch';
 import { readTags, writeTags } from './data/query';
 import { baseCover, baseTooBig } from './data/base';
+import type { FFGroup, FFLists, FFSplit, One, Page } from './firefly';
 
 /* ================= API ================= */
 export class AuthError extends Error {}
@@ -12,7 +13,7 @@ export class AuthError extends Error {}
 export type ApiError = Error & { status?: number, network?: boolean };
 // Responses are kept in memory until something changes (your edits), you pull to refresh, or the app comes back
 // after a while. Nothing is saved on the device (see dropSavedCopies).
-export type CacheEntry = { t: number, v: ApiData, tags?: string[], dirty?: boolean };
+export type CacheEntry = { t: number, v: unknown, tags?: string[], dirty?: boolean };
 // Bumped by every write, so memos built from Firefly data (refunds, unusual) know to rebuild.
 export const DATA = { rev: 0 };
 // A write marks out of date only the saved reads it can change (data/query.ts writeTags); the rest stay fresh.
@@ -21,7 +22,7 @@ export function invalidateFor(method: string, path: string) {
   const tags = new Set(writeTags(method, path));
   CACHE.forEach(e => { if (!e.dirty && (!e.tags || e.tags.some(t => tags.has(t)))) e.dirty = true; });
 }
-export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<ApiData>>(), INFLIGHT_REV = new Map<string, number>();
+export const CACHE = new Map<string, CacheEntry>(), INFLIGHT = new Map<string, Promise<unknown>>(), INFLIGHT_REV = new Map<string, number>();
 export const PAGES = new Map();     // page key → { frag, scroll, feed, html, chart }
 // Cached responses older than S.freshAfter are fetched again. After a change (S.dirtyAt), saved responses are only
 // "out of date", not thrown away: the page you're on reloads fresh, other pages show their saved data at once and
@@ -61,12 +62,16 @@ export function hideParams(path: string, u: URL) {
   if (!hideClosed() || !path.startsWith('/insight/') || u.searchParams.has('accounts[]')) return;
   HIDE.active.forEach(id => u.searchParams.append('accounts[]', id));
 }
-export function hideGroups(path: string, res: ApiData): ApiData {
+export function hideGroups(path: string, res: Page<FFGroup> | null) {
   if (!hideClosed() || !/^\/(transactions|search\/transactions|(budgets|categories|tags|bills)\/[^/]+\/transactions)$/.test(path) || !res || !Array.isArray(res.data)) return res;
-  const closed = (t: ApiData) => HIDE.inactive.has(String(t.source_id)) || HIDE.inactive.has(String(t.destination_id));
-  return { ...res, data: res.data.filter((g: ApiData) => !((g.attributes && g.attributes.transactions) || []).some(closed)) };
+  const closed = (t: FFSplit) => HIDE.inactive.has(String(t.source_id)) || HIDE.inactive.has(String(t.destination_id));
+  return { ...res, data: res.data.filter(g => !((g.attributes && g.attributes.transactions) || []).some(closed)) };
 }
-export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
+// What comes back is typed by the path (core/firefly.ts); for any other path the caller says what it expects: api<One<FFAccount>>('/accounts/' + id)
+export function api<P extends keyof FFLists>(path: P, opt: ApiOpts & { method: 'POST' }): Promise<One<FFLists[P]>>;
+export function api<P extends keyof FFLists>(path: P, opt?: ApiOpts): Promise<Page<FFLists[P]>>;
+export function api<T = unknown>(path: string, opt?: ApiOpts): Promise<T>;
+export async function api(path: string, opt: ApiOpts = {}): Promise<unknown> {
   const u = new URL('/api/v1' + path, location.origin);
   for (const [k, v] of Object.entries(opt.params || {})) if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
   const method = opt.method || 'GET';
@@ -85,13 +90,13 @@ export async function api(path: string, opt: ApiOpts = {}): Promise<ApiData> {
     }
     if (INFLIGHT.has(key)) return INFLIGHT.get(key);
     const rev = DATA.rev;      // a write that lands while this read is out means the answer may predate it
-    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { const e: CacheEntry = { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }; CACHE.set(key, e); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v as Page<FFGroup> | null)).then(v => { const e: CacheEntry = { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }; CACHE.set(key, e); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
     INFLIGHT.set(key, pr); INFLIGHT_REV.set(key, rev);
     return pr;
   }
   if (method === 'GET' && !opt.as) {      // fresh: skip the saved answer, but still save this one for the next reader
     const key = u.toString(), rev = DATA.rev;
-    const pr = apiRaw(u, opt).then(v => hideGroups(path, v)).then(v => { CACHE.set(key, { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
+    const pr = apiRaw(u, opt).then(v => hideGroups(path, v as Page<FFGroup> | null)).then(v => { CACHE.set(key, { t: Date.now(), v, tags: readTags(path), dirty: rev !== DATA.rev }); return v; }).finally(() => { if (INFLIGHT.get(key) === pr) INFLIGHT.delete(key); });
     INFLIGHT.set(key, pr); INFLIGHT_REV.set(key, rev);
     return pr;
   }
@@ -184,7 +189,7 @@ async function netFetchTry(u: URL, init: RequestInit, blob: boolean, pq: ReturnT
     pq.stage('queued');
   }
 }
-async function apiRaw(u: URL, opt: ApiOpts): Promise<ApiData> {
+async function apiRaw(u: URL, opt: ApiOpts): Promise<unknown> {
   // While the first page loads, reads go together in one request (core/batch.ts). Anything it couldn't answer is
   // asked on its own below, with the usual retries and messages.
   const together = (opt.method || 'GET') === 'GET' && !opt.as && batching() ? await viaBatch(u) : null;
@@ -200,9 +205,9 @@ async function apiRaw(u: URL, opt: ApiOpts): Promise<ApiData> {
   if (opt.as === 'blob' && r.ok) return body;
   const txt = body as string;
   if (opt.as === 'text' && r.ok) return txt;
-  let j: ApiData = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { /* not JSON */ }
+  let j: { message?: string, errors?: Record<string, string[]> } | null = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { /* not JSON */ }
   if (!r.ok) {
-    let msg = (j && j.errors && typeof j.errors === 'object') ? tidyErrors(j.errors as Record<string, string[]>) : (j && j.message) || ('Request failed (' + r.status + ')');
+    let msg = (j && j.errors && typeof j.errors === 'object') ? tidyErrors(j.errors) : (j && j.message) || ('Request failed (' + r.status + ')');
     if (r.status === 401) msg = 'Firefly III rejected the access token. Check FIREFLY_TOKEN in the app settings.';
     if (r.status === 404 && !j) msg = 'Not found';
     if (r.status === 409 && (!j || !j.message)) msg = 'Firefly refused because this is still in use.';
@@ -223,14 +228,14 @@ export async function eachLimited<T>(items: T[], n: number, fn: (item: T, i: num
 export const PAGE_ROWS = 500, MAX_ROWS = window.MONEY_DEMO ? 20000 : 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
 export const capNote = (n = MAX_ROWS) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
 // fresh: skip the saved answer (even an out-of-date one that would be shown first and updated later)
-async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }): Promise<ApiData[]> {
-  const first = await api(path, { params: { ...params, page: 1, limit: PAGE_ROWS }, fresh });
+async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }): Promise<unknown[]> {
+  const first = await api<Page<unknown>>(path, { params: { ...params, page: 1, limit: PAGE_ROWS }, fresh });
   const total = (first && first.meta && first.meta.pagination && first.meta.pagination.total_pages) || 1, pages = Math.min(MAX_PAGES, total);
   if (total > MAX_PAGES) cap.at = Date.now();
   progPages(path, pages);
   const out = [...arr(first)];
   for (let p = 2; p <= pages; p += 6) {      // remaining pages, six at a time
-    const batch = await Promise.all(Array.from({ length: Math.min(6, pages - p + 1) }, (_, i) => api(path, { params: { ...params, page: p + i, limit: PAGE_ROWS }, fresh })));
+    const batch = await Promise.all(Array.from({ length: Math.min(6, pages - p + 1) }, (_, i) => api<Page<unknown>>(path, { params: { ...params, page: p + i, limit: PAGE_ROWS }, fresh })));
     batch.forEach(r => out.push(...arr(r)));
   }
   return out;
@@ -241,7 +246,9 @@ async function getAllDirect(path: string, params: ApiOpts['params'], fresh: bool
    13 months). The windows are all inside one standard window, so that is fetched once (through api(), so it is cached,
    shared while in flight, marked out of date by writes, and refreshed on pull-to-refresh and return-to-app like any other
    read) and each page gets its own days cut from it. */
-export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false, noCover = false): Promise<ApiData[]> {
+export function getAll<P extends keyof FFLists>(path: P, params?: ApiOpts['params'], fresh?: boolean, noCover?: boolean): Promise<FFLists[P][]>;
+export function getAll<T = unknown>(path: string, params?: ApiOpts['params'], fresh?: boolean, noCover?: boolean): Promise<T[]>;
+export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false, noCover = false): Promise<unknown[]> {
   const cover = noCover ? null : baseCover(path, params, p => cachedPage(path, p));
   if (!cover) return getAllDirect(path, params, fresh, CAP);
   const cap = { at: 0 }, rows = await getAllDirect(path, cover.params, fresh, cap);

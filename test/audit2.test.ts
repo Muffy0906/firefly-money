@@ -4,6 +4,8 @@ import { closestTarget, examples, parseQuestion, spendSubject } from '../app/src
 import { nextBillDate } from '../app/src/pages/bills';
 import { simulate, rollsOnly, chosenTarget } from '../app/src/pages/loans';
 import { isCashOut, yearStats } from '../app/src/pages/year';
+import { raw } from './support/raw';
+import type { At, FFBill } from '../app/src/core/firefly';
 
 const L = { categories: [{ id: '1', name: 'Rent', notes: '' }, { id: '2', name: 'Food & Groceries', notes: '' }], budgets: [], tags: [], expense: [{ id: '9', name: 'Costco' }] } as never;
 const T = '2026-11-02';
@@ -37,7 +39,7 @@ describe('Ask: a question about something Money cannot match', () => {
 });
 
 describe('Bills: the next date', () => {
-  const at = (o: Record<string, unknown>) => ({ date: '2026-02-26T00:00:00-05:00', repeat_freq: 'yearly', skip: 0, pay_dates: [], ...o });
+  const at = (o: Record<string, unknown>) => raw<At<FFBill>>({ date: '2026-02-26T00:00:00-05:00', repeat_freq: 'yearly', skip: 0, pay_dates: [], ...o });
   it('works out a yearly bill from its schedule when Firefly sends no date', () => {
     expect(nextBillDate(at({}), '2026-11-02')).toBe('2027-02-26');
   });
@@ -46,9 +48,9 @@ describe('Bills: the next date', () => {
     expect(nextBillDate(at({ next_expected_match: '2027-01-12' }), '2026-11-02')).toBe('2027-01-12');
   });
   it('steps by the skip, and clamps a 31st to the month length', () => {
-    expect(nextBillDate({ date: '2026-01-31', repeat_freq: 'monthly', skip: 1 }, '2026-02-01')).toBe('2026-03-31');
-    expect(nextBillDate({ date: '2026-01-31', repeat_freq: 'monthly', skip: 0 }, '2026-02-01')).toBe('2026-02-28');
-    expect(nextBillDate({ date: '2026-10-05', repeat_freq: 'weekly', skip: 1 }, '2026-11-02')).toBe('2026-11-02');
+    expect(nextBillDate(raw({ date: '2026-01-31', repeat_freq: 'monthly', skip: 1 }), '2026-02-01')).toBe('2026-03-31');
+    expect(nextBillDate(raw({ date: '2026-01-31', repeat_freq: 'monthly', skip: 0 }), '2026-02-01')).toBe('2026-02-28');
+    expect(nextBillDate(raw({ date: '2026-10-05', repeat_freq: 'weekly', skip: 1 }), '2026-11-02')).toBe('2026-11-02');
   });
   it('returns nothing once a bill has ended', () => {
     expect(nextBillDate(at({ end_date: '2026-12-31' }), '2026-11-02')).toBeNull();

@@ -4,6 +4,7 @@ import { App, S } from '../core/base';
 import { LS } from '../core/helpers';
 import { route } from '../core/router';
 import { applyCustom } from '../core/themevars';
+import type { FFPreference, One } from '../core/firefly';
 
 /* ---------- Settings that follow you between devices ----------
    The Overview layout and the choices below are kept in one Firefly user preference, so every device signed in to
@@ -29,7 +30,7 @@ type Keys = Record<string, unknown>;
 type Saved = { t: number, keys?: Keys };
 async function readSaved(): Promise<Saved | null> {
   try {
-    const r = await api('/preferences/' + PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data : null;
+    const r = await api<One<FFPreference>>('/preferences/' + PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data as string | Saved : null;
     return typeof d === 'string' ? JSON.parse(d) : d;
   } catch (e) { if ((e as ApiError).status === 404) return null; throw e; }      // nothing saved yet
 }

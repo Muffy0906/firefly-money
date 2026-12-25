@@ -3,6 +3,7 @@ import { showLogin } from '../core/auth';
 import { FF, type FfState, api, ffSeen, ffSeenResponse, sleep } from '../core/api';
 import { refreshAll } from '../core/router';
 import { html, htmlList, raw } from '../core/html';
+import type { FFAbout } from '../core/firefly';
 
 /* ================= Firefly III connection pill =================
    Shows whether Firefly III answers. Every request the app makes already tells (core/api.ts ffSeen), and while the
@@ -197,7 +198,7 @@ async function ping() {
   }
 }
 function loadVersion() {
-  return api('/about').then(j => { const d = (j && j.data) || {}; version = d.version || ''; apiVersion = d.api_version || ''; }).catch(() => {});
+  return api<FFAbout>('/about').then(j => { const d: Partial<FFAbout['data']> = (j && j.data) || {}; version = d.version || ''; apiVersion = d.api_version || ''; }).catch(() => {});
 }
 async function check() {
   clearTimeout(pingTimer);

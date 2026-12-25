@@ -1,6 +1,6 @@
 import { anomaly, quantile } from './predict';
 import { DATA, PAGES, getAll } from '../core/api';
-import { type ApiData, money0, monthOf, monthRange, nowMonth, parseIso, S, todayIso } from '../core/base';
+import { money0, monthOf, monthRange, nowMonth, parseIso, S, todayIso } from '../core/base';
 import { type Group, normGroup, payeeOf } from '../core/feed';
 import { LS, addDays, daysBetween } from '../core/helpers';
 
@@ -103,7 +103,7 @@ export function loadUnusual(): Promise<Flag[]> {
   const today = todayIso(), key = today + ':' + S.dirtyAt + ':' + DATA.rev;
   if (memo && memo.key === key) return memo.p;
   const [y, m] = nowMonth(), start = monthRange(y, m - 5).start;
-  const p = getAll('/transactions', { type: 'withdrawal', start, end: today }).then((raw: ApiData[]) => findUnusual(chargesOf(raw.map(normGroup)), today));
+  const p = getAll('/transactions', { type: 'withdrawal', start, end: today }).then(raw => findUnusual(chargesOf(raw.map(normGroup)), today));
   memo = { key, p };
   p.catch(() => { if (memo && memo.p === p) memo = null; });
   return p;

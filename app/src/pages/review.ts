@@ -1,7 +1,7 @@
 import { type Html, html, htmlList, joinHtml } from '../core/html';
 import { AuthError, api, eachLimited, getAll } from '../core/api';
 import { showLogin, withAuth } from '../core/auth';
-import { App, S, el, fmtDay, fmtDays, money, moneyIn, todayIso, type ApiData } from '../core/base';
+import { App, S, el, fmtDay, fmtDays, money, moneyIn, todayIso } from '../core/base';
 import { baseWindow } from '../core/data/base';
 import { confirmBox, head, opt, toast } from '../core/dom';
 import { type Past, type RawGroup, other } from '../core/filing';
@@ -21,6 +21,7 @@ import { type Answer, type Bunch, type Found, type Item, answered, filedOf, labe
 import { doneBar } from '../features/txform';
 import { type Flag, loadUnusual, setFine, stillOdd } from '../features/unusual';
 import { suggestStores } from '../features/map';
+import type { FFAttachment, FFGroup } from '../core/firefly';
 
 /* ================= To do =================
    Everything that still needs you, in one list: charges that look wrong (features/unusual.ts), what was filed for you or is
@@ -32,8 +33,9 @@ import { suggestStores } from '../features/map';
    list (reviewedAt), minus the ones dealt with one by one since (reviewed; what you add yourself goes there too). Both
    follow you between devices. The first time, it starts two weeks back. */
 const LOOKBACK = 60;
-const at = (g: ApiData) => Date.parse((g.attributes || {}).created_at) || 0;
-export function reviewQueue(raw: ApiData[], reviewedAt: string, done: string[]) {
+type Raw = Found & FFGroup;      // as Firefly sends it (core/filing.ts only names the fields it looks at)
+const at = (g: RawGroup | FFGroup) => Date.parse((g.attributes || {}).created_at!) || 0;
+export function reviewQueue<G extends FFGroup>(raw: G[], reviewedAt: string, done: string[]) {
   // Times come with different offsets (Firefly's own, and this device's), so compare them as moments
   const skip = new Set(done), mark = Date.parse(reviewedAt) || 0;
   return raw.filter(g => at(g) > mark && !skip.has(String(g.id))).sort((a, b) => at(b) - at(a));
@@ -68,7 +70,7 @@ async function mergeTransfer(id: string) {
   const have = T.moves.map(normGroup).some(g => g.splits.some(x => x.source_id === a.source_id && x.destination_id === b.destination_id && Math.abs(x.amount - p.amount) < 0.005 && String(x.date).slice(0, 10) === String(a.date).slice(0, 10)));
   if (!await confirmBox(have ? 'A transfer like this exists' : 'Make this one transfer?', (have ? 'There is already a transfer of ' + money(p.amount) + ' between these accounts on ' + fmtDay(a.date) + '. ' : '') + 'Money adds a transfer of ' + money(p.amount) + ' from ' + a.source_name + ' to ' + b.destination_name + ' on ' + fmtDay(a.date) + ', then deletes the two separate transactions.', have ? 'Make it anyway' : 'Make a transfer')) return;
   await withAuth(async () => {
-    const files = (await Promise.all([p.out.id, p.in.id].map(g => getAll('/transactions/' + g + '/attachments')))).flat();
+    const files = (await Promise.all([p.out.id, p.in.id].map(g => getAll<FFAttachment>('/transactions/' + g + '/attachments')))).flat();
     const tx: Record<string, unknown> = { type: 'transfer', date: String(a.date).slice(0, 10), amount: String(p.amount), description: a.description || b.description, source_id: a.source_id, destination_id: b.destination_id };
     if (a.category) tx.category_name = a.category;
     if (a.tags.length || b.tags.length) tx.tags = [...new Set([...a.tags, ...b.tags])];
@@ -76,7 +78,7 @@ async function mergeTransfer(id: string) {
     const res = await api('/transactions', { method: 'POST', body: { apply_rules: false, fire_webhooks: true, error_if_duplicate_hash: false, transactions: [tx] } });
     const made = String(res?.data?.id || ''), undo = () => api('/transactions/' + made, { method: 'DELETE' });
     // Their files go along, before anything is deleted. If one can't be copied, the two stay as they were
-    try { for (const f of files) await copyFile(String(res.data.attributes.transactions[0].transaction_journal_id), f); }
+    try { for (const f of files) await copyFile(String(res.data.attributes.transactions![0].transaction_journal_id), f); }
     catch (e) { await undo().catch(() => {}); invalidate(); throw e instanceof AuthError ? e : new Error('Couldn’t copy the attached files, so nothing was changed. ' + (e as Error).message); }
     lookedAt([made]);
     App.softDeleteTx([p.out.id, p.in.id], { said: 'Transfer made', undo }); repaint();
@@ -98,9 +100,9 @@ function oddFine(id?: string) {
 
 /* ---------- The page ---------- */
 // older: how many before `from` have no category (null: not counted yet). buys: a year of purchases, for the stores to pin
-type Todo = { money: Found[], moves: RawGroup[], odd: Flag[], from: string, older: number | null, buys: Group[], pin: number, filing: FilingNow | null, paint: Paint };
+type Todo = { money: Raw[], moves: Raw[], odd: Flag[], from: string, older: number | null, buys: Group[], pin: number, filing: FilingNow | null, paint: Paint };
 // What it comes down to right now: worked out again after every answer, without asking Firefly
-type Model = { past: Past, odd: Flag[], ready: Bunch[], asks: Bunch[], filed: Bunch[], pairs: XferPair[], fresh: RawGroup[] };
+type Model = { past: Past, odd: Flag[], ready: Bunch[], asks: Bunch[], filed: Bunch[], pairs: XferPair[], fresh: Raw[] };
 let T: Todo | null = null, M: Model | null = null;
 // What you set on the page. Kept while the app is open, so a refresh doesn't undo it.
 const off = new Set<string>(), rules = new Set<string>(), buds = new Map<string, string>(), swaps = new Map<string, string>();      // left out of the answer; "make a rule"; a budget you picked; another category for ones ready to file
@@ -112,7 +114,7 @@ const dated = (g: RawGroup) => String(g.attributes.transactions[0]?.date || '').
 
 VIEWS.review = async (r, paint) => {
   await lists();
-  const win = baseWindow(), today = todayIso(), load = (fresh = false) => Promise.all(['withdrawal', 'deposit'].map(type => getAll('/transactions', { type, ...win }, fresh))).then(x => x.flat() as Found[]);
+  const win = baseWindow(), today = todayIso(), load = (fresh = false) => Promise.all(['withdrawal', 'deposit'].map(type => getAll('/transactions', { type, ...win }, fresh))).then(x => x.flat() as Raw[]);
   const [rows, moves, now, odd] = await Promise.all([load(), getAll('/transactions', { type: 'transfer', start: addDays(today, -LOOKBACK), end: addDays(today, 7) }),
     filing().catch(e => { if (e instanceof AuthError) throw e; return null; }), loadUnusual().catch(() => [])]);
   let own = rows;
@@ -123,7 +125,7 @@ VIEWS.review = async (r, paint) => {
   const buys = own.filter(g => dated(g) >= addDays(today, -365) && g.attributes.transactions[0]?.type === 'withdrawal').map(normGroup);
   const was = T?.from === win.start ? T : null, have = new Set(own.map(g => g.id));
   const t: Todo = { money: [...own, ...(was ? was.money.filter(g => dated(g) < win.start && !have.has(g.id)) : [])],      // older ones you asked for stay in the list
-    moves: moves as RawGroup[], odd, from: win.start, older: was ? was.older : null, buys, pin: wantedStores(buys).reduce((n, w) => n + w.groups.length, 0), filing: now, paint };
+    moves: moves as Raw[], odd, from: win.start, older: was ? was.older : null, buys, pin: wantedStores(buys).reduce((n, w) => n + w.groups.length, 0), filing: now, paint };
   // Forget ticked-off ids that have left the stretch this looks at
   const ids = new Set([...t.money, ...t.moves].map(g => String(g.id))), done: string[] = LS.get('reviewed', []);
   if (done.some(id => !ids.has(id))) LS.set('reviewed', done.filter(id => ids.has(id)));
@@ -144,7 +146,7 @@ function build(t: Todo): Model {
   // Without the list of what was filed there is nothing to undo from, so everything is a question then
   const { ready, asks } = todoOf(groups, past, new Set(pairs.flatMap(p => [p.out.id, p.in.id])), t.filing && new Set([...t.filing.no, ...log.map(e => e.j)]));
   asks.sort((a, b) => later.indexOf(a.key) - later.indexOf(b.key));      // the ones put off go to the end (-1: not put off)
-  return { past, odd: stillOdd(t.odd), ready, asks, pairs, filed: filedOf(groups, log, now / 1000 - FILED_DAYS * 86400), fresh: newOnes(reviewQueue([...recent, ...t.moves], since(), LS.get('reviewed', [])) as RawGroup[], log) };
+  return { past, odd: stillOdd(t.odd), ready, asks, pairs, filed: filedOf(groups, log, now / 1000 - FILED_DAYS * 86400), fresh: newOnes(reviewQueue([...recent, ...t.moves], since(), LS.get('reviewed', [])), log) };
 }
 const redraw = () => { if (T?.paint.live && M) T.paint(draw(T, M)); };
 const repaint = () => { if (T?.paint.live) { M = build(T); redraw(); } };
@@ -153,7 +155,7 @@ const repaint = () => { if (T?.paint.live) { M = build(T); redraw(); } };
 const s = (n: number) => n === 1 ? '' : 's';
 const many = (b: Bunch, n = b.items.length) => n + (b.type === 'deposit' ? ' deposit' : ' purchase') + s(n);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const partOf = (i: Item): Split => normGroup(i.g).splits.find(x => x.jid === i.j)!;
+const partOf = (i: Item): Split => normGroup(i.g as Raw).splits.find(x => x.jid === i.j)!;
 const amount = (v: number, type: string, native?: Html | string) => html`<span class="num ${type === 'deposit' ? 'pos' : ''}">${type === 'deposit' ? '+' : ''}${native || money(v)}</span>`;
 function sum(xs: Split[], type: string) {
   const v = xs.reduce((n, x) => n + x.amount, 0), cur = xs[0].cur;
@@ -175,7 +177,7 @@ function askRow(b: Bunch, past: Past, first: boolean) {
 const readyRow = (b: Bunch) => payeeRow(b, 'ready', html`<button type="button" class="btn small" data-q="${b.key}" data-onclick="App.todoSwap(this,this.dataset.q)" title="Change the category"${filingNow ? ' disabled' : ''}><span class="cat">${swaps.get(b.key) || b.cat}</span><span class="neutral" aria-hidden="true">▾</span></button>`);
 const filedRow = (b: Bunch) => payeeRow(b, 'filed', html`<span class="cat">${b.cat}</span><button type="button" class="btn small ghost" data-q="${b.key}" data-onclick="App.todoUndo(this.dataset.q)">Undo</button>`);
 const autoRow = (f: FilingNow | null) => f && html`<label class="set-row td-auto"><span class="set-label"><span>File automatically</span><span class="sub-s" style="display:block">${!f.on ? 'When a payee’s last three went to the same category, Money files the next one too. Each one is listed here and can be undone.' : f.byServer ? 'Money looks for new ones every few minutes, also while it’s closed.' : 'Money looks for new ones when you open this page.'}</span></span><input type="checkbox" class="switch" data-onchange="App.todoAuto(this)"${f.on ? ' checked' : ''}></label>`;
-function newRow(raw: RawGroup) {
+function newRow(raw: Raw) {
   const g = normGroup(raw), f = g.splits[0], v = signed(g, ''), cats = [...new Set(g.splits.map(x => x.category).filter(Boolean))], name = g.splits.length > 1 ? g.title || f.description : f.description, who = payeeOf(g).name || '';
   return html`<div class="review-row" data-id="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${avatarHtml(g)}<span class="txt"><span class="desc">${name}</span><span class="sub-s">${fmtDay(g.date)}${same(who, name) ? '' : html` · <span class="payee">${who}</span>`} · ${g.type === 'transfer' ? 'Transfer' : html`<span class="cat">${cats.join(', ')}</span>`}${toCheck(raw) ? html` · <span class="chip warn">Check amount</span>` : ''}</span></span><span class="num${v < 0 ? '' : v > 0 ? ' pos' : ' neutral'}">${v > 0 ? '+' : ''}${g.cur && g.type !== 'transfer' ? html`${moneyIn(Math.abs(signedNative(g)), g.cur)}${fxEq(v, g.unconv)}` : money(g.type === 'transfer' ? g.total : v)}</span></button></div>`;
 }
@@ -321,7 +323,7 @@ async function todoOlder(btn: HTMLButtonElement) {
   btn.disabled = true; btn.textContent = 'Loading…';
   try {
     const have = new Set(t.money.map(g => g.id)), found = (await getAll('/search/transactions', olderQuery(t.from, ' -transaction_type:transfer'))).filter(g => !have.has(g.id));
-    t.money = [...t.money, ...found.map(g => ({ ...g, part: !!g.attributes.group_title }) as Found)]; t.older = 0;
+    t.money = [...t.money, ...found.map(g => ({ ...g, part: !!g.attributes.group_title }) as Raw)]; t.older = 0;
   } catch (e) { btn.disabled = false; btn.textContent = 'Add to this list'; failed(e, 'Couldn’t load them: '); }
   repaint();
 }

@@ -10,6 +10,7 @@ import { type RouteInfo, VIEWS, hashWith, parseHash, route, viewFor } from '../c
 import { openPalette } from './palette';
 import { bindSwipe } from './phone';
 import { filling, newTx } from './txform';
+import type { FFGroup, Page } from '../core/firefly';
 
 /* Polish: prefetch on hover, after-paint effects, chart tooltips, quick add and keyboard shortcuts,
    payee memory, undo for deletes, instant rules filter. */
@@ -233,7 +234,7 @@ async function fillFromPayee(i: number, name: string) {
   const L = S.lists!, pool = f.type === 'withdrawal' ? L.expense : L.revenue;
   const acc = pool.find(a => sameName(a.name, name)); if (!acc) return;
   try {
-    const res = await api('/accounts/' + acc.id + '/transactions', { params: { limit: 25, page: 1 } });
+    const res = await api<Page<FFGroup>>('/accounts/' + acc.id + '/transactions', { params: { limit: 25, page: 1 } });
     const mine = arr(res).map(normGroup).flatMap(g => g.splits).filter(x => x.source_id === acc.id || x.destination_id === acc.id);
     const s = mine.find(x => x.category) || mine[0];       // most recent one that was categorized
     const tagged = mine.find(x => x.tags.length);          // latest tagged movement for this payee

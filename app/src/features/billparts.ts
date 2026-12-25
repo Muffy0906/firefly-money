@@ -1,4 +1,4 @@
-import type { ApiData } from '../core/base';
+import type { FFBill } from '../core/firefly';
 
 /* A repayment split into parts is several Firefly bills (Firefly has no bill grouping, and a bill's group is already the loan/subscription
    type). The parts are linked by name: the same base name plus a part marker, "School Fees (part 1/2)", "School Fees part 2", "School Fees #2",
@@ -9,10 +9,10 @@ export function billPart(name: string): { base: string, n: number, of: number } 
   if (!m || !m[1].trim()) return null;
   return { base: m[1].trim(), n: +(m[2] || m[4]), of: +(m[3] || m[5] || 0) };
 }
-export type BillItem = { key: string, name: string, parts: ApiData[] };
+export type BillItem = { key: string, name: string, parts: FFBill[] };
 /* Bills in list order, with the parts of a split bill gathered into one item (placed where its first part was). A single bill is an item of one part. */
-export function groupBills(bills: ApiData[]): BillItem[] {
-  const keyOf = (b: ApiData) => { const p = billPart(b.attributes.name); return p ? p.base.toLowerCase() + '|' + String(b.attributes.currency_code || '') : ''; };
+export function groupBills(bills: FFBill[]): BillItem[] {
+  const keyOf = (b: FFBill) => { const p = billPart(b.attributes.name); return p ? p.base.toLowerCase() + '|' + String(b.attributes.currency_code || '') : ''; };
   const count: Record<string, number> = {};
   bills.forEach(b => { const k = keyOf(b); if (k) count[k] = (count[k] || 0) + 1; });
   const out: BillItem[] = [], at: Record<string, BillItem> = {};

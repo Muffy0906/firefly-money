@@ -1,6 +1,6 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
-import { absDiff, type ApiData, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
+import { absDiff, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
 import { type Split, normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, lists } from '../core/lists';
@@ -11,6 +11,7 @@ import { insight } from './refunds';
 import { netWorthOn } from './networth';
 import { t } from '../core/spanish';
 import { said } from '../core/ui';
+import type { FFInsight } from '../core/firefly';
 
 /* ================= Ask: plain questions answered from your Firefly data =================
    Asked in the search (features/palette.ts). No AI: the question is matched against a few kinds Money knows how to
@@ -132,7 +133,7 @@ const row = (name: Html | string, value: Html | string, href?: string) => href
 const rangeQ = (r: Range) => 'start=' + r.start + '&end=' + r.end;
 const linkFor = (t: Target) => t.kind === 'payee' ? '#/account/' + t.id : '#/transactions?' + t.kind + '=' + t.id;
 const INSIGHT: Record<string, string> = { category: '/insight/expense/category', payee: '/insight/expense/expense', tag: '/insight/expense/tag', budget: '/insight/expense/budget' };
-const sumOf = (res: ApiData, t: Target) => arr(res).filter(x => String(x.id) === t.id || x.name === t.name).reduce((s, x) => s + absDiff(x), 0);
+const sumOf = (res: FFInsight[], t: Target) => arr(res).filter(x => String(x.id) === t.id || x.name === t.name).reduce((s, x) => s + absDiff(x), 0);
 const pctText = (now: number, was: number) => was ? (now >= was ? '+' : '−') + Math.abs(Math.round((now - was) / was * 100)) + '%' : 'new';
 
 // "How much do I spend a month?" From whole months only, as this one isn't over: those of the period asked about, else the last
@@ -181,7 +182,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
       more: { label: 'Search transactions for “' + what + '”', href: '#/transactions?search=' + encodeURIComponent(what) } };
   }
   if (q.intent === 'spent' || q.intent === 'income') {
-    const kind = q.intent === 'income' ? 'income' : 'expense', [res, top] = await Promise.all([insight('/insight/' + kind + '/total', p), insight(kind === 'income' ? '/insight/income/revenue' : '/insight/expense/category', p).catch(() => [])]), v = sumDiff(res);
+    const kind = q.intent === 'income' ? 'income' : 'expense', [res, top] = await Promise.all([insight('/insight/' + kind + '/total', p), insight(kind === 'income' ? '/insight/income/revenue' : '/insight/expense/category', p).catch((): FFInsight[] => [])]), v = sumDiff(res);
     return { title: said(kind === 'income' ? 'You earned {n} {period}.' : 'You spent {n} {period}.', money(v), { period: r.label }),
       lines: arr(top).sort((a, b) => absDiff(b) - absDiff(a)).slice(0, 5).map(x => row(x.name, money0(absDiff(x)), kind === 'income' ? '#/account/' + x.id : '#/transactions?category=' + x.id)),
       how: 'All ' + (kind === 'income' ? 'deposits' : 'withdrawals') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '; transfers between your own accounts don’t count. Biggest ' + (kind === 'income' ? 'sources' : 'categories') + ' below.',
@@ -192,7 +193,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const t = todayIso(), cmp = compareRange(r.start, r.end, 'prev')!, sofar = r.start <= t && r.end > t;
     if (sofar) { const gone = daysBetween(r.start, t); p.end = t; cmp.end = addDays(cmp.start, gone) < cmp.end ? addDays(cmp.start, gone) : cmp.end; }
     const before = cmp, n = daysBetween(p.start, p.end) + 1, againstLabel = monthSpan(r.start, r.end) ? (sofar ? 'the same days last month' : 'the month before') : 'the ' + n + ' days before';
-    const why = q.intent === 'why', [cNow, cWas, tNow, tWas] = await Promise.all([insight('/insight/expense/category', p), why ? insight('/insight/expense/category', before) : [],
+    const why = q.intent === 'why', [cNow, cWas, tNow, tWas] = await Promise.all([insight('/insight/expense/category', p), why ? insight('/insight/expense/category', before) : [] as FFInsight[],
       insight('/insight/expense/total', p), why ? insight('/insight/expense/total', before) : []]);
     const now = sumDiff(tNow), was = sumDiff(tWas), names = new Map<string, { id: string, now: number, was: number }>();
     arr(cNow).forEach(x => names.set(x.name, { id: x.id, now: absDiff(x), was: 0 }));

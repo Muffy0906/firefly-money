@@ -21,6 +21,7 @@ import { scorecardOn, scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
+import type { FFAbout, FFPreference, One } from '../core/firefly';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
    control). Forms you rarely need (adding a rate, a webhook, a card, exports) and the longer explanations sit in
@@ -47,7 +48,7 @@ VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
   // What this server answers itself is quick; what Firefly answers fills in when it comes
   const keyP = ingestKey(), parts = {
-    about: api('/about').catch(() => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
+    about: api<FFAbout>('/about').catch((): Partial<FFAbout> => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
     devices: loadDevices(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
   };
   await arrive(r, paint, parts, ['ingest', 'devices', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
@@ -134,7 +135,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${row('Clean up', 'Payees, categories, tags and budgets that nothing uses', html`<a class="btn small" href="#/cleanup">Review</a>`)}
     ${row('Recalculate everything', 'If a total looks wrong: fetch every number fresh from Firefly III. Your data there isn’t changed.', html`<button class="btn small" type="button" data-onclick="App.recalcAll(this)">Recalculate</button>`)}`);
 
-  const ab = (about && about.data) || {};
+  const ab: Partial<FFAbout['data']> = (about && about.data) || {};
   const aboutHtml = group('about', 'About', html`
     ${row('Money', '', moneyVersion() || 'Local build')}
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
@@ -428,9 +429,9 @@ async function deleteRate(id: string) {
 async function exportData(kind: string, btn: HTMLButtonElement) {
   btn.disabled = true;
   await withAuth(async () => {
-    const params: any = { type: 'csv' };
+    const params: Record<string, string> = { type: 'csv' };
     if (kind === 'transactions') { params.start = el<HTMLInputElement>('ex-start').value; params.end = el<HTMLInputElement>('ex-end').value; }
-    const blob = await api('/data/export/' + kind, { params, as: 'blob' });
+    const blob = await api<Blob>('/data/export/' + kind, { params, as: 'blob' });
     saveBlob(blob, 'firefly-' + kind + '-' + todayIso() + '.csv');
   });
   btn.disabled = false;
@@ -477,8 +478,8 @@ async function loadCards(): Promise<Cards> {
 }
 async function fetchCards(): Promise<Cards> {
   try {
-    const r = await api('/preferences/' + CARD_PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data : null;
-    const v = typeof d === 'string' ? JSON.parse(d) : d;
+    const r = await api<One<FFPreference>>('/preferences/' + CARD_PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data as string | Partial<Cards> : null;
+    const v: Partial<Cards> | null = typeof d === 'string' ? JSON.parse(d) : d;
     return { exists: true, cards: (v && v.cards) || {}, unmatched: (v && v.unmatched) || [], applePayTag: !v || v.applePayTag !== false };
   } catch (e) { return { exists: false, cards: {}, unmatched: [], applePayTag: true, failed: (e as ApiError).status !== 404 }; }   // only a 404 means none saved yet
 }

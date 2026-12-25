@@ -1,7 +1,7 @@
 import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { busy } from '../core/auth';
-import { App, S, el, fmtDate, money0, moneyIn, num, todayIso, type ApiData, type Field } from '../core/base';
+import { App, S, el, fmtDate, money0, moneyIn, num, todayIso, type Field } from '../core/base';
 import { inPrimary, isForeign } from '../core/fx';
 import { closeDrawer, formError, head, openDrawer, opt, toast, emptyState } from '../core/dom';
 import { isAsset, isCard, lists } from '../core/lists';
@@ -11,6 +11,7 @@ import { SERIES, ring } from '../features/charts';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote, panelHead } from '../core/ui';
 import { type Acct, type Link, cents, checkLinks, checkMove, freeOn, heldOn, linkable, piggyError, rows, unlinkMessage, wrongCurrency } from '../features/piggyaccts';
+import type { At, FFPiggy, FFPiggyEvent } from '../core/firefly';
 
 /* ================= Piggy banks ================= */
 // What a goal needs from here on, and a chip saying whether it keeps up (shared with the Overview's Piggy banks card)
@@ -24,14 +25,14 @@ export function paceBits(p: Piggy) {
 }
 export type PiggyAccount = { id: string, name: string, amount: number };
 export type Piggy = ReturnType<typeof normPiggy>;
-export function normPiggy(p: ApiData) {
-  const at = p.attributes || {};
-  const accounts: PiggyAccount[] = (at.accounts || []).map((x: ApiData) => ({ id: String(x.account_id ?? x.id), name: x.name || x.account_name || '', amount: num(x.current_amount) }));
+export function normPiggy(p: FFPiggy) {
+  const at: Partial<At<FFPiggy>> = p.attributes || {};
+  const accounts: PiggyAccount[] = (at.accounts || []).map(x => ({ id: String(x.account_id ?? x.id), name: x.name || x.account_name || '', amount: num(x.current_amount) }));
   if (!accounts.length && at.account_id) accounts.push({ id: String(at.account_id), name: at.account_name || '', amount: num(at.current_amount) });
   // A piggy bank in another currency: the figures the pages show and add up are in the main currency (core/fx.ts),
   // and nat has them as Firefly keeps them, for its forms (accounts[].amount is always as Firefly keeps it).
   const cur = isForeign(at.currency_code) ? String(at.currency_code).toUpperCase() : '', c = (v: unknown) => cur ? inPrimary(v, cur) : num(v);
-  return { id: String(p.id), name: at.name, target: c(at.target_amount), current: c(at.current_amount), left: c(at.left_to_save), perMonth: c(at.save_per_month),
+  return { id: String(p.id), name: at.name!, target: c(at.target_amount), current: c(at.current_amount), left: c(at.left_to_save), perMonth: c(at.save_per_month),
     cur, nat: { target: num(at.target_amount), current: num(at.current_amount) },
     targetDate: at.target_date || '', startDate: at.start_date || '', notes: at.notes || '', active: at.active !== false, accounts, group: at.object_group_title || '' };
 }
@@ -88,10 +89,10 @@ function piggyForm(id?: string) {
     return html`<div class="pg-acct"><div class="pg-name"><label class="check"><input type="checkbox" id="pa-on-${a.id}"${on(a) ? ' checked' : ''} data-onchange="App.piggyAcct('${a.id}')"><span>${a.name}</span></label>${room == null ? '' : html`<span class="sub-s">Up to ${fmt(room)}</span>`}</div><input type="number" min="0" step="0.01" id="pa-${a.id}" aria-label="Amount on ${a.name}" placeholder="0.00" value="${cur && cur.amount ? cur.amount : ''}"${on(a) ? '' : ' disabled'} data-oninput="App.piggySum()"></div>`;
   };
   openDrawer(id ? 'Edit piggy bank' : 'New piggy bank',
-    html`<form id="pgForm" data-onsubmit="event.preventDefault();App.savePiggy()"><label>Name<input type="text" id="p-name" value="${p ? p.name : ''}" required></label><div class="grid2"><label>Goal amount<input type="number" min="0.01" step="0.01" id="p-target" value="${p ? p.nat.target : ''}" required data-oninput="App.piggySum()"></label><label>Target date (optional)<input type="date" id="p-date" value="${p && p.targetDate ? String(p.targetDate).slice(0, 10) : ''}"></label></div><fieldset class="pg-accts"><legend>Accounts the money sits in</legend>${htmlList(list.map(rowHtml))}</fieldset><p class="hint" id="pg-note">${list.length > 1 ? 'Tick every account that holds some of it and type how much is on each.' : 'Type how much is already saved (optional).'}</p>${others ? html`<p class="hint">Accounts in another currency are left out: a piggy bank has one currency.</p>` : ''}<p class="hint" id="pg-sum"></p><label>Group (optional)<input type="text" id="p-group" list="dl-pgroups" value="${p ? p.group : ''}"></label><datalist id="dl-pgroups">${htmlList([...new Set(Object.values<any>(S.piggyCache || {}).map(x => x.group).filter(Boolean))].map(g => html`<option value="${g}">`))}</datalist><label>Notes<textarea id="p-notes" rows="3">${p ? p.notes : ''}</textarea></label><button type="submit" hidden></button></form>${id ? html`<div id="pgHistory"><p class="sub-s">Loading history…</p></div>` : ''}`,
+    html`<form id="pgForm" data-onsubmit="event.preventDefault();App.savePiggy()"><label>Name<input type="text" id="p-name" value="${p ? p.name : ''}" required></label><div class="grid2"><label>Goal amount<input type="number" min="0.01" step="0.01" id="p-target" value="${p ? p.nat.target : ''}" required data-oninput="App.piggySum()"></label><label>Target date (optional)<input type="date" id="p-date" value="${p && p.targetDate ? String(p.targetDate).slice(0, 10) : ''}"></label></div><fieldset class="pg-accts"><legend>Accounts the money sits in</legend>${htmlList(list.map(rowHtml))}</fieldset><p class="hint" id="pg-note">${list.length > 1 ? 'Tick every account that holds some of it and type how much is on each.' : 'Type how much is already saved (optional).'}</p>${others ? html`<p class="hint">Accounts in another currency are left out: a piggy bank has one currency.</p>` : ''}<p class="hint" id="pg-sum"></p><label>Group (optional)<input type="text" id="p-group" list="dl-pgroups" value="${p ? p.group : ''}"></label><datalist id="dl-pgroups">${htmlList([...new Set(Object.values(S.piggyCache || {}).map(x => x.group).filter(Boolean))].map(g => html`<option value="${g}">`))}</datalist><label>Notes<textarea id="p-notes" rows="3">${p ? p.notes : ''}</textarea></label><button type="submit" hidden></button></form>${id ? html`<div id="pgHistory"><p class="sub-s">Loading history…</p></div>` : ''}`,
     html`${id ? html`<button class="btn danger" data-onclick="App.deleteThing('piggy-banks','${id}','piggy bank')">Delete</button>` : ''}<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="pgSave" data-onclick="App.submit('pgForm')">${id ? 'Save' : 'Create piggy bank'}</button>`);
   piggySum();
-  if (id) getAll('/piggy-banks/' + id + '/events').then(ev => {
+  if (id) getAll<FFPiggyEvent>('/piggy-banks/' + id + '/events').then(ev => {
     const box = el('pgHistory'); if (!box) return;
     box.innerHTML = String(html`<h3 style="font-size:14px;margin:8px 0 12px">History</h3>${ev.length ? html`<div class="list">${htmlList(ev.map(e => {
       const a = num(e.attributes.amount);
@@ -127,7 +128,7 @@ async function savePiggy() {
   const picked: Link[] = accts.filter(a => ticked(a.id)).map(a => ({ id: a.id, amount: amtIn('pa-' + a.id) }));
   const chk = checkLinks(picked, p ? (p.accounts as Link[]) : [], accts.filter(a => !a.unknown), holders(), id || '', fmt);
   if (chk.error) return formError(chk.error);
-  const body: any = { name: v('p-name'), target_amount: String(num(v('p-target'))), notes: el<HTMLTextAreaElement>('p-notes').value, object_group_title: v('p-group'), accounts: rows(chk.links) };
+  const body: Record<string, unknown> = { name: v('p-name'), target_amount: String(num(v('p-target'))), notes: el<HTMLTextAreaElement>('p-notes').value, object_group_title: v('p-group'), accounts: rows(chk.links) };
   if (v('p-date')) body.target_date = v('p-date');
   if (!id) { body.start_date = todayIso(); body.transaction_currency_code = S.currency; }
   const sent = chk.links.map(l => { const a = accts.find(x => x.id === l.id)!; return { name: a.name, free: a.unknown ? undefined : freeOn(a.balance, heldOn(l.id, holders(), id || '')) }; });
@@ -137,7 +138,7 @@ async function savePiggy() {
   });
 }
 // Firefly's refusal about an amount, as plain words naming the account
-async function sendPiggy(path: string, method: 'PUT' | 'POST', body: ApiData, sent: { name: string, free?: number }[], fmt: (n: number) => string) {
+async function sendPiggy(path: string, method: 'PUT' | 'POST', body: Record<string, unknown>, sent: { name: string, free?: number }[], fmt: (n: number) => string) {
   try { return await api(path, { method, body }); }
   catch (e) { if (e instanceof Error && !(e instanceof AuthError)) e.message = piggyError(e.message, sent, fmt); throw e; }
 }

@@ -1,7 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { AuthError, api, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
-import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
+import { App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
 import { LS, fmtSize, lookedAt } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
 import { closeDrawer, confirmBox, drawerDirty, emptyState, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
@@ -14,6 +14,7 @@ import { countAdded } from './quirks';
 import { decimalsOf } from '../core/fx';
 import { fromUnits, leftOver, shareTax, toUnits } from './splitmath';
 import { MAX_FILE, sendFile } from './attachments';
+import type { At, FFGroup, FFSplit, One } from '../core/firefly';
 
 /* ================= Transaction form ================= */
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
@@ -21,7 +22,7 @@ export type SplitForm = { jid: string, description: string, amount: string, coun
   tags: string, notes: string, location: string, fa: string, fc: string, orig: Partial<Record<string, string>>,
   auto?: boolean, taxed?: string };      // auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
 export type TxForm = { id: string, type: string, date: string, fullDate?: string, title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
-  nlBase?: ApiData, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
+  nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,
   defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
@@ -140,7 +141,7 @@ export async function editTx(id: string) {
     vtName(el('drawer').querySelector('.dhero .av'), 'txav');
   }, () => { vtName(rowAv, 'txav'); parts.forEach(p => vtName(p.el, p.vtn)); });
   try {
-    const [res] = await Promise.all([api('/transactions/' + id), lists()]);
+    const [res] = await Promise.all([api<One<FFGroup>>('/transactions/' + id), lists()]);
     if (opening) await opening.updateCallbackDone.catch(() => {});   // the drawer shell must be in place before the form goes in
     const g = normGroup(res.data);
     if (shown) {
@@ -371,11 +372,11 @@ function buildTxPayload() {
    would add it twice. So after a save that got no answer, the next Save first asks Firefly whether a transaction
    with the same description, amount and date was created in the last minute. Nothing is sent or changed by this. */
 export const SAVED_WINDOW_MS = 60000;
-export function looksSaved(groups: ApiData[], body: { transactions?: Record<string, unknown>[] }, now = Date.now()): boolean {
+export function looksSaved(groups: FFGroup[], body: { transactions?: Record<string, unknown>[] }, now = Date.now()): boolean {
   const want = body.transactions || [];
   return groups.some(g => {
-    const a = (g && g.attributes) || {}, at = Date.parse(a.created_at || '');
-    const have: ApiData[] = a.transactions || [];
+    const a: Partial<At<FFGroup>> = (g && g.attributes) || {}, at = Date.parse(a.created_at || '');
+    const have = a.transactions || [];
     if (!(now - at <= SAVED_WINDOW_MS && at - now < 5000) || have.length !== want.length) return false;
     return want.every(w => have.some(h => String(h.description || '').trim() === String(w.description || '').trim()
       && Math.abs(num(h.amount) - num(w.amount)) < 0.005 && String(h.date || '').slice(0, 10) === String(w.date || '').slice(0, 10)));
@@ -390,10 +391,10 @@ async function alreadySaved(body: ReturnType<typeof buildTxPayload>): Promise<bo
 /* ---------- Same one already there? ----------
    Before a new transaction is saved, the day's transactions are checked for one with the same description and amount
    (Firefly's own duplicate guard is off here on purpose, so a deliberate repeat can still be saved: it only asks). */
-export function duplicateOf(groups: ApiData[], body: { transactions?: Record<string, unknown>[] }): boolean {
+export function duplicateOf(groups: FFGroup[], body: { transactions?: Record<string, unknown>[] }): boolean {
   const want = body.transactions || [], norm = (v: unknown) => String(v || '').trim().toLowerCase();
   return want.length > 0 && groups.some(g => {
-    const have: ApiData[] = ((g && g.attributes) || {}).transactions || [];
+    const have = ((g && g.attributes) || {} as At<FFGroup>).transactions || [];
     return have.length === want.length && want.every(w => have.some(h => norm(h.description) === norm(w.description)
       && Math.abs(num(h.amount) - num(w.amount)) < 0.005 && String(h.date || '').slice(0, 10) === String(w.date || '').slice(0, 10)
       && (!w.type || !h.type || h.type === w.type)));
@@ -511,7 +512,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     let gid = '', unsent = '';
     if (f.id) { await api('/transactions/' + f.id, { method: 'PUT', body }); landed = true; }
     else {
-      const res: ApiData = await api('/transactions', { method: 'POST', body }); landed = true;
+      const res = await api('/transactions', { method: 'POST', body }); landed = true;
       if (f.refundOf && f.type === 'deposit') await linkRefund(res, f.refundOf.jid);
       gid = String(res?.data?.id || ''); if (gid) lookedAt([gid]);      // you know this one: To do doesn't show it as new
       // The transaction is in Firefly now, so a file that fails must not bring the form back
@@ -568,9 +569,9 @@ function refundTx() {
   toast('Refund ready · change the amount if only part came back');
 }
 // Links a new refund to its purchase with Firefly's Refund link type ("… (partially) refunds …"), if it still has one
-async function linkRefund(res: ApiData, origJid: string) {
+async function linkRefund(res: One<FFGroup>, origJid: string) {
   try {
-    const jid = String((((res && res.data && res.data.attributes.transactions) || [])[0] || {}).transaction_journal_id || ''), type = await refundLinkType();
+    const jid = String((((res && res.data && res.data.attributes.transactions) || [])[0] || {} as Partial<FFSplit>).transaction_journal_id || ''), type = await refundLinkType();
     if (jid && origJid && type) await api('/transaction-links', { method: 'POST', body: { link_type_id: type.id, outward_id: jid, inward_id: origJid } });
   } catch (e) { if (e instanceof AuthError) throw e; toast('Refund added, but it could not be linked to the purchase'); }
 }

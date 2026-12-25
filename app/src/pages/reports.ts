@@ -2,7 +2,7 @@ import { type Html, html, htmlList, raw } from '../core/html';
 import { t as tr } from '../core/spanish';
 import { getAll } from '../core/api';
 import { apart, arrive, gone, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
-import { absDiff, type ApiData, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRange, noneHref, nowMonth, parseIso, type Range, S, sumDiff, todayIso, txHref, weekdayOf } from '../core/base';
+import { absDiff, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRange, noneHref, nowMonth, parseIso, type Range, S, sumDiff, todayIso, txHref, weekdayOf } from '../core/base';
 import { head, ICON_DOWN, ICON_X, light, monthNav, openMenu, opt, toast } from '../core/dom';
 import { LS, addDays, daysBetween, saveBlob } from '../core/helpers';
 import { type Account, isAsset, isLiab, normAccount } from '../core/lists';
@@ -17,6 +17,7 @@ import { feesIn, feesPanel, lastTwelve, type Fees } from '../features/moneyhealt
 import { trendsHtml } from '../features/trends';
 import { type Month, loadMonth, monthReport, monthSince, paidBy, payLink, paySources } from '../features/monthreport';
 import { panelHead } from '../core/ui';
+import type { FFInsight, FFTotal } from '../core/firefly';
 
 // Each account's balance on one day, from two list requests (assets, liabilities) rather than one per account.
 // The net worth chart asks for the same lists, so they're often already saved.
@@ -235,13 +236,13 @@ VIEWS.reports = async (r, paint) => {
   const gridEnd = R.end > t ? t : R.end, grid = { start: daysBetween(R.start, gridEnd) < 90 ? addDays(gridEnd, 1 - activityWeeks() * 7) : R.start, end: gridEnd };
   // The comparison period's totals and breakdowns, by name (null: no comparison, or it couldn't be read)
   const gc = (path: string) => C ? insight(path, C, crs).catch(() => null) : null;
-  const list = (...paths: string[]) => Promise.all(paths.map(g)) as Promise<ApiData[]>;
+  const list = (...paths: string[]) => Promise.all(paths.map(g));
   const feesGot = pageCard('reports', 'fees') ? feesData() : Promise.resolve(null), withTrends = ['creep', 'yoy', 'rhythm'].some(k => pageCard('reports', k));     // (shown with the trends, which cover the same months)
   const parts = {
     main: list('/insight/income/total', '/insight/expense/total', '/insight/expense/category', '/insight/expense/no-category', '/insight/income/revenue'),
     rest: list('/insight/transfer/total', '/insight/expense/budget', '/insight/expense/no-budget', '/insight/expense/tag', '/insight/expense/expense', '/insight/income/category', '/insight/income/no-category'),
     before: Promise.all(['/insight/income/total', '/insight/expense/total', '/insight/expense/category', '/insight/expense/no-category', '/insight/expense/budget', '/insight/expense/no-budget',
-      '/insight/expense/expense', '/insight/income/revenue', '/insight/income/category', '/insight/income/no-category', '/insight/expense/tag'].map(gc)) as Promise<ApiData[]>,
+      '/insight/expense/expense', '/insight/income/revenue', '/insight/income/category', '/insight/income/no-category', '/insight/expense/tag'].map(gc)),
     trend: read(Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', mo, rs), insight('/insight/expense/total', mo, rs)])
       .then(([i, e]) => ({ label: mo.label, income: sumDiff(i), spend: sumDiff(e), go: 'report:' + mo.start + ':' + mo.end }))))),
     bals: read(Promise.all([balancesOn(own, addDays(R.start, -1)), balancesOn(own, R.end > t ? t : R.end)])),
@@ -256,7 +257,7 @@ VIEWS.reports = async (r, paint) => {
   const [inc, exp, byCat, noCat, bySrc] = main, [xfer, byBud, noBud, byTag, byPayee, byIncCat, noIncCat] = rest || [], [balStart = [], balEnd = []] = bals || [];
   const [cInc, cExp, cCat, cNoCat, cBud, cNoBud, cPayee, cSrc, cIncCat, cNoIncCat, cTag] = before || [];
   // Another period's amounts by name, with what has none (extra: what that is called, and its total)
-  const byName = (res: ApiData, extra = '', none: ApiData = []) => res == null || none == null ? undefined : new Map([...arr(res).map(x => [x.name, absDiff(x)] as [string, number]), ...(extra ? [[extra, sumDiff(none)] as [string, number]] : [])]);
+  const byName = (res: FFInsight[] | null, extra = '', none: FFTotal[] | null = []) => res == null || none == null ? undefined : new Map([...arr(res).map(x => [x.name, absDiff(x)] as [string, number]), ...(extra ? [[extra, sumDiff(none)] as [string, number]] : [])]);
   const cEarned = cInc == null ? undefined : sumDiff(cInc), cSpent = cExp == null ? undefined : sumDiff(cExp);
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const linePts = daily ? days && scaleTo(days, earned, spent) : trend && trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go }));
@@ -267,7 +268,7 @@ VIEWS.reports = async (r, paint) => {
     ['Totals', 'Earned', csv(earned, inc), ...(cEarned != null ? [cEarned] : [])], ...(pay.size ? [['Totals', 'Your pay', csv(paid, bySrc), ...(cPaid != null ? [cPaid] : [])]] : []), ['Totals', 'Spent', csv(spent, exp), ...(cSpent != null ? [cSpent] : [])], ['Totals', 'Net', csv(net, inc, exp), ...(cEarned != null && cSpent != null ? [cEarned - cSpent] : [])]];
   if (fees) csvRows.push(...fees.sources.map(x => ['Fees and interest, last 12 months', x.name, x.v]));
   // Each row opens its transactions over the report's dates (a payee or source opens its page for them)
-  const rowsOf = (res: ApiData, link: string): ShareRow[] => arr(res).map(x => ({ name: x.name, v: absDiff(x), href: !link || !x.id ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));
+  const rowsOf = (res: FFInsight[], link: string): ShareRow[] => arr(res).map(x => ({ name: x.name, v: absDiff(x), href: !link || !x.id ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));
   const oneSoon = !!M && !(more && rest), catRows = inColor([...rowsOf(byCat, 'category'), { name: 'Uncategorized', v: sumDiff(noCat), href: noneHref('category', R) }]);
   const one = M && more && rest ? monthReport(M, more, { earned, spent, net: gone(inc, exp) ? null : net, cats: gone(byCat, noCat) ? [] : catRows, payees: byPayee }) : null, usual = one && !C ? one : null;     // usual: set against a usual month, unless another comparison is picked
   if (usual) catRows.forEach(x => { x.sub = usual.catSub(x); });
