@@ -150,7 +150,7 @@ export function habitsPanel({ stats, todo, nw, goals, today }: HabitsIn): Html {
   const note = m !== null ? 'Net worth passed ' + money0(m) + ' this month.' : g ? g.name + ' is ' + g.pct + '% of the way there.' : stats && stats.facts.length ? stats.facts[day % stats.facts.length] : '';
   const wk = stats && stats.week ? html`<span class="sub-s">${money0(stats.week.spent)} of about ${money0(stats.usual!)} so far</span>` : '';
   const r = stats && stats.recap, rd = r && r.before !== null && r.before > 0 ? Math.round((r.spent - r.before) / r.before * 100) : null;
-  const recapLine = r ? 'Last week: ' + money0(r.spent) + (r.top && r.top.name !== 'Uncategorized' ? ', mostly ' + r.top.name : '') + ', ' + plural(r.quiet, 'no-spend day') + (rd === null || rd === 0 ? '' : rd < 0 ? ', ' + Math.abs(rd) + '% less than the week before' : ', ' + rd + '% more than the week before') + '.' : '';
+  const recapLine = r ? ['Last week: ' + money0(r.spent), r.top && r.top.name !== 'Uncategorized' && 'mostly ' + r.top.name, plural(r.quiet, 'no-spend day'), rd && Math.abs(rd) + (rd < 0 ? '% less than the week before' : '% more than the week before')].filter(Boolean).join(' · ') : '';
   return html`<section class="panel habits" id="habits"><div class="panel-head"><div><h2>Habits</h2><p class="lead">Small wins, no pressure</p></div><button type="button" class="round" aria-label="Hide habits for today" title="Hide for today" data-onclick="App.habitsHide()">${ICON_X}</button></div>
 ${chips.length ? html`<dl class="bi-stats hb-stats">${htmlList(chips)}</dl>` : ''}
 <div class="hb-cols">${challenges.length ? html`<div><h3 class="hb-h">This week ${wk}</h3><ul class="st-list hb-list">${htmlList(challenges.map(row))}</ul></div>` : ''}

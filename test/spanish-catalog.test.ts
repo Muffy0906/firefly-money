@@ -32,6 +32,12 @@ describe('Spanish catalog', () => {
     const missing = lines.filter(l => !m.hasSpanish(l));
     expect(missing).toEqual([]);
   });
+  it('translates our own text inside a name’s box, and never the name', async () => {
+    const m = await load();
+    expect(m.t('Transport is over budget')).toBe('Transport ha superado su presupuesto');
+    expect(m.hasSpanish('What you planned against what you spent')).toBe(true);
+    expect(m.hasSpanish('Last week: $120 · mostly Travel · 1 no-spend day · 17% more than the week before')).toBe(true);
+  });
   it('does not turn a name into text: "Everyday Checking" is not "Everyday {amount}"', async () => {
     const m = await load();
     expect(m.t('Everyday Checking → Fuel Stop')).toBe('Everyday Checking → Fuel Stop');

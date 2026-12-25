@@ -2482,7 +2482,7 @@
   "Days 1–7": "Días 1–7",
   "Days 8–14": "Días 8–14",
   "Days 15–21": "Días 15–21",
-  "Day 22 on": "Desde el día 22",
+  "Day 22 on": "Día 22+",
   "the first week of the month": "la primera semana del mes",
   "the second week of the month": "la segunda semana del mes",
   "the third week of the month": "la tercera semana del mes",
@@ -4012,5 +4012,12 @@
   "No loans": "No hay préstamos",
   "Nothing is owed. A loan or debt you add shows here with the month it will be paid off.": "No debes nada. Los préstamos o deudas que añadas aparecerán aquí con el mes en que terminarás de pagarlos.",
   "About the same as usual.": "Más o menos como siempre.",
-  "in 1 month": "en 1 mes"
+  "in 1 month": "en 1 mes",
+  "What you planned against what you spent": "Lo previsto frente a lo gastado",
+  "Shortcut: swipe a row left for Categorize, Again and Delete (or tap the row).": "Atajo: desliza una fila a la izquierda para Categorizar, Repetir y Eliminar (o toca la fila).",
+  "Last week: {amount}": "La semana pasada: {amount}",
+  "mostly {name}": "sobre todo {name}",
+  "{percentage}% more than the week before": "{percentage}% más que la semana anterior",
+  "{percentage}% less than the week before": "{percentage}% menos que la semana anterior",
+  "{n} no-spend day": "{n} día sin gastos"
 }

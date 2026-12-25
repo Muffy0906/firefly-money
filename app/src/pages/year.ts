@@ -25,8 +25,9 @@ async function netOn(date: string) {
   return [...byId.values()].filter(a => a.active && a.netWorth && (isAsset(a) || isLiab(a))).reduce((s, a) => s + a.balance, 0);
 }
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
-// The numbers the story tells that come from the purchases themselves (start and end: the days the year covers)
-export function yearStats(splits: YearSplit[], start: string, end: string) {
+// The numbers the story tells that come from the purchases themselves (start and end: the days the year covers). Money that came
+// back is taken off the place it was spent at, so these agree with Reports
+export function yearStats(splits: YearSplit[], start: string, end: string, back: { payee: string, amount: number }[] = []) {
   const byPayee = new Map<string, { name: string, n: number, v: number }>(), byDay = new Map<string, number>(), byWd = Array(7).fill(0);
   for (const s of splits) {
     const k = s.payee.trim().toLowerCase(), p = byPayee.get(k) || { name: s.payee.trim(), n: 0, v: 0 };
@@ -34,9 +35,10 @@ export function yearStats(splits: YearSplit[], start: string, end: string) {
     const d = s.date.slice(0, 10); byDay.set(d, (byDay.get(d) || 0) + s.amount);
     byWd[parseIso(d).getDay()] += s.amount;
   }
+  back.forEach(b => { const p = byPayee.get(b.payee.trim().toLowerCase()); if (p) p.v -= b.amount; });
   const places = [...byPayee.values()].filter(p => p.name);
   const often = [...places].sort((a, b) => b.n - a.n || b.v - a.v)[0] || null;
-  const top = [...places].sort((a, b) => b.v - a.v).slice(0, 5);
+  const top = [...places].filter(p => p.v > 0).sort((a, b) => b.v - a.v).slice(0, 5);
   const biggest = splits.reduce<YearSplit | null>((b, s) => !b || s.amount > b.amount ? s : b, null);
   // Days without a single purchase, and the longest run of them
   let free = 0, run = 0, best = 0, bestEnd = '';
@@ -72,7 +74,7 @@ VIEWS.year = async (r, paint) => {
   const out = spends.map(normGroup).flatMap(g => g.splits.filter(s => s.type === 'withdrawal'));
   const cashOut = out.filter(isCashOut).reduce((a, s) => a + s.amount, 0);
   const splits: YearSplit[] = out.filter(s => !isCashOut(s)).map(s => ({ date: s.date, amount: s.amount, payee: s.destination_name || s.description, description: s.description }));
-  const st = yearStats(splits, start, end);
+  const st = yearStats(splits, start, end, await rs.catch(() => []));
   const catRows = arr(cats).map(x => ({ name: x.name as string, v: absDiff(x) })).concat(sumDiff(noCat) ? [{ name: 'Uncategorized', v: sumDiff(noCat) }] : [])
     .filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const span = done ? 'the whole year' : fmtDay(start) + ' – ' + fmtDay(end);

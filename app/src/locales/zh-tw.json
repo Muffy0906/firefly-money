@@ -4012,5 +4012,12 @@
   "No loans": "沒有貸款",
   "Nothing is owed. A loan or debt you add shows here with the month it will be paid off.": "目前沒有欠款。新增貸款或債務後，這裡會顯示還清的月份。",
   "About the same as usual.": "與平常差不多。",
-  "in 1 month": "1 個月後"
+  "in 1 month": "1 個月後",
+  "What you planned against what you spent": "計畫與實際支出對比",
+  "Shortcut: swipe a row left for Categorize, Again and Delete (or tap the row).": "捷徑：向左滑動一列可分類、再記一筆或刪除（也可點按該列）。",
+  "Last week: {amount}": "上週：{amount}",
+  "mostly {name}": "主要是 {name}",
+  "{percentage}% more than the week before": "比前一週多 {percentage}%",
+  "{percentage}% less than the week before": "比前一週少 {percentage}%",
+  "{n} no-spend day": "{n} 個無消費日"
 }

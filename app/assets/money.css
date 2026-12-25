@@ -151,6 +151,8 @@
   /* the label in full ("September 2026"), or short ("Sep 2026") where Overview's header row is tight on a phone */
   .month i { font-style: normal; } .month .ms { display: none; }
   @media (max-width: 440px) { .head .actions:has(.dash-edit) .month :is(.ml, .ms) { display: none; } .head .actions:has(.dash-edit) .month .ms { display: inline; } }
+  /* In another month Today takes the room of All time (which comes back with this month), so the row never wraps and the page below stays put */
+  @media (max-width: 400px) { .head .actions:has(.dash-edit) .month .go-today ~ .go-all { display: none; } }
   @media (max-width: 360px) { .head .actions:has(.dash-edit) .month { gap: 4px; } .head .actions:has(.dash-edit) .month .round { width: 30px; height: 30px; }
     .head .actions:has(.dash-edit) .month .btn { padding-inline: 8px; font-size: var(--fs-sm); } }
   .month span small.cycle { display: block; font-size: var(--fs-2xs); font-weight: 400; color: var(--muted); line-height: 1.2; }
@@ -322,6 +324,7 @@
 
   .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
   .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .name > .av + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .list .row { padding: 12px 0; border-top: 1px solid var(--line); }
   .list .row:first-child { border-top: none; padding-top: 0; }
   .w[data-w="bills"] .list .row:not(.more) { align-items: center; }
@@ -2141,6 +2144,7 @@
   .cards.bento .bring .ring { width: clamp(54px, 28cqi, 120px); }
   .cards.bento .bring .ring .mid strong { font-size: clamp(13.5px, 4.4cqi, 20px); }
   .cards.bento .share .donut .mid strong { font-size: clamp(17px, 4.6cqi, 26px); }
+  .donut.long .mid strong, .cards.bento .share .donut.long .mid strong { font-size: clamp(14px, 3.6cqi, 18px); }      /* seven figures and up stay inside the ring */
   /* a very wide category card: the ring and its list stay together rather than the percentages drifting to the far edge */
   @container (min-width: 760px) { .cards .share { grid-template-columns: minmax(104px, 280px) minmax(0, 460px); justify-content: center; gap: 40px; } }
   /* Bento: what's inside also fills the card's height, since a row is as tall as its tallest card */
@@ -3100,9 +3104,9 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 /* on a phone the 30-day line is shorter, so the card's name fits */
 @media (min-width: 341px) and (max-width: 480px) { .w:is([data-w="cash"], [data-w="cards"]) .row .spark { width: 36px; } .row.payrow .rowmain { gap: 8px; } }
 
-/* the narrowest phones: a name takes a second line before it is cut short */
+/* phones: with large text or a long name, the name takes a second line before it is cut short */
+@media (max-width: 480px) { .w:is([data-w="cash"], [data-w="cards"], [data-w="goals"]) .row .name { white-space: normal; overflow-wrap: break-word; } }
 @media (max-width: 340px) {
-  .w:is([data-w="cards"], [data-w="goals"]) .row .name { white-space: normal; overflow-wrap: anywhere; }
   .chg-row { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 60px; gap: 8px; }
 }
 
@@ -3385,6 +3389,7 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 @media (max-width: 600px) { .tabs a > .neutral { margin-left: 4px; } }
 /* a link that wraps in a right-aligned cell lines up with the rest of it */
 .tbl td.r button.link { text-align: right; }
+.kpi button.link { text-align: left; }      /* under a figure, also when it wraps */
 /* the edit form's five buttons fit on one row of the desktop drawer (Save used to drop to a line of its own) */
 @media (min-width: 601px) { .drawer footer:has(> .btn + .btn + .btn) { gap: 8px; } .drawer footer:has(> .btn + .btn + .btn) > .btn { padding-inline: 8px; } }
 
@@ -3813,10 +3818,10 @@ html.privacy .fm-lowt { filter: blur(7px); }
   /* ‹ December 2026 ⌄ ›: the chevron stands between the name and the next arrow, and its tap area covers the name */
   .period-month { display: flex; align-items: center; width: 100%; }
   .period-month .month { display: contents; }
-  .period-month .month > button[aria-label="Previous month"] { order: 1; margin-right: auto; }
+  .period-month .month > .round:first-child { order: 1; margin-right: auto; }
   .period-month .month > span { order: 2; min-width: 0; }
   .period-month .period-more { order: 3; margin-right: auto; }
-  .period-month .month > button[aria-label="Next month"] { order: 4; }
+  .period-month .month > .round:not(:first-child) { order: 4; }
   .period-month .month > .btn.small { order: 5; }
   .period-bar .period-more { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; }
   html:not(#_) .period-month .period-more { position: relative; min-width: 28px; padding: 0 8px; border: 0; background: none; box-shadow: none; }

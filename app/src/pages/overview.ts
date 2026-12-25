@@ -295,7 +295,7 @@ function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual 
   });
   if (!future) budgets.forEach(b => {
     const lim = limits[String(b.id)], spent = spentSum(b);
-    if (lim && lim.amount && spent > lim.amount) items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name">${b.attributes.name} is over budget</span><span class="num up">${money0(spent - lim.amount)} over</span></a>`);
+    if (lim && lim.amount && spent > lim.amount) items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name" data-ui>${b.attributes.name} is over budget</span><span class="num up">${money0(spent - lim.amount)} over</span></a>`);
     else if (lim && lim.amount && spent >= lim.amount * budgetAlert() / 100) items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name">◔ ${b.attributes.name} is at ${pctLabel(spent / lim.amount * 100)}</span><span class="num">${money0(lim.amount - spent)} left</span></a>`);
   });
   if (!items.length) return html`<section class="panel attention">${panelHead('Needs attention', 'Quick things to tidy up')}<p class="all-clear"><span aria-hidden="true">✓</span> All caught up</p></section>`;
@@ -370,7 +370,7 @@ function loansPanel(loans: Account[], prog: any = {}) {
     if (!l.debt) bits.push('Paid off');
     return html`<div style="padding:12px 0;border-top:1px solid var(--line)"><a class="row" href="#/account/${l.id}" style="text-decoration:none"><span class="name">${l.name}</span><span class="num">${acctAmt(l, (l.nat || l).debt, l.debt, money0)}</span></a>${paid ? html`<div class="track"><div class="fill good" style="width:${paid.toFixed(1)}%"></div></div>` : ''}<div class="sub-s">${bits.join(' · ')}</div></div>`;
   }));
-  return html`<section class="panel">${panelHead('Loans', 'Remaining balance and payoff progress', { href: '#/loans', label: 'Plan payoff' })}${loans.length ? html`<div class="total num" style="margin-bottom:4px">${money0(loans.reduce((s, l) => s + l.debt, 0))}</div><div class="loan-rows">${rows}${more ? html`<a class="row more" href="#/loans" style="padding:12px 0;border-top:1px solid var(--line)"><span class="name">${more} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote(html`No loans. <a class="link" href="#/accounts">Add one</a>`)}`}</section>`;
+  return html`<section class="panel">${panelHead('Loans', 'Remaining balance and payoff progress', { href: '#/loans', label: 'Plan payoff' })}${loans.length ? html`<div class="total num" style="margin-bottom:4px">${money0(loans.reduce((s, l) => s + l.debt, 0))}</div><div class="loan-rows">${rows}${more ? html`<a class="row more" href="#/loans" style="padding:12px 0;border-top:1px solid var(--line)"><span class="name" data-ui>${more} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote(html`No loans. <a class="link" href="#/accounts">Add one</a>`)}`}</section>`;
 }
 // How wide the Cash flow chart is drawn: a tile that isn't the full width gets a narrower drawing, so its bars fill the card
 const cashWidth = (tile = false) => window.innerWidth < 600 ? 420 : tile && tileSize('cashflow') !== 'l' ? 560 : window.innerWidth >= 1700 ? 1500 : 960;
@@ -475,7 +475,7 @@ function goalsPanel(piggies: Piggy[], done = true) {
   S.piggyCache = { ...S.piggyCache, ...Object.fromEntries(live.map(p => [p.id, p])) };      // for Add money
   const rows = htmlList(live.sort((a, b) => (a.targetDate || '9999').localeCompare(b.targetDate || '9999')).map(p => {
     const pct = Math.min(100, p.current / p.target * 100), pace = paceBits(p);
-    return html`<div class="cat"><div class="row"><span class="name">${p.name} ${pace.chip}</span><span class="num">${money0(p.current)} <span class="neutral">of ${money0(p.target)}</span></span></div><div class="track"><div class="fill good" style="width:${pct.toFixed(1)}%"></div></div><div class="sub" style="display:flex;gap:8px;align-items:baseline"><span>${pct.toFixed(0)}% saved · ${pace.line}</span>${p.left > 0 ? html`<button class="link" style="margin-left:auto;flex:none" data-onclick="App.piggyMoney('${p.id}',1)">+ Add</button>` : ''}</div></div>`;
+    return html`<div class="cat"><div class="row"><span class="name">${p.name} ${pace.chip}</span><span class="num">${money0(p.current)} <span class="neutral" data-ui>of ${money0(p.target)}</span></span></div><div class="track"><div class="fill good" style="width:${pct.toFixed(1)}%"></div></div><div class="sub" style="display:flex;gap:8px;align-items:baseline"><span data-ui>${pct.toFixed(0)}% saved · ${pace.line}</span>${p.left > 0 ? html`<button class="link" style="margin-left:auto;flex:none" data-onclick="App.piggyMoney('${p.id}',1)">+ Add</button>` : ''}</div></div>`;
   }));
   return html`<section class="panel">${panelHead('Savings goals', 'Piggy bank progress', { href: '#/piggy', label: 'All goals' })}<div class="goal-rows">${rows}</div></section>`;
 }
@@ -497,7 +497,7 @@ function billsMini(bills: ApiData[], days = 45, max = 0) {
   const t = todayIso(), up = comingBills(bills, days);
   const more = max && up.length > max ? up.length - max : 0;      // (the tile shows the first few, All bills the rest)
   const rows = htmlList(up.slice(0, more ? max - 1 : undefined).map(({ i, next, pay, amount }) => html`<div class="row"><span class="name">${i.name}<br><span class="sub-s">${next < t ? html`<span class="up">Overdue since ${fmtDate(next)}</span>` : 'Due ' + fmtDate(next)}${i.parts.length > 1 ? ' · ' + i.parts.length + ' parts' : ''}</span></span><span class="bill-end"><span class="num">${money(amount)}</span>${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')">${pay.length > 1 ? 'Pay all' : 'Pay now'}</button>` : ''}</span></div>`));
-  return html`<section class="panel">${panelHead('Coming up', html`Bills due in the next ${Math.min(45, days)} days`, { href: '#/bills', label: 'All bills' })}${rows ? html`<div class="list">${rows}${more ? html`<a class="row more" href="#/bills"><span class="name">${more + 1} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote('Nothing due soon.')}`}</section>`;
+  return html`<section class="panel">${panelHead('Coming up', html`Bills due in the next ${Math.min(45, days)} days`, { href: '#/bills', label: 'All bills' })}${rows ? html`<div class="list">${rows}${more ? html`<a class="row more" href="#/bills"><span class="name" data-ui>${more + 1} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote('Nothing due soon.')}`}</section>`;
 }
 
 function attMore(b: HTMLElement) {

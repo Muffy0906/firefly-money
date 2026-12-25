@@ -16,11 +16,11 @@ import { type Acct, type Link, cents, checkLinks, checkMove, freeOn, heldOn, lin
 // What a goal needs from here on, and a chip saying whether it keeps up (shared with the Overview's Savings goals card)
 export function paceBits(p: Piggy) {
   const g = goalPace(p, todayIso());
-  if (g.status === 'done') return { line: 'Goal reached', chip: html`<span class="chip good">Reached</span>` };
+  if (g.status === 'done') return { line: 'Goal reached', chip: html`<span class="chip good" data-ui>Reached</span>` };
   if (g.status === 'open') return { line: money0(g.left) + ' to go', chip: '' };
-  if (g.status === 'late') return { line: money0(g.left) + ' still to go, target date passed', chip: html`<span class="chip bad">Past due</span>` };
+  if (g.status === 'late') return { line: money0(g.left) + ' still to go, target date passed', chip: html`<span class="chip bad" data-ui>Past due</span>` };
   return { line: 'Save ' + money0(g.perMonth) + '/month to reach it by ' + fmtDate(p.targetDate),
-    chip: g.status === 'behind' ? html`<span class="chip warn" title="Where an even pace from the start date would be by now">${money0(g.gap)} behind</span>` : html`<span class="chip good">On track</span>` };
+    chip: g.status === 'behind' ? html`<span class="chip warn" data-ui title="Where an even pace from the start date would be by now">${money0(g.gap)} behind</span>` : html`<span class="chip good" data-ui>On track</span>` };
 }
 export type PiggyAccount = { id: string, name: string, amount: number };
 export type Piggy = ReturnType<typeof normPiggy>;

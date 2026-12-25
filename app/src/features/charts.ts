@@ -35,7 +35,8 @@ export type Part = { name: string, v: number, color?: string, go?: string, detai
 // in (see .anim in money.css): --at is when it starts, as a share of the sweep.
 // go: where the total in the middle leads; each part's own go is where its slice does
 export function donut(parts: Part[], middle: Html | string, label: string, go?: string) {
-  return html`<div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${donutSegments(parts, 48)}</svg><div class="mid"${go ? html` data-go="${go}" title="See these transactions"` : ''}>${middle}</div></div>`;
+  const long = /<strong[^>]*>[^<]{10,}</.test(String(middle));
+  return html`<div class="donut${long ? ' long' : ''}"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${donutSegments(parts, 48)}</svg><div class="mid"${go ? html` data-go="${go}" title="See these transactions"` : ''}>${middle}</div></div>`;
 }
 function donutSegments(parts: Part[], radius: number) {
   const total = parts.reduce((s, p) => s + p.v, 0) || 1, gap = parts.length > 1 ? .9 : 0;

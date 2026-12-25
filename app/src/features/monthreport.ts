@@ -88,7 +88,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, cats, pay
   // A category's amount against its usual, beside the ring
   const catSub = (x: CatRow) => {
     const u = usual.get(x.name) || 0, d = over(x), big = Math.abs(d) >= 20 && (!u || Math.abs(d) / u >= 0.15);
-    return html`${money0(x.v)}${!u ? ' · new' : big ? html` · <span class="${d > 0 ? 'up' : 'down'}">${money0(Math.abs(d))} ${d > 0 ? 'over' : 'under'}</span>` : ' · usual'}`;
+    return html`${money0(x.v)}${!u ? ' · ' + tr('new') : big ? html` · <span class="${d > 0 ? 'up' : 'down'}">${tr(d > 0 ? '{amount} over' : '{amount} under', { amount: money0(Math.abs(d)) })}</span>` : ' · ' + tr('usual')}`;
   };
   const pay = paySources();
   const income = (now: number) => {

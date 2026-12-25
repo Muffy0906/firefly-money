@@ -4012,5 +4012,12 @@
   "No loans": "Keine Kredite",
   "Nothing is owed. A loan or debt you add shows here with the month it will be paid off.": "Es gibt keine Schulden. Ein Kredit, den du hinzufügst, erscheint hier mit dem Monat, in dem er abbezahlt ist.",
   "About the same as usual.": "Ungefähr wie üblich.",
-  "in 1 month": "in 1 Monat"
+  "in 1 month": "in 1 Monat",
+  "What you planned against what you spent": "Geplant und ausgegeben im Vergleich",
+  "Shortcut: swipe a row left for Categorize, Again and Delete (or tap the row).": "Tipp: Wische eine Zeile nach links für Kategorisieren, Nochmal und Löschen (oder tippe auf die Zeile).",
+  "Last week: {amount}": "Letzte Woche: {amount}",
+  "mostly {name}": "vor allem {name}",
+  "{percentage}% more than the week before": "{percentage} % mehr als in der Woche davor",
+  "{percentage}% less than the week before": "{percentage} % weniger als in der Woche davor",
+  "{n} no-spend day": "{n} Tag ohne Ausgaben"
 }

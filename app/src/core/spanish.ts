@@ -134,9 +134,10 @@ function translate(root: ParentNode) {
     }
   });
 }
+// Names people gave things are left alone; data-ui marks a text of ours that sits in the same place as one
 function translateText(node: Node) {
   const owner = node.parentElement;
-  if (owner?.closest('.nm,.name,.acct,.desc,.payee,.merchant,.cat,.tag,[data-user-content]')) return;
+  if (!owner?.hasAttribute('data-ui') && owner?.closest('.nm,.name,.acct,.desc,.payee,.merchant,.cat,.tag,[data-user-content]')) return;
   const value = node.nodeValue || '', trimmed = value.trim(), translated = translation(trimmed);
   if (translated && translated !== trimmed) node.nodeValue = value.slice(0, value.indexOf(trimmed)) + translated + value.slice(value.indexOf(trimmed) + trimmed.length);
 }

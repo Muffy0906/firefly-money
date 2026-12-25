@@ -20,6 +20,12 @@ describe('year in money', () => {
     expect(st.days).toBe(10);
     expect(st.count).toBe(5);
   });
+  it('takes money that came back off the place it was spent at, as Reports does', () => {
+    const buy = (payee: string, amount: number) => ({ date: '2026-01-02', amount, payee, description: payee });
+    const st = yearStats([buy('Book Shop', 100), buy('Tea House', 90), buy('Returned', 30)], '2026-01-01', '2026-01-05', [{ payee: 'book shop', amount: 40 }, { payee: 'Returned', amount: 30 }]);
+    expect(st.top.map(p => [p.name, p.v])).toEqual([['Tea House', 90], ['Book Shop', 60]]);
+    expect(st.count).toBe(3);
+  });
   it('has nothing to say about a year without purchases', () => {
     const st = yearStats([], '2026-01-01', '2026-01-05');
     expect(st.often).toBeNull(); expect(st.biggest).toBeNull(); expect(st.free).toBe(5); expect(st.weekday).toBe('');
