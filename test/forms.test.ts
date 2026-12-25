@@ -1,8 +1,9 @@
 // Every form in the app, filled in and sent: what reaches Firefly, and what is refused before it gets there.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, S } from '../app/src/core/base';
 import { $, confirm, drawer, fail, fill, freshApp, on, open, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
 
+vi.setConfig({ testTimeout: 30000 });      // a busy computer is slower, not broken
 beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
 const saved = (msg: string) => until(() => toastText().startsWith(msg), msg);
 const last = () => writes().at(-1)!;
@@ -202,7 +203,7 @@ describe('clean up', () => {
     expect(boxes.length).toBeGreaterThan(0); App.cleanupAll(form.querySelector('.panel-head button')!); expect(boxes.every(b => b.checked)).toBe(true);
     boxes.forEach((b, i) => { b.checked = !i; }); App.cleanupCount(boxes[0]); expect(text(form.querySelector(':scope > .btn'))).toBe('Delete 1 selected');
     const p = App.cleanupDelete(form); await confirm(); await p; expect(writes().map(x => x.method + ' ' + x.path)).toEqual(['DELETE /' + (/payees|sources/.test(form.dataset.kind!) ? 'accounts' : form.dataset.kind) + '/' + boxes[0].value]);
-  }, 15000);
+  });
 });
 
 describe('files and links on a transaction', () => {

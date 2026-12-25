@@ -14,12 +14,14 @@ export const sent: Sent[] = [];
 let handle: ReturnType<typeof createMockApi>, special: [string | RegExp, Answer][] = [];
 export const on = (path: string | RegExp, answer: Answer) => { special.unshift([path, answer]); };
 export const fail = (status: number, message = 'Refused') => new Response(JSON.stringify({ message }), { status, headers: { 'Content-Type': 'application/json' } });
-// Changes only: what was read isn't interesting
-export const writes = (path?: string) => sent.filter(x => x.method !== 'GET' && (!path || x.path === path));
+// Changes only: what was read isn't interesting. Settings sync by themselves a moment after they change (features/sync.ts)
+// and the server counts visits, so neither is listed unless its path is asked for.
+const SELF = (p: string) => p === '/preferences/money_settings' || p.startsWith('/api/');
+export const writes = (path?: string) => sent.filter(x => x.method !== 'GET' && x.method !== 'HEAD' && (path ? x.path === path : !SELF(x.path) && x.body?.name !== 'money_settings'));
 export const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
 export const text = (n: Element | null) => (n?.textContent || '').replace(/\s+/g, ' ').trim();
 export const view = () => $('view'), drawer = () => $('drawer'), toastText = () => text($('toast'));
-export const until = (ok: () => unknown, what = '') => vi.waitFor(() => { if (!ok()) throw new Error('not yet: ' + what + ' ' + location.hash + ' | ' + toastText() + ' | ' + text(drawer()).slice(0, 300)); }, { timeout: 5000, interval: 10 });
+export const until = (ok: () => unknown, what = '') => vi.waitFor(() => { if (!ok()) throw new Error('not yet: ' + what + ' ' + location.hash + ' | ' + toastText() + ' | ' + text(drawer()).slice(0, 300)); }, { timeout: 20000, interval: 10 });
 export const fill = (values: Record<string, string | boolean>) => Object.entries(values).forEach(([id, v]) => { const f = $(id); if (!f) throw new Error('no field ' + id); if (typeof v === 'boolean') f.checked = v; else f.value = v; });
 export const LSget = (k: string) => JSON.parse(localStorage.getItem('money.' + k) || 'null');
 

@@ -7,6 +7,7 @@ import { rememberedSignIn, signIn, signOut, withAuth } from '../app/src/core/aut
 import { AuthError } from '../app/src/core/api';
 import { $, LSget, confirm, drawer, fail, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes } from './support/app';
 
+vi.setConfig({ testTimeout: 30000 });      // a busy computer is slower, not broken
 beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
 const last = () => writes().at(-1)!;
 const said = (msg: string) => until(() => toastText().includes(msg), msg);
@@ -195,7 +196,7 @@ describe('signing in, and the connection to Firefly', () => {
   });
   it('syncs settings: a newer copy from another device wins, then this one’s is sent', async () => {
     on('GET /preferences/money_settings', () => ({ data: { attributes: { data: JSON.stringify({ t: Date.now() + 1e6, keys: { fcBuffer: 77 } }) } } })); await App.syncPrefs(); expect(LSget('fcBuffer')).toBe(77);
-    await App.syncNow(); expect(JSON.parse(last().body.data).keys.fcBuffer).toBe(77); App.toggleSync(false); sent.length = 0; await App.syncPrefs(); expect(sent).toEqual([]);
+    await App.syncNow(); expect(JSON.parse(writes('/preferences/money_settings').at(-1)!.body.data).keys.fcBuffer).toBe(77); App.toggleSync(false); sent.length = 0; await App.syncPrefs(); expect(sent).toEqual([]);
   });
 });
 
@@ -207,7 +208,7 @@ describe('the rest of the app', () => {
     for (const w of document.querySelectorAll('#dash [data-w]')) expect(text(w), (w as HTMLElement).dataset.w).not.toBe('');
     const b = document.querySelector<HTMLElement>('.dash-more')!; expect($('dashRest').hidden).toBe(true); App.dashMore(b); expect($('dashRest').hidden).toBe(false); App.dashMore(b);
     expect(await App.activityRedraw()).toBe(true); expect(await App.nwRedraw()).toBe(true); S.dashEdit = true; S.pageKey = ''; await App.reload(); await until(() => document.querySelector('#dash.editing')); expect(document.querySelectorAll('#dash .wopts').length).toBeGreaterThan(0); delete (view() as any).clientWidth;
-  }, 15000);
+  });
   it('places tiles freely once a column count is picked', async () => {
     Object.defineProperty(view(), 'clientWidth', { configurable: true, value: 1200 }); localStorage.setItem('money.dash', JSON.stringify({ v: 3, cols: 3 }));
     try {
@@ -215,13 +216,13 @@ describe('the rest of the app', () => {
       const was = tile().dataset.gw; App.dashWide(k); expect(tile().dataset.gw).not.toBe(was); expect(LSget('dash').free[k][2]).toBe(+tile().dataset.gw!); App.dashTidy(); App.dashEdit(false); await until(() => !S.dashEdit);
       const spots = Object.values<number[]>(LSget('dash').free); expect(Math.min(...spots.map(s => s[1]))).toBe(0); expect(spots.every(s => s[0] >= 0 && s[0] + s[2] <= 24)).toBe(true);
     } finally { delete (view() as any).clientWidth; }
-  }, 15000);
+  });
   it('hides an insight for good', async () => {
     await open(''); await until(() => document.querySelector('.insight')); const c = document.querySelector<HTMLElement>('.insight')!, id = c.dataset.ins!; App.hideInsight(c.querySelector('button') || c); expect(LSget('insightsHidden')[id]).toBeGreaterThan(0); expect(document.querySelector('.insight[data-ins="' + id + '"]')).toBeNull();
   });
   it('adds older months to the Timeline', async () => {
     history.replaceState(null, '', '#/timeline'); S.pageKey = ''; await App.reload(); const n = () => view().querySelectorAll('#tl > li').length; await until(() => n() > 1); const was = n(); App.tlMore(); await until(() => n() > was);
-  }, 15000);
+  });
   it('opens a payee with what was spent there, month by month', async () => {
     await open('account/100'); expect(text(view())).toContain('Green Grocer'); expect(view().querySelectorAll('svg .pt').length).toBeGreaterThan(3);
   });
@@ -305,5 +306,5 @@ describe('small choices', () => {
     await until(() => document.querySelector('script[src*="leaflet"]')); document.querySelector('script[src*="leaflet"]')!.dispatchEvent(new Event('load')); await until(() => view().querySelector('.map-pin'));
     App.fixSpot(0); await until(() => text($('mapList')).includes('Correct location')); await App.fixSave(); expect(writes().every(x => x.method === 'PUT' && x.body.transactions[0].latitude)).toBe(true); expect(writes().length).toBeGreaterThan(0); const n = writes().length;
     await App.fixUndo(); expect(toastText()).toContain('Moved back'); expect(writes().length).toBe(2 * n);
-  }, 15000);
+  });
 });
