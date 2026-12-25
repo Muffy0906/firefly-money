@@ -793,8 +793,6 @@
   .side-search svg { width: 16px; height: 16px; flex: none; } .side-search span { flex: 1; } .side-search kbd { font-size: var(--fs-2xs); padding: 2px 8px; }
   .side-search:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 40%, var(--field-edge)); }
   .search-btn { display: none; }
-  .sheet-search { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 12px 16px; border: 1px solid var(--field-edge); border-radius: var(--r-pill); background: color-mix(in srgb, var(--faint) 85%, var(--muted)); color: color-mix(in srgb, var(--muted) 60%, var(--text)); font: inherit; font-size: calc(16px * var(--ts)); text-align: left; cursor: pointer; }
-  .sheet-search svg { width: 18px; height: 18px; flex: none; }
   .pal-item.on { background: var(--faint); box-shadow: inset 3px 0 0 var(--accent); }
   .pal-foot { display: flex; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--muted); }
   /* ---------- Date picker ---------- */
@@ -1712,13 +1710,15 @@
 
   /* ---------- Universal search on phones: a search button up top, and a full-screen search ---------- */
   @media (max-width: 900px) {
-    .search-btn { display: grid; place-items: center; position: fixed; z-index: 19; top: calc(env(safe-area-inset-top, 0px) + 6px); right: calc(16px + env(safe-area-inset-right, 0px));
-      width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent);
+    .search-btn { display: grid; place-items: center; position: fixed; z-index: 19; top: calc(env(safe-area-inset-top, 0px) + 6px); right: calc(12px + env(safe-area-inset-right, 0px));
+      width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 85%, transparent);
       -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); cursor: pointer; }
     .search-btn svg { width: 18px; height: 18px; }
-    html.shell .search-btn { top: calc(env(safe-area-inset-top, 0px) + var(--edge) + 4px); right: calc(10px + env(safe-area-inset-right, 0px)); border-color: transparent; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--accent); }
+    html.shell .search-btn { top: calc(env(safe-area-inset-top, 0px) + var(--edge)); border-color: transparent; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--accent); }
     html.shell .search-btn svg { width: 22px; height: 22px; }
-    /* stays where it is: the title row it sits on is pinned while the page scrolls under it */
+    /* stays where it is: the title row it sits on is pinned while the page scrolls under it. The title starts high enough in a
+       browser tab for its row to share the button's centre, as it does in the app */
+    html:not(.shell) main#view { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; }
     html:not(.shell) #view > .head:first-child { padding-right: 52px; }
     html.pal-open .search-btn, #app[hidden] ~ .search-btn { display: none; }
     .palette { padding: 0; align-items: stretch; background: var(--bg); }
@@ -3296,7 +3296,6 @@ html #confirm .btn.primary.danger { background: #b3261e; border-color: #b3261e; 
 /* More sheet: one rhythm. Every row has the same padding (the first of a group too), 16px around the search box, 24px above each
    group heading and above the buttons, Settings follows the line like any other row, and every button is in one wrapping row at 12px */
 .drawer .ff-pill.wide { margin-bottom: 16px; }
-.sheet-search { margin-bottom: 4px; }
 .drawer .menu-h { margin: 12px 0 0; }
 .drawer .list.menu .row:first-child { padding-top: 12px; }
 html.compact .drawer .list.menu .row:first-child { padding-top: 8px; }
@@ -3904,7 +3903,7 @@ html.privacy .fm-lowt { filter: blur(7px); }
   .head .head-text:has(.head-tools) { flex: 1 1 100%; }
   .head .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
   .head .head-row h1 { flex: 0 1 auto; min-width: 0; }
-  .head-tools { display: flex; flex: none; gap: 8px; pointer-events: auto; }
+  .head-tools { display: flex; flex: none; gap: 8px; margin-block: -4px; pointer-events: auto; }     /* 44px buttons without making the title row taller: same centre as search */
   html:not(#_) .head .head-tools > .btn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
   .head-tools svg { width: 20px; height: 20px; }
   html:not(#_) .head .head-tools > .btn.add { width: auto; padding: 0 16px; border-radius: var(--r-pill); }

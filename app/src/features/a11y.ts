@@ -59,7 +59,7 @@ document.addEventListener('focusout', e => { if (e.target instanceof Element && 
 // Back from a page the Menu sheet linked to must not leave the sheet open on top of the previous page
 addEventListener('hashchange', () => {
   const d = el('drawer');
-  if (d.classList.contains('open') && d.querySelector('.sheet-search')) closeDrawer();
+  if (d.classList.contains('open') && d.querySelector('.toggles.sheet')) closeDrawer();
 });
 
 // Nor may anything else opened over a page stay on top of the one Back or Forward leads to: the search, What's new, a
