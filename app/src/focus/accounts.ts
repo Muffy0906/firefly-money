@@ -65,7 +65,8 @@ async function places(r: RouteInfo, paint: Paint, tab: string) {
   const out = tab === 'expense';
   await ranking(r, paint, out, out ? BY_PAYEE : BY_SOURCE, D => {
   const list = shareRows(D.on, x => '#/account/' + x.id, { upBad: out });
-  paint(html`${head('Accounts', month())}${tabs(tab)}${D.nums.length ? numbers(tab, D.nums) : ''}${cards(card(out ? 'Where it went' : 'Where it came from', list.length ? short(list, 8, true) : none(D.none)))}`);
+  const phone = matchMedia('(max-width: 600px)').matches;     // there the month sits under the tabs
+  paint(html`${head('Accounts', phone ? '' : month())}${tabs(tab)}${phone ? html`<div class="under-tabs">${month()}</div>` : ''}${D.nums.length ? numbers(tab, D.nums) : ''}${cards(card(out ? 'Where it went' : 'Where it came from', list.length ? short(list, 8, true) : none(D.none)))}`);
   });
 }
 

@@ -153,6 +153,11 @@
   .month span { min-width: 132px; white-space: nowrap; text-align: center; font-weight: 500; }
   @media (max-width: 360px) { .month span { min-width: 108px; } }     /* the arrows, month and Today button fit the 320px gutter (Bills) */
   .month .today-gap { visibility: hidden; }
+  /* Payees and income sources on a phone: the month under the tabs (pages/accounts.ts) */
+  .under-tabs { margin-bottom: 16px; }
+  .under-tabs .month { justify-content: center; }
+  .under-tabs .month .today-gap { display: none; }
+  @media (max-width: 360px) { .under-tabs .month .ml { display: none; } .under-tabs .month .ms { display: inline; } .under-tabs .month span { min-width: 68px; } .under-tabs .month { gap: 2px; } .under-tabs .month .btn { padding-inline: 8px; margin-left: 2px !important; } }
   /* the label in full ("September 2026"), or short ("Sep 2026") where Overview's header row is tight on a phone */
   .month i { font-style: normal; } .month .ms { display: none; }
   @media (max-width: 440px) { .head .actions:has(.dash-edit) .month :is(.ml, .ms) { display: none; } .head .actions:has(.dash-edit) .month .ms { display: inline; } }

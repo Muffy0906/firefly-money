@@ -106,13 +106,15 @@ VIEWS.accounts = async (r, paint) => {
         ranked.length}</a></p>` : ''
       }`
     : html`<div class="center-empty">Nothing here yet.</div>`;
+  // On a phone the month filter of Payees and Income sources sits under the tabs, not above them
+  const phone = matchMedia('(max-width: 600px)').matches;
   paint(html`${
     head('Accounts', total, html`${
-      flow ? monthNav(true, undefined, true) : ''}<button class="btn primary" data-add="New account" data-onclick="App.accountForm(null,'${
+      flow && !phone ? monthNav(true, undefined, true) : ''}<button class="btn primary" data-add="New account" data-onclick="App.accountForm(null,'${
       tab === 'assets' ? 'asset' : tab === 'cards' ? 'card' : tab === 'liabilities' ? 'liability' : tab}')">+ New account</button>`)
     }<div class="tabs">${
     tabLink('assets', 'Bank accounts')}${tabLink('cards', 'Credit cards')}${tabLink('liabilities', 'Loans & debts')}${tabLink('expense', 'Payees')}${
-    tabLink('revenue', 'Income sources')}</div>${runwayHtml ?? waitPanel(110)}<section class="panel flush">${body}</section>${
+    tabLink('revenue', 'Income sources')}</div>${flow && phone ? html`<div class="under-tabs">${monthNav()}</div>` : ''}${runwayHtml ?? waitPanel(110)}<section class="panel flush">${body}</section>${
     inactiveCount ? html`<p style="margin-top:16px"><a class="link" href="${hashWith({ inactive: show ? '' : '1' })}">${
       show ? 'Hide' : 'Show'} ${inactiveCount} inactive</a></p>` : ''
     }`);
