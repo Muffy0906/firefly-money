@@ -81,6 +81,11 @@ describe('interface language', () => {
       expect(Object.entries(zh as Record<string, string>).filter(([, v]) => !v.trim())).toEqual([]);
     }
   });
+  // "Date" → "Data" is itself a key ("Data" → "Dati"), so the label would be translated a second time
+  it('has no Italian text that is also an English key with another meaning', () => {
+    const catalog = it_ as Record<string, string>;
+    expect(Object.entries(catalog).filter(([, v]) => v in catalog && catalog[v] !== v)).toEqual([]);
+  });
   it('has an Italian text for every key the Spanish catalog has, and the other way round', () => {
     expect(Object.keys(it_).sort()).toEqual(Object.keys(es).sort());
     expect(Object.entries(it_ as Record<string, string>).filter(([, v]) => !v.trim())).toEqual([]);
