@@ -46,14 +46,16 @@ function tapThrough(node: HTMLElement) {
 function fitTabs(tb: HTMLElement) {
   const over = () => [...tb.querySelectorAll('.half')].some(h => h.scrollWidth > h.clientWidth);
   tb.classList.remove('snug', 'icons');
+  tb.classList.add('measure');
   for (const size of ['snug', 'icons']) if (over()) tb.classList.add(size);
+  tb.classList.remove('measure');
 }
 function movePill() {
   const tb = el('tabbar'), on = tb.querySelector<HTMLElement>('a.on, button.more.on'), pill = tb.querySelector<HTMLElement>('.tab-pill');
   if (!pill) return;
   fitTabs(tb);
   pill.classList.toggle('off', !on || !on.offsetWidth);
-  if (on && on.offsetWidth) pill.style.transform = 'translateX(' + (on.offsetLeft + (on.offsetWidth - pill.offsetWidth) / 2) + 'px)';
+  if (on && on.offsetWidth) { pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
 }
 addEventListener('resize', movePill);
 // A theme can change the bar's padding (Soft), which moves the tabs under the highlight
