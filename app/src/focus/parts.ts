@@ -2,6 +2,7 @@ import { type Html, html, htmlList, raw } from '../core/html';
 import { App, el, monthRange, money0, shortMoney } from '../core/base';
 import { head as pageHead, icon, monthNav } from '../core/dom';
 import { type Group, txRows } from '../core/feed';
+import { ceiling } from '../core/helpers';
 import { t } from '../core/spanish';
 import { smoothPath } from '../features/charts';
 import { reduceMotion } from '../features/polish';
@@ -142,12 +143,6 @@ export type BarOpts = {
   ticks?: Tick[],                 // what is written under it, and where
   unit?: (v: number) => string,   // how amounts are written, when not in the main currency
 };
-// Days far above the rest (the rent, a flight) would flatten all the others: up to two of them are cut short and say their amount
-function ceiling(vals: number[]) {
-  const v = vals.filter(x => x > 0).sort((a, b) => b - a); let k = 0;
-  while (k < 2 && v.length > k + 4 && v[k] > v[k + 1] * 2.2) k++;
-  return k ? v[k] * 1.25 : 0;
-}
 // The bar you're on (`on`) in the accent, the others quieter. With none picked out, days are all in the accent (unless `pick`) and months a step under it
 export function bars(pts: Point[], o: BarOpts): Html | '' {
   const vals = pts.map(p => p.v || 0), lim = (o.limit || []).filter((v): v is number => v != null && v > 0); if (!pts.length || !vals.some(v => v)) return '';

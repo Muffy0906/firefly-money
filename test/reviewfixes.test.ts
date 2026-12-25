@@ -5,7 +5,7 @@ import { createMockApi } from '../app/src/demo/mockapi';
 import { App, S } from '../app/src/core/base';
 import { txRows } from '../app/src/core/feed';
 import { FX } from '../app/src/core/fx';
-import { LS } from '../app/src/core/helpers';
+import { LS, ceiling } from '../app/src/core/helpers';
 import { isLiab, lists } from '../app/src/core/lists';
 import { route } from '../app/src/core/router';
 import { loanHistory } from '../app/src/pages/loans';
@@ -138,6 +138,13 @@ describe('numbers that mislead', () => {
     await open('transactions'); const gs = S.txMeta[Object.keys(S.txMeta)[0]] && Object.values(S.txMeta).map(m => m.g).slice(0, 6);
     const heads = (cut: boolean) => { const d = document.createElement('div'); d.innerHTML = String(txRows(gs, { cut })); return [...d.querySelectorAll('.dayhead')].map(x => !!x.querySelector('.num')); };
     expect(heads(false)).not.toContain(false); expect(heads(true).pop()).toBe(false); expect(heads(true).slice(0, -1)).not.toContain(false);
+  });
+  it('doesn’t let the rent flatten every other day of the month', async () => {
+    expect([ceiling([2000, 40, 60, 55, 30, 20]), ceiling([1900, 2000, 40, 60, 55, 30, 20]), ceiling([50, 40, 60, 55, 30, 20])]).toEqual([75, 75, 0]);
+    await open('transactions'); await until(() => view().querySelector('.dbars .db'));
+    const days = [...view().querySelectorAll<HTMLElement>('.dbars .db')], cut = days.filter(d => d.classList.contains('cut')), v = (d: HTMLElement) => +d.style.getPropertyValue('--v');
+    expect(cut.map(d => d.dataset.day)).toEqual(['2026-10-01']); expect(v(cut[0]!)).toBe(1); expect(cut[0]!.dataset.tip).toMatch(/\$2,\d{3}/);
+    expect(days.filter(d => !cut.includes(d) && v(d) > .25).length).toBeGreaterThan(2);
   });
   it('counts a bill paid in two parts as one', async () => {
     const paid = (d: string) => ({ paid_dates: [{ transaction_group_id: 'g' + d, date: d, amount: '500', currency_code: 'USD' }] });

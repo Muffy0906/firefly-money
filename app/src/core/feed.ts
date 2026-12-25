@@ -3,6 +3,7 @@ import { type ApiData, approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, t
 import { convertToPrimary, isForeign } from './fx';
 import { daysBetween } from './helpers';
 import { logoImg } from './logo';
+import { t as tr } from './spanish';
 import { hoursText, learnRate, lensOn } from './worklens';
 
 /* ================= Transactions: normalize ================= */
@@ -196,7 +197,7 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
     const tags = [...new Set<string>(g.splits.flatMap(s => s.tags))].filter(t => !t.startsWith('Data Import on'));
     const fx = htmlList(g.splits.filter(s => s.fa && s.fc).map(s => html`<span class="chip">${s.fc} ${num(s.fa).toFixed(2)}</span>`));
     const inl = (k: string) => multi || g.type === 'reconciliation' ? '' : html` inl" data-k="${k}" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change ${k}`;
-    const chips = html`<span class="cat-s${inl('category')}">${cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income' : g.type === 'reconciliation' ? 'Reconciliation' : xferLabel(g, opts.accountId)}</span>${fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${b} budget</span>`))}${!buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
+    const chips = html`<span class="cat-s${inl('category')}">${cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income' : g.type === 'reconciliation' ? 'Reconciliation' : xferLabel(g, opts.accountId)}</span>${fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${tr('{name} budget', { name: b })}</span>`))}${!buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
     S.txMeta[g.id] = { g, accountId: opts.accountId || '', opts: { select: !!opts.select, accountId: opts.accountId || '' } };
     let dh: Html | '' = '';
     if (day !== lastDay) {

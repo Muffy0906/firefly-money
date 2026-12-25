@@ -1790,6 +1790,7 @@
   .dbars .db i { display: block; width: 100%; height: max(3px, calc(var(--v) * 100%)); border-radius: var(--r-pill); background: color-mix(in srgb, var(--spend) 50%, var(--faint)); transform-origin: bottom; transition: background var(--t-hover); }
   .dbars .db:hover i, .dbars .db:active i { background: var(--spend); }
   .dbars .db.now i { background: var(--accent); }
+  .dbars .db.cut i { mask: linear-gradient(#000 0 10px, #0000 10px 13px, #000 13px); }     /* past the scale (ceiling): broken near the top */
   .dbars .db.fut { cursor: default; }
   .dbars .db.fut i { background: var(--faint); }
   #view.anim:not(.calm) .dbars .db i { animation: growUp .55s var(--ease-out) both; }
@@ -2850,7 +2851,7 @@ html[data-theme="interstellar"] :is(.tab-pill, .nav a.on) { background: rgba(232
 html[data-theme="interstellar"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
 html[data-theme="interstellar"] .tabbar { background: rgba(9, 12, 18, .94); border: 1px solid var(--line); box-shadow: var(--shadow); }
 html[data-theme="interstellar"] .tabbar :is(a, button.more) { color: var(--muted); }
-html[data-theme="interstellar"] :is(.head, .head *, .set-h) { text-shadow: 0 1px 10px rgba(0, 0, 0, .55), 0 0 2px rgba(0, 0, 0, .45); }
+html[data-theme="interstellar"] :is(.head, .head *, .set-h) { text-shadow: 0 0 1px #05070b, 0 0 3px rgba(5, 7, 11, .95), 0 0 6px rgba(5, 7, 11, .8), 0 1px 10px rgba(5, 7, 11, .5); }     /* dark enough to read where the sun or the moon passes behind it */
 html[data-theme="interstellar"] .big { color: transparent; background: var(--hero-grad); -webkit-background-clip: text; background-clip: text; }
 @media (max-width: 900px) { html[data-theme="interstellar"] .tbl.feed tr.dayhead div { background: rgba(9, 12, 18, .97); } }
 

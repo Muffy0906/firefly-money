@@ -53,9 +53,11 @@ function matchingPatterns<T>(index: PatternIndex<T>, key: string): T[] {
 }
 // Dynamic phrases match the complete text node or attribute. This translates UI copy
 // assembled with names, dates, and amounts while leaving surrounding user content alone.
+// Filled in by t() alone: matched against the page it would also catch names people gave ("Holiday budget")
+const BY_T = new Set(['{name} budget']);
 const phrases = lazy((): PhraseTemplate[] => Object.entries(catalog()).flatMap(([source, translated]) => {
   const matches = [...source.matchAll(PLACEHOLDER)];
-  if (!matches.length || !/\p{L}/u.test(source.replace(PLACEHOLDER, ''))) return [];   // "{a} {b}" matches any text and says nothing
+  if (!matches.length || BY_T.has(source) || !/\p{L}/u.test(source.replace(PLACEHOLDER, ''))) return [];   // "{a} {b}" matches any text and says nothing
   let pattern = '^', offset = 0;
   const names: string[] = [];
   for (const match of matches) {

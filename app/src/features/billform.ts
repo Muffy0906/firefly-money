@@ -1,7 +1,7 @@
 /* The bill form's rules in one place, with no page code, so the payload and the checks can be tested: what is sent to Firefly's
    POST /bills and PUT /bills/{id}, and what is refused before anything is sent. */
 export type BillInput = {
-  name: string, min: string, max: string, date: string, freq: string, skip: string, end: string, ext: string,
+  name: string, min: string, max: string, date: string, freq: string, every: string, end: string, ext: string,      // max: only when it varies; every: 2 with "monthly" is every other month
   group: string, notes: string, active: boolean, currency: string,
 };
 export type BillBody = {
@@ -16,17 +16,17 @@ export const billAmountOf = (s: string): number => String(s).trim() === '' ? NaN
 /* `edit`: the bill being changed (an emptied date that was set is then cleared, and the currency is sent so a change is saved). `currency`
    is the bill's currency, which is also what a new bill gets. */
 export function billPayload(i: BillInput, edit: boolean, was: { end?: string, ext?: string } = {}): BillResult {
-  const name = i.name.trim(), min = billAmountOf(i.min), max = billAmountOf(i.max), skip = i.skip.trim() === '' ? 0 : Number(i.skip);
+  const name = i.name.trim(), min = billAmountOf(i.min), max = i.max.trim() === '' ? min : billAmountOf(i.max), every = i.every.trim() === '' ? 1 : Number(i.every);
   if (!name) return { error: 'Give the bill a name.' };
-  if (Number.isNaN(min) || Number.isNaN(max)) return { error: 'Enter the lowest and highest amount.' };
+  if (Number.isNaN(min) || Number.isNaN(max)) return { error: 'Enter the amount.' };
   if (min <= 0 || max <= 0) return { error: 'Amounts must be more than zero.' };
-  if (max < min) return { error: 'The highest amount can’t be below the lowest.' };
+  if (max < min) return { error: '“Up to” can’t be less than the amount.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) return { error: 'Pick the due date.' };
-  if (!Number.isInteger(skip) || skip < 0) return { error: 'Skip must be a whole number, 0 or more.' };
+  if (!Number.isInteger(every) || every < 1) return { error: '“Repeats every” takes a whole number, 1 or more.' };
   if (i.end && i.end < i.date) return { error: 'The bill can’t end before its first due date.' };
   if (i.end && i.ext && i.ext > i.end) return { error: 'Renew or cancel by a date before the bill ends.' };
   const body: BillBody = {
-    name, amount_min: String(min), amount_max: String(max), date: i.date, repeat_freq: i.freq, skip, active: i.active, notes: i.notes, object_group_title: i.group.trim(),
+    name, amount_min: String(min), amount_max: String(max), date: i.date, repeat_freq: i.freq, skip: every - 1, active: i.active, notes: i.notes, object_group_title: i.group.trim(),
   };
   if (i.currency) body.currency_code = i.currency;
   /* end_date and extension_date: Firefly refuses null or '' as "not a valid date" when the bill has none, so a blank box is left out.

@@ -58,7 +58,7 @@ function useRecent(i: number) {
   if (r.p) void App.payeeFill(0, r.p);
   el('drawerBody').querySelector<HTMLInputElement>('[data-k=amount]')?.select();
 }
-const NL_HINTS = ['Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work', 'Try: coffee 4.50 #Eating out', 'Try: uber 18 yesterday @Work', 'Try: salary 3000 income'];
+const NL_HINTS = ['Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work', 'Try: coffee 4.50 #Dining', 'Try: uber 18 yesterday @Work', 'Try: salary 3000 income'];
 const nlHint = () => NL_HINTS[new Date().getDate() % NL_HINTS.length];
 const recentChips = (f: TxForm) => {
   const l = f.id || f.refundOf || f.draft || f.splits.length > 1 || f.splits[0].description ? [] : recents();

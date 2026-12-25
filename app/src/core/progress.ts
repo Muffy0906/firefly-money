@@ -58,8 +58,10 @@ export const RETRIES = 3;      // how many times a failed read is tried again (c
 export type LoadView = { on: boolean, pct: number, text: string, detail: string, retrying: boolean };
 export function loadView(): LoadView {
   if (!L.depth) return { on: false, pct: 0, text: '', detail: '', retrying: false };
-  // finished ÷ known, never going backwards and never reaching 100 before the page is drawn
-  L.shown = Math.max(L.shown, L.total ? Math.min(99, Math.floor(L.done / L.total * 100)) : 0);
+  // finished ÷ known, never going backwards and never reaching 100 before the page is drawn. When more turns out to be needed
+  // the percentage waits for it, and the count, which would say something else, is left out until then.
+  const now = L.total ? Math.min(99, Math.floor(L.done / L.total * 100)) : 0, level = now >= L.shown;
+  L.shown = Math.max(L.shown, now);
   const reqs = [...L.reqs], retry = reqs.find(r => r.stage === 'retrying');
   let text = 'Starting';
   if (retry) text = 'Firefly is slow, retrying (' + Math.min(RETRIES, retry.retry) + ' of ' + RETRIES + ')';
@@ -74,5 +76,5 @@ export function loadView(): LoadView {
     else if (front.stage === 'receiving') text = 'Receiving ' + front.label + ' from Firefly';
     else text = 'Sending request to Firefly';
   }
-  return { on: true, pct: L.shown, text, detail: L.total ? Math.min(L.done, L.total) + ' of ' + L.total + ' requests' : '', retrying: !!retry };
+  return { on: true, pct: L.shown, text, detail: L.total && level ? Math.min(L.done, L.total) + ' of ' + L.total + ' requests' : '', retrying: !!retry };
 }

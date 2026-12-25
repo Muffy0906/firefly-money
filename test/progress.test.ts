@@ -38,6 +38,17 @@ describe('load progress', () => {
     expect(p.loadView().pct).toBeGreaterThanOrEqual(before);      // never goes backwards
     end();
   });
+  it('leaves the count out while it would contradict the percentage', async () => {
+    const p = await import('../app/src/core/progress');
+    const end = p.loadBegin(), some = (n: number) => Array.from({ length: n }, () => p.progReq('/api/v1/transactions'));
+    const first = some(10); first.slice(0, 9).forEach(r => r.done());
+    expect(p.loadView()).toMatchObject({ pct: 90, detail: '9 of 10 requests' });
+    const more = some(5);      // the page turned out to need more: 9 of 15 is 60%
+    expect(p.loadView()).toMatchObject({ pct: 90, detail: '' });
+    [first[9]!, ...more].slice(0, 5).forEach(r => r.done());
+    expect(p.loadView()).toMatchObject({ pct: 93, detail: '14 of 15 requests' });
+    end();
+  });
   it('overlapping loads keep the numbers until the last one ends', async () => {
     const p = await import('../app/src/core/progress');
     const e1 = p.loadBegin(), e2 = p.loadBegin();
