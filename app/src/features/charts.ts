@@ -1,4 +1,5 @@
 import { Html, html, htmlList, raw } from '../core/html';
+import { activityTrends } from './agtrends';
 import { getAll } from '../core/api';
 import { absDiff, type ApiData, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
 import { SERIES, normGroup, signed, type Group } from '../core/feed';
@@ -303,9 +304,11 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   const t = todayIso();
   let cells: Html | string = '';
   for (let i = 0; i < lead; i++) cells = html`${cells}<span class="ag-c pad"></span>`;
-  days.forEach(d => {
+  const trends = activityTrends(days, lead);
+  days.forEach((d, i) => {
+    const at = trends.findIndex(x => i >= x.from && i <= x.to), tr = at < 0 ? '' : ' t' + at;
     const tip = fmtD(d.iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (d.v ? ' · ' + money(d.v) + ' · ' + d.n + ' purchase' + (d.n === 1 ? '' : 's') : ' · nothing spent');
-    cells = html`${cells}<span class="ag-c l${d.level}${d.iso === t ? ' today' : ''}" data-tip="${tip}"${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></span>`;
+    cells = html`${cells}<span class="ag-c l${d.level}${tr}${d.iso === t ? ' today' : ''}" data-tip="${tip}"${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></span>`;
   });
   // A month label over the column where each month's first week begins
   const cols = Math.ceil((lead + days.length) / 7);
@@ -324,6 +327,19 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
     const yr = i === 0 || k.iso.slice(5, 7) === '01';
     months = html`${months}<span style="grid-column:${k.col} / span 3">${fmtD(k.iso, yr ? { month: 'short', year: 'numeric' } : { month: 'short' })}</span>`;
   });
+  // A bar under the weeks of each trend; pointing at it says what stood out and dims the other days
+  const day = (i: number) => fmtD(days[i].iso, { month: 'short', day: 'numeric', year: 'numeric' });
+  const told = trends.map(x => [
+    x.kind === 'heavy' ? 'Heavier stretch · ' + x.weeks + ' weeks' : x.kind === 'quiet' ? 'Quieter stretch · ' + x.weeks + ' weeks' : 'No-spend streak · ' + (x.to - x.from + 1) + ' days',
+    day(x.from) + ' – ' + day(x.to),
+    ...(x.kind === 'streak' ? [] : [
+      'Everyday spending ' + x.pct + '% ' + (x.kind === 'heavy' ? 'above' : 'below') + ' your usual',
+      money0(x.total) + ' in ' + x.n + ' purchase' + (x.n === 1 ? '' : 's'),
+      ...(x.free ? [x.free + ' day' + (x.free === 1 ? '' : 's') + ' with nothing spent'] : []),
+      ...(x.total ? ['Biggest day ' + money0(days[x.top].v) + ' on ' + day(x.top)] : []),
+    ]),
+  ].join('\n'));
+  const lane = htmlList(trends.map((x, i) => html`<span class="ag-tr t${i} ${x.kind === 'heavy' ? 'heavy' : 'calm'}" style="grid-column:${x.col + 1} / span ${x.cols}" data-tip="${told[i]}"><i></i></span>`));
   // The same figures as a table (month by month), for screen readers and keyboards
   const byMonth = new Map<string, { v: number, n: number, d: number }>();
   days.forEach(d => { const m = d.iso.slice(0, 7), x = byMonth.get(m) || { v: 0, n: 0, d: 0 }; x.v += d.v; x.n += d.n; if (d.v) x.d++; byMonth.set(m, x); });
@@ -331,7 +347,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   const priv = !!LS.get('privacy', false);
   const summary = active + ' of ' + days.length + ' days with spending' + (top && top.v ? '; the biggest was ' + fmtDate(top.iso) + (priv ? '' : ' at ' + money0(top.v)) : '');
   const rows = htmlList([...byMonth].map(([m, x]) => html`<tr><td><a href="${txHref({ type: 'withdrawal' }, { start: m + '-01', end: days.filter(d => d.iso.startsWith(m)).pop()!.iso })}">${fmtD(m + '-01', { month: 'long', year: 'numeric' })}</a></td><td class="num">${x.d}</td><td class="num">${x.n}</td><td class="num">${money0(x.v)}</td></tr>`));
-  return html`<section class="panel chart ag-card" aria-label="Activity">${heading}<div class="ag-scroll"><div class="ag-wrap" style="--agm:${activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div></div></div><div class="sr-only"><p>${summary}</p><table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  return html`<section class="panel chart ag-card" aria-label="Activity">${heading}<div class="ag-scroll"><div class="ag-wrap" style="--agm:${activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div><div class="ag-trends" aria-hidden="true">${lane}</div></div></div><div class="sr-only"><p>${summary}</p>${told.length ? html`<ul aria-label="Trends">${htmlList(told.map(x => html`<li>${x}</li>`))}</ul>` : ''}<table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
 /* ---------- Daily spending heatmap ---------- */

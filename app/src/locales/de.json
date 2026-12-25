@@ -4018,5 +4018,15 @@
   "mostly {name}": "vor allem {name}",
   "{percentage}% more than the week before": "{percentage} % mehr als in der Woche davor",
   "{percentage}% less than the week before": "{percentage} % weniger als in der Woche davor",
-  "{n} no-spend day": "{n} Tag ohne Ausgaben"
+  "{n} no-spend day": "{n} Tag ohne Ausgaben",
+  "Heavier stretch": "Ausgabenreiche Phase",
+  "Quieter stretch": "Ruhigere Phase",
+  "No-spend streak": "Serie ohne Ausgaben",
+  "{n} weeks": "{n} Wochen",
+  "{amount} in {n} purchases": "{amount} in {n} Einkäufen",
+  "{n} days with nothing spent": "{n} Tage ohne Ausgaben",
+  "1 day with nothing spent": "1 Tag ohne Ausgaben",
+  "Biggest day {amount} on {date}": "Größter Tag: {amount} am {date}",
+  "Everyday spending {pct}% above your usual": "Alltagsausgaben {pct}% über dem Üblichen",
+  "Everyday spending {pct}% below your usual": "Alltagsausgaben {pct}% unter dem Üblichen"
 }

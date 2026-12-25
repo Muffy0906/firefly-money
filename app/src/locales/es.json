@@ -4018,5 +4018,15 @@
   "mostly {name}": "sobre todo {name}",
   "{percentage}% more than the week before": "{percentage}% más que la semana anterior",
   "{percentage}% less than the week before": "{percentage}% menos que la semana anterior",
-  "{n} no-spend day": "{n} día sin gastos"
+  "{n} no-spend day": "{n} día sin gastos",
+  "Heavier stretch": "Racha de más gasto",
+  "Quieter stretch": "Racha de poco gasto",
+  "No-spend streak": "Racha sin gastos",
+  "{n} weeks": "{n} semanas",
+  "{amount} in {n} purchases": "{amount} en {n} compras",
+  "{n} days with nothing spent": "{n} días sin gastar",
+  "1 day with nothing spent": "1 día sin gastar",
+  "Biggest day {amount} on {date}": "Día mayor: {amount} el {date}",
+  "Everyday spending {pct}% above your usual": "Gasto diario un {pct}% más de lo habitual",
+  "Everyday spending {pct}% below your usual": "Gasto diario un {pct}% menos de lo habitual"
 }

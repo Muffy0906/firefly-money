@@ -4018,5 +4018,15 @@
   "mostly {name}": "主要是 {name}",
   "{percentage}% more than the week before": "比前一周多 {percentage}%",
   "{percentage}% less than the week before": "比前一周少 {percentage}%",
-  "{n} no-spend day": "{n} 个无消费日"
+  "{n} no-spend day": "{n} 个无消费日",
+  "Heavier stretch": "支出偏高时段",
+  "Quieter stretch": "支出偏低时段",
+  "No-spend streak": "连续无支出",
+  "{n} weeks": "{n} 周",
+  "{amount} in {n} purchases": "{n} 笔消费共 {amount}",
+  "{n} days with nothing spent": "{n} 天没有支出",
+  "1 day with nothing spent": "1 天没有支出",
+  "Biggest day {amount} on {date}": "单日最高 {amount}（{date}）",
+  "Everyday spending {pct}% above your usual": "日常支出比平时高 {pct}%",
+  "Everyday spending {pct}% below your usual": "日常支出比平时低 {pct}%"
 }
