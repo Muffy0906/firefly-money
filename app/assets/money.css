@@ -3150,13 +3150,13 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 @media (max-width: 600px) { .head .sub-slot .fx-lead { display: none; } }
 
 /* More sheet: one rhythm. Every row has the same padding (the first of a group too), 16px around the search box, 24px above each
-   group heading and above the buttons, the line over Settings sits midway, and every button is in one wrapping row at 12px */
+   group heading and above the buttons, Settings follows the line like any other row, and every button is in one wrapping row at 12px */
 .drawer .ff-pill.wide { margin-bottom: 16px; }
 .sheet-search { margin-bottom: 4px; }
 .drawer .menu-h { margin: 12px 0 0; }
 .drawer .list.menu .row:first-child { padding-top: 12px; }
 html.compact .drawer .list.menu .row:first-child { padding-top: 8px; }
-.drawer .menu-h + .list.menu + .list.menu { margin-top: 12px; padding-top: 12px; }
+.drawer .list.menu + .list.menu { margin-top: 0; }
 .drawer .toggles.sheet { margin: 12px 0 0; }
 .drawer header > h2 { display: flex; align-items: center; min-height: 44px; }        /* level with the close button, so no hole under a title */
 .drawer header :is(h2, .dname, [tabindex="-1"]):focus, .drawer header:focus { outline: none; }     /* the title takes focus so a screen reader lands in the sheet; it is not a control */
