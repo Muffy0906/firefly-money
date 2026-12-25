@@ -2375,6 +2375,9 @@
   /* The pill's popover: which part is down, the server, version, last answer and token */
   .ff-pop { position: fixed; z-index: 64; width: 300px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--text); font-size: var(--fs-sm); animation: fadeUp .12s ease both; }
   .ff-pop[hidden] { display: none; }
+  .fx-pop { width: 340px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .fx-pop a.btn { text-decoration: none; }
+  .fx-pop .row .name, .fx-pop .row .sub-s { white-space: normal; }
   .ff-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .ff-pop-head > b { font-size: var(--fs-base); font-weight: 600; }
   .ff-badge { display: inline-flex; align-items: center; gap: 8px; height: 22px; padding: 0 8px 0 8px; border-radius: var(--r-pill); box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--ff) 30%, transparent);

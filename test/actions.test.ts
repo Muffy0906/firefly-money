@@ -237,7 +237,7 @@ describe('the rest of the app', () => {
     await open('budgets'); sent.length = 0; await App.recalcAll(); await said('Recalculated everything'); expect(sent.map(x => x.path)).toEqual(expect.arrayContaining(['/accounts', '/budgets', '/budget-limits']));
   });
   it('shows exchange rates, and converts or not', async () => {
-    await open('accounts'); App.fxInfo(); expect(text(drawer())).toContain('Exchange rates'); App.fxToggle(false); expect(LSget('fxConvert')).toBe(false); App.fxToggle(true);
+    await open('accounts'); App.fxInfo(); expect(text($('fxPop'))).toContain('Exchange rates'); press('Escape'); App.fxToggle(false); expect(LSget('fxConvert')).toBe(false); App.fxToggle(true);
   });
   it('opens What’s new, and closes it', async () => { App.whatsNew(true); await until(() => $<HTMLDialogElement>('whatsNew').open); App.whatsNewClose(); expect($<HTMLDialogElement>('whatsNew').open).toBe(false); });
   it('keeps the small switches', async () => {
