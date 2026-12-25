@@ -196,7 +196,7 @@ export function renderTxForm() {
       s.amount}" step="0.01" min="0.01" inputmode="decimal" required data-oninput="App.splitCalc(${i})"></label>${
       f.type !== 'transfer' ? html`<label>${
           f.type === 'withdrawal' ? 'Paid to' : 'Received from'}<input type="text" data-k="counter" list="dl-counter" value="${
-          s.counter}" placeholder="Name" data-onchange="App.payeeFill(${i}, this.value)"></label>`
+          s.counter}" placeholder="Store or person" autocomplete="off" data-onchange="App.payeeFill(${i}, this.value)"></label>`
         : html`<span></span>`
       }</div>${
       i === 0 && !multi ? dateAcct : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${

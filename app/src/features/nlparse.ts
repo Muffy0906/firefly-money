@@ -12,13 +12,27 @@ import { collectTx, renderTxForm } from './txform';
 /* ---------- Natural-language quick add ---------- */
 const FILLER = new Set(['on', 'with', 'via', 'using', 'at', 'for', 'to', 'from', 'paid', 'spent', 'bought', 'got', 'and', 'the', 'a', 'my', 'in']);
 const GENERIC = new Set(['card', 'checking', 'savings', 'saving', 'account', 'bank', 'credit', 'debit', 'loan', 'gold', 'the']);
-// A short start of a word is usually just a word ("cash" is not "Cashback Card"), so it takes five letters
-function nlAccount(tok: string) {
-  const L = S.lists!, w = tok.toLowerCase(); if (w.length < 3) return null;
-  const pool = L.own.filter(a => isAsset(a) || isLiab(a));
-  const full = pool.filter(a => a.name.toLowerCase() === w); if (full.length) return full[0];
-  const hits = pool.filter(a => a.name.toLowerCase().split(/[\s\-–]+/).some(x => x === w || (w.length >= 5 && !GENERIC.has(w) && x.startsWith(w))));
-  return hits.length === 1 ? hits[0] : hits.find(a => a.name.toLowerCase().startsWith(w)) || null;
+// "Robin's" and "Robin" are the same word
+const nameWords = (s: string) => s.toLowerCase().replace(/['’]s(?![\p{L}\p{N}])/gu, '').split(/[\s\-–]+/);
+const ownAccounts = () => S.lists!.own.filter(a => isAsset(a) || isLiab(a));
+// The accounts one typed word could mean. A short start of a word is usually just a word ("cash" is not "Cashback Card"),
+// so it takes five letters
+function nlAccounts(tok: string, pool = ownAccounts()) {
+  const w = nameWords(tok)[0];
+  return pool.filter(a => nameWords(a.name).some(x => x === w || (w.length >= 5 && !GENERIC.has(w) && x.startsWith(w))));
+}
+// The account that the words from `i` on mean, and how many of them it took. Each next word narrows the choice, so
+// "robin visa card" is Robin's card, not Robin's first account with "Visa Card" left over as a payee
+function nlAccount(ws: string[], i: number, free: (j: number) => boolean) {
+  const w = nameWords(ws[i])[0]; if (w.length < 3) return null;
+  const full = ownAccounts().find(a => a.name.toLowerCase() === ws[i].toLowerCase());
+  let hits = full ? [full] : nlAccounts(w), n = 1;
+  for (; hits.length && i + n < ws.length && free(i + n); n++) {
+    const next = nlAccounts(ws[i + n], hits); if (!next.length) break;
+    hits = next;
+  }
+  const a = hits.length === 1 ? hits[0] : hits.find(a => nameWords(a.name).join(' ').startsWith(w));
+  return a ? { a, n } : null;
 }
 // The payee already in Firefly that the words mean. Only whole words count, so "rent" is not "Elm Grove Rentals" and
 // "coffee" is not whichever shop has Coffee somewhere in its name
@@ -65,17 +79,16 @@ export function nlParse(text: string, submit?: boolean) {
     }
   });
   const accs: { a: Account, i: number, from: boolean, to: boolean }[] = [];
-  const at: Record<number, Account> = {};      // which account a word belongs to
+  const free = (i: number) => !used.has(i) && !FILLER.has(ws[i].toLowerCase());
   ws.forEach((w, i) => {
-    if (used.has(i) || FILLER.has(w.toLowerCase())) return;
-    const word = w.replace(/[,.]$/, '').toLowerCase(), prev = at[i - 1];
-    // "cashback card": the next word of the same account's name is part of it, not of the payee
-    if (prev && prev.name.toLowerCase().split(/[\s\-–]+/).includes(word)) { at[i] = prev; used.add(i); return; }
-    const a = nlAccount(word); if (!a || accs.some(x => x.a.id === a.id)) return;
+    if (!free(i)) return;
+    const m = nlAccount(ws, i, free); if (!m || accs.some(x => x.a.id === m.a.id)) return;
+    const { a, n } = m;
     // one word of a loan's name is too little ("car wash", "with Sam"): it takes "from"/"to" or more of the name
-    const parts = a.name.toLowerCase().split(/[\s\-–]+/);
-    if (isLiab(a) && a.name.toLowerCase() !== word && !/^(from|to)$/i.test(ws[i - 1] || '') && !parts.includes((ws[i + 1] || '').toLowerCase()) && !parts.includes((ws[i - 1] || '').toLowerCase())) return;
-    accs.push({ a, i, from: /^from$/i.test(ws[i - 1] || ''), to: /^to$/i.test(ws[i - 1] || '') }); at[i] = a; used.add(i);
+    const parts = nameWords(a.name);
+    if (isLiab(a) && n === 1 && a.name.toLowerCase() !== w.toLowerCase() && !/^(from|to)$/i.test(ws[i - 1] || '') && !parts.includes((ws[i - 1] || '').toLowerCase())) return;
+    accs.push({ a, i, from: /^from$/i.test(ws[i - 1] || ''), to: /^to$/i.test(ws[i - 1] || '') });
+    for (let j = 0; j < n; j++) used.add(i + j);
   });
   // "for groceries" → category if it names one
   ws.forEach((w, i) => { if (!used.has(i) && /^for$/i.test(ws[i - 1] || '') && !out.category) { const c = L.categories.find(c => c.name.toLowerCase().startsWith(w.toLowerCase())); if (c && w.length >= 3) { out.category = c.name; used.add(i); } } });

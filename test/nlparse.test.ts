@@ -45,6 +45,14 @@ describe('quick add text', () => {
     nlParse('40 starbucks #groc');
     expect(S.form.type).toBe('withdrawal'); expect(S.form.splits[0].category).toBe('Groceries'); expect(S.form.main).toBe('1');
   });
+  it('narrows the account by every word of its name that was typed, with or without "\'s"', () => {
+    S.lists!.own = [acct('1', "Robin's Harbor Checking"), acct('2', "Robin's Maple"), acct('3', 'Robin Zephyr Travel Credit Card', 'ccAsset'),
+      acct('4', 'Jamie Zephyr Travel Credit Card', 'ccAsset')] as never;
+    for (const text of ['robin zephyr credit card', "robin's zephyr card", 'zephyr robin']) {
+      S.form = form(); nlParse(text);
+      expect([S.form.main, S.form.splits[0].description], text).toEqual(['3', '']);
+    }
+  });
   it('takes an exact category before a prefix match, and quoted names with spaces', () => {
     nlParse('9 cafe #eat');
     expect(S.form.splits[0].category).toBe('Eat');          // "Eat" is exact; "Eating Out" and "Eating" also start with it
