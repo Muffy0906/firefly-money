@@ -2,7 +2,7 @@ import { type Html, html } from '../core/html';
 import { READ_MS, api, getAll, sleep } from '../core/api';
 import { arrive } from '../core/arrive';
 import { App, PAGE_SIZE, S, arr, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
-import { backLink, head as pageHead } from '../core/dom';
+import { backLink, head as pageHead, onPhone } from '../core/dom';
 import { type Group, type Split, normGroup } from '../core/feed';
 import { FOCUS_VIEWS, hashWith, loadLazy, type Paint, type RouteInfo } from '../core/router';
 import { addDays, daysBetween } from '../core/helpers';
@@ -35,11 +35,12 @@ FOCUS_VIEWS.transactions = async (r, paint) => {
   const build = (nums: Html | '' | null) => {
     if (paint.live) { S.txPage = groups; S.feed = { next: 2, pages, opts: {}, more: async n => arr(await load(n)).map(normGroup) }; }
     const early = !search && !groups.length && cur.start > todayIso(), none = search ? (found ? 'No transaction says that. Try one of the matches above.' : 'No match. Try a shorter search.') : early ? cur.label + ' hasn’t started yet.' : 'A quiet month so far.';
+    const bar = range ? '' : txBar(search, type), barFirst = !!bar && onPhone();     // as on the usual page
     return html`${range ? backLink('#/transactions', 'Transactions') : ''}${
       head(search ? 'Search results' : range ? cur.label : 'Transactions',
-        search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`)
+        search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`, [], barFirst ? bar || undefined : undefined)
       }${
-      search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${range ? '' : txBar(search, type)}${
+      search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${barFirst ? '' : bar}${
       found}${feed(groups, { empty: none, more: pages > 1 })}`;
   };
   const quick = search ? null : await Promise.race([topP, sleep(Math.min(READ_MS, paint.wait ?? 300)).then(() => null)]);

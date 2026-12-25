@@ -3934,6 +3934,9 @@ html.privacy .fm-lowt { filter: blur(7px); }
   .head .actions:has([data-fold]) .month .today-gap { display: none; }
   .head .actions:has([data-fold]) .month span { min-width: 76px; }
   .head .actions:has(.fc-pick) { flex-wrap: nowrap; }
+  /* a page with tabs: its controls sit under them (head() in core/dom.ts) */
+  .under-tabs > .head { margin-bottom: 16px; }
+  .under-tabs > .head:not(:has(> .actions > :not([data-fold], [data-add]))) { display: none; }
   /* the month and the page tabs take the whole row: arrows at its ends, tabs sharing its width */
   .head .actions:has(> .month) { flex: 1 1 100%; }
   .head .actions > .month { flex: 1 1 auto; }

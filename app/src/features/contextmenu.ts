@@ -133,8 +133,8 @@ function menuFor(t: Element): Groups {
   if (things.length) return groups;
 
   // Empty space: what the page itself offers, then the app's everyday actions
-  const add = document.querySelector<HTMLElement>('#view > .head .actions .btn.primary:not(.new-tx), #view .fm-new');
-  const cust = tile ? null : document.querySelector<HTMLElement>('#view > .head .actions .dash-edit');
+  const add = document.querySelector<HTMLElement>('#view .head .actions .btn.primary:not(.new-tx), #view .fm-new');
+  const cust = tile ? null : document.querySelector<HTMLElement>('#view .head .actions .dash-edit');
   groups.push([
     item('Add transaction', () => App.quickAdd()),
     ...(add ? [item(add.textContent!.replace(/^\s*\+\s*/, ''), () => add.click())] : []),

@@ -53,7 +53,7 @@ FOCUS_VIEWS.accounts = async (r, paint) => {
           o.rest || ''}${o.add ? rows([], { add: { label: 'New account', click: html`data-onclick="App.accountForm(null,'asset')"` } }) : ''}`,
         { aside: xs.length > 1 ? html`<span class="num">${money0(sum)}</span>` : '' });
     const banks = on.filter(a => !owed(a)), debts = on.filter(owed);
-    return html`${head('Accounts')}${tabs('')}${numbers('accounts', nums)}${cards(
+    return html`${head('Accounts', '', [], tabs(''))}${numbers('accounts', nums)}${cards(
       list('Bank accounts', banks, banks.reduce((s, a) => s + a.balance, 0), { add: 'asset', rest: off.length ? more('Inactive · ' + off.length, rows(off.map(a => ({ ...row(a), off: true })))) : '' }),
       debts.length ? list('Cards and loans', debts, debts.reduce((s, a) => s - Math.min(0, held(a)), 0)) : '')}`;
   };
@@ -65,8 +65,7 @@ async function places(r: RouteInfo, paint: Paint, tab: string) {
   const out = tab === 'expense';
   await ranking(r, paint, out, out ? BY_PAYEE : BY_SOURCE, D => {
   const list = shareRows(D.on, x => '#/account/' + x.id, { upBad: out });
-  const phone = matchMedia('(max-width: 600px)').matches;     // there the month sits under the tabs
-  paint(html`${head('Accounts', phone ? '' : month())}${tabs(tab)}${phone ? html`<div class="under-tabs">${month()}</div>` : ''}${D.nums.length ? numbers(tab, D.nums) : ''}${cards(card(out ? 'Where it went' : 'Where it came from', list.length ? short(list, 8, true) : none(D.none)))}`);
+  paint(html`${head('Accounts', month(), [], tabs(tab))}${D.nums.length ? numbers(tab, D.nums) : ''}${cards(card(out ? 'Where it went' : 'Where it came from', list.length ? short(list, 8, true) : none(D.none)))}`);
   });
 }
 

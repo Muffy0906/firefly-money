@@ -13,8 +13,8 @@ import { reduceMotion } from '../features/polish';
 /* ---------- Title row: the page's name, the month and nothing else ----------
    The line under the name is only used for what can't wait (a late bill, a budget passed); otherwise it stays empty. */
 export type Alert = { text: string, href: string };
-export const head = (title: string | Html, actions?: unknown, alerts: Alert[] = []) =>
-  pageHead(title, alerts.length ? html`<span class="fm-alert">${htmlList(alerts.slice(0, 2).map(a => html`<a href="${a.href}">${a.text}</a>`))}</span>` : '', html`${actions}`);
+export const head = (title: string | Html, actions?: unknown, alerts: Alert[] = [], nav?: Html) =>
+  pageHead(title, alerts.length ? html`<span class="fm-alert">${htmlList(alerts.slice(0, 2).map(a => html`<a href="${a.href}">${a.text}</a>`))}</span>` : '', html`${actions}`, nav);
 export const month = () => monthNav(false);
 // A round button beside the month, for the one other thing a page does
 export const iconLink = (name: string, label: string, href: string) => html`<a class="round fm-ic" href="${href}" aria-label="${label}" title="${label}">${icon(name)}</a>`;

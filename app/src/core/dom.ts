@@ -291,19 +291,23 @@ export function openMenu(title: string, groups: { head?: string, items: Pick[] }
     }`);
 }
 function menuPick(i: number) { const p = picks[i]; closeDrawer(); if (p) p.run(); }
-const headActions = () => [...document.querySelectorAll<HTMLElement>('#view > .head .actions [data-fold]')].filter(b => b.matches('a, button:not(:disabled)'));
+const headActions = () => [...document.querySelectorAll<HTMLElement>('#view .head .actions [data-fold]')].filter(b => b.matches('a, button:not(:disabled)'));
 function headMore() {
   openMenu(document.querySelector('#view > .head h1')?.textContent || '', [{ items: headActions().map(b => ({ label: b.getAttribute('aria-label') || b.textContent!.trim(), run: () => b.click() })) }]);
 }
-function headAdd() { document.querySelector<HTMLElement>('#view > .head .actions [data-add]')?.click(); }
-export function head(title: string | Html, sub: string | Html = '', actions?: string | Html) {
+function headAdd() { document.querySelector<HTMLElement>('#view .head .actions [data-add]')?.click(); }
+export const onPhone = () => !!window.matchMedia?.('(max-width: 600px)').matches;
+export function head(title: string | Html, sub: string | Html = '', actions: string | Html = '', nav?: Html) {
   // The slot under the title is always there (same height with or without a subtitle), so every page's content starts at the same y.
   // The rate note (features/fxnote.ts, when an account is in another currency) shares the slot
+  nav ??= hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || undefined;
+  // On a phone the page's tabs come first, straight under the title, and its own controls (month, pickers) go under them
+  const under = !!nav && onPhone();
   const tools = headTools(String(actions || ''));
+  const bar = html`<div class="actions">${actions}</div>`;
   return html`<div class="head"><div class="head-text">${
     tools ? html`<div class="head-row"><h1>${title}</h1>${tools}</div>` : html`<h1>${title}</h1>`}<div class="sub-slot">${
-    sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${
-    hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
+    sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div>${under ? '' : bar}</div>${nav || ''}${under && actions ? html`<div class="under-tabs"><div class="head">${bar}</div></div>` : ''}`;
 }
 /* ---------- Empty states: a drawn icon, what the page is for, and the one thing to do next ---------- */
 const EMPTY_ICONS: Record<string, string> = {

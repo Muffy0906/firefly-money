@@ -3,7 +3,7 @@ import { type Snap, morph, morphOk, snapshot } from '../core/morph';
 import { api, getAll, sleep } from '../core/api';
 import { waitNum } from '../core/arrive';
 import { App, arr, el, fmtD, fmtDate, fmtDay, money, money0, monthOf, monthRange, PAGE_SIZE, parseIso, period, type Period, S, sumDiff, todayIso, viewPeriod } from '../core/base';
-import { head, icon, monthNav, toast } from '../core/dom';
+import { head, icon, monthNav, onPhone, toast } from '../core/dom';
 import { catColor, normGroup, signed, txRows } from '../core/feed';
 import { addDays, ceiling, daysBetween } from '../core/helpers';
 import { catColors } from '../features/catcolors';
@@ -28,12 +28,15 @@ VIEWS.transactions = async (r, paint) => {
   // The title row: which transactions these are, and a link between the list and the map of what was spent (a search is always a list)
   const onMap = q.view === 'map' && !search;
   const link = (label: string, href: string) => html` · <a class="link" href="${href}">${label}</a>`;
-  const title = (sub: Html | string) => head(scope || 'Transactions',
+  // On a phone the search and type tabs go straight under the title, above the month (not on the map, which has neither)
+  const barFirst = !onMap && onPhone();
+  const selAll = (any: boolean) => any ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '';
+  const title = (sub: Html | string, nav?: Html) => head(scope || 'Transactions',
     search ? sub : html`<span class="sub-t">${sub}</span>${
       scope ? link('Show all', range || onMap ? hashWith({ category: '', budget: '', tag: '', bill: '', page: '' }) : '#/transactions') : ''}${
       range ? link('Show ' + period().label, hashWith({ start: '', end: '', page: '' })) : ''}${
       link(onMap ? 'List' : 'Map', hashWith({ view: onMap ? '' : 'map', type: '', page: '' }))}`,
-    html`${search || range ? '' : monthNav()}${onMap ? '' : customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`);
+    html`${search || range ? '' : monthNav()}${onMap ? '' : customizeButton('transactions')}<button class="btn primary new-tx" data-onclick="App.newTx()">+ New transaction</button>`, nav);
   if (onMap) {
     if (r.at) return;      // (the months either side come with the purchases loaded already)
     const [groups] = await Promise.all([getAll<FFGroup>(endpoint, { start: cur.start, end: cur.end, type: 'withdrawal' }), loadLazy()]);
@@ -65,10 +68,11 @@ VIEWS.transactions = async (r, paint) => {
   paint(
     html`${
       title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates')
-        : html`${netP ? netHtml(net) : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)
+        : html`${netP ? netHtml(net) : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`,
+        barFirst ? txBar(search, type, selAll(!!groups.length)) : undefined)
       }${
       strip}${
-      txBar(search, type, groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '')
+      barFirst ? '' : txBar(search, type, selAll(!!groups.length))
       }${
       page > 1 ? '' : html`${found}${savedRow(q, scope)}`}<div id="bulkbar" class="bulkbar" hidden></div>${
       search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${
