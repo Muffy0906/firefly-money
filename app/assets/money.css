@@ -1264,11 +1264,18 @@
   @media (max-width: 389px) { .tabbar { left: 6px; right: 6px; } .tabbar.snug :is(a, button.more) { letter-spacing: -.02em; } }
   .tab-pill { will-change: transform; }
   .pill-ready .tab-pill { transition: transform var(--dur-base) var(--ease-glide), width var(--dur-base) var(--ease-glide), opacity .2s; }
-  /* Folded while scrolling down (phone.ts): the bar shrinks away into the + button at the bottom right (#fab).
-     Only transform and opacity move, so the phone never has to lay out or re-blur anything per frame. */
-  .tabbar { transform-origin: calc(100% - 30px) 50%; transition: transform var(--dur-base) var(--ease-glide), opacity .22s ease, visibility 0s; }
-  .tabbar.mini { transform: scale(.18, .7); opacity: 0; visibility: hidden; pointer-events: none;
-    transition: transform .3s cubic-bezier(.5, 0, .7, .4), opacity .2s ease .06s, visibility 0s .3s; }
+  /* Folded while scrolling down (phone.ts): the bar's + travels to the corner as #fab and the two halves draw into it on the
+     way. Both move on the same clock, and the bar's middle is its +, so they stay together. Only transform and opacity move,
+     so the phone never has to lay out or re-blur anything per frame. */
+  :root { --fold: .38s; --fold-ease: cubic-bezier(.45, .05, .2, 1); }
+  .tabbar { transition: transform var(--fold) var(--fold-ease), opacity .14s ease, visibility 0s; }
+  .tabbar.mini { transform: translate(calc(50vw - 42px - env(safe-area-inset-right, 0px)), 6px) scale(.14, .6); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform var(--fold) var(--fold-ease), opacity .14s ease calc(var(--fold) - .14s), visibility 0s var(--fold); }
+  .tabbar .half { transition: opacity .2s ease .08s; }
+  .tabbar.mini .half { opacity: 0; transition: opacity .2s ease; }
+  /* one + on screen: the bar's own shows once the travelling one has landed on it */
+  #tabbar .plus { transition: opacity 0s var(--fold); }
+  #tabbar.mini .plus { opacity: 0; transition: none; }
   @media (max-width: 900px) {
     main { padding-bottom: calc(var(--tb) + 86px) !important; }
     :is(.undo, .toast) { bottom: calc(var(--tb) + 82px); }
@@ -1650,8 +1657,11 @@
   @media (max-width: 900px) {
     .tabbar:not([hidden]) { display: grid; }
     .fab { --out: calc(46px + env(safe-area-inset-right, 0px)); --lip: 24px; --plus: .75; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(var(--tb) + 3px); z-index: 17;
-      opacity: 0; visibility: hidden; transform: scale(.4); pointer-events: none; transition: transform .2s ease, opacity var(--t-hover) ease, visibility 0s .2s; }
-    .fab.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: transform var(--dur-base) var(--ease-glide) .08s, opacity .2s ease .1s, visibility 0s; }
+      opacity: 0; visibility: hidden; transform: translate(calc(42px + env(safe-area-inset-right, 0px) - 50vw), -6px) scale(1.3214); pointer-events: none;
+      transition: transform var(--fold) var(--fold-ease), translate var(--fold) var(--fold-ease), opacity 0s var(--fold), visibility 0s var(--fold); }
+    .fab svg { transform: scale(.815); transition: transform var(--fold) var(--fold-ease), translate var(--dur-slow) var(--ease-glide, ease), scale var(--dur-slow); }
+    .fab.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: transform var(--fold) var(--fold-ease), translate var(--dur-slow) var(--ease-glide, ease), border-radius var(--dur-slow); }
+    .fab.on svg { transform: none; }
     .side { display: none !important; }
     main { padding-bottom: 112px !important; }
     .btn { padding: 12px 16px; } .btn.small { padding: 8px 12px; }
@@ -3605,16 +3615,19 @@ html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55
 html[data-theme="soft"] .tabbar :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; }
 html[data-theme="soft"] .tabbar :is(a, button.more).on { color: var(--text); font-weight: 600; }
 /* Its shadow is drawn under it by the box around it: the bar's mask cuts off its own, and iPhones drop a filter's.
-   Two box shadows under the halves and a soft disc under the + */
+   Two box shadows under the halves and a soft disc under the +; folded away, the corner + carries its own */
 @media (max-width: 900px) {
-  html[data-theme="soft"] .tabwrap { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tb) + 110px); z-index: 16; pointer-events: none;
-    background: radial-gradient(circle 60px at 50% calc(100% - var(--tb) - 29px), rgba(25, 38, 60, .6) 55%, transparent); }
+  html[data-theme="soft"] .tabwrap { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tb) + 110px); z-index: 16; pointer-events: none; }
+  html[data-theme="soft"] .tabshade { position: absolute; left: calc(50% - 60px); bottom: calc(var(--tb) - 31px); width: 120px; height: 120px; background: radial-gradient(circle closest-side, rgba(25, 38, 60, .6) 55%, transparent); }
   html[data-theme="soft"] .tabwrap::before, html[data-theme="soft"] .tabwrap::after { content: ""; position: absolute; bottom: var(--tb); height: 74px; box-shadow: 0 10px 28px rgba(25, 38, 60, .6), 0 0 12px rgba(25, 38, 60, .35); }
   html[data-theme="soft"] .tabwrap::before { left: 8px; right: calc(50% + 44px); border-radius: 37px 14px 14px 37px; }
   html[data-theme="soft"] .tabwrap::after { right: 8px; left: calc(50% + 44px); border-radius: 14px 37px 37px 14px; }
   html[data-theme="soft"] .tabwrap > .tabbar:not(.mini) { pointer-events: auto; }
-  /* gone with the bar: folded into the +, hidden, or under a story */
-  html[data-theme="soft"] .tabwrap:has(> .mini, > [hidden]), html[data-theme="soft"].has-story .tabwrap { visibility: hidden; }
+  html[data-theme="soft"] .fab.on { box-shadow: 0 8px 20px rgba(25, 38, 60, .5) !important; }
+  html[data-theme="soft"] .tabshade, html[data-theme="soft"] .tabwrap::before, html[data-theme="soft"] .tabwrap::after { transition: opacity .16s ease calc(var(--fold) - .16s); }
+  html[data-theme="soft"] .tabwrap:has(> .mini) > .tabshade, html[data-theme="soft"] .tabwrap:has(> .mini)::before, html[data-theme="soft"] .tabwrap:has(> .mini)::after { opacity: 0; transition: opacity .14s ease; }
+  /* gone with the bar: hidden, or under a story */
+  html[data-theme="soft"] .tabwrap:has(> [hidden]), html[data-theme="soft"].has-story .tabwrap { visibility: hidden; }
 }
 @media (max-width: 389px) { html[data-theme="soft"] .tabwrap::before { left: 6px; } html[data-theme="soft"] .tabwrap::after { right: 6px; } }
 
