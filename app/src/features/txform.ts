@@ -213,7 +213,7 @@ export function renderTxForm() {
       }<label>Tags<input type="text" data-k="tags" list="dl-tags" value="${
       s.tags}" placeholder="Comma separated"></label></div><label>Location<input type="text" data-k="location" value="${
       s.location}" placeholder="Coordinates or Apple Maps link"></label>${
-      L.foreign.length ? html`<div class="grid2"><label>Foreign amount (optional)<input type="number" data-k="fa" step="0.01" min="0" value="${
+      L.foreign.length ? html`<div class="grid2 ends"><label>Foreign amount (optional)<input type="number" data-k="fa" step="0.01" min="0" value="${
         s.fa}"></label><label>Foreign currency<select data-k="fc">${opt('', 'None', s.fc)}${
         htmlList(L.foreign.map(c => opt(c.code, c.code + ' · ' + c.name, s.fc)))}</select></label></div>` : ''
       }<label>Notes<textarea data-k="notes" rows="2">${

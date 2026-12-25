@@ -108,8 +108,7 @@ export function moreSheet() {
   const link = (r: string) => { const [, label, ic] = navItem(r); return html`<a class="row" href="#/${r}" data-onclick="App.closeDrawer()"><span class="name"><span class="ic">${icon(ic)}</span>${label}</span><span class="neutral">›</span></a>`; };
   // the tab bar already has Home, Activity and Budgets
   const groups = navGroups().concat([['', ['settings']]]).map(([t, rs]) => [t, rs.filter(r => !tabPages().includes(r))] as const).filter(g => g[1].length);
-  openDrawer('More', html`${App.ffPill ? App.ffPill(true) : ''}<button type="button" class="sheet-search" data-onclick="App.openPalette()">${
-    icon('search')}<span>Search everything</span></button>${
+  openDrawer('More', html`${App.ffPill ? App.ffPill(true) : ''}${
     htmlList(groups.map(([t, rs]) => html`${t ? html`<div class="eyebrow menu-h">${t}</div>` : ''}<div class="list menu">${htmlList(rs.map(link))}</div>`))
     }<div class="toggles sheet"><button type="button" class="btn" data-tg="privacy" data-onclick="App.togglePrivacy()"></button><button class="btn" data-onclick="App.refreshPage()">Refresh</button><button class="btn" data-onclick="App.closeDrawer();App.recalcAll()">Recalculate everything</button>${
     el('ffLink').hidden ? '' : html`<a class="btn" href="${el('ffLink').getAttribute('href')}" target="_blank" rel="noopener">Open Firefly III ↗</a>`}${

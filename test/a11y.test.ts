@@ -58,7 +58,7 @@ describe('keyboard and screen reader basics', () => {
     expect(r).not.toContain('${(e as Error).message}<br>');
   });
   it('the Menu sheet closes when the page changes (Back)', () => {
-    expect(src('features/a11y.ts')).toMatch(/hashchange[\s\S]*sheet-search[\s\S]*closeDrawer/);
+    expect(src('features/a11y.ts')).toMatch(/hashchange[\s\S]*toggles\.sheet[\s\S]*closeDrawer/);
   });
 });
 

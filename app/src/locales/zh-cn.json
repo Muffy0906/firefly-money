@@ -3249,7 +3249,7 @@
   "Last {n} months": "最近 {n} 个月",
   "{n} charges": "{n} 笔扣款",
   "{n} charge": "{n} 笔扣款",
-  "{amount} · avg of {n}": "{amount} · {n} 次平均",
+  "avg of {n}": "{n} 次平均",
   "{amount} · Rewards Card annual fee": "{amount} · 奖励信用卡年费",
   "High {amount}": "最高 {amount}",
   "{n} (was {m})": "{n}（原为 {m}）",
