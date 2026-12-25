@@ -43,7 +43,7 @@ export async function startApp() {
     sent.push(x);
     const own = special.find(([p]) => typeof p === 'string' ? p === x.method + ' ' + path : p.test(x.method + ' ' + path));
     try {
-      const out = own ? own[1](x) : at < 0 ? fail(404) : handle(path, x.q, x.method, x.body);
+      const out = own ? own[1](x) : path.startsWith('/fx/') ? { base: 'USD', rates: { INR: 95.24 } } : at < 0 ? fail(404) : handle(path, x.q, x.method, x.body);
       return out instanceof Response ? out : out === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch { return fail(404, 'Not found'); }
   });

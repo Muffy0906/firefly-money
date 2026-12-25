@@ -1,4 +1,5 @@
 import { amountQuery } from './amountquery';
+import { score } from './namesearch';
 import { savedSearches } from './savedsearch';
 import { type Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
@@ -112,15 +113,6 @@ export async function openPalette(question?: string) {
     L.revenue.forEach(a => items.push({ label: a.name, kind: 'Income source', go: '#/account/' + a.id, low: true }));
   }
   palItems = items.concat(more); palFilter(true);
-}
-function score(label: string, q: string) {
-  const l = label.toLowerCase();
-  if (!q) return 1;
-  if (l.startsWith(q)) return 100 - l.length / 100;
-  if (l.includes(' ' + q)) return 80 - l.indexOf(q) / 10;          // start of a later word
-  const i = l.indexOf(q); if (i >= 0) return 60 - i;
-  let j = 0; for (const w of l.split(/[\s&/(-]+/)) if (w[0] === q[j]) j++;   // first letters of words, e.g. "cc" → "Capital one Credit card"
-  return j === q.length && q.length > 1 && !q.includes(' ') ? 20 : 0;
 }
 // Every word typed must match the label or the item's extra words; "export csv" → Export data
 function itemScore(it: PalItem, q: string) {

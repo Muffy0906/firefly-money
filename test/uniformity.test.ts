@@ -17,7 +17,7 @@ describe('edge-to-edge rows inside a card', () => {
     expect(css).toContain('.panel.flush .tbl:not(.feed) :is(th, td):is(:last-child, :has(+ .hide-s:last-child)) { padding-right: 16px; }');
     expect(css).toContain('.panel.flush .tbl:not(.feed) :is(th, td):first-child { padding-left: 12px; }');
   });
-  it('the bills table keeps Pay now and Edit inside the card at 320px', () => {
+  it('the bills table keeps Record payment and Edit inside the card at 320px', () => {
     expect(css).toContain('.tbl.bills-tbl td:first-child .chip { white-space: normal; }');
     expect(css).toContain('.tbl.bills-tbl .act .btn { padding-inline: 12px; }');
   });
@@ -35,7 +35,7 @@ describe('small controls', () => {
   it('checkboxes and radios drop the browser margins so they sit on the grid', () => {
     expect(css).toContain(':is(input[type=checkbox], input[type=radio]) { margin: 0; }');
   });
-  it('Pay now beside a bill wraps under it in a narrow tile instead of poking past the card padding', () => {
+  it('Record payment beside a bill wraps under it in a narrow tile instead of poking past the card padding', () => {
     expect(css).toContain('@container (max-width: 260px) { .bill-end { flex-wrap: wrap; justify-content: flex-start; row-gap: 8px; } }');
     expect(css).toContain('.w[data-w="bills"] .panel-head { margin-bottom: 16px; }');
   });

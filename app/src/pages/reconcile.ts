@@ -24,7 +24,7 @@ VIEWS.reconcile = async (r, paint) => {
   const end = r.q.end || todayIso(), start = r.q.start || end.slice(0, 8) + '01';
   const [before, txs] = await Promise.all([
     api('/accounts/' + r.id, { params: { date: addDays(start, -1) } }),
-    getAll('/accounts/' + r.id + '/transactions', { start, end }),
+    getAll('/accounts/' + r.id + '/transactions', { start, end, type: 'all' }),      // earlier adjustments and an opening balance too: they are in the balance
   ]);
   const owed = isCard(a) || isLiab(a);
   const rows: RecRow[] = [];
@@ -75,10 +75,17 @@ async function recFinish() {
     toast(n + ' transaction' + (n === 1 ? '' : 's') + ' reconciled'); route();
   });
 }
+// Firefly has a type of its own for this, which corrects the balance without counting as spending or income. It takes the
+// account alone (Firefly adds the other side), and asset accounts only: a loan's difference is an ordinary entry.
 async function recAdjust() {
-  const R = S.rec, d = R.diff; if (!d) return;
-  await lists();
-  newTx({ type: d > 0 ? 'deposit' : 'withdrawal', account: R.a.id, amount: String(Math.abs(d)), description: 'Reconciliation adjustment', date: R.end });
+  const R: Rec = S.rec, d = R.diff; if (!d) return;
+  const entry = { amount: String(Math.abs(d)), description: 'Reconciliation adjustment', date: R.end };
+  if (isLiab(R.a)) { await lists(); return newTx({ ...entry, type: d > 0 ? 'deposit' : 'withdrawal', account: R.a.id }); }
+  if (!await confirmBox('Add a ' + recMoney(Math.abs(d)) + ' adjustment?', 'It corrects the balance on ' + fmtDay(R.end) + '. It doesn’t count as spending or income.', 'Add adjustment')) return;
+  await withAuth(async () => {
+    await api('/transactions', { method: 'POST', body: { transactions: [{ ...entry, type: 'reconciliation', reconciled: true, [d > 0 ? 'destination_id' : 'source_id']: R.a.id }] } });
+    toast('Adjustment added'); route();
+  });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

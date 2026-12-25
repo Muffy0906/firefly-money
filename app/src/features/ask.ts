@@ -1,22 +1,25 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
-import { absDiff, type ApiData, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseIso, sumDiff, todayIso, weekdayOf } from '../core/base';
-import { normGroup } from '../core/feed';
+import { absDiff, type ApiData, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
+import { type Split, normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, lists } from '../core/lists';
 import { fcHorizon, forecastModel, horizonText, shortText } from '../pages/forecast';
+import { samePoint } from '../pages/overview';
 import { compareRange, monthSpan } from '../pages/reports';
 import { insight } from './refunds';
 import { netWorthOn } from './networth';
 import { t } from '../core/spanish';
+import { said } from '../core/ui';
 
 /* ================= Ask: plain questions answered from your Firefly data =================
    Asked in the search (features/palette.ts). No AI: the question is matched against a few kinds Money knows how to
-   answer, and every answer shows how it was worked out and links to the transactions behind it. Anything else becomes a
-   transaction search. */
-type Range = { start: string, end: string, label: string };
+   answer, and every answer shows how it was worked out and links to the transactions behind it. A question with a part it
+   can't work with ("since June") says so, rather than answer a different one. Anything else becomes a transaction search. */
+type Range = { start: string, end: string, label: string, said?: boolean };      // said: the question names it (else it's this month)
 export type Target = { kind: 'category' | 'payee' | 'tag' | 'budget', id: string, name: string };
-export type Question = { intent: string, range: Range, target: Target | null, words: string, unmatched?: string };
+export type Question = { intent: string, range: Range, target: Target | null, words: string, unmatched?: string,
+  beyond?: string, amount?: number, unit?: 'month' | 'week' | 'day', income?: boolean };
 type Pool = Pick<Lists, 'categories' | 'expense' | 'tags' | 'budgets'>;
 const MONTHS = [
   ['january', 'jan', 'enero'], ['february', 'feb', 'febrero'], ['march', 'mar', 'marzo'],
@@ -29,23 +32,27 @@ const normalizeQuestion = (s: string) => s.toLocaleLowerCase().normalize('NFD').
 // The period a question is about; this month when it doesn't say
 export function questionRange(q: string, today: string): Range {
   const s = normalizeQuestion(q), [y, m] = nowMonth(), ty = +today.slice(0, 4);
-  const mr = (yy: number, mm: number, label?: string) => { const r = monthRange(yy, mm); return { start: r.start, end: r.end, label: label || r.label }; };
+  const mr = (yy: number, mm: number, label: string): Range => { const r = monthRange(yy, mm); return { start: r.start, end: r.end, label, said: true }; };
+  const range = (start: string, end: string, label: string): Range => ({ start, end, label, said: true });
+  const lastDays = (count: number) => range(addDays(today, -(count - 1)), today, t('the last {count} days', { count }));
+  const lastMonths = (count: number) => range(monthRange(y, m - count + 1).start, today, t('the last {count} months', { count }));
   let x;
   if (/\blast month\b|\b(?:el )?mes pasado\b/.test(s)) return mr(y, m - 1, t('last month'));
-  if (/\bthis year\b|\bso far this year\b|\bytd\b|\beste ano\b|\blo que va de ano\b/.test(s)) return { start: ty + '-01-01', end: today, label: t('this year') };
-  if (/\blast year\b|\b(?:el )?ano pasado\b/.test(s)) return { start: (ty - 1) + '-01-01', end: (ty - 1) + '-12-31', label: t('last year') };
-  if (/\btoday\b|\bhoy\b/.test(s)) return { start: today, end: today, label: t('today') };
-  if (/\bthis week\b|\besta semana\b/.test(s)) { const d = parseIso(today), back = weekdayOf(d); return { start: addDays(today, -back), end: today, label: t('this week') }; }
-  if (/\blast week\b|\bsemana pasada\b/.test(s)) { const d = parseIso(today), back = weekdayOf(d) + 7; return { start: addDays(today, -back), end: addDays(today, -back + 6), label: t('last week') }; }
-  if ((x = /\b(?:last|past) (\d{1,3}) days\b|\b(?:ultimos?|ultimas?) (\d{1,3}) dias\b/.exec(s))) { const count = x[1] || x[2]; return { start: addDays(today, -(+count - 1)), end: today, label: t('the last {count} days', { count }) }; }
-  if ((x = /\b(?:last|past) (\d{1,2}) months\b|\b(?:ultimos?|ultimas?) (\d{1,2}) meses\b/.exec(s))) { const count = x[1] || x[2], a = monthRange(y, m - +count + 1); return { start: a.start, end: today, label: t('the last {count} months', { count }) }; }
-  const monthText = s.replace(/\bmay i\b/, '');
+  if (/\bthis year\b|\bso far this year\b|\bytd\b|\beste ano\b|\blo que va de ano\b/.test(s)) return range(ty + '-01-01', today, t('this year'));
+  if (/\blast year\b|\b(?:el )?ano pasado\b/.test(s)) return range((ty - 1) + '-01-01', (ty - 1) + '-12-31', t('last year'));
+  if (/\btoday\b|\bhoy\b/.test(s)) return range(today, today, t('today'));
+  if (/\byesterday\b|\bayer\b/.test(s)) return range(addDays(today, -1), addDays(today, -1), t('yesterday'));
+  if (/\bthis week\b|\besta semana\b/.test(s)) return range(addDays(today, -weekdayOf(parseIso(today))), today, t('this week'));
+  if (/\blast week\b|\bsemana pasada\b/.test(s)) { const back = weekdayOf(parseIso(today)) + 7; return range(addDays(today, -back), addDays(today, -back + 6), t('last week')); }
+  if ((x = /\b(?:last|past) (\d{1,3}) days\b|\b(?:ultimos?|ultimas?) (\d{1,3}) dias\b/.exec(s))) return lastDays(+(x[1] || x[2]));
+  if ((x = /\b(?:last|past) (\d{1,2}) weeks\b|\b(?:ultimos?|ultimas?) (\d{1,2}) semanas\b/.exec(s))) return lastDays(+(x[1] || x[2]) * 7);
+  if ((x = /\b(?:last|past) (\d{1,2}) months\b|\b(?:ultimos?|ultimas?) (\d{1,2}) meses\b/.exec(s))) return lastMonths(+(x[1] || x[2]));
+  if ((x = /\bpast (week|month|year)\b/.exec(s))) return x[1] === 'year' ? lastMonths(12) : lastDays(x[1] === 'week' ? 7 : 30);
+  const monthText = s.replace(/\bmay i\b/, ''), yr = /\b(20\d\d)\b/.exec(s), inside = (yy: number, mm: number) => mr(yy, mm, t('in {period}', { period: monthRange(yy, mm).label }));
   const mi = MONTHS.findIndex(names => names.some(n => new RegExp('\\b' + n + '\\b').test(monthText)));
-  if (mi >= 0) {
-    const yr = /\b(20\d\d)\b/.exec(s), yy = yr ? +yr[1] : (mi > +today.slice(5, 7) - 1 ? ty - 1 : ty);
-    return mr(yy, mi);
-  }
-  return mr(y, m, t('this month'));
+  if (mi >= 0) return inside(yr ? +yr[1] : (mi > +today.slice(5, 7) - 1 ? ty - 1 : ty), mi);
+  if (yr && +yr[1] <= ty) return range(yr[1] + '-01-01', +yr[1] === ty ? today : yr[1] + '-12-31', t('in {period}', { period: yr[1] }));
+  return { ...mr(y, m, t('this month')), said: /\bthis month\b|\beste mes\b/.test(s) };
 }
 // The category, payee, tag or budget a question names: the longest name found in it
 const targetPool = (L: Pool): Target[] => [
@@ -58,8 +65,8 @@ export function questionTarget(q: string, L: Pool): Target | null {
   return hits.sort((a, b) => b.name.length - a.name.length)[0] || null;
 }
 // What a "spent on …" question is about when it names something: "groceries" in "how much did I spend on groceries this year"
-const TIME_WORDS = '(?:this|last|past|in|so far|over|during|since|today|yesterday|for the|ytd|january|february|march|april|may|june|july|august|september|october|november|december|este|esta|el|la|lo que va de|hoy|ayer|semana|mes|ano|dias|meses|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
-const VAGUE = /^(?:the|my|a|an|all|stuff|things?|everything|anything|money|it|me|something|what|that|this|el|la|los|las|mi|mis|un|una|todo|toda|todos|todas|cosa|cosas|dinero|algo|esto|eso)$/;
+const TIME_WORDS = '(?:this|last|past|in|so far|over|during|since|between|before|after|until|except|without|today|yesterday|for the|ytd|per|each|every|monthly|weekly|daily|on average|an? (?:day|week|month|year)|january|february|march|april|may|june|july|august|september|october|november|december|este|esta|el|la|lo que va de|hoy|ayer|semana|mes|ano|dias|meses|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
+const VAGUE = /^(?:the|my|a|an|all|stuff|things?|everything|anything|money|it|me|something|what|that|this|average|avg|el|la|los|las|mi|mis|un|una|todo|toda|todos|todas|cosa|cosas|dinero|algo|esto|eso)$/;
 export function spendSubject(q: string): string {
   const m = new RegExp('\\b(?:on|for|at|towards?|en|por|para)\\s+(.+?)(?=\\s+' + TIME_WORDS + '\\b|$)').exec(normalizeQuestion(q).replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim());
   const subject = m ? m[1].replace(/^(?:the|my|a|an|el|la|los|las|mi|mis|un|una)\s+/, '').trim() : '';
@@ -74,6 +81,20 @@ export function closestTarget(name: string, L: Pool): Target | null {
   const best = pool.map(t => ({ t, s: score(t) })).filter(x => x.s < 99).sort((a, b) => a.s - b.s)[0];
   return best ? best.t : null;
 }
+// Parts of a question that change its answer and that Money can't work with. The answer says so instead of leaving them out
+const DAYS = 'weekends?|weekdays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|fin(?:es)? de semana|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?';
+const BEYOND = new RegExp('\\b(?:' + ['(?:\\d+|an?|one|two|three|few) \\w+ ago', 'hace (?:\\d+|un|una|dos|tres) \\w+',
+  '(?:since|between|after|until|till|before|except|excluding|without|besides|apart from|other than|desde|entre|despues de|antes de|hasta|excepto|sin)(?: \\S+)?',
+  '(?:over|under|above|below|at least|more than|less than|mas de|menos de) [^\\s\\w]?\\d\\S*', '(?:per|an?|each|every|al|por|cada) (?:quarter|year|visit|purchase|trip|person|trimestre|ano|compra|persona)',
+  '(?:(?:on|this|last|next|every|el|los|este) )?(?:' + DAYS + ')', '(?:(?:this|last|next|este) )?(?:quarter|trimestre)', 'q[1-4]', 'yearly', 'quarterly', 'next (?:week|month|year)', 'tomorrow',
+  'how (?:many|often)', 'cuantas veces', 'median', 'percent(?:age)?', 'porcentaje'].join('|') + ')(?![\\p{L}\\p{N}])', 'u');
+const AVERAGE = /\b(?:average|avg|typical(?:ly)?|usual(?:ly)?|normal(?:ly)?|promedio|de media|normalmente|habitualmente)\b/;
+const UNIT = /\b(?:per|an?|each|every|al|por|cada) (month|mes|week|semana|day|dia)\b|\b(monthly|mensual(?:mente)?|weekly|semanal(?:mente)?|daily|diari[oa]|diariamente)\b/;
+// The amount of money a question names: "$2,000", "2k"
+function questionAmount(s: string): number | undefined {
+  const x = /(\p{Sc}?\s?\d[\d.,]*\d|\p{Sc}?\s?\d)\s?(k\b)?/u.exec(s), n = x ? parseAmount(x[1]) : null;
+  return n ? n * (x![2] ? 1000 : 1) : undefined;
+}
 export function parseQuestion(q: string, L: Pool, today: string): Question {
   const s = normalizeQuestion(q), range = questionRange(q, today), target = questionTarget(q, L);
   const words = q.replace(/[?!.]/g, '').trim();
@@ -86,13 +107,25 @@ export function parseQuestion(q: string, L: Pool, today: string): Question {
   else if (/\bwhere\b.*\b(money|spend|spent)\b|\btop (categories|payees)\b|\bwhat did i spend (on|most)\b|\ben que\b.*\b(gaste|gasto|dinero)\b|\bdonde\b.*\b(gaste|gasto|dinero)\b|\btop categorias\b|\bcategorias principales\b/.test(s)) intent = 'where';
   else if (/\b(earn|earned|income|made|paid me|salary)\b|\b(ingresos?|ingrese|ingresado|cobre|cobrado|cobro|gane|ganado|recibi|recibido|sueldo|nomina)\b/.test(s)) intent = 'income';
   else if (/spen[dt]|spending|cost|pay(ed)? for|paid|gast[aeo]|gastado|gastos|coste|costo|pague|pagado/.test(s)) intent = target ? 'spentOn' : 'spent';
+  // "Why did I spend more on groceries": about groceries, not about all spending
+  const subject = spendSubject(s);
+  if (intent === 'why' && subject) intent = target ? 'spentOn' : 'spent';
   // A question about something Money has no match for isn't the same as one about all spending
-  const unmatched = intent === 'spent' ? spendSubject(s) : '';
+  const unmatched = intent === 'spent' ? subject : '';
   if (unmatched) intent = 'unmatched';
-  return { intent, range, target, words, unmatched: unmatched || undefined };
+  // (the words of a name say nothing about the question: "Weekend trips")
+  const rest = target ? s.replace(new RegExp(normalizeQuestion(target.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('[^\\p{L}\\p{N}]+'), 'u'), ' ') : s;
+  const each = UNIT.exec(rest), unit = each && (each[1] || each[2]), amount = intent === 'safe' ? questionAmount(rest) : undefined;
+  const beyond = /^(?:spent|spentOn|unmatched|income|why|where|biggest)$/.test(intent) ? BEYOND.exec(rest) : null,
+    more = intent === 'income' ? /\b(?:from|de) \S+/.exec(rest) : /^(?:why|where|biggest)$/.test(intent) ? AVERAGE.exec(rest) || each : amount ? each : null;
+  if (beyond || more) return { intent: 'beyond', range, target, words, beyond: (beyond || more)![0] };
+  if (/^(?:spent|spentOn|income)$/.test(intent) && (unit || AVERAGE.test(rest)))
+    return { intent: 'average', range, target, words, unit: /^(?:day|dia)/.test(unit || '') ? 'day' : /^(?:week|semana)/.test(unit || '') ? 'week' : 'month', income: intent === 'income' };
+  return { intent, range, target, words, unmatched: unmatched || undefined, amount };
 }
 
-type Answer = { title: Html | string, lines?: Html[], how: string, more?: { label: string, href: string } };
+// how: how it was worked out; hint: what to do instead, when it wasn't
+type Answer = { title: Html | string, lines?: Html[], how?: string, hint?: string, more?: { label: string, href: string } };
 const row = (name: Html | string, value: Html | string, href?: string) => href
   ? html`<a class="row" href="${href}"><span class="name">${name}</span><span class="num">${value}</span></a>`
   : html`<div class="row"><span class="name">${name}</span><span class="num">${value}</span></div>`;
@@ -102,17 +135,43 @@ const INSIGHT: Record<string, string> = { category: '/insight/expense/category',
 const sumOf = (res: ApiData, t: Target) => arr(res).filter(x => String(x.id) === t.id || x.name === t.name).reduce((s, x) => s + absDiff(x), 0);
 const pctText = (now: number, was: number) => was ? (now >= was ? '+' : '−') + Math.abs(Math.round((now - was) / was * 100)) + '%' : 'new';
 
+// "How much do I spend a month?" From whole months only, as this one isn't over: those of the period asked about, else the last
+// six. What a day or a week comes to can also be worked out from a shorter period.
+async function average(q: Question): Promise<Answer> {
+  const r = q.range, target = q.target, unit = q.unit!, today = todayIso(), [y, m] = nowMonth();
+  const total = (x: { start: string, end: string }) => insight('/insight/' + (q.income ? 'income' : 'expense') + '/total', { start: x.start, end: x.end }).then(sumDiff);
+  let months: Period[] = [];
+  if (r.said) {
+    const y0 = +r.start.slice(0, 4), m0 = +r.start.slice(5, 7) - 1;
+    for (let i = 0; monthRange(y0, m0 + i).start <= r.end; i++) months.push(monthRange(y0, m0 + i));
+    months = months.filter(x => x.start >= r.start && x.end <= r.end && x.end < today);
+  }
+  if (!months.length && (unit === 'month' || !r.said)) months = [...Array(6)].map((_, i) => monthRange(y, m - 6 + i));
+  const each = await Promise.all(months.map(total)), first = Math.max(0, each.findIndex(v => v > 0));
+  months = months.slice(first);      // not the months before there was anything in Firefly
+  const span = months.length ? { start: months[0].start, end: months[months.length - 1].end } : { start: r.start, end: r.end < today ? r.end : today };
+  const sum = target ? sumOf(await insight(INSIGHT[target.kind], span), target) : months.length ? each.slice(first).reduce((a, v) => a + v, 0) : await total(span);
+  const days = daysBetween(span.start, span.end) + 1, by = unit === 'month' ? months.length : unit === 'week' ? Math.round(days / .7) / 10 : days;
+  return { title: said(q.income ? 'You earn about {n} {each}.' : target ? 'You spend about {n} {each} on {name}.' : 'You spend about {n} {each}.', money0(sum / by), { each: t('a ' + unit), name: target?.name || '' }),
+    lines: unit === 'month' && !target ? months.map((x, i) => row(x.label, money0(each[first + i]), '#/reports?start=' + x.start + '&end=' + x.end)).reverse() : [],
+    how: money0(sum) + ' from ' + fmtDate(span.start) + ' to ' + fmtDate(span.end) + ', divided by ' + by + ' ' + unit + (by === 1 ? '' : 's') + '.',
+    more: target ? { label: 'See the transactions', href: linkFor(target) } : { label: 'Open the report', href: '#/reports?start=' + span.start + '&end=' + span.end } };
+}
 async function answer(q: Question, L: Lists): Promise<Answer> {
   const r = q.range, p = { start: r.start, end: r.end };
   if (q.intent === 'spentOn' && q.target) {
-    const t = q.target, prevM = monthRange(...nowMonth()).start === r.start ? monthRange(nowMonth()[0], nowMonth()[1] - 1) : null;
-    const [now, before] = await Promise.all([insight(INSIGHT[t.kind], p), prevM ? insight(INSIGHT[t.kind], { start: prevM.start, end: prevM.end }).catch(() => null) : null]);
-    const v = sumOf(now, t), b = before ? sumOf(before, t) : null;
-    return { title: html`You spent <strong>${money(v)}</strong> on ${t.name} ${r.label}.`,
-      lines: b != null ? [row('Last month', money(b) + ' (' + pctText(v, b) + ')')] : [],
-      how: 'Expenses in the ' + t.kind + ' “' + t.name + '” from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', summed by Firefly.',
-      more: { label: 'See the transactions', href: linkFor(t) } };
+    // This month is compared with the same days of last month
+    const about = q.target, cur = monthRange(...nowMonth()), last = cur.start === r.start ? samePoint(cur, monthRange(nowMonth()[0], nowMonth()[1] - 1), todayIso()) : null;
+    const [now, before] = await Promise.all([insight(INSIGHT[about.kind], p), last ? insight(INSIGHT[about.kind], last).catch(() => null) : null]);
+    const v = sumOf(now, about), b = before ? sumOf(before, about) : null;
+    return { title: said('You spent {n} on {name} {period}.', money(v), { name: about.name, period: r.label }),
+      lines: b != null ? [row(t('The same days last month'), money(b) + ' (' + pctText(v, b) + ')')] : [],
+      how: 'Expenses in the ' + about.kind + ' “' + about.name + '” from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', summed by Firefly.',
+      more: { label: 'See the transactions', href: linkFor(about) } };
   }
+  if (q.intent === 'beyond') return { title: html`I can’t work with “${q.beyond}” yet, so I can’t answer that.`, hint: 'Try one of the examples below.',
+    more: q.target ? { label: 'See the transactions', href: linkFor(q.target) } : { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
+  if (q.intent === 'average') return average(q);
   if (q.intent === 'unmatched') {
     // Don't answer with all spending: say what couldn't be matched, and offer the nearest name and a search
     const near = closestTarget(q.unmatched || '', L), what = q.unmatched || q.words;
@@ -123,7 +182,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
   }
   if (q.intent === 'spent' || q.intent === 'income') {
     const kind = q.intent === 'income' ? 'income' : 'expense', [res, top] = await Promise.all([insight('/insight/' + kind + '/total', p), insight(kind === 'income' ? '/insight/income/revenue' : '/insight/expense/category', p).catch(() => [])]), v = sumDiff(res);
-    return { title: html`You ${kind === 'income' ? 'earned' : 'spent'} <strong>${money(v)}</strong> ${r.label}.`,
+    return { title: said(kind === 'income' ? 'You earned {n} {period}.' : 'You spent {n} {period}.', money(v), { period: r.label }),
       lines: arr(top).sort((a, b) => absDiff(b) - absDiff(a)).slice(0, 5).map(x => row(x.name, money0(absDiff(x)), kind === 'income' ? '#/account/' + x.id : '#/transactions?category=' + x.id)),
       how: 'All ' + (kind === 'income' ? 'deposits' : 'withdrawals') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '; transfers between your own accounts don’t count. Biggest ' + (kind === 'income' ? 'sources' : 'categories') + ' below.',
       more: { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
@@ -152,15 +211,16 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
       more: { label: 'Compare in Reports', href: '#/reports?' + rangeQ(r) + '&cmp=prev' } };
   }
   if (q.intent === 'biggest') {
-    const txs = (await getAll('/transactions', { type: 'withdrawal', ...p })).map(normGroup).sort((a, b) => b.total - a.total).slice(0, 5);
-    if (!txs.length) return { title: 'Nothing was spent ' + r.label + '.', how: 'Withdrawals from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.' };
-    return { title: html`Your biggest expense ${r.label} was <strong>${money(txs[0].total)}</strong>: ${txs[0].title || txs[0].splits[0].description} on ${fmtDay(txs[0].date)}.`,
+    const of = q.target, mine = (x: Split) => !of || (of.kind === 'category' ? x.category === of.name : of.kind === 'budget' ? String(x.budget_id) === of.id : of.kind === 'tag' ? x.tags.includes(of.name) : x.destination_id === of.id);
+    const txs = (await getAll('/transactions', { type: 'withdrawal', ...p })).map(normGroup).filter(g => g.splits.some(mine)).sort((a, b) => b.total - a.total).slice(0, 5), top = txs[0], name = of?.name || '';
+    if (!txs.length) return { title: t(of ? 'Nothing was spent on {name} {period}.' : 'Nothing was spent {period}.', { name, period: r.label }), how: 'Withdrawals from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.' };
+    return { title: said(of ? 'Your biggest expense on {name} {period} was {n}: {description} on {date}.' : 'Your biggest expense {period} was {n}: {description} on {date}.', money(top.total), { name, period: r.label, description: top.title || top.splits[0].description, date: fmtDay(top.date) }),
       lines: txs.map(g => html`<button type="button" class="row link" data-onclick="App.editTx('${g.id}')"><span class="name">${g.title || g.splits[0].description} <span class="sub-s">${fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></button>`),
-      how: 'Every withdrawal from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', largest first.' };
+      how: 'Every withdrawal' + (of ? ' on ' + name : '') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', largest first.' };
   }
   if (q.intent === 'bills' || q.intent === 'safe') {
-    const m = await forecastModel('', fcHorizon());
-    if (q.intent === 'safe') return { title: m.short ? html`Careful: ${m.name} is projected to go <strong>${shortText(m)}</strong>.` : html`About <strong>${money0(m.safe)}</strong> is safe to spend from ${m.name}${m.nextPay ? ' until ' + fmtDay(m.nextPay.date) : ''}.`,
+    const m = await forecastModel('', fcHorizon()), buy = q.amount || 0;
+    if (q.intent === 'safe') return { title: buy && !m.short ? buy <= m.safe ? said('Yes: {n} fits in the {amount} that is safe to spend from {account}.', money0(buy), { amount: money0(m.safe), account: m.name }) : said('Not safely: only {n} is safe to spend from {account}, {amount} less than that.', money0(m.safe), { amount: money0(buy - m.safe), account: m.name }) : m.short ? html`Careful: ${m.name} is projected to go <strong>${shortText(m)}</strong>.` : html`About <strong>${money0(m.safe)}</strong> is safe to spend from ${m.name}${m.nextPay ? ' until ' + fmtDay(m.nextPay.date) : ''}.`,
       how: 'Balance now (' + money0(m.start) + ') through the lowest point in the next ' + horizonText(m.horizon) + ' (' + money0(m.min) + '), minus your ' + money0(m.buffer) + ' cushion. Bills, recurring payments, card payoffs and loans are counted.',
       more: { label: 'Open the forecast', href: '#/forecast' } };
     const until = m.nextPay ? m.nextPay.date : addDays(todayIso(), 14), due = m.ev.filter(e => !e.off && e.amount < 0 && e.date < until);
@@ -171,11 +231,12 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
       more: { label: 'Open the forecast', href: '#/forecast' } };
   }
   if (q.intent === 'networth') {
-    const [pt] = await netWorthOn([todayIso()]), assets = pt.assets, debts = -pt.debts;
-    return { title: html`Your net worth is <strong>${money0(assets + debts)}</strong>.`, lines: [row('Accounts', money0(assets)), row('Loans & debts', money0(debts))],
-      how: 'Today’s balances of the accounts, cards and loans counted in net worth (Accounts → Include in net worth), in your main currency, added up.', more: { label: 'Accounts', href: '#/accounts' } };
+    // (a period that is over: how it stood at its end)
+    const past = r.end < todayIso(), [pt] = await netWorthOn([past ? r.end : todayIso()]), assets = pt.assets, debts = -pt.debts;
+    return { title: said(past ? 'Your net worth was {n} on {date}.' : 'Your net worth is {n}.', money0(assets + debts), { date: fmtDate(r.end) }), lines: [row(t('Accounts'), money0(assets)), row(t('Loans & debts'), money0(debts))],
+      how: (past ? 'The balances that day' : 'Today’s balances') + ' of the accounts, cards and loans counted in net worth (Accounts → Include in net worth), in your main currency, added up.', more: { label: 'Accounts', href: '#/accounts' } };
   }
-  return { title: html`I couldn’t read that as a question I know, so here’s a search for it.`, how: 'Try one of the examples below.', more: { label: 'Search transactions for “' + q.words + '”', href: '#/transactions?search=' + encodeURIComponent(q.words) } };
+  return { title: html`I couldn’t read that as a question I know, so here’s a search for it.`, hint: 'Try one of the examples below.', more: { label: 'Search transactions for “' + q.words + '”', href: '#/transactions?search=' + encodeURIComponent(q.words) } };
 }
 // Only suggest what the user's own data can answer: the spending-on question names a category they really have
 export function examples(L: Pick<Lists, 'categories'>) {
@@ -189,7 +250,7 @@ async function askCard(text: string): Promise<Html> {
   const L = await lists(), a = text ? await answer(parseQuestion(text, L, todayIso()), L) : null;
   const tries = html`<div class="ask-examples">${htmlList(examples(L).map(x => html`<button type="button" class="chip" data-q="${x}" data-onclick="App.palAsk(this.dataset.q,this.textContent)">${x}</button>`))}</div>`;
   if (!a) return html`<p class="sub-s">Plain questions, answered from your Firefly data</p>${tries}`;
-  return html`<p class="ask-title">${a.title}</p>${a.lines && a.lines.length ? html`<div class="list">${htmlList(a.lines)}</div>` : ''}<p class="sub-s ask-how"><strong>How this was worked out:</strong> ${a.how}</p>${a.more ? html`<a class="btn small" href="${a.more.href}">${a.more.label}<span aria-hidden="true"> →</span></a>` : ''}${tries}`;
+  return html`<p class="ask-title">${a.title}</p>${a.lines && a.lines.length ? html`<div class="list">${htmlList(a.lines)}</div>` : ''}<p class="sub-s ask-how">${a.how ? html`<strong>How this was worked out:</strong> ${a.how}` : a.hint}</p>${a.more ? html`<a class="btn small" href="${a.more.href}">${a.more.label}<span aria-hidden="true"> →</span></a>` : ''}${tries}`;
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

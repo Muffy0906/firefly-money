@@ -18,7 +18,7 @@ describe('Spanish catalog', () => {
   it('leaves nothing in English that was translated before (strings seen in the demo, every page)', async () => {
     const m = await load();
     const lines = [
-      'Budget for Food', 'Pay Rewards Card now', 'Monthly payment for Car loan', 'Zoom in',
+      'Budget for Food', 'Record a payment to Rewards Card', 'Monthly payment for Car loan', 'Zoom in',
       '$102.56 left · 86% used · 86% used with 9 days to go', '$647.44 spent ·', '$131 over with 9 days to go.',
       'Day 3\nNov $117\nUsual $31', 'Sun, Nov 1\n$2,214.47 spent · 4 purchases', 'Fri, Nov 6: nothing spent',
       'Dec 11\nBalance  -$230.72\nChance below zero  72%', 'Dec 1, In  +$2,850.00, Out  -$2,118.00, Balance  $1,174.58, Chance below zero  under 1%',

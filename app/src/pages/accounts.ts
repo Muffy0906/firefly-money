@@ -4,7 +4,7 @@ import { arrive, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
 import { absDiff, type ApiData, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, backLink } from '../core/dom';
-import { type Group, acctAmt, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
+import { type Group, acctAmt, balanceMoves, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
 import { sumPrimary } from '../core/fx';
 import { logoDomain, setLogoSite } from '../core/logo';
 import { LS, addDays, daysBetween } from '../core/helpers';
@@ -66,7 +66,7 @@ VIEWS.accounts = async (r, paint) => {
     const t = groupTotal(items, x => Math.max(0, -x.balance)); total = t.text + ' owed in total' + t.note;
   } else if (tab === 'liabilities') {
     cols = html`<th>Name</th><th class="hide-s">Paid off</th><th class="hide-s">Interest</th><th class="r">Remaining</th>`;
-    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span><div class="sub-s" data-ui style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${(a.debt ? pr.pct : 100).toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.repaid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
+    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span><div class="sub-s" data-ui style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${pr.pct.toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.paid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
     const paid = items.reduce((t, a) => t + ((prog[a.id] || {}).interest || 0), 0);
     const t = groupTotal(items, x => x.debt); total = t.text + ' owed in total' + t.note + (paid >= 1 ? ' · ' + money0(paid) + ' interest paid so far' : '');
   } else {
@@ -99,16 +99,16 @@ VIEWS.account = async (r, paint) => {
     : { label: 'all time', short: 'all time' };
   // A payee or income source also gets its last twelve months summed up (see payeePanel)
   const yearAgo = monthRange(today.getFullYear(), today.getMonth() - 11).start;
+  const own = isAsset(a) || isLiab(a);
   // Its name and balance show at once; the transactions, and what is worked out from them, follow
   const parts = {
-    txs: getAll('/accounts/' + r.id + '/transactions', period.start ? { start: period.start, end: period.end } : {}),
-    year: (isAsset(a) || isLiab(a) ? null : getAll('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<ApiData[] | null>,
+    txs: getAll('/accounts/' + r.id + '/transactions', { ...(period.start ? { start: period.start, end: period.end } : {}), ...(own ? { type: 'all' } : {}) }),      // 'all' has the adjustments too (see balanceMoves)
+    year: (own ? null : getAll('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<ApiData[] | null>,
   };
   await arrive(r, paint, parts, [], ({ txs, year }) => {
-  const groups = (txs || []).map(normGroup).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const groups = balanceMoves((txs || []).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   const n0 = (v: () => Html | string | number) => txs ? v() : waitNum(90);
   const kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type;
-  const own = isAsset(a) || isLiab(a);
 
   // One account: always its own currency, with the main-currency figure beside it
   const n = a.nat || a;
@@ -183,7 +183,7 @@ VIEWS.account = async (r, paint) => {
   const owedStyle = isLiab(a) || isCard(a);
   paint(
     html`${backLink('#/accounts' + (own ? '' : '?tab=' + a.type), own ? 'Accounts' : a.type === 'revenue' ? 'Income sources' : 'Payees')}${head(a.name, subtitle, html`${range === 'month' ? monthNav(false) : ''}${own ? html`<button class="btn" data-fold data-onclick="App.newTxFor('${a.id}')">+ Transaction</button>` : ''}${isAsset(a) || isLiab(a) ? html`<a class="btn" data-fold href="#/reconcile/${a.id}">Reconcile</a>` : ''}<button class="btn" data-fold data-onclick="App.accountForm('${a.id}','${kind}')">Edit</button>`)}<div class="seg" style="margin:-8px 0 20px">${rangeBtn('month', 'Month')}${rangeBtn('year', 'Last 12 months')}${rangeBtn('all', 'All time')}${dates ? html`<button type="button" class="on">${datesLabel}</button>` : ''}</div><div class="kpis">${own ? html`${kpi(owedStyle ? 'Balance' : 'Current balance', headline, null)}${kpi(html`${isLiab(a) ? 'Paid' : 'In'} · ${period.short}`, n0(() => cm(inflow)), null, 'pos')}${kpi(html`${isLiab(a) ? 'Borrowed' : 'Out'} · ${period.short}`, n0(() => cm(outflow)), null, 'neg')}`
-      : html`${kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, n0(() => money(a.type === 'revenue' ? outflow : inflow)), null, a.type === 'revenue' ? 'pos' : 'neg')}`}${kpi('Transactions', n0(() => groups.length), null)}</div>${year ? payeePanel(a, year.map(normGroup)) : year === undefined ? waitPanel(240, 'The last 12 months') : ''}${own ? html`<section class="panel chart" style="margin-bottom:var(--card-gap)"><h2>${owedStyle && isLiab(a) ? 'Amount owed' : 'Balance'} · ${period.label}</h2><p class="lead">After each transaction</p>${txs ? balanceChart(groups, a, range) : waitBox(190)}</section>` : ''}${stripPlan(a.notes) ? html`<section class="panel" style="margin-bottom:var(--card-gap)"><h2>Notes</h2><p style="margin:8px 0 0;white-space:pre-wrap">${stripPlan(a.notes)}</p></section>` : ''}<section class="panel flush">${!txs ? html`<div style="padding:16px">${waitBox(320)}</div>` : txRows(shown, { accountId: own ? a.id : '', empty: 'No transactions in ' + period.label + '.' })}${pages > 1 ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+      : html`${kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, n0(() => money(a.type === 'revenue' ? outflow : inflow)), null, a.type === 'revenue' ? 'pos' : 'neg')}`}${kpi('Transactions', n0(() => groups.length), null)}</div>${year ? payeePanel(a, year.map(normGroup)) : year === undefined ? waitPanel(240, 'The last 12 months') : ''}${own ? html`<section class="panel chart" style="margin-bottom:var(--card-gap)"><h2>${owedStyle && isLiab(a) ? 'Amount owed' : 'Balance'} · ${period.label}</h2><p class="lead">After each transaction</p>${txs ? balanceChart(groups, a, range) : waitBox(190)}</section>` : ''}${stripPlan(a.notes) ? html`<section class="panel" style="margin-bottom:var(--card-gap)"><h2>Notes</h2><p style="margin:8px 0 0;white-space:pre-wrap">${stripPlan(a.notes)}</p></section>` : ''}<section class="panel flush">${!txs ? html`<div style="padding:16px">${waitBox(320)}</div>` : txRows(shown, { accountId: own ? a.id : '', cut: pages > 1, empty: 'No transactions in ' + period.label + '.' })}${pages > 1 ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   });
 };
 /* ---------- A payee's (or income source's) year: monthly totals, how often, typical amount, categories ---------- */

@@ -51,6 +51,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
     problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],
     slow: [{ t: (now - 900) * 1000, method: 'GET', path: '/api/v1/transactions', ms: 1840 }, { t: (now - 960) * 1000, method: 'GET', path: '/api/v1/insight/expense/category', ms: 720 }] }), { status: 200, headers: json });
+  if (/\/fx\/[ab]\//.test(u.pathname)) return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24 } }), { status: 200, headers: json });   // today's exchange rate, for the one bill in rupees
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
   await new Promise(r => setTimeout(r, 60 + Math.random() * 120));   // feels like a real server

@@ -137,6 +137,7 @@ export type BarOpts = {
   limit?: (number | null)[],      // each bar's own mark (a month's budget)
   limitName?: string, name?: string,
   thin?: boolean,                 // many: the days of a month
+  pick?: boolean,                 // only the bars that are `on` stand out, also when none is (days with a bill still to pay)
   low?: boolean,                  // half as tall, over a list
   ticks?: Tick[],                 // what is written under it, and where
   unit?: (v: number) => string,   // how amounts are written, when not in the main currency
@@ -147,7 +148,7 @@ function ceiling(vals: number[]) {
   while (k < 2 && v.length > k + 4 && v[k] > v[k + 1] * 2.2) k++;
   return k ? v[k] * 1.25 : 0;
 }
-// The bar you're on (`on`) in the accent, the others quieter. With none picked out, days are all in the accent and months a step under it
+// The bar you're on (`on`) in the accent, the others quieter. With none picked out, days are all in the accent (unless `pick`) and months a step under it
 export function bars(pts: Point[], o: BarOpts): Html | '' {
   const vals = pts.map(p => p.v || 0), lim = (o.limit || []).filter((v): v is number => v != null && v > 0); if (!pts.length || !vals.some(v => v)) return '';
   const { W, H } = box(o.low), n = pts.length, base = H - PB, wide = W - PR, slot = wide / n, bw = Math.min(o.thin ? 12 : 18, Math.max(3, slot * (o.thin ? .58 : .5)));
@@ -156,7 +157,7 @@ export function bars(pts: Point[], o: BarOpts): Html | '' {
   const body = htmlList(pts.map((p, i) => {
     const v = p.v || 0, cut = !!top && v > top, h = cut ? zero : Math.max(v ? Math.min(3, bw) : 0, Math.abs(y(v) - zero)), l = o.limit && o.limit[i], r = f1(Math.min(bw, h) / 2), end = x(i) > wide - 60;
     const bar = !v ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${cut ? ' cut' : ''}" style="--r:${r}px;--j:${o.thin ? (i / 4).toFixed(1) : i};transform-origin:50% ${v < 0 ? 0 : 100}%" x="${f1(x(i) - bw / 2)}" y="${f1(v < 0 ? zero : zero - h)}" width="${f1(bw)}" height="${f1(h)}" rx="${r}" ry="${r}"/>`;
-    return html`<g class="fm-col${p.on || (!some && o.thin) ? ' on' : ''}">${bar}${cut ? html`<text class="fm-lowt" x="${f1(x(i) + (end ? -1 : 1) * (bw / 2 + 8))}" y="12" text-anchor="${end ? 'end' : 'start'}">${money0(v)}</text>` : ''}${l ? html`<line class="fm-mark" x1="${f1(x(i) - bw / 2 - 4)}" x2="${f1(x(i) + bw / 2 + 4)}" y1="${f1(y(l))}" y2="${f1(y(l))}"/>` : ''}${hit(p, slot * i, slot * (i + 1), base)}</g>`;
+    return html`<g class="fm-col${p.on || (!some && o.thin && !o.pick) ? ' on' : ''}">${bar}${cut ? html`<text class="fm-lowt" x="${f1(x(i) + (end ? -1 : 1) * (bw / 2 + 8))}" y="12" text-anchor="${end ? 'end' : 'start'}">${money0(v)}</text>` : ''}${l ? html`<line class="fm-mark" x1="${f1(x(i) - bw / 2 - 4)}" x2="${f1(x(i) + bw / 2 + 4)}" y1="${f1(y(l))}" y2="${f1(y(l))}"/>` : ''}${hit(p, slot * i, slot * (i + 1), base)}</g>`;
   }));
   return html`<svg class="lines fm-bars${some || o.thin ? '' : ' fm-even'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">${top ? raw('<defs><linearGradient id="fm-cut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".45" stop-color="var(--accent)"/></linearGradient></defs>') : ''}${frame(s, W, H, y, o.unit)}${body}${names(n, i => pts[i].label, x, W, H, false, i => !!pts[i].on, o.ticks)}</svg>${lim.length && o.limitName ? key([[o.name || '', 'on'], [o.limitName, 'mark']]) : ''}`;
 }
@@ -169,7 +170,7 @@ export type Row = {
   lead?: unknown,                 // a picture before the name (a payee's avatar)
   pct?: number, tone?: '' | 'good' | 'warn' | 'over', mark?: number,      // a bar under it, its colour, and where today falls on it
   href?: string, click?: Html,    // opens a page, or runs a handler (a literal data-onclick, see core/events.ts)
-  act?: unknown,                  // one small button at the end (Pay). Only with a row that isn't itself a button
+  act?: unknown,                  // one small button at the end (Record). Only with a row that isn't itself a button
   off?: boolean,                  // done with: quieter
 };
 export function row(r: Row) {
@@ -201,7 +202,7 @@ export function short(xs: Row[], n: number, two = false) {
 }
 // Transactions: the usual rows, so swipes, edits and loading more work as ever, with only who, what for and how much on show (money.css)
 export const feed = (groups: Group[], o: { accountId?: string, empty: string, more?: boolean }) =>
-  html`<section class="panel flush fm-feed">${txRows(groups, { accountId: o.accountId, empty: o.empty })}${o.more ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`;
+  html`<section class="panel flush fm-feed">${txRows(groups, { accountId: o.accountId, empty: o.empty, cut: o.more })}${o.more ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`;
 /* ---------- Months ---------- */
 // The n months up to the one in view, oldest first; the last is the one you're on
 export const monthsTo = (y: number, m: number, n: number) => Array.from({ length: n }, (_, i) => monthRange(y, m - n + 1 + i));

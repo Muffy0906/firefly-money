@@ -1,5 +1,6 @@
 import { html } from '../core/html';
 import { api, eachLimited } from '../core/api';
+import { withAuth } from '../core/auth';
 import { App, S, arr, el, money0, sameName } from '../core/base';
 import { toast } from '../core/dom';
 import { normGroup, tidyDays } from '../core/feed';
@@ -264,7 +265,8 @@ let undoArm: (() => void) | null = null;
   box.addEventListener('pointerenter', hold); box.addEventListener('focusin', hold);
   box.addEventListener('pointerleave', release); box.addEventListener('focusout', () => setTimeout(release, 0));
 }
-function softDeleteTx(ids: string[]) {
+// more: what the bar says instead, and what else Undo has to take back (a transfer made of the two that are going, pages/review.ts)
+function softDeleteTx(ids: string[], more: { said?: string, undo?: () => Promise<unknown> } = {}) {
   ids.forEach(id => S.pendingDel.add(id));
   const before = rowTops(el('view'));               // the rows below close the gap, gliding up
   document.querySelectorAll<HTMLElement>('#view tr[data-gid]').forEach(tr => { if (ids.includes(tr.dataset.gid!)) tr.remove(); });
@@ -280,15 +282,16 @@ function softDeleteTx(ids: string[]) {
     let failed = 0;
     await eachLimited(ids, 4, async id => { try { await api('/transactions/' + id, { method: 'DELETE', keepalive: leaving }); } catch (e) { failed++; } S.pendingDel.delete(id); });
     if (failed) toast(failed + ' couldn’t be deleted');
-    if (['', 'transactions', 'account'].includes(parseHash().name)) route();
+    if (['', 'transactions', 'account', 'review'].includes(parseHash().name)) route();
   };
   if (S.undoCommit) S.undoCommit();              // finish any earlier pending delete first
   S.undoCommit = (leaving?: boolean) => { clearTimeout(S.undoT); S.undoCommit = null; commit(leaving === true); };
-  box.innerHTML = String(html`<span>${ids.length === 1 ? 'Transaction deleted' : ids.length + ' transactions deleted'}</span><button type="button">Undo</button><span class="bar"></span>`);
+  box.innerHTML = String(html`<span>${more.said || (ids.length === 1 ? 'Transaction deleted' : ids.length + ' transactions deleted')}</span><button type="button">Undo</button><span class="bar"></span>`);
   box.hidden = false;
   box.querySelector('button')!.onclick = () => {
     undone = true; clearTimeout(S.undoT); S.undoCommit = null; box.classList.remove('held'); box.hidden = true; el('view').focus();
-    ids.forEach(id => S.pendingDel.delete(id)); toast('Restored'); route();
+    ids.forEach(id => S.pendingDel.delete(id));
+    void withAuth(async () => { try { if (more.undo) await more.undo(); toast('Restored'); } finally { route(); } });
   };
   undoArm = () => { clearTimeout(S.undoT); S.undoT = setTimeout(() => S.undoCommit && S.undoCommit(), UNDO_MS); };
   undoArm();

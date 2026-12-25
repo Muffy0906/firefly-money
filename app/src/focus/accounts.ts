@@ -2,7 +2,7 @@ import { type Html, html, htmlList, raw } from '../core/html';
 import { api, getAll } from '../core/api';
 import { App, S, fmtDate, fmtDay, money0, moneyIn, num, todayIso, viewPeriod, viewYM } from '../core/base';
 import { backLink } from '../core/dom';
-import { type Group, nativeFor, normGroup } from '../core/feed';
+import { type Group, balanceMoves, nativeFor, normGroup } from '../core/feed';
 import { addDays } from '../core/helpers';
 import { type Account, isAsset, isCard, isLiab, lists, normAccount } from '../core/lists';
 import { FOCUS_VIEWS, type Paint, type RouteInfo } from '../core/router';
@@ -75,7 +75,7 @@ FOCUS_VIEWS.account = async (r, paint) => {
   const cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r), [vy, vm] = byMonth && !range ? viewYM(r) : [+t.slice(0, 4), +t.slice(5, 7) - 1], ms = monthsTo(vy, vm, 12);
   // Read through to today, as an earlier balance is today's less what has happened since
   const first = cur.start < ms[0].start ? cur.start : ms[0].start, last = [cur.end, ms[11].end, t].sort()[2];
-  const groups = (await getAll('/accounts/' + r.id + '/transactions', { start: first, end: last })).map(normGroup).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const groups = balanceMoves((await getAll('/accounts/' + r.id + '/transactions', { start: first, end: last, ...(mine ? { type: 'all' } : {}) })).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   if (r.at) return;
   const day = (g: Group) => String(g.date).slice(0, 10), inside = (x: { start: string, end: string }) => groups.filter(g => day(g) >= x.start && day(g) <= x.end), year = { start: ms[0].start, end: ms[11].end };
   const list = byMonth || range ? inside(cur) : inside(year);

@@ -12,7 +12,7 @@ import { type Refund, insight } from './refunds';
 import { barChart } from './charts';
 import { pageCard, pageOpt } from './pageopts';
 import { type Mover, chargesOf, lessRefundCharges, trends } from './unusual';
-import { emptyNote, panelHead } from '../core/ui';
+import { emptyNote, panelHead, said } from '../core/ui';
 
 /* ================= One month's report =================
    What Reports adds when it covers one month: a few plain sentences on top, the month against a usual one, and cards
@@ -69,8 +69,6 @@ const vsUsual = (now: number, then: number, up = 'up') => {
   if (Math.abs(pct) < 3) return html`<span class="neutral">about the same as usual</span>`;
   return html`<span class="${(d > 0) === (up === 'up') ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))} (${pct > 0 ? '+' : ''}${pct}%)</span> vs usual`;
 };
-// A sentence with its number ({n}) in bold, wherever each language puts it
-const said = (text: string, n: string, values: Record<string, string> = {}) => { const [before, after] = tr(text, values).split('{n}'); return html`${before}<strong>${n}</strong>${after}`; };
 type CatRow = { name: string, v: number };
 export function monthReport(cur: Month, D: MonthData, { earned, spent, cats, payees }: { earned: number, spent: number, cats: CatRow[], payees: ApiData }) {
   const t = todayIso(), k = usualOver(), { soFar, days } = soFarOf(cur), groups = D.spends.map(normGroup);
@@ -103,7 +101,9 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, cats, pay
   const bigDay = [...byDay].sort((a, b) => b[1] - a[1])[0];
   // Payees paid this month and not once in the twelve months before
   const seen = new Set(arr(D.payees).map(x => String(x.id))), fresh = arr(payees).filter(x => !seen.has(String(x.id)) && absDiff(x) > 0).sort((a, b) => absDiff(b) - absDiff(a));
-  const { days: billOn, sum: billSum } = billDays(D.bills, t, cur), bills = Object.values(billOn).flat(), late = bills.filter(x => x.state === 'late');
+  // A bill can be paid or due on several days (in two parts, every week): it counts once, and as paid when nothing of it is left
+  const { days: billOn, sum: billSum } = billDays(D.bills, t, cur), onDays = Object.values(billOn).flat();
+  const bills = [...new Set(onDays.map(x => x.key))].map(k => onDays.filter(x => x.key === k)), late = bills.flatMap(xs => xs.find(x => x.state === 'late') || []);
 
   // A few plain sentences up top
   const notes: Html[] = [], kept = earned - spent;
@@ -119,7 +119,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, cats, pay
     shows('buys') && html`<section class="panel">${panelHead('Biggest purchases', html`${splits.length} purchase${splits.length === 1 ? '' : 's'} in all`)}${buys.length ? html`<div class="list">${htmlList(buys.map(s => html`<button type="button" class="row" data-onclick="App.editTx('${s.gid}')">${who(s.destination_name || s.description, html`${s.description}<br><span class="sub-s">${fmtDay(s.date)}${s.category ? ' · ' + s.category : ''}</span>`)}<span class="num">${money(s.amount)}</span></button>`))}</div>` : emptyNote('No purchases.')}</section>`,
     shows('merchants') && merchants(trends(lessRefundCharges(chargesOf(groups), D.refunds), soFar ? t : cur.end), soFar),
     shows('fresh') && html`<section class="panel">${panelHead('New payees', 'Paid this month and not in the year before')}${fresh.length ? html`<div class="list">${htmlList(fresh.slice(0, 6).map(x => html`<a class="row" href="#/account/${x.id}">${who(x.name)}<span class="num">${money(absDiff(x))}</span></a>`))}</div>` : emptyNote('No new payees. Same places as always.')}</section>`,
-    shows('bills') && html`<section class="panel"><div class="panel-head"><h2>Bills</h2><a class="link" href="#/bills?view=calendar">Calendar</a></div>${bills.length ? html`<p class="lead">${bills.filter(x => x.state === 'paid').length} of ${bills.length} paid</p><div class="list"><div class="row"><span class="name">${tr('Paid')}</span><span class="num pos">${money0(billSum.paid)}</span></div><div class="row"><span class="name">${tr('Still due')}</span><span class="num">${money0(billSum.due)}</span></div>${late.length ? html`<div class="row"><span class="name">${tr('Overdue: {names}', { names: late.map(x => x.name).join(', ') })}</span><span class="num neg">${money0(billSum.late)}</span></div>` : ''}</div>` : emptyNote('No bills due this month.')}</section>`,
+    shows('bills') && html`<section class="panel"><div class="panel-head"><h2>Bills</h2><a class="link" href="#/bills?view=calendar">Calendar</a></div>${bills.length ? html`<p class="lead">${bills.filter(xs => xs.every(x => x.state === 'paid')).length} of ${bills.length} paid</p><div class="list"><div class="row"><span class="name">${tr('Paid')}</span><span class="num pos">${money0(billSum.paid)}</span></div><div class="row"><span class="name">${tr('Still due')}</span><span class="num">${money0(billSum.due)}</span></div>${late.length ? html`<div class="row"><span class="name">${tr('Overdue: {names}', { names: late.map(x => x.name).join(', ') })}</span><span class="num neg">${money0(billSum.late)}</span></div>` : ''}</div>` : emptyNote('No bills due this month.')}</section>`,
   ].filter(Boolean);
   return {
     income, catSub,

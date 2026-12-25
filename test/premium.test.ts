@@ -27,9 +27,9 @@ describe('getting started card', () => {
   });
   it('shows on a new install and ticks steps from Firefly data', () => {
     localStorage.setItem('money.gsStart', '1');
-    expect(String(gettingStarted())).toContain('0 of 4 done');
-    S.lists = { budgets: [{}], bills: [{}] } as never;
-    expect(String(gettingStarted())).toContain('2 of 4 done');
+    expect(String(gettingStarted())).toContain('0 of 5 done');
+    S.lists = { own: [{}], budgets: [{}], bills: [{}] } as never;
+    expect(String(gettingStarted())).toContain('3 of 5 done');
   });
   it('can be hidden, and disappears when everything is done', () => {
     localStorage.setItem('money.gsStart', '1');
@@ -37,7 +37,7 @@ describe('getting started card', () => {
     expect(String(gettingStarted())).toBe('');
     localStorage.removeItem('money.gsHide');
     localStorage.setItem('money.gsDone', JSON.stringify(['look', 'tx']));
-    S.lists = { budgets: [{}], bills: [{}] } as never;
+    S.lists = { own: [{}], budgets: [{}], bills: [{}] } as never;
     expect(String(gettingStarted())).toBe('');
   });
 });

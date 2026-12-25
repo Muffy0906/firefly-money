@@ -9,9 +9,9 @@ import { lists } from '../core/lists';
 import { FOCUS_VIEWS } from '../core/router';
 import { type BillItem, groupBills } from '../features/billparts';
 import { billRises } from '../features/subs';
-import { billAmount, billDays, billDueDates, billPaidIn, billScope, billSettled, billsFrom, billsMonthly, carriedDue, nextBillDate, subCharges } from '../pages/bills';
+import { billAmount, billDays, billDueDates, billMoney, billPaidIn, billScope, billSettled, billsFrom, billsMonthly, carriedDue, nextBillDate, subCharges } from '../pages/bills';
 import { arrow, bars, card, cards, head, month, monthsTo, more, none, type Num, numbers, type Row, rows, short, waitChart } from './parts';
-import { billMoney, dayTicks, late, monthBars, when } from './data';
+import { dayTicks, late, monthBars, when } from './data';
 
 /* Bills: what is still to pay this month and on which days it falls, then the bills themselves, the next one first. */
 FOCUS_VIEWS.bills = async (r, paint) => {
@@ -38,7 +38,7 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   const calendar = bars(Array.from({ length: n }, (_, k) => {
     const d = addDays(cur.start, k), xs = days[d] || [];
     return { label: name(d), v: xs.reduce((s, x) => s + x.amt, 0), on: xs.some(x => x.state !== 'paid'), tip: name(d) + '\n' + (xs.length ? xs.map(x => x.name + (x.amt ? ' ' + money0(x.amt) : '') + (x.state === 'paid' ? ' · Paid' : x.state === 'late' ? ' · Overdue' : '')).join('\n') : 'Nothing due') };
-  }), { label: 'What bills come to each day', thin: true, ticks: dayTicks(cur.start, n) });
+  }), { label: 'What bills come to each day', thin: true, pick: true, ticks: dayTicks(cur.start, n) });
   const ms = monthsTo(vy, vm, 12), known = charges && charges.length ? charges.map(c => String(c.date).slice(0, 10)).sort()[0].slice(0, 8) + '01' : '';
   const year = charges ? ms.filter(m => m.start >= known).map(m => ({ ...m, v: charges.filter(c => { const d = String(c.date).slice(0, 10); return c.billId && c.billId !== '0' && d >= m.start && d <= m.end; }).reduce((s, c) => s + c.amount, 0) })) : [];
   // A month that is over leads with what was paid, unless something still isn't
@@ -53,13 +53,13 @@ FOCUS_VIEWS.bills = async (r, paint) => {
   const rises = charges ? billRises(charges, active.filter(b => !isForeign(b.attributes.currency_code)).map(b => ({ id: String(b.id), max: num(b.attributes.amount_max) }))) : {};
   const rose = (i: BillItem) => { const p = i.parts.find(p => rises[String(p.id)]); if (!p) return ''; const up = rises[String(p.id)].last - num(p.attributes.amount_max); return html`<span title="Last charged ${money(rises[String(p.id)].last)}">${arrow(true, true)}${money(up)}</span>`; };
   const link = (i: BillItem) => i.parts.length === 1 ? { href: '#/transactions?bill=' + i.parts[0].id } : { click: html`data-onclick="App.billForm('${i.parts[0].id}')"` };
-  const openRow = (x: typeof items[0]): Row => ({ name: x.i.name, sub: late(x.next), note: rose(x.i), value: billMoney(x.amount, x.i.parts), ...link(x.i),
-    act: html`<button type="button" class="btn small" data-onclick="App.billPayAll('${x.open.join(',')}')" aria-label="Pay ${x.i.name}">Pay</button>` });
+  const openRow = (x: typeof items[0]): Row => ({ name: x.i.name, sub: late(x.next), note: rose(x.i), value: billMoney(x.amount, x.i.parts, money0), ...link(x.i),
+    act: html`<button type="button" class="btn small" data-onclick="App.billPayAll('${x.open.join(',')}')" aria-label="Record a payment for ${x.i.name}">Record</button>` });
   const paidRow = (x: typeof items[0]): Row => {
     const on = x.i.parts.flatMap(p => billPaidIn(p.attributes, cur).map((q: ApiData) => String(q.date).slice(0, 10))).sort().pop();
-    return { name: x.i.name, sub: on ? fmtDay(on) : 'Paid early', note: rose(x.i), value: billMoney(x.amount, x.i.parts), ...link(x.i) };
+    return { name: x.i.name, sub: on ? fmtDay(on) : 'Paid early', note: rose(x.i), value: billMoney(x.amount, x.i.parts, money0), ...link(x.i) };
   };
-  const restRow = (i: BillItem): Row => { const d = nextBillDate(i.parts[0].attributes, cur.start > t ? cur.start : t); return { name: i.name, sub: d ? when(d) : '', value: billMoney(i.parts.reduce((s, p) => s + billAmount(p.attributes), 0), i.parts), ...link(i) }; };
+  const restRow = (i: BillItem): Row => { const d = nextBillDate(i.parts[0].attributes, cur.start > t ? cur.start : t); return { name: i.name, sub: d ? when(d) : '', value: billMoney(i.parts.reduce((s, p) => s + billAmount(p.attributes), 0), i.parts, money0), ...link(i) }; };
   // The ones for another month, and a new one, stand under what is left to pay; once all of it is paid, under what was paid
   const others = html`${rest.length ? more('Not due this month · ' + groupBills(rest).length, rows(groupBills(rest).map(restRow))) : ''}${rows([], { add })}`, done = !open.length && !!paid.length;
   paint(html`${head('Bills', month())}${numbers('bills', nums)}${cards(

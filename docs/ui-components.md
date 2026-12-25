@@ -8,6 +8,7 @@ Shared pieces live in `app/src/core/ui.ts` (plus `head()`, `emptyState()`, `opt(
 | `panel(title, lead, body, { link, cls, style })` | A whole simple panel | `section.panel` |
 | `kpi(label, value, sub?, cls?)` | A figure with a caption; `sub` null leaves the line out | `.kpi` |
 | `emptyNote(text)` | One muted line inside a panel | `p.empty` |
+| `leavesOut(codes)` | Under a total: the currencies left out of it for want of an exchange rate | `p.sub-s.fx-left` |
 | `doneState(title, text, pad?)` | Tick, title and line: nothing left to do | `.center-empty` |
 | `emptyState(kind, title, text, actions?)` | Drawn icon, what the page is for, next step | `.empty-state` |
 

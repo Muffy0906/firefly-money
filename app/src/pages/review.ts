@@ -13,6 +13,7 @@ import { type Paint, VIEWS, parseHash, route } from '../core/router';
 import { saveParts } from '../core/save';
 import { t as tr } from '../core/spanish';
 import { doneState } from '../core/ui';
+import { copyFile } from '../features/attachments';
 import { type FilingNow, filing } from '../features/filing';
 import { pickCategory } from '../features/picker';
 import { wantedStores } from '../features/stores';
@@ -67,15 +68,18 @@ async function mergeTransfer(id: string) {
   const have = T.moves.map(normGroup).some(g => g.splits.some(x => x.source_id === a.source_id && x.destination_id === b.destination_id && Math.abs(x.amount - p.amount) < 0.005 && String(x.date).slice(0, 10) === String(a.date).slice(0, 10)));
   if (!await confirmBox(have ? 'A transfer like this exists' : 'Make this one transfer?', (have ? 'There is already a transfer of ' + money(p.amount) + ' between these accounts on ' + fmtDay(a.date) + '. ' : '') + 'Money adds a transfer of ' + money(p.amount) + ' from ' + a.source_name + ' to ' + b.destination_name + ' on ' + fmtDay(a.date) + ', then deletes the two separate transactions.', have ? 'Make it anyway' : 'Make a transfer')) return;
   await withAuth(async () => {
+    const files = (await Promise.all([p.out.id, p.in.id].map(g => getAll('/transactions/' + g + '/attachments')))).flat();
     const tx: Record<string, unknown> = { type: 'transfer', date: String(a.date).slice(0, 10), amount: String(p.amount), description: a.description || b.description, source_id: a.source_id, destination_id: b.destination_id };
     if (a.category) tx.category_name = a.category;
     if (a.tags.length || b.tags.length) tx.tags = [...new Set([...a.tags, ...b.tags])];
     if (a.notes || b.notes) tx.notes = [a.notes, b.notes].filter(Boolean).join('\n');
     const res = await api('/transactions', { method: 'POST', body: { apply_rules: false, fire_webhooks: true, error_if_duplicate_hash: false, transactions: [tx] } });
-    if (res?.data?.id) lookedAt([String(res.data.id)]);
-    await api('/transactions/' + p.out.id, { method: 'DELETE' });
-    await api('/transactions/' + p.in.id, { method: 'DELETE' });
-    invalidate(); toast('Transfer made'); route();
+    const made = String(res?.data?.id || ''), undo = () => api('/transactions/' + made, { method: 'DELETE' });
+    // Their files go along, before anything is deleted. If one can't be copied, the two stay as they were
+    try { for (const f of files) await copyFile(String(res.data.attributes.transactions[0].transaction_journal_id), f); }
+    catch (e) { await undo().catch(() => {}); invalidate(); throw e instanceof AuthError ? e : new Error('Couldn’t copy the attached files, so nothing was changed. ' + (e as Error).message); }
+    lookedAt([made]);
+    App.softDeleteTx([p.out.id, p.in.id], { said: 'Transfer made', undo }); repaint();
   });
 }
 function skipPair(id: string) { LS.set('xferSkip', [...new Set([...LS.get('xferSkip', []), id])].slice(-200)); repaint(); }
@@ -134,7 +138,7 @@ VIEWS.review = async (r, paint) => {
 function build(t: Todo): Model {
   const now = Date.now(), over = new Map<string, Answer>();
   for (const [j, a] of saved) if (a.until < now) saved.delete(j); else over.set(j, a);
-  const groups = answered(t.money, over), recent = groups.filter(g => dated(g) >= addDays(todayIso(), -LOOKBACK));
+  const groups = answered(t.money, over).filter(g => !S.pendingDel.has(String(g.id))), recent = groups.filter(g => dated(g) >= addDays(todayIso(), -LOOKBACK));
   const pairs = matchTransfers(recent.map(normGroup), new Set(S.lists!.own.map(a => a.id)), new Set(LS.get('xferSkip', [])));
   const past = pastOf(groups, todayIso()), log = t.filing?.log || [];
   // Without the list of what was filed there is nothing to undo from, so everything is a question then

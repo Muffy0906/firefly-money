@@ -2,22 +2,26 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin, withAuth } from '../core/auth';
-import { App, S, absDiff, arr, el, money, money0, monthRange, type ApiData, type Period, viewPeriod, viewYM, txHref } from '../core/base';
+import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type ApiData, type Period, viewPeriod, viewYM, txHref } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, ICON_X, monthNav, openDrawer, toast, emptyState } from '../core/dom';
+import { daysBetween } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { insight } from '../features/refunds';
 import { categoryTagBreakdown, changeBars, shareChart } from '../features/charts';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote } from '../core/ui';
+import { samePoint } from './overview';
 
 /* ================= Categories & tags ================= */
 VIEWS.categories = async (r, paint) => {
   const L = await lists(true);
   const [vy, vm] = viewYM(r), cur = viewPeriod(r), all = !!cur.all, prev = monthRange(vy, vm - 1), p = (x: Period) => ({ start: x.start, end: x.end });
+  // While this month is under way, it is compared with last month up to the same day
+  const t0 = todayIso(), part = !all && cur.start <= t0 && t0 <= cur.end;
   const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: ApiData) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
   const parts = {
-    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', p(prev))) as Promise<ApiData>,
+    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<ApiData>,
     inNow: insight('/insight/income/category', p(cur)).catch(() => []) as Promise<ApiData>,
     // (the donut's outer ring: loading a month ahead leaves it out)
     tags: (kind === 'donut' && !r.at ? spNowP.then(x => categoryTagBreakdown(cur.start, cur.end, named(x))).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
@@ -36,13 +40,13 @@ VIEWS.categories = async (r, paint) => {
   const spentAll = cats.reduce((t, x) => t + x.now, 0);
   const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : !spPrev ? waitBox(220) : changeBars(cats.map(x => ({ name: x.name, now: x.now, prev: x.prev, href: href(x) }))))
     : shareChart(cats.map(x => ({ name: x.name, v: x.now, href: href(x), sub: money0(x.now), children: [...(tagTotals.get(x.name) || new Map())].map(([name, v]) => ({ name, v })) })), html`<span class="eyebrow">Spent</span><strong class="num">${money0(spentAll)}</strong>`, 'Spending by category', { limit: 8, ring: kind === 'donut', go: txHref({ type: 'withdrawal' }) });
-  const chart = kind === 'none' ? '' : html`<section class="panel cat-chart" style="margin-bottom:var(--card-gap)"><h2>${kind === 'change' ? 'What changed' : 'Where it went'}</h2><p class="lead">${kind === 'change' ? (all ? 'Pick a month to compare it with the one before' : 'Each category in ' + cur.short + ' against ' + prev.short + ', biggest moves first') : 'Spending by category ' + (all ? 'of all time' : 'in ' + cur.short)}</p>${pic || html`${emptyNote(html`${kind === 'change' ? 'Nothing changed.' : 'Nothing spent.'}`)}`}</section>`;
+  const chart = kind === 'none' ? '' : html`<section class="panel cat-chart" style="margin-bottom:var(--card-gap)"><h2>${kind === 'change' ? 'What changed' : 'Where it went'}</h2><p class="lead">${kind === 'change' ? (all ? 'Pick a month to compare it with the one before' : 'Each category in ' + cur.short + ' against ' + prev.short + (part ? ' up to the same day' : '') + ', biggest moves first') : 'Spending by category ' + (all ? 'of all time' : 'in ' + cur.short)}</p>${pic || html`${emptyNote(html`${kind === 'change' ? 'Nothing changed.' : 'Nothing spent.'}`)}`}</section>`;
   const rows = htmlList(listed.map(x => {
     const d = x.now - x.prev;
     return html`<tr><td><a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${x.now ? money(x.now) : html`<span class="neutral">—</span>`}</td>${!cmp ? '' : html`<td class="r hide-s sub-s">${!spPrev ? waitNum(80) : x.prev ? html`${Math.abs(d) < 1 ? 'Same' : html`<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${money0(Math.abs(d))}</span>`} vs ${money0(x.prev)}` : ''}</td>`}${earned ? html`<td class="amt hide-s">${!inNow ? waitNum() : x.inc ? html`<span class="pos">${money(x.inc)}</span>` : html`<span class="neutral">—</span>`}</td>` : ''}<td class="act"><button class="btn small" data-onclick="App.categoryForm('${x.id}')">Edit</button></td></tr>`;
   }));
   const tags = htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${t.name}</a><button title="Delete tag" data-onclick="App.deleteTag('${t.id}')">${ICON_X}</button></span>`));
-  paint(html`${head('Categories', 'How your spending is grouped', html`${monthNav(true, undefined, true)}${customizeButton('categories', true)}<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>`)}${chart}<section class="panel flush" style="margin-bottom:var(--card-gap)">${rows ? html`<table class="tbl"><thead><tr><th>Category</th><th class="r">Spent ${all ? 'all time' : 'in ' + cur.short}</th>${!cmp ? '' : html`<th class="r hide-s">vs ${prev.short}</th>`}${earned ? html`<th class="r hide-s">Earned</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
+  paint(html`${head('Categories', 'How your spending is grouped', html`${monthNav(true, undefined, true)}${customizeButton('categories', true)}<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>`)}${chart}<section class="panel flush" style="margin-bottom:var(--card-gap)">${rows ? html`<table class="tbl"><thead><tr><th>Category</th><th class="r">Spent ${all ? 'all time' : 'in ' + cur.short}</th>${!cmp ? '' : html`<th class="r hide-s">vs ${prev.short}${part ? ' by day ' + (daysBetween(cur.start, t0) + 1) : ''}</th>`}${earned ? html`<th class="r hide-s">Earned</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
       : (cats.length ? html`<div class="center-empty">Nothing spent or earned in any category.</div>` : emptyState('categories', 'No categories yet', 'Categories show where your money goes. Create a few, or let rules fill them in as transactions arrive.', html`<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>`))}</section>${pageCard('categories', 'tags') ? html`<section class="panel"><div class="panel-head"><div><h2>Tags</h2><p class="lead">Pick a tag to see its transactions</p></div></div><form data-onsubmit="event.preventDefault();App.addTag(this.t)" style="display:flex;gap:12px;margin-bottom:20px;max-width:420px"><input type="text" name="t" placeholder="New tag name" style="flex:1" required><button class="btn">Add tag</button></form>${tags ? html`<div class="tagcloud">${tags}</div>` : html`${emptyNote('No tags yet.')}`}</section>` : ''}`);
   });
 };

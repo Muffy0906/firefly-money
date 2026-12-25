@@ -4,7 +4,7 @@ import { showLogin } from '../core/auth';
 import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
 import { LS, fmtSize, lookedAt } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
-import { closeDrawer, confirmBox, drawerDirty, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
+import { closeDrawer, confirmBox, drawerDirty, emptyState, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
 import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative } from '../core/feed';
 import { hoursText, lensOn } from '../core/worklens';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists } from '../core/lists';
@@ -75,6 +75,8 @@ export function newTx(preset: { type?: string, date?: string, account?: string, 
   // A payment into an account in another currency: what it gets in its own currency (fa in fc), with amount the main-currency figure
   fa?: string, fc?: string } = {}) {
   const L = S.lists!; S.drawerHero = null;
+  // A new Firefly has no account to pay from yet: the form couldn't be saved, so it starts with making one
+  if (!L.own.length) { S.form = null; return openDrawer('New transaction', emptyState('list', 'Add an account first', 'A transaction needs the account it was paid from, or paid into.', html`<button type="button" class="btn primary" data-onclick="App.accountForm(null,'asset')">Add an account</button>`)); }
   const firstAsset = (L.own.find(a => isAsset(a) && !isCard(a)) || L.own[0] || {}).id || '';
   S.form = { id: '', type: preset.type || 'withdrawal', date: preset.date || todayIso(), title: '', main: preset.account || firstAsset, src: preset.account || firstAsset, dst: '', rules: true, splits: [blankSplit()] };
   prefillLast(S.form, lastUsed(), new Set(L.own.map(a => a.id)), preset);
@@ -126,7 +128,7 @@ export async function editTx(id: string) {
   } else S.drawerHero = null;
   // The list already has the whole transaction, so the form opens filled in straight away; the copy fetched
   // from Firefly III replaces it only if it differs and you haven't started editing.
-  const known = meta && S.lists && EDITABLE.includes(meta.g.type) ? meta.g : null;
+  const known = meta && S.lists && !S.lists.partial && EDITABLE.includes(meta.g.type) ? meta.g : null;
   const loading = html`<div style="padding:8px 0">${htmlList(['60%', '100%', '100%', '80%'].map(w => html`<div class="sk" style="width:${w};height:38px;margin-bottom:16px"></div>`))}</div>`;
   const rowAv = row && row.querySelector('.av') as HTMLElement, parts = heroParts(row, S.drawerHero);
   let shown = null as TxForm | null, shownJson = '', typed = '';

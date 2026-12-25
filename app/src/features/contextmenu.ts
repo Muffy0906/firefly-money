@@ -61,7 +61,7 @@ function accountItems(id: string): Groups {
   if (!a) return [first];
   const own = isAsset(a) || isLiab(a), kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type;
   if (own) first.push(item('Add transaction', () => App.newTxFor(id)));
-  if (isCard(a) && a.balance < 0) first.push(item('Pay now', () => App.cardPay(id)));
+  if (isCard(a) && a.balance < 0) first.push(item('Record payment', () => App.cardPay(id)));
   if (own) first.push(item('Reconcile', go('#/reconcile/' + id)));
   first.push(item('Edit', () => App.accountForm(id, kind)));
   return [first, [item('Delete', () => App.deleteAccount(id), true)]];
@@ -89,7 +89,7 @@ function thingItems(t: Element): Groups {
   const billId = find(/[?&]bill=(\d+)/) || find(/App\.billForm\('([^']+)'\)/);
   if (billId) {
     const first = [item('Show transactions', go('#/transactions?bill=' + billId))];
-    if (box.querySelector('[data-onclick^="App.billPay("]')) first.push(item('Pay now', () => App.billPay(billId)));
+    if (box.querySelector('[data-onclick^="App.billPay("]')) first.push(item('Record payment', () => App.billPay(billId)));
     if (!S.billCache?.[billId]) return [[item('Open bills', go('#/bills')), ...first]];
     first.push(item('Edit', () => App.billForm(billId)));
     return [first, [item('Delete', () => App.deleteThing('bills', billId, 'bill'), true)]];

@@ -3,6 +3,7 @@
    they return html``: put the result in html`` or String() it, never join it with +. Handlers stay literal
    data-on* strings in the calling page (App.x(...)), so the helpers take pre-built html for anything with one. */
 import { type Html, html } from './html';
+import { t } from './spanish';
 
 type Link = { href: string; label: string };
 
@@ -17,6 +18,12 @@ export const panel = (title: string | Html, lead: string | Html | undefined, bod
 
 // One line of muted text inside a panel: nothing to show here
 export const emptyNote = (text: string | Html) => html`<p class="empty">${text}</p>`;
+
+// A sentence with its number ({n}) in bold, wherever each language puts it
+export const said = (text: string, n: string, values: Record<string, string> = {}) => { const [before, after] = t(text, values).split('{n}'); return html`${before}<strong>${n}</strong>${after}`; };
+
+// Under a total that some amounts aren't in: the currencies with no exchange rate
+export const leavesOut = (codes: string[]) => codes.length ? html`<p class="sub-s fx-left">Leaves out ${codes.join(', ')} (not converted)</p>` : '';
 
 // A tick, a title and a line: the page is done, there is nothing to do. pad is the vertical padding in px
 export const doneState = (title: string, text: string | Html, pad = 60) =>

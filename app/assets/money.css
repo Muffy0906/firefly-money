@@ -352,6 +352,7 @@
   .chip { display: inline-block; font-size: var(--fs-2xs); padding: 1px 8px; border-radius: var(--r-pill); background: var(--faint); color: var(--muted); margin-right: 4px; white-space: nowrap; }
   .chip.good { color: var(--good-t); } .chip.warn { color: var(--warn-t); } .chip.bad { color: var(--spend-t); }
   .saved-reports { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; } .saved-reports .chip { font-size: var(--fs-sm); padding: 4px 4px 4px 12px; display: inline-flex; gap: 4px; align-items: center; margin: 0; } .saved-reports .chip a { color: inherit; text-decoration: none; } .saved-reports .chip.on { color: var(--text); box-shadow: inset 0 0 0 1px var(--line); } .saved-reports .chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: var(--fs-md); padding: 0 4px; } .save-report { display: inline-flex; gap: 8px; } .save-report input { width: 190px; padding: 4px 12px; font-size: var(--fs-sm); }
+  .saved-reports a.chip { padding: 4px 12px; text-decoration: none; }
   .tagcloud { display: flex; flex-wrap: wrap; gap: 8px; }
   .tagcloud .chip { font-size: var(--fs-sm); padding: 4px 8px 4px 12px; display: inline-flex; gap: 8px; align-items: center; }
   .tagcloud .chip a { text-decoration: none; color: var(--text); }
@@ -1608,9 +1609,9 @@
     .part .name, .part .name .sub-s { white-space: normal; overflow-wrap: anywhere; }
     /* The bills table has to fit a 320px phone, Edit buttons included: tighter cell padding, and a long name wraps */
     .tbl.bills-tbl :is(td, th) { padding-left: 12px; padding-right: 12px; }
-    .tbl.bills-tbl td:first-child { min-width: 0; overflow-wrap: break-word; }
+    .tbl.bills-tbl td:first-child { width: 100%; min-width: 0; overflow-wrap: break-word; }
     .tbl.bills-tbl td.amt { white-space: normal; }
-    /* Pay now stacks over Edit so both fit beside the amount; same width, so their edges line up */
+    /* Record stacks over Edit so both fit beside the amount; same width, so their edges line up */
     .tbl.bills-tbl td.act .btn:is(.primary) { display: block; width: 100%; margin-bottom: 8px; }
     .tbl.bills-tbl td.act .btn:not(.primary):not(:first-child) { display: block; width: 100%; }
     .cat-s { display: inline; }
@@ -3123,7 +3124,12 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 .lines .scrub-line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 4; pointer-events: none; }
 
 
-/* Pay now beside a card balance: the row's main link shrinks first, the button never wraps or overflows */
+/* "Record payment" says only "Record" in a narrow tile and in the bills table on a phone, where the bill's name needs the room */
+.rp-s { display: none; }
+@container (max-width: 380px) { .rp-l { display: none; } .rp-s { display: inline; } }
+@media (max-width: 480px) { .bills-tbl .rp-l { display: none; } .bills-tbl .rp-s { display: inline; } }
+
+/* Record payment beside a card balance: the row's main link shrinks first, the button never wraps or overflows */
 .row.payrow { align-items: center; }
 .row.payrow .rowmain { display: flex; flex: 1 1 auto; min-width: 0; gap: 12px; align-items: baseline; justify-content: space-between; color: inherit; text-decoration: none; }
 .row.payrow .rowmain .name { flex: 0 1 auto; min-width: 0; }
@@ -3283,7 +3289,7 @@ html.compact .drawer .list.menu .row:first-child { padding-top: 8px; }
   .tbl:not(.feed):has(.sel) :is(th, td):not(:first-child):not(:last-child) { padding-left: 4px; padding-right: 4px; }     /* a tick, a name and two amounts */
   .tbl:not(.feed):has(.sel) .amt { font-size: var(--fs-sm); }
   .tbl.bills-tbl :is(th, td):not(:first-child):not(:last-child) { padding-left: 4px; padding-right: 4px; }
-  .tbl.bills-tbl td:first-child .chip { white-space: normal; }     /* the due-date chip wraps so the Pay now / Edit buttons stay inside the card */
+  .tbl.bills-tbl td:first-child .chip { white-space: normal; }     /* the due-date chip wraps so the Record / Edit buttons stay inside the card */
 }
 :is(input[type=checkbox], input[type=radio]) { margin: 0; }
 .swipe-hint { margin: 0; padding: 12px 16px; }

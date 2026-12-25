@@ -293,6 +293,8 @@ export function createMockApi(now = new Date()) {
   function jd(g: MockGroup) { return g.attributes.transactions[0]; }
   type Query = Record<string, string>;
   const inRange = (g: MockGroup, q: Query) => { const dd = jd(g).date.slice(0, 10); return (!q.start || dd >= q.start) && (!q.end || dd <= q.end); };
+  // Like in Firefly, an adjustment made while reconciling is listed only when every kind is asked for
+  const ofType = (g: MockGroup, type: string) => type === 'all' || (type === 'default' ? jd(g).type !== 'reconciliation' : jd(g).type === type);
   // A few rule groups and rules, so the Rules page has something to show in the demo
   const RULE_GROUPS = [['1', 'Transfers & income', 'Card payments, own-account moves, income.'], ['2', 'Merchants', 'Clean merchant names and categories.'], ['3', 'Budgets', 'Runs after category rules; assigns budgets.']];
   const RULES = [['1', '1', 'Paycheck', 'Salary', 'ACME PAYROLL'], ['2', '2', 'Coffee shops', 'Dining out', 'COFFEE'], ['3', '2', 'Groceries', 'Groceries', 'MARKET'], ['4', '2', 'Rideshare', 'Transport', 'RIDE'], ['5', '3', 'Food budget', 'Groceries', 'MARKET']];
@@ -372,6 +374,8 @@ export function createMockApi(now = new Date()) {
       const a = to || (name ? (ACC_BY[String(Math.max(...ACC.map(x => +x.id)) + 1)] = acc(Math.max(...ACC.map(x => +x.id)) + 1, name, kind)) : null);
       Object.assign(t, { [k + '_id']: a?.id ?? null, [k + '_name']: a?.attributes.name ?? 'Cash', [k + '_type']: a?.attributes.type ?? kind });
     }
+    // An adjustment names the account alone: Firefly puts one of its own on the other side
+    if (t.type === 'reconciliation' && !old.type) { const [own, other] = t.source_id ? ['source', 'destination'] : ['destination', 'source']; Object.assign(t, { [other + '_id']: '0', [other + '_name']: t[own + '_name'] + ' reconciliation (USD)', [other + '_type']: 'reconciliation' }); }
     if (t.category_name && !(t.category_name in CAT_ID)) { CATS.push(t.category_name); CAT_ID[t.category_name] = String(Math.max(...Object.values(CAT_ID).map(Number)) + 1); }
     const bud = t.budget_id && t.budget_id !== '0' ? String(t.budget_id) : null;
     return { ...t, category_name: t.category_name || null, category_id: CAT_ID[t.category_name ?? ''] ?? null, budget_id: bud, budget_name: Object.keys(BUDGETS).find(n => BUDGETS[n] === bud) ?? null };
@@ -426,7 +430,7 @@ export function createMockApi(now = new Date()) {
     if (path === '/preferences' && method === 'POST') {
       PREFS[body.name] = body.data; return { data: { id: '1', attributes: { name: body.name, data: body.data } } };
     }
-    if ((m = path.match(/^\/accounts\/(\d+)\/transactions$/))) return page(TX.filter(g => [jd(g).source_id, jd(g).destination_id].includes(m![1]) && inRange(g, q)), q);
+    if ((m = path.match(/^\/accounts\/(\d+)\/transactions$/))) return page(TX.filter(g => [jd(g).source_id, jd(g).destination_id].includes(m![1]) && inRange(g, q) && ofType(g, q.type || 'default')), q);
     if ((m = path.match(/^\/accounts\/(\d+)$/))) { if (!ACC_BY[m[1]]) throw new NotFound(); return { data: ACC_BY[m[1]] }; }
     if (path === '/categories') return page(CATS.map(c => ({ id: CAT_ID[c], attributes: { name: c } })), q);
     if (path === '/budgets') {
@@ -487,8 +491,7 @@ export function createMockApi(now = new Date()) {
       return { data: g };
     }
     if (path === '/transactions') {
-      const type = q.type || 'all';
-      return page(TX.filter(g => inRange(g, q) && (type === 'all' || type === 'default' || jd(g).type === type)), q);
+      return page(TX.filter(g => inRange(g, q) && ofType(g, q.type || 'default')), q);
     }
     if ((m = path.match(/^\/transactions\/(\d+)$/))) {
       const g = TX.find(x => x.id === m![1]);
@@ -502,12 +505,12 @@ export function createMockApi(now = new Date()) {
       return { data: g };
     }
     if (path === '/search/transactions') {
-      const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':([^ ]+)'))?.[1], num = (k: string) => op(k) == null ? null : +op(k)!;
+      const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':("[^"]*"|[^ ]+)'))?.[1].replace(/"/g, ''), num = (k: string) => op(k) == null ? null : +op(k)!;
       const more = num('more'), less = num('less'), is = num('amount'), type = op('transaction_type'), not = op('-transaction_type'), after = op('date_after'), before = op('date_before'), added = op('created_at_after'), bare = op('has_no_category') === 'true';
-      const text = s.split(' ').find(w => w && !/^-?[a-z_]+:/.test(w)) || '';
+      const words = s.replace(/(^| )-?[a-z_]+:("[^"]*"|[^ ]+)/g, ' ').replace(/"/g, '').split(' ').filter(Boolean), named = (['category', 'budget', 'bill'] as const).map(k => [k, op(k) ?? op(k + '_is')] as const).filter(x => x[1] != null), tag = op('tag') ?? op('tag_is');
       return page(TX.filter(g => {
         const t = jd(g), v = +t.amount, d = t.date.slice(0, 10);
-        return t.description.toLowerCase().includes(text) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type) && t.type !== not
+        return words.every(w => t.description.toLowerCase().includes(w)) && named.every(([k, name]) => (t[`${k}_name`] || '').toLowerCase() === name) && (tag == null || t.tags.some(x => x.toLowerCase() === tag)) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type) && t.type !== not
           && (!bare || !t.category_name) && (!after || d >= after) && (!before || d <= before) && (!added || g.attributes.created_at.slice(0, 10) >= added);
       }), q);
     }

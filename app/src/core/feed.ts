@@ -60,6 +60,8 @@ export const placeFields = (latitude: number, longitude: number) => ({ latitude,
 export const unplaceFields = () => ({ latitude: null, longitude: null, zoom_level: null });
 
 // Signed amount: negative = money out. With an account in view, sign is relative to that account.
+// What moved an account of yours, out of every kind Firefly has: reconciling adjustments count, but what it was opened with isn't a move
+export const balanceMoves = (groups: Group[]) => groups.filter(g => g.type !== 'opening balance');
 export function signed(g: Group, accountId?: string) {
   if (accountId) return g.splits.reduce((s, x) => s + (x.source_id === accountId ? -x.amount : x.destination_id === accountId ? x.amount : 0), 0);
   if (g.type === 'withdrawal') return -g.total;
@@ -112,6 +114,7 @@ const AV_NOISE = /^(sq|tst|pos|ach|dd|pp|paypal|aplpay|sp|py|ic|in|web|pmt)\s*\*
 export function payeeOf(g: Group) {
   const f: Partial<Split> = g.splits[0] || {};
   if (g.type === 'transfer') return { name: g.splits.length > 1 ? (g.title || f.description) : f.destination_name || f.description, kind: 'transfer' };
+  if (g.type === 'reconciliation') return { name: String(f.description || '?'), kind: g.type };      // its other side is an account Firefly keeps for itself
   const side = g.type === 'deposit' ? 'source_name' : 'destination_name';
   const names = [...new Set(g.splits.map(s => s[side]).filter(Boolean))];
   let name = names.length === 1 ? names[0] : (g.title || f.description);
@@ -171,7 +174,8 @@ function dayTitle(iso: string) {
 }
 // What a rendered transaction row was drawn from, by group id, so a row can be redrawn or edited in place
 export type TxMeta = { g: Group, accountId: string, opts: { select: boolean, accountId: string } };
-export type TxRowsOpts = { select?: boolean, accountId?: string, empty?: string };
+// cut: the list stops here but its last day may not, so that day's total is left out
+export type TxRowsOpts = { select?: boolean, accountId?: string, empty?: string, cut?: boolean };
 export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   if (S.pendingDel && S.pendingDel.size) groups = groups.filter(g => !S.pendingDel.has(g.id));
   if (!groups.length) return html`<div class="center-empty">${opts.empty || 'No transactions.'}</div>`;
@@ -180,6 +184,7 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   const byDay: Record<string, number> = {};
   const perDay: Record<string, number> = {};     // rows in each day, for the height a day off screen is given (money.css)
   groups.forEach(g => { const d = String(g.date).slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; byDay[d] = (byDay[d] || 0) + signed(g, opts.accountId); });
+  if (opts.cut) byDay[String(groups[groups.length - 1].date).slice(0, 10)] = 0;
   let lastDay = '';
   const rows = htmlList(groups.map(g => {
     const f = g.splits[0], multi = g.splits.length > 1, day = String(g.date).slice(0, 10);
@@ -190,8 +195,8 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
     const buds = [...new Set(g.splits.map(s => s.budget_name).filter(Boolean))];
     const tags = [...new Set<string>(g.splits.flatMap(s => s.tags))].filter(t => !t.startsWith('Data Import on'));
     const fx = htmlList(g.splits.filter(s => s.fa && s.fc).map(s => html`<span class="chip">${s.fc} ${num(s.fa).toFixed(2)}</span>`));
-    const inl = (k: string) => multi ? '' : html` inl" data-k="${k}" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change ${k}`;
-    const chips = html`<span class="cat-s${inl('category')}">${cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income' : xferLabel(g, opts.accountId)}</span>${fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${b} budget</span>`))}${!buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
+    const inl = (k: string) => multi || g.type === 'reconciliation' ? '' : html` inl" data-k="${k}" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change ${k}`;
+    const chips = html`<span class="cat-s${inl('category')}">${cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income' : g.type === 'reconciliation' ? 'Reconciliation' : xferLabel(g, opts.accountId)}</span>${fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${b} budget</span>`))}${!buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
     S.txMeta[g.id] = { g, accountId: opts.accountId || '', opts: { select: !!opts.select, accountId: opts.accountId || '' } };
     let dh: Html | '' = '';
     if (day !== lastDay) {

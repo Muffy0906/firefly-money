@@ -33,8 +33,10 @@ export async function loanHistory(loans: Account[], strict = false) {
     // Typical monthly payment: the latest payment if it was recent, otherwise the 3-month average.
     const detected = last && daysBetween(last.d, todayIso()) <= 45 ? Math.round(last.a) : Math.round(recent / 3);
     const monthly = l.plan && l.plan.amount > 0 ? l.plan.amount : detected;   // the loan's own monthly payment, if set
-    out[l.id] = { borrowed, repaid, pays, last, monthly, interest: interestPaid(borrowed + charged, repaid, l.debt, charged),
-      pct: borrowed > 0 ? Math.min(100, Math.max(0, repaid / borrowed * 100)) : null };
+    // How far along it is comes from what is still owed: part of what was paid went on interest, not on the loan
+    const paid = Math.max(0, borrowed - l.debt);
+    out[l.id] = { borrowed, paid, pays, last, monthly, interest: interestPaid(borrowed + charged, repaid, l.debt, charged),
+      pct: borrowed > 0 ? paid / borrowed * 100 : null };
   }));
   return out;
 }

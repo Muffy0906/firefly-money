@@ -9,6 +9,7 @@ import { addDays, daysBetween } from '../core/helpers';
 import { insight, refundsIn } from '../features/refunds';
 import { draftsPanel } from '../features/txform';
 import { amountQuery } from '../features/amountquery';
+import { nameRow } from '../features/namesearch';
 import { savedRow } from '../features/savedsearch';
 import { type Lists, lists } from '../core/lists';
 import { VIEWS, hashWith, loadLazy } from '../core/router';
@@ -46,6 +47,7 @@ VIEWS.transactions = async (r, paint) => {
   if (r.at) { if (stripOn) await monthStrip(cur, stripKey, false).then(h => keepStrip(stripKey, h)).catch(() => {}); return; }
   const groups = arr(res).map(normGroup), pg = (res && res.meta && res.meta.pagination) || {};
   if (paint.live) S.txPage = groups;
+  const found = search ? nameRow(search, L) : '';
   const pages = pg.total_pages || 1, total = pg.total ?? groups.length;
   // Filtered by a tag, budget, category or bill: the net of every transaction in the period (all pages, not just this one)
   // Adding them up can take every page of them, so the list doesn't wait for it: the total lands in its place when it is ready
@@ -55,7 +57,7 @@ VIEWS.transactions = async (r, paint) => {
   const netHtml = (v: number | null | undefined) => html`<span id="txnet">${v === undefined ? html`${waitNum(110)} · ` : v === null ? '' : html`<strong class="num${v < 0 ? ' neg' : v > 0 ? ' pos' : ''}">Total ${v > 0 ? '+' : ''}${money(v)}</strong> · `}</span>`;
   if (paint.live) S.feed = { next: page + 1, pages: pg.total_pages || 1, opts: { select: true }, more: async n => arr(await load(n)).map(normGroup) };
   paint(
-    html`${title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${netP ? netHtml(net) : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)}${strip}${txBar(search, type, groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '')}${page > 1 ? '' : savedRow(q, scope)}<div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, empty: search ? 'No match. Try a shorter search.' : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
+    html`${title(search ? (/\bdate_(on|after|before):/.test(search) ? 'Search results' : 'Search results across all dates') : html`${netP ? netHtml(net) : ''}${total + ' transaction' + (total === 1 ? '' : 's') + (cur.all ? ' in total' : range ? ' in ' + cur.label : '')}`)}${strip}${txBar(search, type, groups.length ? html`<label class="check selall"><input type="checkbox" data-onchange="App.selAll(this.checked)"> Select all</label>` : '')}${page > 1 ? '' : html`${found}${savedRow(q, scope)}`}<div id="bulkbar" class="bulkbar" hidden></div>${search || scope || page > 1 ? '' : draftsPanel()}<section class="daycards">${txRows(groups, { select: true, cut: page < pages, empty: search ? (found ? 'No transaction says that. Try one of the matches above.' : 'No match. Try a shorter search.') : (cur.all ? 'Nothing here yet. Add your first one with +.' : 'A quiet month so far.') })}${page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   const drawnTok = S.tok;
   if (net === undefined) void netP!.then(v => { const box = el('txnet'); if (box && drawnTok === S.tok) box.outerHTML = String(netHtml(v)); });
   if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { const box = el('txsum'); if (box && box.dataset.k === stripKey && !box.childElementCount) box.remove(); });

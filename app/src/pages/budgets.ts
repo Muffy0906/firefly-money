@@ -72,7 +72,7 @@ export async function budgetLimits(cur: Period, L: Lists) {
     all.forEach(x => take(x.attributes.budget_id, x));
   } catch (e) {
     Object.keys(parts).forEach(k => delete parts[k]);
-    await Promise.all(L.budgets.map(b => getAll('/budgets/' + b.id + '/limits', { start: cur.start, end: cur.end }).then(ls => ls.forEach(x => take(b.id, x))).catch(() => {})));
+    await Promise.all(L.budgets.map(b => getAll('/budgets/' + b.id + '/limits', { start: cur.start, end: cur.end }).then(ls => ls.forEach(x => take(b.id, x)))));      // (failing here too: the amounts aren't known, which is not the same as none being set)
   }
   return done();
 }

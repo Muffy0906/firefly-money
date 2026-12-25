@@ -13,7 +13,8 @@ const SHELL = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*
 describe('search by amount', () => {
   it('reads the short ways to write one', () => {
     for (const [q, want] of [['over:100', 'more:100'], ['>100', 'more:100'], ['above: $1,200.50', 'more:1200.50'], ['under:20', 'less:20'], ['<20', 'less:20'], ['53.02', 'amount:53.02'], ['53,02', 'amount:53.02'],
-      ['$53', 'amount:53'], ['walmart $53.02', 'walmart amount:53.02'], ['walmart over:50 under:90', 'walmart more:50 less:90']]) expect(amountQuery(q)).toBe(want);
+      ['$53', 'amount:53'], ['walmart $53.02', 'walmart amount:53.02'], ['walmart over:50 under:90', 'walmart more:50 less:90'],
+      ['over 100', 'more:100'], ['Coffee under 5', 'Coffee less:5'], ['more than $1,200', 'more:1200']]) expect(amountQuery(q)).toBe(want);
   });
   it('leaves everything else alone', () => {
     for (const q of ['amazon', '2460', 'category:Gas', 'over the moon', 'moreover:5', 'more:100', 'iOS 17.2', 'over:abc', '1.2.3', 'date_after:2026-01-01']) expect(amountQuery(q)).toBe(q);

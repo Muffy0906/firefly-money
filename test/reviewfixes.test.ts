@@ -1,7 +1,14 @@
 // What the December 2026 review found that saved wrong data, lost it or showed it. All on made-up demo data.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CACHE } from '../app/src/core/api';
 import { App, S } from '../app/src/core/base';
-import { $, confirm, fail, fill, freshApp, on, open, startApp, stopApp, toastText, until, view, writes, LSget } from './support/app';
+import { txRows } from '../app/src/core/feed';
+import { FX } from '../app/src/core/fx';
+import { LS } from '../app/src/core/helpers';
+import { isLiab, lists } from '../app/src/core/lists';
+import { route } from '../app/src/core/router';
+import { loanHistory } from '../app/src/pages/loans';
+import { $, confirm, fail, fill, freshApp, on, open, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
 
 vi.setConfig({ testTimeout: 30000 });
 // (the real form submits through core/events.ts, which main.ts loads)
@@ -102,4 +109,69 @@ it('marks amounts inside sentences while amounts are hidden', async () => {
   later.className = 'redrawn'; await until(() => later.classList.contains('hasamt'));
   later.textContent = 'Saved'; await until(() => !later.classList.contains('hasamt'));
   App.togglePrivacy(); p.remove(); later.remove();
+});
+
+const tile = (k: string) => text(view().querySelector('#dash .w[data-w="' + k + '"]'));
+const asked = (path: string) => sent.filter(x => x.path === path).map(x => x.q.start + ' ' + x.q.end);
+const billOf = (id: string, name: string, more: Record<string, unknown> = {}) => ({ id, attributes: { name, amount_min: '500', amount_max: '500', currency_code: 'USD', repeat_freq: 'monthly', active: true, date: '2026-01-05', pay_dates: [], paid_dates: [], ...more } });
+
+describe('numbers that mislead', () => {
+  it('compares a month that is under way with the same days of earlier ones', async () => {
+    LS.set('dash', { v: 3, order: ['trends'], hidden: [], shown: ['trends'] });
+    await open(''); expect(tile('trends')).toContain('compared up to the same day');
+    expect(asked('/insight/expense/category')).toContain('2026-09-01 2026-09-20');
+    await open('categories'); expect(text(view())).toContain('vs Sep by day 20');
+  });
+  it('counts a bill in another currency, and says when it can’t', async () => {
+    const fees = billOf('9', 'Boat mooring', { amount_min: '100000', amount_max: '100000', currency_code: 'INR', pay_dates: ['2026-10-28'], next_expected_match: '2026-10-28' });
+    on('GET /bills', () => ({ data: [fees] }));
+    await open(''); expect(tile('bills')).toContain('$1,049.98'); expect(tile('safe')).not.toContain('Leaves out');
+    FX.missing.clear(); S.lists = null; freshApp(); on('GET /bills', () => ({ data: [fees] })); on(/ \/fx\//, () => fail(502)); FX.rates = {};
+    await open(''); expect(tile('bills')).toContain('₹1,00,000'); expect(tile('safe')).toContain('Leaves out INR');
+  });
+  it('works out a loan’s progress from what is still owed', async () => {
+    await lists(); const L = S.lists!.own.filter(isLiab), h = await loanHistory(L), known = L.filter(l => h[l.id]?.borrowed); expect(known.length).toBeGreaterThan(0);
+    known.forEach(l => { const x = h[l.id], paid = Math.max(0, x.borrowed - (l.nat || l).debt); expect(x.paid).toBeCloseTo(paid, 2); expect(x.pct).toBeCloseTo(paid / x.borrowed * 100, 5); });
+  });
+  it('leaves out the total of a day the list stops in', async () => {
+    await open('transactions'); const gs = S.txMeta[Object.keys(S.txMeta)[0]] && Object.values(S.txMeta).map(m => m.g).slice(0, 6);
+    const heads = (cut: boolean) => { const d = document.createElement('div'); d.innerHTML = String(txRows(gs, { cut })); return [...d.querySelectorAll('.dayhead')].map(x => !!x.querySelector('.num')); };
+    expect(heads(false)).not.toContain(false); expect(heads(true).pop()).toBe(false); expect(heads(true).slice(0, -1)).not.toContain(false);
+  });
+  it('counts a bill paid in two parts as one', async () => {
+    const paid = (d: string) => ({ paid_dates: [{ transaction_group_id: 'g' + d, date: d, amount: '500', currency_code: 'USD' }] });
+    on('GET /bills', () => ({ data: [billOf('1', 'Boat mooring (part 1/2)', paid('2026-10-02')), billOf('2', 'Boat mooring (part 2/2)', paid('2026-10-09')), billOf('3', 'Rent', { pay_dates: ['2026-10-25'] })] }));
+    await open('reports'); await until(() => /\d of \d paid/.test(text(view()))); expect(text(view())).toContain('1 of 2 paid');
+  });
+});
+
+describe('flows that trip you up', () => {
+  it('fills in what a bill cost last time, unless that was only a part of it', async () => {
+    const last = (amount: string) => on('GET /bills/1/transactions', () => ({ data: [{ id: '50', attributes: { transactions: [{ type: 'withdrawal', bill_id: '1', amount, currency_code: 'USD', source_id: '1', destination_name: 'StreamFlix', category_name: 'Fun' }] } }] }));
+    await open('bills'); last('17.99'); await App.billPay('1'); expect(S.form.splits[0]).toMatchObject({ amount: '17.99', bill: '1' });
+    last('5.00'); await App.billPay('1'); expect(S.form.splits[0].amount).toBe('15.49');
+    expect(text(view())).toContain('Record payment'); expect(text(view())).not.toContain('Pay now');
+  });
+  it('offers the categories, budgets and payees a search names, above what it finds', async () => {
+    await open('transactions?search=groceries'); const row = () => [...view().querySelectorAll('.saved-searches a.chip')].map(text);
+    expect(row()).toEqual(['Groceries Category']);
+    await open('transactions?search=grocer%20under%2050'); expect(row()).toContain('Green Grocer Payee'); expect(sent.filter(x => x.path === '/search/transactions').at(-1)!.q.query).toBe('grocer less:50');
+    await open('transactions?search=category:Groceries'); expect(row()).toEqual([]);
+  });
+  it('starts with an account when there is none', async () => {
+    on('GET /accounts', () => ({ data: [] })); LS.set('gsStart', 1);
+    await open(''); expect(text(document.querySelector('#started .st-list li'))).toContain('Add your accounts');
+    await App.newTx(); expect($('txForm')).toBeNull(); expect(text($('drawer'))).toContain('Add an account first');
+    await App.accountForm(null, 'asset'); expect($('accForm')).not.toBeNull();
+  });
+  it('draws the Overview without what couldn’t be read, and says so on those cards', async () => {
+    on('GET /bills', () => fail(500));
+    await open(''); expect(tile('bills')).toContain('Couldn’t load this.'); expect(tile('spending')).toContain('$'); expect(tile('attention')).not.toContain('All caught up');
+    // The forms still need every list, so they don't open with one missing
+    expect(S.lists!.partial).toBe(true); await expect(lists()).rejects.toThrow();
+  });
+  it('still fails as a whole when nothing can be read', async () => {
+    await open(''); CACHE.clear(); on(/GET /, () => fail(500));
+    await route(); expect(text(view())).toContain('Couldn’t load this page.');
+  });
 });

@@ -97,8 +97,21 @@ describe('to do and reports', () => {
   it('makes one transfer of a matching expense and income', async () => {
     await open('review'); await until(() => $('tdPairs')); const id = /mergeTransfer\('([^']+)'/.exec($('tdPairs').innerHTML)![1];
     const p = App.mergeTransfer(id); await confirm(); await p; const [out, inn] = id.split(':');
-    expect(writes().slice(-3).map(x => x.method + ' ' + x.path)).toEqual(['POST /transactions', 'DELETE /transactions/' + out, 'DELETE /transactions/' + inn]);
     expect(writes('/transactions')[0].body.transactions[0]).toMatchObject({ type: 'transfer', source_id: '1', destination_id: '2', amount: '250' });
+    // The two are gone from the page at once, and from Firefly when Undo is over
+    expect(text($('undo'))).toContain('Transfer made'); expect($('tdPairs')?.innerHTML || '').not.toContain(id); expect(writes().map(x => x.method)).toEqual(['POST']);
+    await S.undoCommit!(); expect(writes().slice(1).map(x => x.method + ' ' + x.path)).toEqual(['DELETE /transactions/' + out, 'DELETE /transactions/' + inn]);
+  });
+  it('takes the attached files along into the transfer, and Undo takes the transfer back', async () => {
+    await open('review'); await until(() => $('tdPairs')); const id = /mergeTransfer\('([^']+)'/.exec($('tdPairs').innerHTML)![1], [out, inn] = id.split(':');
+    on('GET /transactions/' + out + '/attachments', () => ({ data: [{ id: '7', attributes: { filename: 'slip.pdf', title: 'Slip' } }] })); on('GET /attachments/7/download', () => new Response('x'));
+    let p = App.mergeTransfer(id); await confirm(); await p;
+    expect(writes('/attachments')[0].body).toMatchObject({ filename: 'slip.pdf', title: 'Slip', attachable_type: 'TransactionJournal' }); expect(writes('/attachments/1/upload')).toHaveLength(1);
+    $('undo').querySelector('button')!.click(); await until(() => last().method === 'DELETE'); await said('Restored');
+    expect(writes().filter(x => x.method === 'DELETE')).toHaveLength(1); expect(['/transactions/' + out, '/transactions/' + inn]).not.toContain(last().path);
+    // A file that can't be copied: the transfer goes again and the two stay
+    await until(() => $('tdPairs')?.innerHTML.includes(id)); on('GET /attachments/7/download', () => fail(500)); sent.length = 0;
+    p = App.mergeTransfer(id); await confirm(); await p; expect(writes().map(x => x.method)).toEqual(['POST', 'DELETE']); expect(toastText()).toContain('nothing was changed');
   });
   it('leaves a pair alone when told to', async () => {
     await open('review'); await until(() => $('tdPairs')); const id = /skipPair\('([^']+)'/.exec($('tdPairs').innerHTML)![1];

@@ -8,15 +8,15 @@ import { LS } from '../core/helpers';
 import { route } from '../core/router';
 
 /* ---------- Foreign currencies: the line under a page's title, and what it opens ----------
-   Shown only when an account is in another currency. It says the totals are in the main currency and at what rate;
-   it turns into a warning when the rates are old (the last fetch failed) or a currency has no rate at all, in which
+   Shown only when an account is in another currency (a bill in one shows its own amount and what that comes to on its row).
+   It says the totals are in the main currency and at what rate; for a bill's currency too, it turns into a warning when the rates are old (the last fetch failed) or a currency has no rate at all, in which
    case its amounts are left out of totals rather than added as if they were the main currency. */
 const when = (t: number) => fmtD(new Date(t), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // "1 USD = 83.9 INR": as many decimals as the size of the rate needs
 export const rateText = (code: string, rate: string) => '1 ' + FX.primary + ' = ' + fmtNum(+rate, +rate >= 100 ? 2 : +rate >= 1 ? 3 : 5) + ' ' + code;
 export function fxNote(): Html | string {
   const st = fxStatus();
-  if (!st.foreign.length) return '';
+  if (!st.foreign.length || (st.on && !st.missing.length && !st.stale && st.foreign.every(c => FX.bills.includes(c)))) return '';
   let cls = '', lead = '', text: string;
   if (!st.on) { cls = 'warn'; text = st.foreign.join(', ') + ' left out of totals (converting is off)'; }
   else if (st.missing.length) { cls = 'bad'; text = st.missing.join(', ') + ' not converted: left out of totals'; }
@@ -71,7 +71,7 @@ async function fxRefresh(btn?: HTMLButtonElement) {
   const go = async () => {
     await fxEnsure(FX.needed, true);
     const st = fxStatus();
-    toast(!st.foreign.length ? 'No accounts in another currency' : st.missing.length || st.stale ? 'Couldn’t fetch new rates' : 'Rates updated');
+    toast(!st.foreign.length ? 'Nothing in another currency' : st.missing.length || st.stale ? 'Couldn’t fetch new rates' : 'Rates updated');
     closePop();
     redraw();
   };

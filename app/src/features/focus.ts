@@ -16,7 +16,8 @@ async function focusMode(on = !focusOn()) {
   // Its pages come from a file of their own: fetched before anything changes, so a lost connection leaves the app as it is
   if (on) try { await loadFocus(); } catch (e) { drawSwitch(); toast('Couldn’t turn on Focus mode. Check your connection and try again.'); return; }
   LS.set('focus', on); buzz(8);
-  vt('prefs', () => { document.documentElement.classList.toggle('focus-mode', on); drawSwitch(); foldSide(); });
+  // (the browser makes the change a frame later: the page is drawn after it, in the new layout)
+  await vt('prefs', () => { document.documentElement.classList.toggle('focus-mode', on); drawSwitch(); foldSide(); })?.updateCallbackDone.catch(() => {});
   // Pages put away earlier are in the other layout: they are drawn again when you open them. Settings looks the same in
   // both, so there it stays as it is, the switch under your finger.
   // (All time is a view of the usual layout only: its button isn't part of this one's month picker)

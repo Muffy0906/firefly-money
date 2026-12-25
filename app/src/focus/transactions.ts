@@ -8,6 +8,7 @@ import { FOCUS_VIEWS, hashWith, loadLazy, type Paint, type RouteInfo } from '../
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, billsWindow, lists } from '../core/lists';
 import { amountQuery } from '../features/amountquery';
+import { nameRow } from '../features/namesearch';
 import { refundsIn } from '../features/refunds';
 import { billAmount, billOnce, nextBillDate } from '../pages/bills';
 import type { BMonth } from '../features/budgetinsight';
@@ -29,11 +30,11 @@ FOCUS_VIEWS.transactions = async (r, paint) => {
   // (figures that can't be read are left out, as on the usual page: the list is what this one is for)
   const topP = search ? null : top(cur).catch(() => '' as const), res = await load(1);
   if (r.at) { await topP; return; }
-  const groups = arr(res).map(normGroup), pages = (res && res.meta && res.meta.pagination && res.meta.pagination.total_pages) || 1;
+  const found = search ? nameRow(search, L) : '', groups = arr(res).map(normGroup), pages = (res && res.meta && res.meta.pagination && res.meta.pagination.total_pages) || 1;
   const build = (nums: Html | '' | null) => {
     if (paint.live) { S.txPage = groups; S.feed = { next: 2, pages, opts: {}, more: async n => arr(await load(n)).map(normGroup) }; }
-    const early = !search && !groups.length && cur.start > todayIso(), none = search ? 'No match. Try a shorter search.' : early ? cur.label + ' hasn’t started yet.' : 'A quiet month so far.';
-    return html`${range ? backLink('#/transactions', 'Transactions') : ''}${head(search ? 'Search results' : range ? cur.label : 'Transactions', search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`)}${search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${range ? '' : txBar(search, type)}${feed(groups, { empty: none, more: pages > 1 })}`;
+    const early = !search && !groups.length && cur.start > todayIso(), none = search ? (found ? 'No transaction says that. Try one of the matches above.' : 'No match. Try a shorter search.') : early ? cur.label + ' hasn’t started yet.' : 'A quiet month so far.';
+    return html`${range ? backLink('#/transactions', 'Transactions') : ''}${head(search ? 'Search results' : range ? cur.label : 'Transactions', search || range ? '' : html`${iconLink('map', 'Map', hashWith({ view: 'map', type: '', page: '' }))}${month()}`)}${search || early ? '' : nums ?? html`<section class="panel fm-top fm-tight"><div class="sk fm-sk"></div></section>`}${range ? '' : txBar(search, type)}${found}${feed(groups, { empty: none, more: pages > 1 })}`;
   };
   const quick = search ? null : await Promise.race([topP, sleep(Math.min(READ_MS, paint.wait ?? 300)).then(() => null)]);
   if (quick == null && (search || paint.live)) paint(build(null));

@@ -120,7 +120,7 @@ describe('bills', () => {
     await open('bills'); await App.billForm('1'); fill({ 'bl-min': '20', 'bl-max': '10' }); await App.saveBill(); expect(error()).not.toBe(''); expect(writes()).toEqual([]);
     fill({ 'bl-min': '10', 'bl-max': '20' }); await App.saveBill(); await saved('Bill saved'); expect(last()).toMatchObject({ method: 'PUT', path: '/bills/1' });
   });
-  it('Pay now fills the form from the last charge, and saves nothing by itself', async () => {
+  it('Record payment fills the form from the last charge, and saves nothing by itself', async () => {
     await open('bills'); await App.billPay('1');
     expect(S.form).toMatchObject({ type: 'withdrawal' }); expect(S.form.splits[0]).toMatchObject({ description: 'StreamFlix', bill: '1', amount: '15.49' });
     await App.billPayAll('1,2'); expect(S.form.splits.map((s: any) => s.bill)).toEqual(['1', '2']); expect(writes()).toEqual([]);
@@ -171,6 +171,13 @@ describe('rules', () => {
     await App.saveRule(); await saved('Rule saved');
     expect(last()).toMatchObject({ method: 'POST', path: '/rules' }); expect(last().body.triggers.map((x: any) => [x.type, x.value])).toEqual([['description_contains', 'tea'], ['has_no_category', 'true']]);
   });
+  it('sends back what the form has no field for', async () => {
+    const at = { title: 'Tea', rule_group_id: '1', trigger: 'manual-activation', strict: true, active: true, stop_processing: false,
+      triggers: [{ type: 'description_contains', value: 'tea', active: true, stop_processing: true, prohibited: false }, { type: 'amount_more', value: '5', active: false, stop_processing: false, prohibited: false }],
+      actions: [{ type: 'set_category', value: 'Dining', active: false, stop_processing: true }, { type: 'add_tag', value: 'tea', active: true, stop_processing: false }] };
+    await open('rules'); S.rules = { 1: at }; App.ruleForm('1');
+    await App.saveRule(); await saved('Rule saved'); expect(last().body).toMatchObject(at);
+  });
   it('turns one off, and puts the switch back when Firefly refuses', async () => {
     await open('rules'); await App.toggleRule('2', false); expect(last()).toMatchObject({ method: 'PUT', path: '/rules/2', body: { active: false } });
     on('PUT /rules/3', () => fail(500)); const box = view().querySelector<HTMLInputElement>('input[data-onchange*="toggleRule(\'3\'"]')!; box.checked = false;
@@ -199,8 +206,11 @@ describe('reconcile', () => {
     const p = App.recFinish(); expect(await confirm()).toContain('isn’t zero'); await p; await saved('1 transaction reconciled'); expect(last().body.transactions[0].reconciled).toBe(true);
   });
   it('offers an adjustment for what is left over', async () => {
-    await open('reconcile/1'); $('rc-bal').value = '0'; App.recCalc(); const d = S.rec.diff!; await App.recAdjust();
-    expect(S.form).toMatchObject({ type: d > 0 ? 'deposit' : 'withdrawal' }); expect(S.form.splits[0].amount).toBe(String(Math.abs(d)));
+    await open('reconcile/1'); $('rc-bal').value = '0'; App.recCalc(); const d = S.rec.diff!; expect(d).toBeLessThan(0);
+    // Firefly's own type for it, with the account on one side only, so it is neither spending nor income
+    const p = App.recAdjust(); expect(await confirm()).toContain('doesn’t count as spending or income'); await p; await saved('Adjustment added');
+    expect(last()).toMatchObject({ method: 'POST', path: '/transactions', body: { transactions: [{ type: 'reconciliation', amount: String(Math.abs(d)), date: S.rec.end, reconciled: true, source_id: '1' }] } });
+    expect(last().body.transactions[0].destination_id).toBeUndefined();
   });
 });
 

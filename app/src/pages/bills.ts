@@ -23,6 +23,13 @@ const FREQ: Record<string, [string, number]> = { daily: ['day', 30.44], weekly: 
 // What a bill usually costs, in the main currency (a bill in another currency is converted, core/fx.ts), so the
 // monthly total, Safe to spend and the forecast can add bills together
 export const billAmount = (at: ApiData) => inPrimary(at.amount_avg != null ? num(at.amount_avg) : (num(at.amount_min) + num(at.amount_max)) / 2, at.currency_code);
+// On the button of a bill or a card that is owed: one word where there is little room (money.css)
+export const recordLabel = html`<span class="rp-l">Record payment</span><span class="rp-s">Record</span>`;
+// What a bill comes to, as text. One in another currency with no exchange rate can't be added up, so it keeps its own amount
+export function billMoney(amount: number, parts: ApiData[], fmt: (n: number) => string = money) {
+  const code = String(parts[0].attributes.currency_code || '');
+  return amount || !isForeign(code) ? fmt(amount) : moneyIn(parts.reduce((s, p) => s + (num(p.attributes.amount_min) + num(p.attributes.amount_max)) / 2, 0), code);
+}
 /* A bill's due dates still to pay in `range`. Firefly lists pay_dates for the range asked for: every due date later than the
    latest payment in that range, and paid_dates: only the payments inside it. A bill is therefore asked for from before the period
    (billsFrom), so a payment made just before it arrives in paid_dates. Each payment then settles the due date it is paying for:
@@ -163,14 +170,14 @@ VIEWS.bills = async (r, paint) => {
   const amtOf = (at: ApiData) => {
     const fc = isForeign(at.currency_code) ? String(at.currency_code) : '';
     const own = fc && moneyIn(num(at.amount_min), fc) + (num(at.amount_min) === num(at.amount_max) ? '' : '–' + moneyIn(num(at.amount_max), fc));
-    return fc ? convertToPrimary(1, fc) == null ? unconverted(own) : own + ' · ' + approx(billAmount(at)).replace(' ', '\u00a0') : num(at.amount_min) === num(at.amount_max) ? money(num(at.amount_min)) : money0(num(at.amount_min)) + '–' + money0(num(at.amount_max));
+    return fc ? convertToPrimary(1, fc) == null ? unconverted(own) : own + '\u00a0· ' + approx(billAmount(at)).replace(' ', '\u00a0') : num(at.amount_min) === num(at.amount_max) ? money(num(at.amount_min)) : money0(num(at.amount_min)) + '–' + money0(num(at.amount_max));
   };
   const everyOf = (at: ApiData) => { if (billOnce(at)) return 'One time'; const f = FREQ[at.repeat_freq] || [at.repeat_freq, 1]; return at.skip ? 'Every ' + (at.skip + 1) + ' ' + f[0] + 's' : 'Every ' + f[0]; };
   const rowOf = (x: Info, part = false, key = '') => {
     const { b, at, paid } = x, status = statusOf(x);
-    return html`<tr${at.active === false ? html` style="opacity:.5"` : ''}${part ? html` class="bill-part" data-parts="${key}" hidden` : ''}><td><a class="desc" href="#/transactions?bill=${b.id}" style="text-decoration:none">${at.name}</a><div class="sub-s">${everyOf(at)}${billEnds(at)}</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${amtOf(at)}</td><td class="act">${at.active !== false && !paid ? html`<button class="btn small primary" data-onclick="App.billPay('${b.id}')">Pay now</button> ` : ''}<button class="btn small" data-onclick="App.billForm('${b.id}')">Edit</button></td></tr>`;
+    return html`<tr${at.active === false ? html` style="opacity:.5"` : ''}${part ? html` class="bill-part" data-parts="${key}" hidden` : ''}><td><a class="desc" href="#/transactions?bill=${b.id}" style="text-decoration:none">${at.name}</a><div class="sub-s">${everyOf(at)}${billEnds(at)}</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${amtOf(at)}</td><td class="act">${at.active !== false && !paid ? html`<button class="btn small primary" data-onclick="App.billPay('${b.id}')" aria-label="Record a payment for ${at.name}">${recordLabel}</button> ` : ''}<button class="btn small" data-onclick="App.billForm('${b.id}')">Edit</button></td></tr>`;
   };
-  // A bill split into parts is one row: the total, the earliest unpaid date and how many parts are paid. It opens in place to the parts, each with its own Pay now and Edit.
+  // A bill split into parts is one row: the total, the earliest unpaid date and how many parts are paid. It opens in place to the parts, each with its own Record payment and Edit.
   const groupRow = (item: BillItem) => {
     const xs = item.parts.map(info), live = xs.filter(x => x.at.active !== false), open = live.filter(x => !x.paid), pending = open.filter(x => x.due).sort((a, c) => a.due.localeCompare(c.due)), n = xs.length;
     const total = xs.reduce((s, x) => s + billAmount(x.at), 0), paidParts = live.filter(x => x.paid).length, lead = pending[0] || open[0] || xs[0];
@@ -179,7 +186,7 @@ VIEWS.bills = async (r, paint) => {
     const pay = pending.map(x => x.b.id), same = new Set(xs.map(x => x.at.currency_code)).size === 1;
     const fc = same && isForeign(xs[0].at.currency_code) ? String(xs[0].at.currency_code) : '';
     const money$ = same && !fc ? money(total) : fc && convertToPrimary(1, fc) == null ? unconverted(moneyIn(xs.reduce((s, x) => s + (num(x.at.amount_min) + num(x.at.amount_max)) / 2, 0), fc)) : approx(total);
-    const heading = html`<tr><td><button type="button" class="link desc bill-parts-toggle" aria-expanded="false" data-onclick="App.billParts('${item.key}', this)">${item.name}<span class="chev" aria-hidden="true"> ›</span></button><div class="sub-s">${xs.every(x => billOnce(x.at)) ? '' : everyOf(xs[0].at) + ' · '}${n} parts</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${money$}</td><td class="act">${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')">${pay.length > 1 ? 'Pay all' : 'Pay now'}</button> ` : ''}<button class="btn small" data-onclick="App.billParts('${item.key}', this)">Parts</button></td></tr>`;
+    const heading = html`<tr><td><button type="button" class="link desc bill-parts-toggle" aria-expanded="false" data-onclick="App.billParts('${item.key}', this)">${item.name}<span class="chev" aria-hidden="true"> ›</span></button><div class="sub-s">${xs.every(x => billOnce(x.at)) ? '' : everyOf(xs[0].at) + ' · '}${n} parts</div><div class="show-s">${status}</div></td><td class="hide-s">${status}</td><td class="amt">${money$}</td><td class="act">${pay.length ? html`<button class="btn small primary" data-onclick="App.billPayAll('${pay.join(',')}')"${pay.length > 1 ? '' : html` aria-label="Record a payment for ${item.name}"`}>${pay.length > 1 ? 'Record all' : recordLabel}</button> ` : ''}<button class="btn small" data-onclick="App.billParts('${item.key}', this)">Parts</button></td></tr>`;
     return html`${heading}${htmlList(xs.map(x => rowOf(x, true, item.key)))}`;
   };
   const rowsOf = (items: ApiData[]) => {
@@ -370,36 +377,46 @@ async function saveBill() {
   });
 }
 
-/* Pay now: opens the new-transaction form filled in from the bill (name, amount, today, the bill link) and, from the bill's latest charge, the
-   account, category and budget it was paid with. Nothing is saved until the form is confirmed. */
+/* Record payment: opens the new-transaction form filled in from the bill (name, today, the bill link) and from its latest charge (the amount, and the
+   account, category and budget it was paid with). It moves no money, and nothing is saved until the form is confirmed. */
+// The bill's latest charge: the parts of that transaction that paid this bill, and what they come to in the bill's own currency.
+// Firefly's own figures: this goes into a transaction, so it is never the converted one.
+async function lastCharge(id: string, at: ApiData): Promise<{ part: ApiData, amount: number | null } | null> {
+  try {
+    const gs = await api('/bills/' + id + '/transactions?limit=1'), all: ApiData[] = gs.data && gs.data[0] && gs.data[0].attributes.transactions || [];
+    const mine = all.filter(t => String(t.bill_id) === id), parts = (mine.length ? mine : all.slice(0, 1)).filter(t => t.type === 'withdrawal'), B = String(at.currency_code || '');
+    if (!parts.length) return null;
+    const own = parts.map(t => String(t.currency_code || '') === B || !B ? num(t.amount) : String(t.foreign_currency_code || '') === B && num(t.foreign_amount) > 0 ? num(t.foreign_amount) : null);
+    return { part: parts[0], amount: own.includes(null) ? null : own.reduce<number>((s, v) => s + v!, 0) };
+  } catch { return null; }      // the form still opens without it
+}
+// What it cost last time, as a price can have gone up since the bill was set up. For a fixed bill a last charge well under it was only part of a payment.
+function payAmount(at: ApiData, last: number | null | undefined) {
+  const min = num(at.amount_min), max = num(at.amount_max), v = last && (min !== max || last >= min * .9) ? last : at.amount_avg != null ? num(at.amount_avg) : (min + max) / 2;
+  return Math.round(v * 100) / 100;
+}
 async function billPay(id: string) {
   const at = S.billCache && S.billCache[id]; if (!at) return;
   await lists();
-  let last: ApiData | null = null;
-  try { const gs = await api('/bills/' + id + '/transactions?limit=1'); const t = gs.data && gs.data[0] && (gs.data[0].attributes.transactions || [])[0]; if (t && t.type === 'withdrawal') last = t; } catch { /* the form still opens without them */ }
-  const fixed = num(at.amount_min) === num(at.amount_max), L = S.lists!;
-  // as Firefly has it, in the bill's own currency: this goes into a transaction, so it is never the converted figure
-  const B = String(at.currency_code || ''), lastIn = last ? (String(last.currency_code || '') === B || !B ? num(last.amount) : String(last.foreign_currency_code || '') === B && num(last.foreign_amount) > 0 ? num(last.foreign_amount) : null) : null;
-  const amount = fixed || lastIn == null ? (at.amount_avg != null ? num(at.amount_avg) : (num(at.amount_min) + num(at.amount_max)) / 2) : lastIn;
-  const own = last && L.own.some(a => String(a.id) === String(last!.source_id)) ? String(last.source_id) : '';
-  newTx({ type: 'withdrawal', description: at.name, amount: String(Math.round(amount * 100) / 100), counter: last && last.destination_name || at.name, bill: id,
-    category: last && last.category_name || '', budget: last && last.budget_id ? String(last.budget_id) : '', ...(own ? { account: own } : {}), ...(B ? { fa: String(Math.round(amount * 100) / 100), fc: B } : {}) });
+  const charge = await lastCharge(id, at), last = charge && charge.part, L = S.lists!, B = String(at.currency_code || ''), amount = payAmount(at, charge && charge.amount);
+  const own = last && L.own.some(a => String(a.id) === String(last.source_id)) ? String(last.source_id) : '';
+  newTx({ type: 'withdrawal', description: at.name, amount: String(amount), counter: last && last.destination_name || at.name, bill: id,
+    category: last && last.category_name || '', budget: last && last.budget_id ? String(last.budget_id) : '', ...(own ? { account: own } : {}), ...(B ? { fa: String(amount), fc: B } : {}) });
   // Paid from an account in another currency: the bill's amount is the foreign amount and the account's own amount is an estimate at today's rate
   const f = S.form, sc = f && L.byId[f.src] && L.byId[f.src].currency;
   if (f && B && sc && String(sc) !== B) { const pr = convertToPrimary(amount, B), est = pr == null ? null : convertFromPrimary(pr, String(sc)); f.splits[0].amount = est == null ? '' : String(Math.round(est * 100) / 100); renderTxForm(); }
 }
 
-/* Pay all: every unpaid part of a split bill as one transaction with a split for each part (each linked to its own bill), in the form to confirm.
-   Parts paid from different accounts are paid one by one from the expanded rows instead. */
+/* Record all: every unpaid part of a split bill as one transaction with a split for each part (each linked to its own bill), in the form to confirm.
+   Parts paid from different accounts are recorded one by one from the expanded rows instead. */
 async function billPayAll(ids: string) {
   const list = ids.split(',').filter(i => S.billCache && S.billCache[i]);
   if (list.length < 2) { if (list[0]) await billPay(list[0]); return; }
-  await billPay(list[0]);
-  const f = S.form, cache = S.billCache!;
+  const cache = S.billCache!, [lasts] = await Promise.all([Promise.all(list.slice(1).map(id => lastCharge(id, cache[id]))), billPay(list[0])]);
+  const f = S.form;
   if (!f || f.splits.length !== 1) return;
-  list.slice(1).forEach(id => {
-    const at = cache[id], amount = at.amount_avg != null ? num(at.amount_avg) : (num(at.amount_min) + num(at.amount_max)) / 2;
-    f.splits.push({ ...blankSplit(), description: at.name, amount: String(Math.round(amount * 100) / 100), counter: f.splits[0].counter, bill: id, category: f.splits[0].category, budget: f.splits[0].budget });
+  list.slice(1).forEach((id, i) => {
+    f.splits.push({ ...blankSplit(), description: cache[id].name, amount: String(payAmount(cache[id], lasts[i] && lasts[i].amount)), counter: f.splits[0].counter, bill: id, category: f.splits[0].category, budget: f.splits[0].budget });
   });
   const base = billPart(cache[list[0]].name);
   f.title = base ? base.base : cache[list[0]].name;
@@ -415,7 +432,7 @@ function billParts(key: string, from?: HTMLElement) {
   if (btn) btn.setAttribute('aria-expanded', String(open));
 }
 
-// Pay now on a credit card (Overview): a transfer into the card for what is owed; nothing is saved until the form is confirmed
+// Record payment on a credit card (Overview): a transfer into the card for what is owed; nothing is saved until the form is confirmed
 async function cardPay(id: string) {
   await lists();
   const a = S.lists!.accounts.find(x => String(x.id) === String(id)); if (!a) return;

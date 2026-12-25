@@ -1,7 +1,7 @@
 import { html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { withAuth } from '../core/auth';
-import { App, S, arr, el, fmtDay, money } from '../core/base';
+import { type ApiData, App, S, arr, el, fmtDay, money } from '../core/base';
 import { confirmBox, opt, toast } from '../core/dom';
 import { normGroup } from '../core/feed';
 import { fmtSize, saveBlob } from '../core/helpers';
@@ -44,6 +44,12 @@ export async function sendFile(jid: string, f: File) {
   toast('Uploading ' + f.name + '…');
   const res = await api('/attachments', { method: 'POST', body: { filename: f.name, title: f.name, attachable_type: 'TransactionJournal', attachable_id: jid } });
   await api('/attachments/' + res.data.id + '/upload', { method: 'POST', raw: f, contentType: 'application/octet-stream' });
+}
+// The same file on another transaction as well
+export async function copyFile(jid: string, a: ApiData) {
+  const { filename, title, notes } = a.attributes, blob: Blob = await api('/attachments/' + a.id + '/download', { as: 'blob' });
+  const res = await api('/attachments', { method: 'POST', body: { filename, title: title || filename, ...(notes ? { notes } : {}), attachable_type: 'TransactionJournal', attachable_id: jid } });
+  await api('/attachments/' + res.data.id + '/upload', { method: 'POST', raw: blob, contentType: 'application/octet-stream' });
 }
 async function uploadAtt(jid: string, input: HTMLInputElement) {
   const files = [...input.files!]; if (!files.length) return;

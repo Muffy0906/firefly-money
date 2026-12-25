@@ -1,8 +1,7 @@
 import { html } from '../core/html';
 import { getAll } from '../core/api';
-import { type ApiData, absDiff, arr, fmtD, fmtDate, fmtDay, isoDate, money0, moneyIn, num, sumDiff, todayIso, txHref } from '../core/base';
+import { type ApiData, absDiff, arr, fmtD, fmtDate, fmtDay, isoDate, money0, sumDiff, todayIso, txHref } from '../core/base';
 import { normGroup } from '../core/feed';
-import { isForeign } from '../core/fx';
 import { addDays, daysBetween } from '../core/helpers';
 import { t } from '../core/spanish';
 import { insight, lessRefundTx, type Refund, refundsIn } from '../features/refunds';
@@ -101,11 +100,6 @@ export const lastMonthSoFar = (cur: Span, prev: Span, today: string): Span => { 
 export function nextDay(day: number, today = todayIso()) {
   const y = +today.slice(0, 4), m = +today.slice(5, 7) - 1, on = (k: number) => isoDate(new Date(y, m + k, Math.min(day, new Date(y, m + k + 1, 0).getDate()), 12));
   return on(0) >= today ? on(0) : on(1);
-}
-// What a bill comes to. One in another currency with no exchange rate can't be added up, so it keeps its own
-export function billMoney(amount: number, parts: ApiData[]) {
-  const code = String(parts[0].attributes.currency_code || '');
-  return amount || !isForeign(code) ? money0(amount) : moneyIn(parts.reduce((s, p) => s + (num(p.attributes.amount_min) + num(p.attributes.amount_max)) / 2, 0), code);
 }
 
 /* ---------- Months as bars ---------- */

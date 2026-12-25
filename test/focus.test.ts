@@ -225,6 +225,10 @@ describe('the charts', () => {
     expect(line.querySelectorAll('.draw')).toHaveLength(1); expect(line.querySelectorAll('.fm-hit')).toHaveLength(4);
     for (const el of [bars, line]) expect(el.innerHTML).not.toMatch(/NaN|Infinity|undefined/);
   });
+  it('pick out nothing when everything is paid, where the bars that stand out are the ones still to pay', () => {
+    const on = (pick: boolean) => draw(p.bars(pts(5, 9, 7), { label: 'x', thin: true, pick })).querySelectorAll('.fm-col.on').length;
+    expect(on(false)).toBe(3); expect(on(true)).toBe(0);
+  });
   it('cut one day far above the rest short and write its amount, so the others can still be read', () => {
     const el = draw(p.bars(pts(20, 35, 2000, 15, 40, 25, 30), { label: 'x', thin: true })), h = [...el.querySelectorAll('.bar')].map(b => +b.getAttribute('height')!);
     expect(el.querySelectorAll('.bar.cut')).toHaveLength(1); expect(el.querySelector('.fm-lowt')!.textContent).toBe(money0(2000));
