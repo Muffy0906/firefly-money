@@ -421,7 +421,10 @@ async function addRate(f: HTMLFormElement) {
   if (f.f.value === f.t.value) return toast('Pick two different currencies.');
   await withAuth(async () => { await api('/exchange-rates', { method: 'POST', body: { from: f.f.value, to: f.t.value, rate: String(num(f.r.value)), date: f.d.value } }); toast('Rate added'); route(); });
 }
-async function deleteRate(id: string) { await withAuth(async () => { await api('/exchange-rates/' + id, { method: 'DELETE' }); toast('Rate removed'); route(); }); }
+async function deleteRate(id: string) {
+  if (!await confirmBox('Remove this exchange rate?', 'Amounts it converted will use another rate you have, or show as not converted.', 'Remove')) return;
+  await withAuth(async () => { await api('/exchange-rates/' + id, { method: 'DELETE' }); toast('Rate removed'); route(); });
+}
 async function exportData(kind: string, btn: HTMLButtonElement) {
   btn.disabled = true;
   await withAuth(async () => {

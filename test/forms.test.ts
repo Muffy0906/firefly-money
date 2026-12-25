@@ -184,7 +184,8 @@ describe('rules', () => {
 
 describe('reconcile', () => {
   it('works out the difference as rows are ticked, and marks them', async () => {
-    await open('reconcile/3'); expect($('rc-actions').querySelector<HTMLButtonElement>('.primary')!.disabled).toBe(true);
+    await open('reconcile/3'); expect(String(S.pageHtml)).toContain('Ticked balance');     // part of the page, not filled in after it slides in
+    expect($('rc-actions').querySelector<HTMLButtonElement>('.primary')!.disabled).toBe(true);
     App.recAll(true); const n = S.rec.checked.size; expect(n).toBeGreaterThan(1); expect(text($('rc-actions'))).toContain('Mark ' + n + ' as reconciled');
     const box = view().querySelector<HTMLInputElement>('input[data-rec]')!; box.checked = false; App.recTick(box); expect(S.rec.checked.size).toBe(n - 1);
     App.recAll(false); box.checked = true; App.recTick(box);
@@ -202,6 +203,7 @@ describe('clean up', () => {
     await open('cleanup'); const form = view().querySelector<HTMLFormElement>('.cleanup form')!, boxes = [...form.querySelectorAll<HTMLInputElement>('input[name=id]')];
     expect(boxes.length).toBeGreaterThan(0); App.cleanupAll(form.querySelector('.panel-head button')!); expect(boxes.every(b => b.checked)).toBe(true);
     boxes.forEach((b, i) => { b.checked = !i; }); App.cleanupCount(boxes[0]); expect(text(form.querySelector(':scope > .btn'))).toBe('Delete 1 selected');
+    boxes.forEach(b => { b.checked = true; }); App.cleanupCount(boxes[0]); expect(text(form.querySelector('.panel-head button'))).toBe('Select none'); boxes.forEach((b, i) => { b.checked = !i; }); App.cleanupCount(boxes[0]);
     const p = App.cleanupDelete(form); await confirm(); await p; expect(writes().map(x => x.method + ' ' + x.path)).toEqual(['DELETE /' + (/payees|sources/.test(form.dataset.kind!) ? 'accounts' : form.dataset.kind) + '/' + boxes[0].value]);
   });
 });

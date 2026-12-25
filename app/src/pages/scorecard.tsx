@@ -113,7 +113,7 @@ VIEWS.scorecard = async (r, paint) => {
   const s = await loadScore();
   if (!s) return paint(html`${head('Money scorecard', 'Where your habits stand')}<section class="panel"><div class="center-empty">Firefly isn’t answering, so nothing is shown.</div></section>`);
   scoreForShare(s);
-  const share = s.fresh ? '' : html`<button type="button" class="btn primary" data-onclick="App.scorePreview()">Share</button>`;
+  const share = s.fresh ? '' : html`<button type="button" class="btn primary" data-fold data-onclick="App.scorePreview()">Share</button>`;
   paint(html`${head('Money scorecard', s.fresh ? 'Where your habits stand' : 'Six ratings from the last 6 months', share)}${scorecardPage(s)}`);
 };
 

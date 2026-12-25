@@ -35,22 +35,28 @@ VIEWS.reconcile = async (r, paint) => {
   rows.sort((x, y) => String(x.date).localeCompare(String(y.date)));
   if (!paint.live) return;
   S.rec = { a, rows, startBal: num(before.data.attributes.current_balance), owed, start, end, checked: new Set(rows.filter(x => x.rec).map(x => x.jid)) };
-  paint(html`${backLink('#/account/' + a.id, a.name)}${head('Reconcile ' + a.name, 'Tick off each transaction that appears on your statement until the difference is zero.', '')}<section class="panel" style="margin-bottom:var(--card-gap)"><div class="grid2" style="grid-template-columns:repeat(3,1fr);gap:0 16px"><label>Statement start<input type="date" id="rc-start" value="${start}" data-onchange="App.recDates()"></label><label>Statement end<input type="date" id="rc-end" value="${end}" data-onchange="App.recDates()"></label><label>${owed ? 'Statement balance owed' : 'Statement ending balance'}<input type="number" step="0.01" id="rc-bal" value="${r.q.balance || ''}" data-oninput="App.recCalc()" placeholder="From your statement"></label></div><div class="kpis" id="rc-kpis" style="margin:4px 0 0"></div><div id="rc-actions" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"></div></section><section class="panel flush">${rows.length ? html`<table class="tbl"><thead><tr><th class="sel"><input type="checkbox" data-onchange="App.recAll(this.checked)" aria-label="Tick all"></th><th>Date</th><th>Description</th><th class="r">Amount</th></tr></thead><tbody>${htmlList(rows.map(x => html`<tr><td class="sel"><input type="checkbox" data-rec="${x.jid}" aria-label="Tick ${x.desc || 'transaction'}"${S.rec.checked.has(x.jid) ? ' checked' : ''}${x.rec ? html` disabled title="Already reconciled"` : ''} data-onchange="App.recTick(this)"></td><td class="date">${fmtDay(x.date)}</td><td class="desc">${x.desc}${x.rec ? html` <span class="chip good">Reconciled</span>` : ''}</td><td class="amt ${x.amt < 0 ? 'neg' : 'pos'}">${x.amt > 0 ? '+' : ''}${recMoney(x.amt)}</td></tr>`))}</tbody></table>`
+  const fig = recFigures(r.q.balance || '');      // in the page itself: it may still be sliding in, with no boxes to fill yet
+  paint(html`${backLink('#/account/' + a.id, a.name)}${head('Reconcile ' + a.name, 'Tick what’s on your statement', '')}<section class="panel" style="margin-bottom:var(--card-gap)"><div class="grid2 rc-fields"><label>Statement start<input type="date" id="rc-start" value="${start}" data-onchange="App.recDates()"></label><label>Statement end<input type="date" id="rc-end" value="${end}" data-onchange="App.recDates()"></label><label>${owed ? 'Statement balance owed' : 'Statement ending balance'}<input type="number" step="0.01" id="rc-bal" value="${r.q.balance || ''}" data-oninput="App.recCalc()" placeholder="From your statement"></label></div><div class="kpis" id="rc-kpis" style="margin:4px 0 0">${fig.kpis}</div><div id="rc-actions" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">${fig.actions}</div></section><section class="panel flush">${rows.length ? html`<table class="tbl"><thead><tr><th class="sel"><input type="checkbox" data-onchange="App.recAll(this.checked)" aria-label="Tick all"></th><th>Date</th><th>Description</th><th class="r">Amount</th></tr></thead><tbody>${htmlList(rows.map(x => html`<tr><td class="sel"><input type="checkbox" data-rec="${x.jid}" aria-label="Tick ${x.desc || 'transaction'}"${S.rec.checked.has(x.jid) ? ' checked' : ''}${x.rec ? html` disabled title="Already reconciled"` : ''} data-onchange="App.recTick(this)"></td><td class="date">${fmtDay(x.date)}</td><td class="desc">${x.desc}${x.rec ? html` <span class="chip good">Reconciled</span>` : ''}</td><td class="amt ${x.amt < 0 ? 'neg' : 'pos'}">${x.amt > 0 ? '+' : ''}${recMoney(x.amt)}</td></tr>`))}</tbody></table>`
       : html`<div class="center-empty">No transactions in this period.</div>`}</section>`);
-  recCalc();
 };
-function recCalc() {
-  const R: Rec = S.rec; if (!R) return;
+// The figures and buttons for what is ticked and the statement's balance as typed
+function recFigures(typed: string) {
+  const R: Rec = S.rec;
   const disp = (v: number) => R.owed ? -v : v;
   const cleared = R.startBal + R.rows.filter(x => R.checked.has(x.jid)).reduce((s, x) => s + x.amt, 0);
-  const raw = el<HTMLInputElement>('rc-bal').value.trim(), stmt = raw === '' ? null : (R.owed ? -num(raw) : num(raw));
+  const raw = typed.trim(), stmt = raw === '' ? null : (R.owed ? -num(raw) : num(raw));
   const diff = stmt === null ? null : Math.round((stmt - cleared) * 100) / 100;
   const newly = R.rows.filter(x => R.checked.has(x.jid) && !x.rec).length;
-  el('rc-kpis').innerHTML =
-    String(html`${kpi(html`Balance before ${fmtDay(R.start)}`, recMoney(disp(R.startBal)), null)}${kpi('Ticked balance', recMoney(disp(cleared)), null)}${kpi('Difference', diff === null ? '—' : diff === 0 ? 'Balanced ✓' : recMoney(disp(diff)), null, diff === null ? '' : diff === 0 ? 'pos' : 'neg')}`);
-  el('rc-actions').innerHTML =
-    String(html`<button class="btn primary" data-onclick="App.recFinish()"${newly ? '' : ' disabled'}>Mark ${newly} as reconciled</button>${diff ? html`<button class="btn" data-onclick="App.recAdjust()">Add a ${recMoney(Math.abs(diff))} adjustment</button>` : ''}`);
   R.diff = diff;
+  return {
+    kpis: html`${kpi(html`Balance before ${fmtDay(R.start)}`, recMoney(disp(R.startBal)), null)}${kpi('Ticked balance', recMoney(disp(cleared)), null)}${kpi('Difference', diff === null ? '—' : diff === 0 ? 'Balanced ✓' : recMoney(disp(diff)), null, diff === null ? '' : diff === 0 ? 'pos' : 'neg')}`,
+    actions: html`<button class="btn primary" data-onclick="App.recFinish()"${newly ? '' : ' disabled'}>Mark ${newly} as reconciled</button>${diff ? html`<button class="btn" data-onclick="App.recAdjust()">Add a ${recMoney(Math.abs(diff))} adjustment</button>` : ''}`,
+  };
+}
+function recCalc() {
+  if (!S.rec) return;
+  const fig = recFigures(el<HTMLInputElement>('rc-bal').value);
+  el('rc-kpis').innerHTML = String(fig.kpis); el('rc-actions').innerHTML = String(fig.actions);
 }
 function recTick(cb: HTMLInputElement) { cb.checked ? S.rec.checked.add(cb.dataset.rec) : S.rec.checked.delete(cb.dataset.rec); recCalc(); }
 function recAll(on: boolean) { document.querySelectorAll<HTMLInputElement>('input[data-rec]:not(:disabled)').forEach(cb => { cb.checked = on; on ? S.rec.checked.add(cb.dataset.rec) : S.rec.checked.delete(cb.dataset.rec); }); recCalc(); }

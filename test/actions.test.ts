@@ -27,7 +27,7 @@ describe('settings', () => {
   it('adds and removes a rate and a webhook, refusing what can’t work', async () => {
     await open('settings'); await App.addRate(formOf({ f: 'USD', t: 'USD', r: '1', d: '2026-10-01' })); expect(toastText()).toContain('two different currencies');
     await App.addRate(formOf({ f: 'EUR', t: 'USD', r: '1.1', d: '2026-10-01' })); expect(last()).toMatchObject({ path: '/exchange-rates', body: { from: 'EUR', to: 'USD', rate: '1.1' } });
-    await App.deleteRate('4'); expect(last()).toMatchObject({ method: 'DELETE', path: '/exchange-rates/4' });
+    const r = App.deleteRate('4'); expect(await confirm()).toContain('Remove this exchange rate?'); await r; expect(last()).toMatchObject({ method: 'DELETE', path: '/exchange-rates/4' });
     const n = writes().length; await App.addHook(formOf({ t: 'Ping', u: 'ftp://x', w: 'A', r: 'B' })); expect(writes()).toHaveLength(n);
     await App.addHook(formOf({ t: 'Ping', u: 'https://example.com/x', w: 'A', r: 'B' })); expect(last()).toMatchObject({ path: '/webhooks', body: { url: 'https://example.com/x', active: true } });
     await App.toggleHook('1', false); expect(last()).toMatchObject({ method: 'PUT', body: { active: false } });

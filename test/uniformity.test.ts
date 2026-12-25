@@ -14,7 +14,7 @@ describe('card inset', () => {
 describe('edge-to-edge rows inside a card', () => {
   it('keep 16px from the card edge on a phone (12px on a 320 phone), not the old 8px', () => {
     expect(css).toContain('.panel.flush .tbl:not(.feed) :is(th, td):first-child { padding-left: 16px; }');
-    expect(css).toContain('.panel.flush .tbl:not(.feed) :is(th, td):last-child { padding-right: 16px; }');
+    expect(css).toContain('.panel.flush .tbl:not(.feed) :is(th, td):is(:last-child, :has(+ .hide-s:last-child)) { padding-right: 16px; }');
     expect(css).toContain('.panel.flush .tbl:not(.feed) :is(th, td):first-child { padding-left: 12px; }');
   });
   it('the bills table keeps Pay now and Edit inside the card at 320px', () => {
@@ -22,7 +22,7 @@ describe('edge-to-edge rows inside a card', () => {
     expect(css).toContain('.tbl.bills-tbl .act .btn { padding-inline: 12px; }');
   });
   it('the swipe hint inside a card is inset like the rows, and the last row adds no bottom padding', () => {
-    expect(css).toContain('.panel > .swipe-hint { margin: 0; padding: 12px 16px 4px; }');
+    expect(css).toContain('\n.swipe-hint { margin: 0; padding: 12px 16px; }');
     expect(css).toContain('.panel > .list > .row:last-child { padding-bottom: 0; }');
   });
   it('the activity heatmap card uses a 4px-grid inset', () => {

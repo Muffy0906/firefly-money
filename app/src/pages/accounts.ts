@@ -326,8 +326,7 @@ async function saveAccount() {
 async function deleteAccount(id: string) {
   const type = S.lists?.byId[id]?.type, list = '#/accounts' + (type === 'expense' || type === 'revenue' ? '?tab=' + type : '');
   if (!await confirmBox('Delete this account?', 'Firefly III will also delete every transaction that uses this account. This cannot be undone. To keep the history, uncheck "Active" instead.')) return;
-  try { await api('/accounts/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast('Account deleted'); location.hash = list; }
-  catch (e) { formError((e as Error).message); }
+  await busy(null, async () => { await api('/accounts/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast('Account deleted'); location.hash = list; });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

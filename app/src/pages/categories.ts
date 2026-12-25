@@ -1,7 +1,7 @@
 import { html, htmlList } from '../core/html';
 import { AuthError, api } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
-import { busy, showLogin } from '../core/auth';
+import { busy, showLogin, withAuth } from '../core/auth';
 import { App, S, absDiff, arr, el, money, money0, monthRange, type ApiData, type Period, viewPeriod, viewYM, txHref } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, ICON_X, monthNav, openDrawer, toast, emptyState } from '../core/dom';
 import { invalidate, lists } from '../core/lists';
@@ -42,7 +42,7 @@ VIEWS.categories = async (r, paint) => {
     return html`<tr><td><a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${x.now ? money(x.now) : html`<span class="neutral">—</span>`}</td>${!cmp ? '' : html`<td class="r hide-s sub-s">${!spPrev ? waitNum(80) : x.prev ? html`${Math.abs(d) < 1 ? 'Same' : html`<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${money0(Math.abs(d))}</span>`} vs ${money0(x.prev)}` : ''}</td>`}${earned ? html`<td class="amt hide-s">${!inNow ? waitNum() : x.inc ? html`<span class="pos">${money(x.inc)}</span>` : html`<span class="neutral">—</span>`}</td>` : ''}<td class="act"><button class="btn small" data-onclick="App.categoryForm('${x.id}')">Edit</button></td></tr>`;
   }));
   const tags = htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${t.name}</a><button title="Delete tag" data-onclick="App.deleteTag('${t.id}')">${ICON_X}</button></span>`));
-  paint(html`${head('Categories & tags', 'How your spending is grouped', html`${monthNav(true, undefined, true)}${customizeButton('categories', true)}<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>`)}${chart}<section class="panel flush" style="margin-bottom:var(--card-gap)">${rows ? html`<table class="tbl"><thead><tr><th>Category</th><th class="r">Spent ${all ? 'all time' : 'in ' + cur.short}</th>${!cmp ? '' : html`<th class="r hide-s">vs ${prev.short}</th>`}${earned ? html`<th class="r hide-s">Earned</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
+  paint(html`${head('Categories', 'How your spending is grouped', html`${monthNav(true, undefined, true)}${customizeButton('categories', true)}<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>`)}${chart}<section class="panel flush" style="margin-bottom:var(--card-gap)">${rows ? html`<table class="tbl"><thead><tr><th>Category</th><th class="r">Spent ${all ? 'all time' : 'in ' + cur.short}</th>${!cmp ? '' : html`<th class="r hide-s">vs ${prev.short}</th>`}${earned ? html`<th class="r hide-s">Earned</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
       : (cats.length ? html`<div class="center-empty">Nothing spent or earned in any category.</div>` : emptyState('categories', 'No categories yet', 'Categories show where your money goes. Create a few, or let rules fill them in as transactions arrive.', html`<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>`))}</section>${pageCard('categories', 'tags') ? html`<section class="panel"><div class="panel-head"><div><h2>Tags</h2><p class="lead">Pick a tag to see its transactions</p></div></div><form data-onsubmit="event.preventDefault();App.addTag(this.t)" style="display:flex;gap:12px;margin-bottom:20px;max-width:420px"><input type="text" name="t" placeholder="New tag name" style="flex:1" required><button class="btn">Add tag</button></form>${tags ? html`<div class="tagcloud">${tags}</div>` : html`${emptyNote('No tags yet.')}`}</section>` : ''}`);
   });
 };
@@ -70,15 +70,13 @@ async function addTag(input: HTMLInputElement) {
 async function deleteTag(id: string) {
   const t = (S.lists!.tags.find(x => x.id === id) || {}).name || 'this tag';
   if (!await confirmBox('Delete tag “' + t + '”?', 'The tag is removed from all transactions. The transactions themselves stay.')) return;
-  try { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); toast('Tag deleted'); route(); }
-  catch (e) { toast((e as Error).message); }
+  await withAuth(async () => { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); toast('Tag deleted'); route(); });
 }
 async function deleteThing(path: string, id: string, noun: string) {
   const extra = ({ budget: 'Transactions in this budget are kept but will no longer have a budget.', category: 'Transactions keep existing but lose this category.',
     bill: 'Linked transactions are kept.', 'piggy bank': 'The money saved stays in your account; only the goal is removed.' } as Record<string, string>)[noun] || '';
   if (!await confirmBox('Delete this ' + noun + '?', extra)) return;
-  try { await api('/' + path + '/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast(noun[0].toUpperCase() + noun.slice(1) + ' deleted'); route(); }
-  catch (e) { formError((e as Error).message); }
+  await busy(null, async () => { await api('/' + path + '/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast(noun[0].toUpperCase() + noun.slice(1) + ' deleted'); route(); });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

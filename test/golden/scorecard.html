@@ -1,12 +1,26 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Money scorecard</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">Six ratings from the last 6 months</p>
 </div>
 </div>
 <div class="actions">
-<button type="button" class="btn primary" data-onclick="App.scorePreview()">Share</button>
+<button type="button" class="btn primary" data-fold="" data-onclick="App.scorePreview()">Share</button>
 </div>
 </div>
 <div class="tabs" role="tablist" aria-label="Reports">

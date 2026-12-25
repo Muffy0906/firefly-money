@@ -74,11 +74,12 @@ VIEWS.cleanup = async (r, paint) => {
 };
 function cleanupCount(box: HTMLInputElement) {
   const f = box.form!, n = f.querySelectorAll('input[name=id]:checked').length, b = f.querySelector<HTMLButtonElement>(':scope > .btn')!;
+  f.querySelector('.panel-head .link')!.textContent = f.querySelector('input[name=id]:not(:checked)') ? 'Select all' : 'Select none';
   b.disabled = !n; b.textContent = n ? 'Delete ' + n + ' selected' : 'Delete selected';
 }
 function cleanupAll(btn: HTMLElement) {
   const boxes = [...btn.closest('form')!.querySelectorAll<HTMLInputElement>('input[name=id]')], on = boxes.some(b => !b.checked);
-  boxes.forEach(b => { b.checked = on; }); btn.textContent = on ? 'Select none' : 'Select all';
+  boxes.forEach(b => { b.checked = on; });
   if (boxes[0]) cleanupCount(boxes[0]);
 }
 async function cleanupDelete(f: HTMLFormElement) {

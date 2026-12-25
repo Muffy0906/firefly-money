@@ -53,4 +53,9 @@ describe('bill payments in the bill’s own currency', () => {
     const { sum } = billDays([bill('INR', '100000', ['2026-12-01'], [inr, usd])], '2026-11-28', { start: '2026-11-01', end: '2026-11-30' });
     expect(Math.round(sum.paid)).toBe(Math.round(100000 / 85));
   });
+  it('a bill with no exchange rate keeps its own amount in the calendar, instead of $0', () => {
+    FX.rates = {}; FX.loaded = true;
+    const { days } = billDays([bill('INR', '100000', ['2026-12-09'], [])], '2026-12-01', DEC);
+    expect(JSON.stringify(days)).toContain('"own":{"v":100000,"code":"INR"}');
+  });
 });

@@ -1,13 +1,33 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Rules</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn primary" data-onclick="App.headAdd()" aria-label="New rule">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 5v14M5 12h14">
+</path>
+</svg>
+</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">5 rules in 3 groups</p>
 </div>
 </div>
 <div class="actions">
-<button class="btn" data-onclick="App.groupForm()">+ New group</button>
-<button class="btn primary" data-onclick="App.ruleForm()">+ New rule</button>
+<button class="btn" data-fold="" data-onclick="App.groupForm()">+ New group</button>
+<button class="btn primary" data-add="New rule" data-onclick="App.ruleForm()">+ New rule</button>
 </div>
 </div>
 <div class="tabs" role="tablist" aria-label="Categories &amp; rules">
