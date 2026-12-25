@@ -13,10 +13,11 @@ import { kpi } from '../core/ui';
 import { t } from '../core/spanish';
 
 /* ---------- Loan history (payments into each loan) ---------- */
-export async function loanHistory(loans: Account[]) {
+// strict: a loan whose payments can't be read is an error, not a loan nothing is paid on
+export async function loanHistory(loans: Account[], strict = false) {
   const out: any = {};
   await Promise.all(loans.map(async l => {
-    const groups = (await getAll('/accounts/' + l.id + '/transactions').catch(() => [])).map(normGroup);
+    const groups = (await getAll('/accounts/' + l.id + '/transactions').catch(e => { if (strict) throw e; return []; })).map(normGroup);
     const pays: { d: string, a: number, from: string, bill: string }[] = [];
     let borrowed = Math.abs(l.opening), repaid = 0, charged = 0;
     groups.forEach(g => g.splits.forEach(s => {

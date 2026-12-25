@@ -8,7 +8,7 @@ import { lists } from '../core/lists';
 import { type RouteInfo, VIEWS, hashWith, parseHash, route, viewFor } from '../core/router';
 import { openPalette } from './palette';
 import { bindSwipe } from './phone';
-import { newTx } from './txform';
+import { filling, newTx } from './txform';
 
 /* Polish: prefetch on hover, after-paint effects, chart tooltips, quick add and keyboard shortcuts,
    payee memory, undo for deletes, instant rules filter. */
@@ -211,8 +211,24 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Payee memory: fill category/budget from the last time ---------- */
-export async function payeeFill(i: number, name: string) {
+export function payeeFill(i: number, name: string) {
+  const p = fillFromPayee(i, name); filling.add(p);
+  return p.finally(() => filling.delete(p));
+}
+async function fillFromPayee(i: number, name: string) {
   const f = S.form; if (!f || !name || !name.trim()) return;
+  // This part of the form, unless the form was closed or another name typed since: then the answer is no longer wanted
+  const part = () => {
+    const card = S.form === f ? document.querySelector<HTMLElement>('#txForm .split[data-i="' + i + '"]') : null, who = card?.querySelector<HTMLInputElement>('[data-k="counter"]')?.value.trim();
+    return card && (!who || sameName(who, name)) ? card : null;
+  };
+  // The category carried over from the last transaction was a guess for an empty form. Now there is a payee it goes: theirs
+  // replaces it, and one Money doesn't know starts without.
+  if (i === 0 && f.catPre) {
+    const cat = part()?.querySelector<HTMLInputElement>('[data-k="category"]');
+    if (cat && cat.value === f.catPre) cat.value = f.splits[0].category = '';
+    f.catPre = undefined;
+  }
   const L = S.lists!, pool = f.type === 'withdrawal' ? L.expense : L.revenue;
   const acc = pool.find(a => sameName(a.name, name)); if (!acc) return;
   try {
@@ -220,9 +236,8 @@ export async function payeeFill(i: number, name: string) {
     const mine = arr(res).map(normGroup).flatMap(g => g.splits).filter(x => x.source_id === acc.id || x.destination_id === acc.id);
     const s = mine.find(x => x.category) || mine[0];       // most recent one that was categorized
     const tagged = mine.find(x => x.tags.length);          // latest tagged movement for this payee
-    if ((!s && !tagged) || !S.form || S.form !== f) return;
-    const card = document.querySelector<HTMLElement>('#txForm .split[data-i="' + i + '"]'); if (!card) return;
-    const set = (k: string, v: string) => { const inp = card.querySelector<HTMLInputElement | HTMLSelectElement>('[data-k="' + k + '"]'); if (inp && (!inp.value || (k === 'category' && inp.value === f.catPre)) && v) { inp.value = v; inp.classList.add('filled'); f.splits[i][k] = v; return true; } return false; };
+    const card = part(); if (!card || (!s && !tagged)) return;
+    const set = (k: string, v: string) => { const inp = card.querySelector<HTMLInputElement | HTMLSelectElement>('[data-k="' + k + '"]'); if (inp && !inp.value && v) { inp.value = v; inp.classList.add('filled'); f.splits[i][k] = v; return true; } return false; };
     if (s) {
       // The account this payee is usually paid from, while the one the form opened with is untouched
       const usual = f.type === 'withdrawal' ? s.source_id : s.destination_id, sel = el<HTMLSelectElement>('f-main');

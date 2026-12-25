@@ -1,5 +1,5 @@
 import { html, htmlList, type Html } from '../core/html';
-import { getAll } from '../core/api';
+import { AuthError, getAll } from '../core/api';
 import { type ApiData, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
 import { head, ICON_X, opt, toast } from '../core/dom';
 import { type Group, normGroup } from '../core/feed';
@@ -70,16 +70,16 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   const L = await lists();
   const banks = L.own.filter(a => isAsset(a) && !isCard(a));
   const from = todayIso(), to = addDays(from, horizon);
-  const spendingP = recentSpending().catch(() => []), picked: string[] = LS.get('fcMonths', []);
+  const spendingP = recentSpending(), picked: string[] = LS.get('fcMonths', []);
   const monthsList = spendMonths((await spendingP).flatMap(g => g.splits.map(x => String(x.date))), from), used = chosenMonths(monthsList, picked);
   const only = used.custom ? used.months : [];
   // Deposits reach back to the earliest picked month, so its pay amounts can be used
   const depStart = only.length && only[0] + '-01' < addDays(from, -120) ? only[0] + '-01' : addDays(from, -120);
   const [deps, recs, bills, xfers] = await Promise.all([
     getAll('/transactions', { type: 'deposit', start: depStart, end: from }),
-    getAll('/recurrences').catch(() => []),
-    getAll('/bills', { start: billsFrom(from), end: to }).catch(() => []),     // from the 1st, to see bills still unpaid from earlier this month
-    getAll('/transactions', { type: 'transfer', start: addDays(from, -400), end: from }).catch(() => []),     // card payments, for projecting the next ones
+    getAll('/recurrences'),
+    getAll('/bills', { start: billsFrom(from), end: to }),     // from the 1st, to see bills still unpaid from earlier this month
+    getAll('/transactions', { type: 'transfer', start: addDays(from, -400), end: from }),     // card payments, for projecting the next ones
   ]);
   const depGroups = deps.map(normGroup);
   // Default account: the one your salary lands in.
@@ -102,7 +102,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
     const sign = accIds.includes(String(t.source_id)) ? (accIds.includes(String(t.destination_id)) ? 0 : -1) : accIds.includes(String(t.destination_id)) ? 1 : 0;
     if (sign) recurDates([...new Set(occ)].sort(), to, at.repeat_until ? String(at.repeat_until).slice(0, 10) : '').forEach(d => add(d, at.title, 'Recurring', sign * inPrimary(t.amount, t.currency_code), 'rec' + r.id));
   });
-  const loans = L.own.filter(a => isLiab(a) && a.debt > 0), [hist, spending] = await Promise.all([loanHistory(loans), spendingP]);
+  const loans = L.own.filter(a => isLiab(a) && a.debt > 0), [hist, spending] = await Promise.all([loanHistory(loans, true), spendingP]);
   const fcLoans: FcLoan[] = loans.map(l => {
     const h = hist[l.id], p = l.plan, last = h && h.last ? h.last : null;
     // The account the payments come from: the one named in the loan's plan, or the one that paid it last
@@ -450,7 +450,10 @@ async function safeCard() {
     const m = await forecastModel(LS.get('fcAccount', ''), fcHorizon());
     return html`<section class="panel"><div class="panel-head"><h2>${m.short ? 'Heads up' : 'Safe to spend'}</h2><a class="link" href="#/forecast">Forecast</a></div>${m.short ? html`<div class="total num neg">${money0(-m.short)}</div><p class="sub-s" style="margin:0">In the next ${horizonText(m.horizon)}, ${m.name} is projected to go ${shortText(m)}.</p>`
         : html`<div class="total num pos">${money0(m.safe)}</div><p class="sub-s" style="margin:0">${horizonText(m.horizon)} ahead · after upcoming bills, rent, card payoffs and loan payments</p>`}</section>`;
-  } catch (e) { return ''; }
+  } catch (e) {
+    if (e instanceof AuthError) return '';      // the sign-in screen is on its way
+    return html`<section class="panel"><div class="panel-head"><h2>Safe to spend</h2><a class="link" href="#/forecast">Forecast</a></div><div class="total num">—</div><p class="sub-s" style="margin:0">Can’t be worked out right now: not all of your bills and spending could be loaded.</p></section>`;
+  }
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

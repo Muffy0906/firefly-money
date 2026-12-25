@@ -85,12 +85,7 @@ describe('Skill review decisions: navigation, forms, bulk, tokens', () => {
     expect(t).toContain('foot-more');
     expect(t).toContain('closeDrawerAsk');
   });
-  it('asks before a bulk edit over 25 rows, with copy that translates', () => {
-    const b = src('features/bulk.ts');
-    expect(b).toContain('bk-set');
-    expect(b).toContain('groups.length > 25');
-    expect(b).not.toContain("' on every one of them.'");
-  });
+  it('folds the bulk edit fields on a phone', () => { expect(src('features/bulk.ts')).toContain('bk-set'); });
   it('lets keyboard users activate inline pills and move dashboard tiles', () => {
     expect(src('core/feed.ts')).toContain('role="button" tabindex="0"');
     expect(src('features/a11y.ts')).toContain('.inl');

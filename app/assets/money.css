@@ -1052,16 +1052,18 @@
   .nlchip em { font-style: normal; color: var(--muted); margin-right: 4px; }
   input.filled { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 35%, transparent); }
   .grab { display: none; }
-  /* Privacy: blur money everywhere (hover to peek on desktop) */
+  /* Privacy: blur money everywhere (hover to peek on desktop). Bigger figures need a stronger blur, or they can still be made out.
+     .hasamt: any other element with an amount in its words, marked by features/prefs.ts */
+  html.privacy .hasamt { filter: blur(max(7px, .35em)); }
   html.privacy .num, html.privacy .amt, html.privacy .big, html.privacy .val, html.privacy .total, html.privacy .insight .d, html.privacy .tip:not(.side-tip), html.privacy .hm-foot strong,
-  html.privacy .dhero .sub-s, html.privacy .sub, html.privacy .sub-s, html.privacy .kpi .val, html.privacy .st-p, html.privacy .bi-verdict, html.privacy .tl-moments li, html.privacy .ax-amt, html.privacy .bv { filter: blur(7px); transition: filter var(--t-hover); }
+  html.privacy .dhero .sub-s, html.privacy .sub, html.privacy .sub-s, html.privacy .kpi .val, html.privacy .st-p, html.privacy .bi-verdict, html.privacy .tl-moments li, html.privacy .ax-amt, html.privacy .bv { filter: blur(max(7px, .35em)); transition: filter var(--t-hover); }
   html.priv-snap .num, html.priv-snap .amt, html.priv-snap .big, html.priv-snap .val, html.priv-snap .total, html.priv-snap .insight .d, html.priv-snap .tip:not(.side-tip), html.priv-snap .hm-foot strong, html.priv-snap .dhero .sub-s, html.priv-snap .cat .sub, html.priv-snap .sub-s, html.priv-snap .kpi .val { transition: none; }
-  html.privacy .settings .sub-s { filter: none; }   /* Settings hints hold no amounts */
+  html.privacy .settings .sub-s:not(.hasamt) { filter: none; }   /* Settings hints hold no amounts */
   html.privacy .amtx { visibility: hidden; }
-  html.privacy[data-theme] .big { filter: blur(7px); }   /* (the themes' own .big glow would otherwise replace the blur) */
+  html.privacy[data-theme] .big { filter: blur(max(7px, .35em)); }   /* (the themes' own .big glow would otherwise replace the blur) */
   @media (hover: hover) { html.privacy[data-theme] .big:hover { filter: none; } }
   html.privacy .spark { opacity: .5; }
-  @media (hover: hover) { html.privacy .num:hover, html.privacy .amt:hover, html.privacy .val:hover, html.privacy .total:hover, html.privacy .big:hover { filter: none; } }
+  @media (hover: hover) { html.privacy .hasamt:hover, html.privacy .num:hover, html.privacy .amt:hover, html.privacy .val:hover, html.privacy .total:hover, html.privacy .big:hover { filter: none; } }
   /* Compact density */
   html.compact body { font-size: var(--fs-sm); }
   html.compact main { padding-top: 24px; }
@@ -3767,7 +3769,7 @@ html.focus-mode .ld:not([data-k="retry"]) { width: 120px; padding: 8px; border-r
 html.focus-mode .ld:not([data-k="retry"]) > .ld-row { display: none; } html.focus-mode .ld:not([data-k="retry"]) > .ld-track { margin-top: 0; }
 
 /* ---------- Hidden amounts: numbers this big need a wider blur, and the one written in a chart needs it too ---------- */
-html.privacy[data-theme].focus-mode .fm-num > :is(.big, .stat-v) { filter: blur(.3em); }
+html.privacy[data-theme].focus-mode .fm-num > :is(.big, .stat-v) { filter: blur(.35em); }
 @media (hover: hover) { html.privacy[data-theme].focus-mode .fm-num > :is(.big, .stat-v):hover { filter: none; } }
 html.privacy .fm-lowt { filter: blur(7px); }
 

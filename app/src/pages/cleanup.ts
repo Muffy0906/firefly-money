@@ -45,7 +45,7 @@ VIEWS.cleanup = async (r, paint) => {
   if (!document.querySelector('#view .cleanup-list[data-found]')) paint(looking('Reading your payees, categories, tags and budgets…', 5));
   const L = await lists(true);
   progress('Reading every transaction…', 15);
-  const [txs, recs] = await Promise.all([getAll('/transactions', { type: 'all' }), getAll('/recurrences').catch(() => [])]);
+  const [txs, recs] = await Promise.all([getAll('/transactions', { type: 'all' }), getAll('/recurrences')]);      // a failed read stops here: what it uses would look unused
   progress('Working out what nothing uses…', 35);
   const u = usedBy([...txs, ...recs]);
   const cand: Record<Kind, Item[]> = {

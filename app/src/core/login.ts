@@ -17,7 +17,7 @@ function firstPage() {
   const done = parseHash().name ? null : startBatching();
   void route().finally(() => done?.());
 }
-function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); }
+function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); if (App.reopenKept) void App.reopenKept().catch(() => {}); }
 // The Home Screen shortcut "Add expense" opens /?add=1: straight to a blank new expense with the quick-add field focused
 function openAddShortcut() {
   if (!/[?&]add=1\b/.test(location.search)) return;

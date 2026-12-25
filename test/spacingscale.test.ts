@@ -46,7 +46,7 @@ describe('sidebar and scorecard regressions', () => {
     expect(css).toMatch(/\.side \.nav \{ display: grid; gap: clamp\(0px, calc\(var\(--row, 40px\) - 24px\), 4px\); \}/);
   });
   it('hides amounts even under a theme glow, but not the sidebar tooltip', () => {
-    expect(css).toContain('html.privacy[data-theme] .big { filter: blur(7px); }');
+    expect(css).toContain('html.privacy[data-theme] .big { filter: blur(max(7px, .35em)); }');
     expect(css).toContain('html.privacy .tip:not(.side-tip)');
   });
   it('spaces the stacked scorecard cards by the card gap', () => {

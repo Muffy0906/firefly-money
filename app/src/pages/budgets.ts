@@ -2,7 +2,7 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin } from '../core/auth';
-import { App, S, arr, el, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type ApiData, type Period, viewPeriod, spentSum } from '../core/base';
+import { App, S, arr, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type ApiData, type Period, viewPeriod, spentSum } from '../core/base';
 import { inPrimary, isForeign } from '../core/fx';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, emptyState } from '../core/dom';
@@ -165,9 +165,15 @@ async function setLimit(bid: string, input: HTMLInputElement) {
   const cur = monthRange(S.y, S.m), lim = (S.budgetLimits || {})[bid], val = input.value.trim(), clear = val === '' || num(val) <= 0, parts: LimitPart[] = lim ? lim.parts : [];
   // The amount typed is in the main currency (that's what the column shows), so a limit Firefly kept in another currency is saved as a main-currency one
   const body = { amount: String(num(val)), start: cur.start, end: cur.end, ...(parts.some(p => p.cur) ? { currency_code: S.currency } : {}) };
+  // An amount for longer than this month (a quarter, a year) shows this month's share of it. Saving that box would leave the
+  // other months without a budget, so say what it does first
+  const wide = parts.find(p => p.start && p.end && (p.start < cur.start || p.end > cur.end)), back = () => { input.value = String(lim.amount); };
+  if (wide && parts.length === 1 && !await confirmBox('This amount covers ' + fmtDate(wide.start) + ' to ' + fmtDate(wide.end), 'The budget is ' + money(wide.amount) + ' for that whole time. '
+    + (clear ? 'Removing it here removes all of it.' : 'Saving ' + money(num(val)) + ' replaces it with an amount for ' + cur.label + ' only, so the rest of that time has none.'), clear ? 'Remove' : 'Replace')) return back();
   // Several amounts (weekly auto-budget, say) can't be edited as one number: the new amount replaces them all, once the person agrees
   if (parts.length > 1 && !await confirmBox(clear ? 'Remove all ' + parts.length + ' amounts?' : 'Replace ' + parts.length + ' amounts with one?',
-    clear ? 'This budget has ' + parts.length + ' amounts this month. They will all be removed.' : 'This budget has ' + parts.length + ' amounts this month (' + money0(lim.amount) + ' in all). They will be replaced by one amount of ' + money0(num(val)) + '.', clear ? 'Remove' : 'Replace')) { input.value = String(lim.amount); return; }
+    (clear ? 'This budget has ' + parts.length + ' amounts this month. They will all be removed.' : 'This budget has ' + parts.length + ' amounts this month (' + money0(lim.amount) + ' in all). They will be replaced by one amount of ' + money0(num(val)) + '.')
+    + (wide ? ' One of them also covers days outside this month.' : ''), clear ? 'Remove' : 'Replace')) return back();
   input.disabled = true;
   try {
     if (clear) await Promise.all(parts.map(p => api('/budgets/' + bid + '/limits/' + p.id, { method: 'DELETE' })));

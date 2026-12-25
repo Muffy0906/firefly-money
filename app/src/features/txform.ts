@@ -53,7 +53,7 @@ function useRecent(i: number) {
   const r = recents()[i], f = S.form; if (!r || !f || f.id) return;
   collectTx();
   const s = f.splits[0]; f.type = 'withdrawal';
-  s.description = r.d; s.amount = r.a; s.counter = r.p; s.category = r.c; s.budget = r.b;
+  s.description = r.d; s.amount = r.a; s.counter = r.p; s.category = r.c; s.budget = r.b; f.catPre = undefined;
   renderTxForm();
   if (r.p) void App.payeeFill(0, r.p);
   el('drawerBody').querySelector<HTMLInputElement>('[data-k=amount]')?.select();
@@ -93,6 +93,10 @@ export function newTx(preset: { type?: string, date?: string, account?: string, 
   renderTxForm();
 }
 const EDITABLE = ['withdrawal', 'deposit', 'transfer'];
+// Payee lookups still on their way (features/polish.ts). A save waits for them, so it has the payee's own category, but not
+// for long: a slow answer leaves the category empty.
+export const filling = new Set<Promise<void>>();
+const filled = () => filling.size ? Promise.race([Promise.allSettled(filling), new Promise(r => setTimeout(r, 4000))]) : null;
 let saving = false;      // guards against a double-tap or double-click firing two saves of the same form
 // The edit form for a saved transaction
 function formOf(g: Group): TxForm {
@@ -450,7 +454,10 @@ function nextTx(f: TxForm) {
 async function saveTx(formEl: HTMLFormElement) {
   if (saving) return;      // a second click/tap while the first save is still in flight
   saving = true;
-  try { await saveTxInner(formEl); } finally { saving = false; }
+  try {
+    const f = S.form; await filled();
+    if (S.form === f) await saveTxInner(formEl);      // not closed while it waited
+  } finally { saving = false; }
 }
 async function saveTxInner(formEl: HTMLFormElement) {
   collectTx();
@@ -487,7 +494,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     if (dup && !await confirmBox('Already have this one?', 'A transaction with the same description, amount and date is already there. Save it again?', 'Save anyway')) return;
   }
   const row = f.id && document.querySelector<HTMLElement>('#view tr[data-gid="' + f.id + '"]');
-  const undoBody = f.id ? restoreBody(S.formBase) : null;
+  const undoBody = f.id && !f.draft ? restoreBody(S.formBase) : null;      // reopened after signing in: what it was before isn't known
   // Adding another: the form waits for the answer, so a refused save never lands on top of the next one you're typing
   const again = !f.id && !f.refundOf && another, files = (!f.id && FILES.get(f)) || [], draft = f.draft ? drafts().find(d => d.id === f.draft) : undefined;
   if (again) { el('txForm')!.inert = true; el<HTMLButtonElement>('txSave').disabled = true; } else closeDrawer();
@@ -497,11 +504,12 @@ async function saveTxInner(formEl: HTMLFormElement) {
     const a = row.querySelector('.amt'); if (a && f.splits.length === 1 && f.type !== 'transfer') a.innerHTML = String(amtInner((f.type === 'deposit' ? 1 : -1) * Math.abs(num(f.splits[0].amount))));
     const c = row.querySelector('.catcol span'); if (c && f.splits.length === 1) { c.textContent = f.splits[0].category || '—'; }
   } else toast('Saving…');
+  let landed = false;      // Firefly has it: whatever fails after this, it must not be offered again
   try {
     let gid = '', unsent = '';
-    if (f.id) await api('/transactions/' + f.id, { method: 'PUT', body });
+    if (f.id) { await api('/transactions/' + f.id, { method: 'PUT', body }); landed = true; }
     else {
-      const res: ApiData = await api('/transactions', { method: 'POST', body });
+      const res: ApiData = await api('/transactions', { method: 'POST', body }); landed = true;
       if (f.refundOf && f.type === 'deposit') await linkRefund(res, f.refundOf.jid);
       gid = String(res?.data?.id || ''); if (gid) lookedAt([gid]);      // you know this one: To do doesn't show it as new
       // The transaction is in Firefly now, so a file that fails must not bring the form back
@@ -519,7 +527,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     else if (!gid || !undoAddBar(gid, said, draft, !again)) toast(said);
     route();
   } catch (e) {
-    if (e instanceof AuthError) { if (again) closeDrawer(); return showLogin(e.message); }
+    if (e instanceof AuthError) { closeDrawer(); if (!landed) keepForSignIn(f); return showLogin(e.message); }
     if (row) row.classList.remove('saving');
     // no answer came back (dropped connection, timeout, server error): Firefly may have saved it all the same
     if (!f.id && (!(e as ApiError).status || (e as ApiError).status! >= 500)) f.maybeSaved = true;
@@ -576,6 +584,26 @@ function saveDraft() {
   LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
   closeDrawer(); toast(f.files ? 'Saved as a draft without its files · attach them when you add it' : f.draft ? 'Draft updated' : 'Saved as a draft · find it at the top of Transactions'); route();
 }
+/* ---------- The sign-in ended with a transaction half typed: kept as a draft, and opened again after signing in ---------- */
+function keepForSignIn(f: TxForm) {
+  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlChips: '' };
+  LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
+  LS.set('reopen', { id, files: !!f.files });
+}
+// Called as the sign-in screen comes up. True when something waits for the next sign-in
+function keepTyped() {
+  if (S.form && el('txForm') && el('drawer').classList.contains('open')) {
+    collectTx();
+    if (JSON.stringify(S.form) !== S.formBase) keepForSignIn(S.form);
+  }
+  return !!LS.get('reopen', null);
+}
+async function reopenKept() {
+  const kept = LS.get('reopen', null) as { id: string, files: boolean } | null; if (!kept) return;
+  LS.set('reopen', null);
+  await lists(); openDraft(kept.id);
+  toast('Here’s what you were typing' + (kept.files ? ' · attach its files again' : ''));
+}
 function dropDraft(id: string) { LS.set('drafts', drafts().filter(d => d.id !== id)); }
 function openDraft(id: string) {
   const d = drafts().find(x => x.id === id); if (!d) return;
@@ -606,6 +634,8 @@ const methods = {
   refundTx,
   saveDraft,
   openDraft,
+  keepTyped,
+  reopenKept,
   deleteDraft,
   editTx,
   saveTx,

@@ -42,7 +42,7 @@ FOCUS_VIEWS[''] = async (r, paint) => {
         { label: 'Spending so far against ' + prev.label, zero: true, past: { v: was, name: prev.label, now: cur.label }, len, ticks: dayTicks(cur.start, len) })) }];
     // Safe to spend while the month is running; what was kept once it is over
     if (live) nums.push({ key: 'safe', label: 'Safe to spend', bad: !!(safe && safe.short), value: safe === undefined ? waitValue : safe ? money0(safe.short ? -safe.short : safe.safe) : '—', count: safe ? (safe.short ? -safe.short : safe.safe) : undefined,
-      sub: !safe ? '' : safe.short ? 'below zero on ' + fmtDay(safe.firstNeg || safe.minDate) : 'over the next ' + horizonText(safe.horizon), chart: wait(safe, safe && balanceLine('safe', safe)) });
+      sub: safe === null ? 'can’t be worked out right now' : !safe ? '' : safe.short ? 'below zero on ' + fmtDay(safe.firstNeg || safe.minDate) : 'over the next ' + horizonText(safe.horizon), chart: wait(safe, safe && balanceLine('safe', safe)) });
     else nums.push({ key: 'kept', label: 'Kept', value: money0(earned - spent), count: earned - spent, bad: earned < spent, sub: 'of ' + money0(earned) + ' earned' });
     // Net worth, as it was at the end of a month that is over
     const pts = (worthAll || []).filter(p => live || p.date <= cur.end), worth = pts.length ? pts[pts.length - 1].net : worthNow;

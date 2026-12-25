@@ -6,7 +6,7 @@
    - What the person is doing in is left alone: a focused or edited field keeps its value, an opened <details> stays
      open, a month label that is sliding keeps sliding, a map keeps its tiles. */
 
-const KEEP_CLASS = ['msliding', 'pin', 'pilled'];
+const KEEP_CLASS = ['msliding', 'pin', 'pilled', 'hasamt'];
 // Attributes the page's own code puts on an element after it is drawn (a swipe bound to a row): never taken off
 const KEEP_ATTR = new Set(['data-sw']);
 const keyOf = (n: Node) => {

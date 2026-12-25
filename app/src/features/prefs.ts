@@ -1,5 +1,5 @@
 import { html } from '../core/html';
-import { App } from '../core/base';
+import { App, S, locale } from '../core/base';
 import { icon, toast, vt } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { LS } from '../core/helpers';
@@ -10,7 +10,36 @@ function applyPrefs() {
   const r = document.documentElement;
   r.classList.toggle('privacy', !!LS.get('privacy', false));
   r.classList.toggle('compact', !!LS.get('compact', false));
+  markAmounts();
   drawToggles();
+}
+/* Amounts also sit inside sentences ("$641 on Health") and on buttons, which no list of classes can keep up with. While
+   amounts are hidden, any element whose own words hold money is marked .hasamt, as soon as it is drawn or changed, and
+   money.css blurs it with the rest. */
+let watching: MutationObserver | null = null, moneyKey = '', moneyRe = /\p{Sc}/u;
+// Money as this app writes it: a number next to a currency sign, or next to the code or letters ("CHF", "kr") of a currency in use
+function isMoney(text: string) {
+  const codes = [...new Set([S.currency, ...(S.lists?.foreign || []).map(c => c.code)])], key = locale() + codes.join();
+  if (key !== moneyKey) {
+    moneyKey = key;
+    const signs = codes.flatMap(c => { try { return [c, ...(['symbol', 'narrowSymbol'] as const).map(d => new Intl.NumberFormat(locale(), { style: 'currency', currency: c, currencyDisplay: d }).formatToParts(1).find(p => p.type === 'currency')?.value || c)]; } catch (e) { return [c]; } });
+    const sign = '(?:\\p{Sc}|' + [...new Set(signs)].map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')';
+    moneyRe = new RegExp(sign + '\\s?[-−+]?\\d|\\d\\s?' + sign, 'u');
+  }
+  return moneyRe.test(text);
+}
+function markOne(e: Element) {
+  const on = !/^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(e.tagName) && [...e.childNodes].some(n => n.nodeType === 3 && isMoney(n.nodeValue || ''));
+  if (e.classList.contains('hasamt') !== on) e.classList.toggle('hasamt', on);
+}
+const markAll = (n: Node) => { if (n.nodeType !== 1) return void (n.parentElement && markOne(n.parentElement)); markOne(n as Element); (n as Element).querySelectorAll('*').forEach(markOne); };
+function markAmounts() {
+  if (!document.documentElement.classList.contains('privacy')) { watching?.disconnect(); watching = null; return; }
+  if (watching) return;
+  markAll(document.body);
+  // (class changes count too: a component that redraws an element writes its classes afresh)
+  watching = new MutationObserver(list => list.forEach(m => { if (m.type === 'attributes') markOne(m.target as Element); else if (m.type === 'childList') m.addedNodes.forEach(markAll); else markAll(m.target); }));
+  watching.observe(document.body, { childList: true, characterData: true, attributes: true, attributeFilter: ['class'], subtree: true });
 }
 export function drawToggles() {
   const p = !!LS.get('privacy', false), c = !!LS.get('compact', false);
@@ -31,8 +60,8 @@ export const privacyBgOn = () => !!LS.get('privacyBg', false);
 let snapped = false;
 export function snapPrivacy(away: boolean) {
   const r = document.documentElement;
-  if (away) { if (!privacyBgOn() || snapped) return; snapped = true; r.classList.add('priv-snap', 'privacy'); }
-  else { if (!snapped) return; snapped = false; r.classList.remove('priv-snap'); r.classList.toggle('privacy', !!LS.get('privacy', false)); }
+  if (away) { if (!privacyBgOn() || snapped) return; snapped = true; r.classList.add('priv-snap', 'privacy'); markAmounts(); }
+  else { if (!snapped) return; snapped = false; r.classList.remove('priv-snap'); r.classList.toggle('privacy', !!LS.get('privacy', false)); markAmounts(); }
 }
 addEventListener('visibilitychange', () => snapPrivacy(document.visibilityState === 'hidden'));
 addEventListener('pagehide', () => snapPrivacy(true));

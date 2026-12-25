@@ -22,11 +22,18 @@ function nlAccount(tok: string) {
 export function nlParse(text: string, submit?: boolean) {
   const f = S.form; if (!f || f.id) return;
   collectTx();
-  if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, main: f.main, src: f.src, dst: f.dst, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
+  if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, main: f.main, src: f.src, dst: f.dst, defMain: f.defMain, catPre: f.catPre, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
   const base = f.nlBase, L = S.lists!, ws = (smsToQuick(text) ?? text).trim().match(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g) || [], used = new Set(), out: any = {};
   // dates first (so "sep 12" isn't read as an amount of 12)
-  for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); if (/^last$/i.test(ws[i - 1] || '')) used.add(i - 1); } }
-  ws.forEach((w, i) => { if (used.has(i) || out.amount != null || !/^\p{Sc}?\d[\d.,]*\p{Sc}?$/u.test(w)) return; const n = parseAmount(w); if (n != null && n > 0) { out.amount = Number.isInteger(n) || /\.\d{3,}$/.test(String(n)) ? String(n) : n.toFixed(2); used.add(i); } });
+  for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); if (/^(last|this|next)$/i.test(ws[i - 1] || '')) used.add(i - 1); } }
+  // With several numbers, the one written like money ("$45", "45.20") is the amount. Otherwise the first that doesn't count
+  // something ("3 friends", "for 2")
+  const nums = ws.flatMap((w, i) => { const n = used.has(i) || !/^\p{Sc}?\d[\d.,]*\p{Sc}?$/u.test(w) ? null : parseAmount(w); return n != null && n > 0 ? [{ n, i }] : []; });
+  const counts = (i: number) => /^(\p{L}{2,}s|people|of)$/iu.test(ws[i + 1] || '') || /^(for|with|x)$/i.test(ws[i - 1] || '');
+  const amt = nums.find(x => /\p{Sc}|[.,]\d\d?\p{Sc}?$/u.test(ws[x.i])) || nums.find(x => !counts(x.i)) || nums[0];
+  if (amt) { out.amount = Number.isInteger(amt.n) || /\.\d{3,}$/.test(String(amt.n)) ? String(amt.n) : amt.n.toFixed(2); used.add(amt.i); }
+  // "got paid 500 from Alex", "Alex paid me 500": money in, though "paid" alone is an expense
+  ws.forEach((w, i) => { const two = (w + ' ' + (ws[i + 1] || '')).toLowerCase(); if (!used.has(i) && (two === 'got paid' || two === 'paid me')) { out.type = 'deposit'; used.add(i); used.add(i + 1); } });
   ws.forEach((w, i) => {
     const lw = w.toLowerCase();
     if (used.has(i)) return;
@@ -43,7 +50,15 @@ export function nlParse(text: string, submit?: boolean) {
     }
   });
   const accs: { a: Account, i: number, from: boolean, to: boolean }[] = [];
-  ws.forEach((w, i) => { if (used.has(i) || FILLER.has(w.toLowerCase())) return; const a = nlAccount(w.replace(/[,.]$/, '')); if (a && !accs.some(x => x.a.id === a.id)) { accs.push({ a, i, from: /^from$/i.test(ws[i - 1] || ''), to: /^to$/i.test(ws[i - 1] || '') }); used.add(i); } });
+  const at: Record<number, Account> = {};      // which account a word belongs to
+  ws.forEach((w, i) => {
+    if (used.has(i) || FILLER.has(w.toLowerCase())) return;
+    const word = w.replace(/[,.]$/, '').toLowerCase(), prev = at[i - 1];
+    // "cashback card": the next word of the same account's name is part of it, not of the payee
+    if (prev && prev.name.toLowerCase().split(/[\s\-–]+/).includes(word)) { at[i] = prev; used.add(i); return; }
+    const a = nlAccount(word); if (!a || accs.some(x => x.a.id === a.id)) return;
+    accs.push({ a, i, from: /^from$/i.test(ws[i - 1] || ''), to: /^to$/i.test(ws[i - 1] || '') }); at[i] = a; used.add(i);
+  });
   // "for groceries" → category if it names one
   ws.forEach((w, i) => { if (!used.has(i) && /^for$/i.test(ws[i - 1] || '') && !out.category) { const c = L.categories.find(c => c.name.toLowerCase().startsWith(w.toLowerCase())); if (c && w.length >= 3) { out.category = c.name; used.add(i); } } });
   if (accs.length >= 2 && !out.type) out.type = 'transfer';
@@ -66,6 +81,9 @@ export function nlParse(text: string, submit?: boolean) {
   if (out.tags?.length) sp.tags = [...new Set(out.tags)].join(', ');
   if (out.kw === 'Refund' && !sp.tags.split(',').some(isRefundTag)) sp.tags = [sp.tags.trim(), REFUND_TAG].filter(Boolean).join(', ');   // counts against spending, see refunds.ts
   f.main = base.main; f.src = base.src; f.dst = base.dst;
+  // an account or category that was typed is kept: the payee's usual ones must not replace it
+  f.defMain = accs.length ? '' : base.defMain;
+  f.catPre = out.category || out.catHint ? undefined : base.catPre;
   if (type === 'transfer') {
     const from = accs.find(x => x.from) || accs.find(x => !x.to) || accs[0], to = accs.find(x => x !== from);
     if (from) f.src = from.a.id; if (to) f.dst = to.a.id;
@@ -86,7 +104,7 @@ export function nlParse(text: string, submit?: boolean) {
   renderTxForm();
   const q = el<HTMLInputElement>('nlq'); if (q && document.activeElement !== q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* ignore */ } }
   if (payee && type !== 'transfer') payeeFill(0, payee);   // explicit #category/@tag values are kept; missing fields can still use payee history
-  if (submit) {
+  if (submit) {      // only what was typed counts here; saving then waits for the payee's own category (saveTx)
     if (num(sp.amount) > 0 && sp.description.trim()) el<HTMLFormElement>('txForm').requestSubmit();
     else { const miss = el('drawerBody').querySelector<HTMLElement>(num(sp.amount) > 0 ? '[data-k=description]' : '[data-k=amount]'); if (miss) miss.focus(); toast(num(sp.amount) > 0 ? 'Add a description' : 'Add an amount'); }
   }

@@ -1,7 +1,8 @@
 import { html, htmlList } from '../core/html';
 import { AuthError, eachLimited } from '../core/api';
 import { showLogin } from '../core/auth';
-import { App, S, el } from '../core/base';
+import { App, S, el, sameName } from '../core/base';
+import { doneBar } from './txform';
 import { confirmBox, opt, toast } from '../core/dom';
 import { invalidate } from '../core/lists';
 import { route } from '../core/router';
@@ -46,8 +47,12 @@ async function bulk(kind: string) {
   if (kind === 'budget') { val = el<HTMLSelectElement>('bk-bud').value; if (val === '') return toast('Choose a budget first.'); }
   if (kind === 'tag') { val = el<HTMLInputElement>('bk-tag').value.trim(); if (!val) return toast('Type a tag first.'); }
   if (kind === 'delete') return App.softDeleteTx(groups.map(g => g.id));
-  if (groups.length > 25 && !await confirmBox('Change ' + groups.length + ' transactions?', 'Rows you haven’t scrolled to are included. Every selected row gets the same change.', 'Change')) return;
+  // A name Firefly doesn't have yet may be a typo, and saving would quietly make it a new category
+  const n = groups.length, isNew = kind === 'category' && !S.lists!.categories.some(c => sameName(c.name, val)), many = 'Rows you haven’t scrolled to are included. Every selected row gets the same change.';
+  if (isNew && !await confirmBox('Create the category “' + val + '”?', 'You don’t have it yet. It will be set on ' + (n === 1 ? 'the selected transaction' : 'the ' + n + ' selected transactions') + '.' + (n > 25 ? ' ' + many : ''), 'Create')) return;
+  if (!isNew && n > 25 && !await confirmBox('Change ' + n + ' transactions?', many, 'Change')) return;
   let done = 0, skipped = 0, failed = 0, authErr = null as AuthError | null;
+  const was: { id: string, back: Record<string, Record<string, unknown>> }[] = [];      // what each changed part held before, for Undo
   renderBulk('Working… 0 of ' + groups.length);
   await eachLimited(groups, 4, async g => {
     if (authErr) return;
@@ -60,13 +65,22 @@ async function bulk(kind: string) {
         return { tags: [...new Set([...s.tags, val])] };
       }, { fire_webhooks: true });
       if (!saved) skipped++;
+      else was.push({ id: g.id, back: Object.fromEntries(saved.splits.filter(s => shown.has(s.jid) && (kind !== 'budget' || s.type === 'withdrawal'))
+        .map(s => [s.jid, kind === 'category' ? { category_name: s.category } : kind === 'budget' ? { budget_id: s.budget_id || '0' } : { tags: s.tags }])) });
     } catch (e) { if (e instanceof AuthError) authErr = e; else failed++; }
     renderBulk('Working… ' + (++done) + ' of ' + groups.length);
   });
   if (authErr) return showLogin(authErr.message);
   invalidate();
-  toast('Updated ' + (done - skipped - failed) + ' transaction' + (done - skipped - failed === 1 ? '' : 's') +
-    (skipped ? ' · ' + skipped + ' skipped (budgets only apply to expenses)' : '') + (failed ? ' · ' + failed + ' failed' : ''));
+  const said = 'Updated ' + (done - skipped - failed) + ' transaction' + (done - skipped - failed === 1 ? '' : 's') +
+    (skipped ? ' · ' + skipped + ' skipped (budgets only apply to expenses)' : '') + (failed ? ' · ' + failed + ' failed' : '');
+  const undo = async () => {
+    let stuck = 0, signIn = null as AuthError | null;
+    await eachLimited(was, 4, async w => { if (signIn) return; try { await saveParts(w.id, s => w.back[s.jid], { fire_webhooks: true }); } catch (e) { if (e instanceof AuthError) signIn = e; else stuck++; } });
+    if (signIn) return showLogin((signIn as AuthError).message);
+    invalidate(); toast(stuck ? stuck + ' couldn’t be changed back' : 'Change undone'); route();
+  };
+  if (!was.length || !doneBar(said, undo)) toast(said);
   route();
 }
 
