@@ -307,7 +307,7 @@ export function head(title: string | Html, sub: string | Html = '', actions: str
   const bar = html`<div class="actions">${actions}</div>`;
   return html`<div class="head"><div class="head-text">${
     tools ? html`<div class="head-row"><h1>${title}</h1>${tools}</div>` : html`<h1>${title}</h1>`}<div class="sub-slot">${
-    sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div>${under ? '' : bar}</div>${nav || ''}${under && actions ? html`<div class="under-tabs"><div class="head">${bar}</div></div>` : ''}`;
+    sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div>${under ? html`<div class="actions"></div>` : bar}</div>${nav || ''}${under && actions ? html`<div class="under-tabs"><div class="head">${bar}</div></div>` : ''}`;
 }
 /* ---------- Empty states: a drawn icon, what the page is for, and the one thing to do next ---------- */
 const EMPTY_ICONS: Record<string, string> = {
