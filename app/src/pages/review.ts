@@ -234,7 +234,7 @@ const autoRow = (f: FilingNow | null) => f
   && html`<label class="set-row td-auto"><span class="set-label"><span>File automatically</span><span class="sub-s" style="display:block">${
     !f.on ? 'When a payee’s last three went to the same category, Money files the next one too. Each one is listed here and can be undone.'
       : f.byServer ? 'Money looks for new ones every few minutes, also while it’s closed.' : 'Money looks for new ones when you open this page.'
-    }</span></span><input type="checkbox" class="switch" data-onchange="App.todoAuto(this)"${
+    }</span></span><input type="checkbox" class="switch" role="switch" data-onchange="App.todoAuto(this)"${
     f.on ? ' checked' : ''}></label>`;
 function newRow(raw: Raw) {
   const g = normGroup(raw), f = g.splits[0], v = signed(g, ''), cats = [...new Set(g.splits.map(x => x.category).filter(Boolean))], name = g.splits.length > 1 ? g.title || f.description : f.description, who = payeeOf(g).name || '';
