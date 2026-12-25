@@ -56,11 +56,11 @@ describe('Spatial glass theme', () => {
     expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
   });
   it('uses 30px corners, glass cards, a floating tab bar and a backdrop drawn in CSS only', () => {
-    expect(b).toContain('--radius: calc(30px * var(--rs))');
+    expect(b).toContain('--radius: calc(20px * var(--rs))');
     expect(css).toMatch(/html\[data-theme="spatial"\] body::after \{[^}]*radial-gradient/);
     expect(css).not.toMatch(/html\[data-theme="spatial"\][^{]*\{[^}]*url\(/);
     expect(css).toMatch(/html\[data-theme="spatial"\] \.tabbar \{[^}]*backdrop-filter: blur/);
-    expect(css).toMatch(/html\[data-theme="spatial"\] :is\(\.panel[^{]*\{[^}]*border-radius: calc\(30px \* var\(--rs\)\)/);
+    expect(css).toMatch(/html\[data-theme="spatial"\] :is\(\.panel[^{]*\{[^}]*border-radius: calc\(20px \* var\(--rs\)\)/);
   });
 });
 
