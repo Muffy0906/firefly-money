@@ -2869,16 +2869,9 @@ html { --ag: var(--spend); }
 .ag-c.today { outline: 2px solid var(--text); outline-offset: 1px; }
 .ag-trends { display: grid; grid-auto-flow: column; grid-auto-columns: var(--agm); gap: 4px; height: 12px; }
 .ag-tr { grid-row: 1; display: flex; align-items: center; cursor: help; }
-.ag-tr i { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--ag); transition: height var(--t-hover); }
+.ag-tr i { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--ag); }
 .ag-tr.calm i { background: var(--good); }
 .ag-tr:hover i { height: 8px; }
-.ag-c { transition: opacity var(--t-hover); }
-.ag-wrap:has(.ag-tr.t0:hover) .ag-c:not(.t0),
-.ag-wrap:has(.ag-tr.t1:hover) .ag-c:not(.t1),
-.ag-wrap:has(.ag-tr.t2:hover) .ag-c:not(.t2),
-.ag-wrap:has(.ag-tr.t3:hover) .ag-c:not(.t3),
-.ag-wrap:has(.ag-tr.t4:hover) .ag-c:not(.t4),
-.ag-wrap:has(.ag-tr.t5:hover) .ag-c:not(.t5) { opacity: .25; }
 .ag-body { position: relative; }
 .ag-runs { position: absolute; inset: 0; display: grid; grid-auto-columns: var(--agm); grid-template-rows: repeat(7, var(--agm)); gap: 4px; }
 .ag-run { margin: -2px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ag) 18%, transparent); border: 1px solid var(--ag); cursor: help; }
@@ -2887,11 +2880,9 @@ html { --ag: var(--spend); }
 .ag-c { pointer-events: auto; }
 .ag-wrap.has-habit { padding-right: 12px; }
 .ag-habit { position: absolute; right: -12px; top: calc(var(--row) * (var(--agm) + 4px)); width: 8px; height: var(--agm); border-radius: var(--r-pill); background: var(--ag); cursor: help; }
-.ag-wrap:has([class~="r0"]:hover) .ag-c:not(.r0),
-.ag-wrap:has([class~="r1"]:hover) .ag-c:not(.r1),
-.ag-wrap:has([class~="r2"]:hover) .ag-c:not(.r2),
-.ag-wrap:has([class~="r3"]:hover) .ag-c:not(.r3),
-.ag-wrap:has(.ag-habit:hover) .ag-c:not(.wd) { opacity: .25; }
+/* Pointing at a trend flattens every other day at once: no fade and no opacity, which stutter over years of dots */
+.ag-wrap.hl .ag-c:not(.on, .pad) { background: var(--faint); box-shadow: none; }
+.ag-wrap.hl .ag-c:not(.on, .pad, .l0) { background: color-mix(in srgb, var(--ag) 18%, var(--panel)); }
 html[data-theme="glass"] .ag-c.l3, html[data-theme="glass"] .ag-c.l4 { box-shadow: 0 0 8px color-mix(in srgb, var(--ag) 55%, transparent); }
 
 /* Activity card: no title; the range lives in the card's settings. No legend row (meaning is in the grid's label); month labels then a fixed-height 7-row grid (same for every range) */

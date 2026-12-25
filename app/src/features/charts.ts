@@ -319,7 +319,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
     const at = trends.findIndex(x => i >= x.from && i <= x.to), tr = at < 0 ? '' : ' t' + at;
     const run = runs.findIndex(x => x.days.includes(i)), inRun = run < 0 ? '' : ' r' + run, inHabit = habit && (lead + i) % 7 === habit.row ? ' wd' : '';
     const tip = fmtD(d.iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (d.v ? ' · ' + money(d.v) + ' · ' + d.n + ' purchase' + (d.n === 1 ? '' : 's') : ' · nothing spent');
-    cells = html`${cells}<span class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${run < 0 ? tip : tip + '\n' + rowTold[run]}"${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></span>`;
+    cells = html`${cells}<span class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${run < 0 ? tip : tip + '\n' + rowTold[run]}"${run < 0 ? '' : html` data-hl="r${run}"`}${d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></span>`;
   });
   // A month label over the column where each month's first week begins
   const cols = Math.ceil((lead + days.length) / 7);
@@ -349,10 +349,10 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
       ...(x.total ? ['Biggest day ' + money0(days[x.top].v) + ' on ' + day(x.top)] : []),
     ]),
   ].join('\n'));
-  const lane = htmlList(trends.map((x, i) => html`<span class="ag-tr t${i} ${x.kind === 'heavy' ? 'heavy' : 'calm'}" style="grid-column:${x.col + 1} / span ${x.cols}" data-tip="${told[i]}"><i></i></span>`));
+  const lane = htmlList(trends.map((x, i) => html`<span data-hl="t${i}" class="ag-tr t${i} ${x.kind === 'heavy' ? 'heavy' : 'calm'}" style="grid-column:${x.col + 1} / span ${x.cols}" data-tip="${told[i]}"><i></i></span>`));
   // Weekday runs sit behind their row; the busiest weekday has a mark at the end of its row
-  const bands = htmlList(runs.map((x, i) => html`<span class="ag-run r${i} ${x.kind}" style="grid-row:${x.row + 1};grid-column:${x.col + 1} / span ${x.cols}" data-tip="${rowTold[i]}"></span>`));
-  const mark = habit ? html`<span class="ag-habit" style="--row:${habit.row}" data-tip="${habitTold}" aria-hidden="true"></span>` : '';
+  const bands = htmlList(runs.map((x, i) => html`<span data-hl="r${i}" class="ag-run r${i} ${x.kind}" style="grid-row:${x.row + 1};grid-column:${x.col + 1} / span ${x.cols}" data-tip="${rowTold[i]}"></span>`));
+  const mark = habit ? html`<span class="ag-habit" data-hl="wd" style="--row:${habit.row}" data-tip="${habitTold}" aria-hidden="true"></span>` : '';
   const found = [...(habitTold ? [habitTold] : []), ...rowTold, ...told];
   // The same figures as a table (month by month), for screen readers and keyboards
   const byMonth = new Map<string, { v: number, n: number, d: number }>();

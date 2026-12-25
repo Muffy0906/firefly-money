@@ -107,6 +107,14 @@ function placeTip(e: MouseEvent) {
   tip.style.top = (e.clientY + hgt + 20 > innerHeight ? e.clientY - hgt - 12 : e.clientY + 14) + 'px';
 }
 document.addEventListener('scroll', () => { const tip = el('tip'); if (tip.dataset.src === 'pt') tip.hidden = true; }, true);
+// Activity grid: pointing at (or tapping) a trend keeps its days and flattens the rest, in the same frame
+document.addEventListener('pointerover', e => {
+  const at = e.target instanceof Element ? e.target : null, key = at?.closest<HTMLElement>('[data-hl]')?.dataset.hl, wrap = at?.closest('.ag-wrap') || null;
+  document.querySelectorAll('.ag-wrap.hl').forEach(w => { if (w !== wrap || !key) w.classList.remove('hl'); });
+  if (!wrap || !key) return;
+  wrap.classList.add('hl');
+  wrap.querySelectorAll('.ag-c').forEach(c => c.classList.toggle('on', c.classList.contains(key)));
+});
 // Ring charts: the slice under the pointer stands out, with its row in the list beside it; on a phone a tap on any chart point shows its tip above the finger
 let ringT: ReturnType<typeof setTimeout> | undefined;
 function ringHot(seg: Element | null) {

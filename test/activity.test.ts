@@ -83,3 +83,11 @@ describe('Overview scroller side room', () => {
     expect(css).toMatch(/max-width: 900px\) \{ #view > \.pg \{ --pg-side: 16px/);
   });
 });
+
+describe('Activity grid trend highlight', () => {
+  it('is instant: a class on the grid, with no fade or opacity on the days', () => {
+    expect(css).toMatch(/\.ag-wrap\.hl \.ag-c:not\(\.on, \.pad\)/);
+    expect(css).not.toMatch(/\.ag-(c|tr)[^{]*\{[^}]*(transition|opacity)/);
+    expect(css).not.toMatch(/\.ag-wrap:has/);
+  });
+});
