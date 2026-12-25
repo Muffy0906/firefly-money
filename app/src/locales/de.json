@@ -4028,5 +4028,10 @@
   "1 day with nothing spent": "1 Tag ohne Ausgaben",
   "Biggest day {amount} on {date}": "Größter Tag: {amount} am {date}",
   "Everyday spending {pct}% above your usual": "Alltagsausgaben {pct}% über dem Üblichen",
-  "Everyday spending {pct}% below your usual": "Alltagsausgaben {pct}% unter dem Üblichen"
+  "Everyday spending {pct}% below your usual": "Alltagsausgaben {pct}% unter dem Üblichen",
+  "Heavy run on {day}": "Ausgabenserie: {day}",
+  "Nothing spent on {day}": "Keine Ausgaben: {day}",
+  "Each week it was well above the other days": "Jede Woche deutlich über den anderen Tagen",
+  "Busiest weekday: {day}": "Ausgabenstärkster Wochentag: {day}",
+  "{pct}% more than your average day": "{pct}% mehr als an einem Durchschnittstag"
 }

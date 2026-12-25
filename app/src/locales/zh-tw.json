@@ -4028,5 +4028,10 @@
   "1 day with nothing spent": "1 天沒有支出",
   "Biggest day {amount} on {date}": "單日最高 {amount}（{date}）",
   "Everyday spending {pct}% above your usual": "日常支出比平時高 {pct}%",
-  "Everyday spending {pct}% below your usual": "日常支出比平時低 {pct}%"
+  "Everyday spending {pct}% below your usual": "日常支出比平時低 {pct}%",
+  "Heavy run on {day}": "{day}連續高支出",
+  "Nothing spent on {day}": "{day}無支出",
+  "Each week it was well above the other days": "每週都明顯高於其他日子",
+  "Busiest weekday: {day}": "支出最多的星期：{day}",
+  "{pct}% more than your average day": "比日均高 {pct}%"
 }

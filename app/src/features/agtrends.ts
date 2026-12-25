@@ -52,3 +52,47 @@ export function activityTrends(days: { v: number, n: number }[], lead: number): 
   }
   return kept.sort((a, b) => a.from - b.from);
 }
+
+/* Along a row: one weekday standing out, week after week */
+export type AgRun = { kind: 'heavy' | 'free', row: number, col: number, cols: number, days: number[], total: number, n: number };
+export type AgHabit = { row: number, pct: number, weeks: number, total: number, n: number };
+
+const RUN = 4;                     // weeks in a row before a weekday is a pattern
+const BEATS = 1.5;                 // a heavy weekday spends this many times that week's other days (on average)
+const FREE_OF = 3;                 // an empty weekday only counts in a week with spending on this many other days
+const MAX_RUNS = 4;                // money.css has a dimming rule for each
+const HABIT = 1.3;                 // the busiest weekday over the whole range, against the average day
+const HABIT_TRIM = .9;             // higher than TRIM: a weekday's own big days are what makes it busy
+
+export function weekdayTrends(days: { v: number, n: number }[], lead: number): { runs: AgRun[], habit: AgHabit | null } {
+  const first = days.findIndex(d => d.v > 0);
+  if (first < 0 || days.length - first < MIN_WEEKS * 7) return { runs: [], habit: null };
+  const spent = days.map(d => d.v).filter(v => v > 0).sort((a, b) => a - b), cap = spent[Math.floor(HABIT_TRIM * spent.length)];
+  const val = (i: number) => Math.min(days[i].v, cap);
+  const sum = (idx: number[]) => ({ total: idx.reduce((s, i) => s + days[i].v, 0), n: idx.reduce((s, i) => s + days[i].n, 0) });
+  // What a day is in its week (full weeks only)
+  const mark = (i: number) => {
+    const from = Math.floor((lead + i) / 7) * 7 - lead;
+    if (from < 0 || from + 6 >= days.length || i < first) return null;
+    let others = 0, busy = 0;
+    for (let j = from; j <= from + 6; j++) if (j !== i) { others += val(j); if (days[j].v) busy++; }
+    if (!days[i].v) return busy >= FREE_OF ? 'free' as const : null;
+    return others > 0 && days[i].v >= BEATS * others / 6 ? 'heavy' as const : null;
+  };
+  const runs: AgRun[] = [];
+  for (let row = 0; row < 7; row++) {
+    for (let i = (row - lead % 7 + 7) % 7; i < days.length;) {
+      const kind = mark(i), idx = [i];
+      let j = i + 7;
+      while (kind && j < days.length && mark(j) === kind) { idx.push(j); j += 7; }
+      if (kind && idx.length >= RUN) runs.push({ kind, row, col: Math.floor((lead + i) / 7), cols: idx.length, days: idx, ...sum(idx) });
+      i = j;
+    }
+  }
+  runs.sort((a, b) => b.cols - a.cols || b.total - a.total);
+  const rows = Array.from({ length: 7 }, (_, row) => days.map((_, i) => i).filter(i => i >= first && (lead + i) % 7 === row));
+  const mean = (idx: number[]) => idx.reduce((s, i) => s + val(i), 0) / (idx.length || 1);
+  const all = mean(rows.flat()), row = rows.reduce((b, r, k) => mean(r) > mean(rows[b]) ? k : b, 0);
+  const habit = all > 0 && mean(rows[row]) >= HABIT * all ? { row, pct: Math.round((mean(rows[row]) / all - 1) * 100), weeks: rows[row].length, ...sum(rows[row]) } : null;
+  return { runs: runs.slice(0, MAX_RUNS), habit };
+}

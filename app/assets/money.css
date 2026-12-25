@@ -2879,6 +2879,19 @@ html { --ag: var(--spend); }
 .ag-wrap:has(.ag-tr.t3:hover) .ag-c:not(.t3),
 .ag-wrap:has(.ag-tr.t4:hover) .ag-c:not(.t4),
 .ag-wrap:has(.ag-tr.t5:hover) .ag-c:not(.t5) { opacity: .25; }
+.ag-body { position: relative; }
+.ag-runs { position: absolute; inset: 0; display: grid; grid-auto-columns: var(--agm); grid-template-rows: repeat(7, var(--agm)); gap: 4px; }
+.ag-run { margin: -2px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ag) 18%, transparent); border: 1px solid var(--ag); cursor: help; }
+.ag-run.free { background: color-mix(in srgb, var(--good) 14%, transparent); border: 1px dashed var(--good); }
+.ag-grid { position: relative; pointer-events: none; }
+.ag-c { pointer-events: auto; }
+.ag-wrap.has-habit { padding-right: 12px; }
+.ag-habit { position: absolute; right: -12px; top: calc(var(--row) * (var(--agm) + 4px)); width: 8px; height: var(--agm); border-radius: var(--r-pill); background: var(--ag); cursor: help; }
+.ag-wrap:has([class~="r0"]:hover) .ag-c:not(.r0),
+.ag-wrap:has([class~="r1"]:hover) .ag-c:not(.r1),
+.ag-wrap:has([class~="r2"]:hover) .ag-c:not(.r2),
+.ag-wrap:has([class~="r3"]:hover) .ag-c:not(.r3),
+.ag-wrap:has(.ag-habit:hover) .ag-c:not(.wd) { opacity: .25; }
 html[data-theme="glass"] .ag-c.l3, html[data-theme="glass"] .ag-c.l4 { box-shadow: 0 0 8px color-mix(in srgb, var(--ag) 55%, transparent); }
 
 /* Activity card: no title; the range lives in the card's settings. No legend row (meaning is in the grid's label); month labels then a fixed-height 7-row grid (same for every range) */
