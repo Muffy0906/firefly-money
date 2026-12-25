@@ -311,14 +311,14 @@ export function budgetPaceChart(now: number[], usual: number[], limit: number, l
 }
 
 /* ---------- Change bars: how much each part moved against before, out from a middle line (less to the left) ---------- */
-export type Change = { name: string, now: number, prev: number, href?: string };
+export type Change = { name: string, now: number, prev: number, href?: string, ctx?: string };      // ctx: see features/menuitems.ts
 export function changeBars(rows: Change[], limit = 8) {
   const moved = rows.map(r => ({ ...r, d: r.now - r.prev })).filter(r => Math.abs(r.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, limit);
   if (!moved.length) return '';
   const most = Math.max(...moved.map(r => Math.abs(r.d)));
   return html`<div class="chg">${
     htmlList(moved.map(r => html`<div class="chg-row" data-tip="${r.name + '\nNow ' + money0(r.now) + '\nBefore ' + money0(r.prev)}"${
-      r.href ? html` data-go="${r.href}"` : ''}><span class="name">${
+      r.href ? html` data-go="${r.href}"` : ''}${r.ctx ? html` data-ctx="${r.ctx}"` : ''}><span class="name">${
       r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}</span><span class="chg-bar"><i class="${r.d > 0 ? 'chg-up' : 'chg-dn'}" style="width:${
       (Math.abs(r.d) / most * 50).toFixed(1)}%"></i></span><span class="num ${r.d > 0 ? 'ink' : 'down'}">${
       r.d > 0 ? '+' : '−'}${money0(Math.abs(r.d))}</span></div>`))
@@ -484,7 +484,7 @@ function heatmapPanel(cur: Period, groups: Group[]) {
     const iso = addDays(cur.start, i), d = +iso.slice(8, 10), v = by[iso] || 0, fut = iso > t;
     const pct = v ? Math.round(18 + 82 * Math.sqrt(v / max)) : 0;
     const priv = !!LS.get('privacy', false);
-    cells = html`${cells}<button type="button" class="hm-cell${fut ? ' fut' : ''}${iso === t ? ' today' : ''}"${
+    cells = html`${cells}<button type="button" class="hm-cell${fut ? ' fut' : ''}${iso === t ? ' today' : ''}" data-ctx="day:${iso}"${
       v ? html` style="--p:${pct}%"` : ''} data-tip="${
       fmtDay(iso) + (v ? ' · ' + (priv ? 'hidden' : money(v)) + ' · ' + cnt[iso] + ' purchase' + (cnt[iso] === 1 ? '' : 's') : fut ? '' : ' · nothing spent')
       }"${

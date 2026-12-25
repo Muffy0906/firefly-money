@@ -2,7 +2,7 @@ import { type Html, html, htmlList } from '../core/html';
 import { getAll, sleep } from '../core/api';
 import { App, el, fmtDay, money, money0, todayIso, ALL_START } from '../core/base';
 import { toast } from '../core/dom';
-import { type Group, avatarHtml, normGroup, payeeOf, placeFields, unplaceFields } from '../core/feed';
+import { type Group, avatarHtml, keepTx, normGroup, payeeOf, placeFields, unplaceFields } from '../core/feed';
 import { LS } from '../core/helpers';
 import { route } from '../core/router';
 import { saveParts } from '../core/save';
@@ -66,7 +66,7 @@ function showSpot(i: number) {
   const s = spots[i]; if (!s) return;
   fix = null;
   shown = i; pins.forEach((m, j) => { m.getElement()?.classList.toggle('on', i === j); m.setZIndexOffset(i === j ? 1000 : 0); });
-  el('mapList').innerHTML = String(spotList(s, i));
+  s.groups.forEach(keepTx); el('mapList').innerHTML = String(spotList(s, i));
 }
 const spotList = (s: Spot, i: number) => html`<h2 style="margin:0 0 2px">${s.name}</h2><p class="sub-s" style="margin:0 0 12px">${
   money(s.total)} in ${s.groups.length} purchase${s.groups.length === 1 ? '' : 's'} · <a class="link" href="https://maps.apple.com/?ll=${s.lat},${

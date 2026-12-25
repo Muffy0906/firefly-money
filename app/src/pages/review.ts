@@ -5,7 +5,7 @@ import { App, S, el, fmtDay, fmtDays, money, moneyIn, todayIso } from '../core/b
 import { baseWindow } from '../core/data/base';
 import { confirmBox, head, opt, toast } from '../core/dom';
 import { type Past, type RawGroup, other } from '../core/filing';
-import { type Group, type Split, avatarHtml, fxEq, nameAvatar, normGroup, payeeOf, signed, signedNative } from '../core/feed';
+import { type Group, type Split, avatarHtml, fxEq, keepTx, nameAvatar, normGroup, payeeOf, signed, signedNative } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { LS, addDays, daysBetween, lookedAt } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
@@ -163,7 +163,7 @@ function build(t: Todo): Model {
   const now = Date.now(), over = new Map<string, Answer>();
   for (const [j, a] of saved) if (a.until < now) saved.delete(j); else over.set(j, a);
   const groups = answered(t.money, over).filter(g => !S.pendingDel.has(String(g.id))), recent = groups.filter(g => dated(g) >= addDays(todayIso(), -LOOKBACK));
-  const pairs = matchTransfers(recent.map(normGroup), new Set(S.lists!.own.map(a => a.id)), new Set(LS.get('xferSkip', [])));
+  const pairs = matchTransfers(recent.map(g => keepTx(normGroup(g))), new Set(S.lists!.own.map(a => a.id)), new Set(LS.get('xferSkip', [])));
   const past = pastOf(groups, todayIso()), log = t.filing?.log || [];
   // Without the list of what was filed there is nothing to undo from, so everything is a question then
   const { ready, asks } = todoOf(groups, past, new Set(pairs.flatMap(p => [p.out.id, p.in.id])), t.filing && new Set([...t.filing.no, ...log.map(e => e.j)]));
@@ -177,7 +177,7 @@ const repaint = () => { if (T?.paint.live) { M = build(T); redraw(); } };
 const s = (n: number) => n === 1 ? '' : 's';
 const many = (b: Bunch, n = b.items.length) => n + (b.type === 'deposit' ? ' deposit' : ' purchase') + s(n);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const partOf = (i: Item): Split => normGroup(i.g as Raw).splits.find(x => x.jid === i.j)!;
+const partOf = (i: Item): Split => keepTx(normGroup(i.g as Raw)).splits.find(x => x.jid === i.j)!;
 const amount = (v: number, type: string, native?: Html | string) => html`<span class="num ${type === 'deposit' ? 'pos' : ''}">${type === 'deposit' ? '+' : ''}${native || money(v)}</span>`;
 function sum(xs: Split[], type: string) {
   const v = xs.reduce((n, x) => n + x.amount, 0), cur = xs[0].cur;
@@ -191,7 +191,7 @@ function payeeRow(b: Bunch, kind: 'ask' | 'ready' | 'filed', act: Html, more: Ht
     n === 1 && !same(x.description, b.name) ? html`<span class="desc">${x.description}</span>` : '',
     n === 1 ? html`<span class="acct">${b.type === 'deposit' ? x.destination_name : x.source_name}</span>` : '', b.split ? 'split before' : '',
     b.names > 1 ? b.names + ' similar names' : ''].filter(Boolean);
-  return html`<div class="td-row" data-id="${kind}:${b.key}" data-kind="${kind}" data-q="${b.key}"><details><summary>${
+  return html`<div class="td-row" data-id="${kind}:${b.key}" data-kind="${kind}" data-q="${b.key}"${n > 1 ? html` data-ctx="payee:${b.name}"` : ''}><details><summary>${
     nameAvatar(b.name)}<span class="txt"><span class="desc">${b.name}</span><span class="sub-s">${joinHtml(about, ' · ')}</span></span>${
     sum(xs, b.type)}</summary><div class="td-in">${
     htmlList(b.items.map((i, at) => {
@@ -237,7 +237,7 @@ const autoRow = (f: FilingNow | null) => f
     }</span></span><input type="checkbox" class="switch" role="switch" data-onchange="App.todoAuto(this)"${
     f.on ? ' checked' : ''}></label>`;
 function newRow(raw: Raw) {
-  const g = normGroup(raw), f = g.splits[0], v = signed(g, ''), cats = [...new Set(g.splits.map(x => x.category).filter(Boolean))], name = g.splits.length > 1 ? g.title || f.description : f.description, who = payeeOf(g).name || '';
+  const g = keepTx(normGroup(raw)), f = g.splits[0], v = signed(g, ''), cats = [...new Set(g.splits.map(x => x.category).filter(Boolean))], name = g.splits.length > 1 ? g.title || f.description : f.description, who = payeeOf(g).name || '';
   return html`<div class="review-row" data-id="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${
     avatarHtml(g)}<span class="txt"><span class="desc">${name}</span><span class="sub-s">${
     fmtDay(g.date)}${same(who, name) ? '' : html` · <span class="payee">${who}</span>`} · ${

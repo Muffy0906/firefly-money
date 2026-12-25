@@ -5,7 +5,7 @@ import { type Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { App, S, arr, el, fmtDay, money, money0, moneyIn } from '../core/base';
 import { NAV, closeDrawer, errText } from '../core/dom';
-import { normGroup, payeeOf, signed } from '../core/feed';
+import { keepTx, normGroup, payeeOf, signed } from '../core/feed';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
 import { THEMES, setTheme } from '../core/login';
@@ -17,7 +17,7 @@ import { drafts, draftLabel } from './txform';
    One box for pages, settings, actions, accounts, budgets, categories, tags, bills, payees, piggy banks,
    recurring transactions, rules, drafts, and, as you type, matching transactions from Firefly. A question
    ("why did I spend more this month?") is answered right in it. */
-type PalItem = { label: string, kind: string, sub?: string, keys?: string, go?: string, focus?: string, run?: () => void, low?: boolean, tx?: boolean, amt?: number };
+type PalItem = { label: string, kind: string, sub?: string, keys?: string, go?: string, focus?: string, run?: () => void, low?: boolean, tx?: string, amt?: number };      // tx: a transaction's id
 let palItems: PalItem[] = [], palShown: PalItem[] = [], palIdx = 0;
 
 // Extra words each page answers to, so "debt" finds the Loan planner and "savings" finds Piggy banks
@@ -138,9 +138,9 @@ function txSearch(typed: string) {
     let hits: PalItem[] = [];
     try {
       const res = await api('/search/transactions', { params: { query: amountQuery(typed), page: 1, limit: 8 } });
-      hits = arr(res).map(normGroup).map((g): PalItem => {
+      hits = arr(res).map(g => keepTx(normGroup(g))).map((g): PalItem => {
         const s = g.splits[0] || {} as Partial<typeof g.splits[0]>, name = String(payeeOf(g).name || g.title || '');
-        return { label: name, kind: 'Transaction', tx: true, amt: g.type === 'transfer' ? g.total : signed(g),
+        return { label: name, kind: 'Transaction', tx: g.id, amt: g.type === 'transfer' ? g.total : signed(g),
           sub: fmtDay(g.date) + (s.category ? ' · ' + s.category : '') + (g.splits.length === 1 && s.description && s.description !== name ? ' · ' + s.description : ''),
           run: () => { App.editTx(g.id); } };
       });
@@ -184,7 +184,7 @@ function palFilter(keepIdx?: boolean) {
 function itemHtml(it: PalItem, i: number): Html {
   const right = it.tx ? html`<span class="num ${it.amt! < 0 ? 'neg' : it.amt! > 0 ? 'pos' : 'neutral'}">${it.amt! > 0 ? '+' : ''}${money(it.amt!)}</span>` : html`<span class="k">${it.kind}</span>`;
   return html`<div class="pal-item${i === palIdx ? ' on' : ''}" role="option" id="palopt${i}" aria-selected="${i === palIdx ? 'true' : 'false'}" data-i="${
-    i}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${
+    i}" data-ctx="${it.tx ? 'tx:' + it.tx : it.go || ''}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${
     it.sub ? html`<span class="pal-sub">${it.sub}</span>` : ''}</span>${right}</div>`;
 }
 function drawPal() {
@@ -210,8 +210,8 @@ function palKey(e: KeyboardEvent) {
   else if (e.key === 'Enter') { e.preventDefault(); palRun(palIdx); }
 }
 // Escape closes it from anywhere in it: an answer has links to step through, and on a touch screen the box gave up the keyboard.
-// Once it is on its way out, the next Escape is for what opened under it.
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('pal-open')) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
+// Once it is on its way out, the next Escape is for what opened under it, and one with a right-click menu open is the menu's.
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('pal-open') && !document.querySelector('.ctx:not(.out)')) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
 function palRun(i: number) {
   const it = palShown[i]; if (!it) return;
   if (it.kind === 'Ask') { remember(it); palAsk(new URLSearchParams((it.go || '').split('?')[1] || '').get('q') || ''); return; }

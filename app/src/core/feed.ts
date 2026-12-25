@@ -176,6 +176,8 @@ function dayTitle(iso: string) {
 export type TxMeta = { g: Group, accountId: string, opts: { select: boolean, accountId: string } };
 // cut: the list stops here but its last day may not, so that day's total is left out
 export type TxRowsOpts = { select?: boolean, accountId?: string, empty?: string, cut?: boolean };
+// A transaction shown outside a feed: its right-click menu can then do and copy as much as in one (features/menuitems.ts)
+export const keepTx = (g: Group) => { S.txMeta[g.id] = { ...(S.txMeta[g.id] || { accountId: '', opts: { select: false, accountId: '' } }), g }; return g; };
 export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   if (S.pendingDel && S.pendingDel.size) groups = groups.filter(g => !S.pendingDel.has(g.id));
   if (!groups.length) return html`<div class="center-empty">${opts.empty || 'No transactions.'}</div>`;

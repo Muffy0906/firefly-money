@@ -26,9 +26,11 @@ function chips(i: SubItem) {
       : i.dueSoon ? html` <span class="chip" data-ui>Due soon</span>` : ''
     }`;
 }
+// One that is a bill has the bill's right-click menu, any other its payee's
+const about = (i: Recurring) => i.billId ? html` data-ctx="#/transactions?bill=${i.billId}"` : '';
 function row(i: SubItem, rise?: Rise) {
   const when = i.status === 'quiet' ? 'last charged ' + fmtDay(i.last) : (i.status === 'late' ? 'expected ' : 'next ') + fmtDay(i.next);
-  return html`<div class="row"><span class="name"><a class="desc" href="${subChargesHref(i.payee)}">${i.payee}</a>${chips(i)}<span class="sub-s" data-ui>${
+  return html`<div class="row"${about(i)}><span class="name"><a class="desc"${about(i)} href="${subChargesHref(i.payee)}">${i.payee}</a>${chips(i)}<span class="sub-s" data-ui>${
     every(i)} · ${money0(i.perYear)} a year · ${when}</span>${rise ? html`<span class="sub-s" data-ui>${riseText(rise)}</span>` : ''}</span>${
     rise ? riseBtn(rise) : ''}<button type="button" class="round" data-sub="${payeeKey(i)}" data-onclick="App.subDismiss(this)" aria-label="Dismiss ${
     i.payee}" title="Dismiss ${i.payee}">${ICON_X}</button></div>`;

@@ -215,6 +215,11 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
    and knows which are paid), for the loan's planned payment if it has one, and never more than is still owed. */
 export type FcLoan = { id: string, name: string, debt: number, plan: { amount: number, day: number } | null, src: string | null,
   last: { d: string, a: number, from: string } | null, pays: { d: string, a: number, bill?: string }[] };
+// What an event is about, for its right-click menu (data-ctx, features/menuitems.ts)
+export const eventCtx = (e: { kind: string, key: string }) => {
+  const id = e.key.slice(e.key.indexOf(':') + 1), n = id.replace(/^[a-z]+/, '');
+  return ({ Bill: '#/transactions?bill=' + n, Card: '#/account/' + n, Loan: '#/account/' + n, Recurring: 'recur:' + n, Payday: 'payee:' + id, Income: 'payee:' + id } as Record<string, string>)[e.kind] || '';
+};
 type Scheduled = { date: string, label: string, kind: string, amount: number, series: string };
 const norm = (s: unknown) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function loanBills(loans: FcLoan[], bills: FFBill[]) {
@@ -375,8 +380,8 @@ function basisPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
   const label = (k: string) => fmtD(k + '-01', { month: 'short', year: 'numeric' });
   const priv = !!LS.get('privacy', false);
   const months = htmlList(b.available.map(k => { const on = b.months.includes(k); return html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-month="${k}" data-onclick="App.fcMonth(this.dataset.month)">${label(k)}</button>`; }));
-  const cats = htmlList(b.cats.map(c => html`<button type="button" class="${c.off ? '' : 'on'}" aria-pressed="${!c.off}" data-cat="${c.name}" data-onclick="App.fcCat(this.dataset.cat)">${c.name} <span class="num">${priv ? '' : money0(c.amount)}</span></button>`));
-  const big = htmlList(b.bigOnes.map(o => html`<div class="row fc-one"><span class="name">${o.payee}<div class="sub-s" data-ui>${
+  const cats = htmlList(b.cats.map(c => html`<button type="button" class="${c.off ? '' : 'on'}" aria-pressed="${!c.off}" data-cat="${c.name}" data-ctx="category:${c.name}" data-onclick="App.fcCat(this.dataset.cat)">${c.name} <span class="num">${priv ? '' : money0(c.amount)}</span></button>`));
+  const big = htmlList(b.bigOnes.map(o => html`<div class="row fc-one" data-ctx="payee:${o.payee}"><span class="name">${o.payee}<div class="sub-s" data-ui>${
     fmtDate(o.date)}</div></span><span style="display:flex;gap:12px;align-items:center"><span class="num">${
     money(o.amount)}</span><button type="button" class="btn small" data-payee="${o.payee}" data-amount="${
     o.amount.toFixed(2)}" data-onclick="App.fcExpect(this.dataset.payee, this.dataset.amount)">Expect again</button></span></div>`));
@@ -410,7 +415,7 @@ function cashCalPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
     const tip = fmtDay(d.iso) + (d.inn ? '\nIn  ' + (priv ? 'hidden' : '+' + money(d.inn)) : '') + (d.out ? '\nOut  ' + (priv ? 'hidden' : '-' + money(d.out)) : '') + '\nBalance  ' + (priv ? 'hidden' : money(d.bal))
       + (lk ? '\nChance below zero  ' + (d.pNeg < .01 ? 'under 1%' : Math.round(d.pNeg * 100) + '%') : d.bal < 0 ? '\nBelow zero' : '') + (d.tightest ? '\nTightest day' : '');
     cells = html`${cells}<button type="button" class="hm-cell cc-cell${d.i === 0 ? ' today' : ''}${d.tightest ? ' tight' : ''}${d.risk ? ' risk' : ''}"${
-      pct ? html` style="--p:${pct}%"` : ''} tabindex="${d.i === 0 ? 0 : -1}" data-tip="${tip}" aria-label="${tip.replace(/\n/g, ', ')}"><span class="cc-n">${
+      pct ? html` style="--p:${pct}%"` : ''} tabindex="${d.i === 0 ? 0 : -1}" data-ctx="day:${d.iso}" data-tip="${tip}" aria-label="${tip.replace(/\n/g, ', ')}"><span class="cc-n">${
       +d.iso.slice(8, 10)}</span>${
       d.inn || d.out ? html`<i class="cc-dots">${d.inn ? html`<b class="in"></b>` : ''}${d.out ? html`<b class="out"></b>` : ''}</i><span class="cc-amt">${
         d.inn ? html`<em class="in num">+${money0(d.inn)}</em>` : ''}${d.out ? html`<em class="out num">−${money0(d.out)}</em>` : ''}</span>` : ''
@@ -437,7 +442,7 @@ VIEWS.forecast = async (r, paint) => {
   const m = await forecastModel(sel, horizon, true);
   if (paint.live && m.sel) { const was = LS.get('fcLog', []), log = logForecast(was, m.sel, todayIso(), m.series.length > 30 ? m.series[30].b : undefined, m.start); if (JSON.stringify(log) !== JSON.stringify(was)) LS.set('fcLog', log); }
   const kinds: Record<string, string> = { Payday: 'good', Income: 'good', Recurring: '', Loan: 'warn', Card: 'warn', Projected: 'warn', Everyday: 'warn', Bill: '', 'What if': 'warn' };
-  const rows = htmlList(m.ev.map(e => html`<tr${e.off ? html` style="opacity:.45"` : ''}><td class="sel"><input type="checkbox"${
+  const rows = htmlList(m.ev.map(e => html`<tr data-ctx="${eventCtx(e)}"${e.off ? html` style="opacity:.45"` : ''}><td class="sel"><input type="checkbox"${
     e.off ? '' : ' checked'} title="Include in the forecast" aria-label="Include in the forecast" data-key="${
     e.key}" data-onchange="App.fcToggle(this.dataset.key, this.checked)"></td><td class="date hide-s">${fmtDay(e.date)}</td><td><div class="desc">${
     e.label}</div><span class="chip ${kinds[e.kind] || ''}">${e.kind}</span>${

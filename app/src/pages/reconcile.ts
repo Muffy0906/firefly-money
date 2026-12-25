@@ -3,7 +3,7 @@ import { api, eachLimited, getAll } from '../core/api';
 import { withAuth } from '../core/auth';
 import { App, S, el, fmtDay, moneyIn, num, todayIso } from '../core/base';
 import { confirmBox, head, toast, backLink } from '../core/dom';
-import { nativeFor, normGroup } from '../core/feed';
+import { keepTx, nativeFor, normGroup } from '../core/feed';
 import { addDays } from '../core/helpers';
 import { type Account, isCard, isLiab, lists, normAccount } from '../core/lists';
 import { VIEWS, route } from '../core/router';
@@ -29,7 +29,7 @@ VIEWS.reconcile = async (r, paint) => {
   ]);
   const owed = isCard(a) || isLiab(a);
   const rows: RecRow[] = [];
-  txs.map(normGroup).forEach(g => g.splits.forEach(s => {
+  txs.map(g => keepTx(normGroup(g))).forEach(g => g.splits.forEach(s => {
     if (s.source_id !== a.id && s.destination_id !== a.id) return;
     rows.push({ gid: g.id, jid: s.jid, date: s.date, desc: s.description, amt: s.source_id === a.id ? -nativeFor(s, a.currency) : nativeFor(s, a.currency), rec: s.reconciled });
   }));
@@ -47,7 +47,7 @@ VIEWS.reconcile = async (r, paint) => {
     fig.kpis}</div><div id="rc-actions" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">${
     fig.actions}</div></section><section class="panel flush">${
     rows.length ? html`<table class="tbl"><thead><tr><th class="sel"><input type="checkbox" data-onchange="App.recAll(this.checked)" aria-label="Tick all"></th><th>Date</th><th>Description</th><th class="r">Amount</th></tr></thead><tbody>${
-      htmlList(rows.map(x => html`<tr><td class="sel"><input type="checkbox" data-rec="${x.jid}" aria-label="Tick ${x.desc || 'transaction'}"${
+      htmlList(rows.map(x => html`<tr data-ctx="tx:${x.gid}"><td class="sel"><input type="checkbox" data-rec="${x.jid}" aria-label="Tick ${x.desc || 'transaction'}"${
         S.rec!.checked.has(x.jid) ? ' checked' : ''}${
         x.rec ? html` disabled title="Already reconciled"` : ''} data-onchange="App.recTick(this)"></td><td class="date">${
         fmtDay(x.date)}</td><td class="desc">${x.desc}${x.rec ? html` <span class="chip good" data-ui>Reconciled</span>` : ''}</td><td class="amt${

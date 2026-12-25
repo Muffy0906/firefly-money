@@ -115,33 +115,33 @@ VIEWS.year = async (r, paint) => {
     if (catRows.length) {
       const c0 = catRows[0], max = c0.v;
       cards.push(card('cat', html`${line(0, html`<div class="st-kick">Top category</div>`)}${
-        line(1, html`<h2 class="st-h">${c0.name}</h2><div class="st-num">${count(c0.v)}</div><p class="st-p">${
+        line(1, html`<h2 class="st-h" data-ctx="category:${c0.name}">${c0.name}</h2><div class="st-num">${count(c0.v)}</div><p class="st-p">${
           Math.round(c0.v / spent * 100)}% of everything you spent</p>`)
         }${
         line(2, html`<div class="st-bars">${
-          htmlList(catRows.slice(0, 5).map((c, i) => html`<div class="st-bar" style="--w:${(c.v / max * 100).toFixed(1)}%;--j:${i}"><span>${
+          htmlList(catRows.slice(0, 5).map((c, i) => html`<div class="st-bar" data-ctx="category:${c.name}" style="--w:${(c.v / max * 100).toFixed(1)}%;--j:${i}"><span>${
             c.name}</span><b class="num">${money0(c.v)}</b></div>`))
           }</div>`)
         }`));
     }
     if (st.often)
       cards.push(card('places', html`${line(0, html`<div class="st-kick">Your places</div>`)}${
-        line(1, html`<p class="st-p">You went to</p><h2 class="st-h">${st.often.name}</h2><div class="st-num">${
+        line(1, html`<p class="st-p">You went to</p><h2 class="st-h" data-ctx="payee:${st.often.name}">${st.often.name}</h2><div class="st-num">${
           count(st.often.n, 'int')}<small> times</small></div><p class="st-p">${money0(st.often.v)} in all</p>`)
         }${
         line(2, html`<div class="st-list">${
-          htmlList(st.top.map(p => html`<div class="st-row">${nameAvatar(p.name, 'sm')}<span>${p.name}</span><b class="num">${money0(p.v)}</b></div>`))}</div>`)
+          htmlList(st.top.map(p => html`<div class="st-row" data-ctx="payee:${p.name}">${nameAvatar(p.name, 'sm')}<span>${p.name}</span><b class="num">${money0(p.v)}</b></div>`))}</div>`)
         }`));
     const full = perMonth.map((v, i) => ({ v, i })).filter(m => m.v > 0);
     if (full.length >= 2) {
       const hi = full.reduce((a, b) => b.v > a.v ? b : a), done12 = full.filter(m => months[m.i].end < end || done), lo = done12.length >= 2 ? done12.reduce((a, b) => b.v < a.v ? b : a) : null;
       const name = (i: number) => fmtD(new Date(y, i, 1), { month: 'long' }), max = hi.v;
       cards.push(card('month', html`${line(0, html`<div class="st-kick">Month by month</div>`)}${
-        line(1, html`<h2 class="st-h">${name(hi.i)}</h2><p class="st-p">was your biggest month: ${money0(hi.v)}</p>`)}${
+        line(1, html`<h2 class="st-h" data-ctx="month:${y}:${hi.i}">${name(hi.i)}</h2><p class="st-p">was your biggest month: ${money0(hi.v)}</p>`)}${
         line(2, html`<div class="st-months">${
           htmlList([...Array(12)].map((_, i) => {
             const v = perMonth[i] || 0;
-            return html`<div class="${i === hi.i ? 'hi' : ''}${i >= perMonth.length ? ' fut' : ''}" style="--v:${(v / max * 100).toFixed(1)}%;--j:${
+            return html`<div class="${i === hi.i ? 'hi' : ''}${i >= perMonth.length ? ' fut' : ''}" data-ctx="month:${y}:${i}" style="--v:${(v / max * 100).toFixed(1)}%;--j:${
               i}"><i></i><span>${name(i)[0]}</span></div>`;
           }))
           }</div>`)
@@ -151,7 +151,7 @@ VIEWS.year = async (r, paint) => {
     if (st.biggest)
       cards.push(card('biggest',
         html`${line(0, html`<div class="st-kick">Biggest purchase</div>`)}${
-          line(1, html`<div class="st-num">${count(st.biggest.amount)}</div><h2 class="st-h">${st.biggest.description}</h2><p class="st-p">${
+          line(1, html`<div class="st-num">${count(st.biggest.amount)}</div><h2 class="st-h" data-ctx="payee:${st.biggest.payee}">${st.biggest.description}</h2><p class="st-p">${
             st.biggest.payee !== st.biggest.description ? st.biggest.payee + ', ' : ''}${fmtDate(st.biggest.date)}</p>`)
           }${
           line(2, html`<p class="st-p">One of ${fmtNum(st.count)} purchases, ${money((spent - cashOut) / Math.max(1, st.count))} on average.</p>`)}`));

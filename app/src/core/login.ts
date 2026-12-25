@@ -134,6 +134,7 @@ const methods = {
   reload: route,
   newTx: async () => { await lists(); newTx(); },
   newTxFor: async (id: string) => { await lists(); newTx({ account: id }); },
+  newTxWith: async (preset: Parameters<typeof newTx>[0]) => { await lists(); newTx(preset); },
   txType: (t: string) => { collectTx(); S.form.type = t; if (t === 'transfer' && !S.form.dst) S.form.src = S.form.main; renderTxForm(); },
   search: (q: string) => { location.hash = hashWith({ search: q.trim(), page: '' }); },
   allTime: () => { S.all = true; route({ nav: true }); },

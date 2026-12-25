@@ -62,7 +62,7 @@ FOCUS_VIEWS[''] = async (r, paint) => {
       !live ? (moves.length ? card('What changed', rows(moves), { link: { href: '#/reports', label: 'Report' } }) : '')
         : card('Coming up',
           gone(bills) ? sorry() : !bills ? waitRows
-            : up.length ? rows(up.map(b => ({ name: b.i.name, sub: late(b.next), value: billMoney(b.amount, b.due, money0), href: '#/bills' })))
+            : up.length ? rows(up.map(b => ({ name: b.i.name, sub: late(b.next), value: billMoney(b.amount, b.due, money0), href: '#/bills', ctx: '#/transactions?bill=' + (b.due[0] || b.i.parts[0]).id })))
             : none('Nothing due soon.'),
           { link: { href: '#/bills', label: 'All' } }))
       }`);

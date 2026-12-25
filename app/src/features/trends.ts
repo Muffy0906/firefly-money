@@ -179,7 +179,7 @@ export function creepCard(c: Creep, rows: CreepRow[]): Html {
     c.enough ? foldOnPhone('trCreep', html`${creepChart(rows, 'Income, fixed bills and everyday spending over the last 12 months')}${stats}`) : ''}</section>`;
 }
 export function yoyCard(y: Yoy): Html {
-  const chg = y.enough ? changeBars(y.rows.map(r => ({ ...r })), 6) : '';
+  const chg = y.enough ? changeBars(y.rows.map(r => ({ ...r, ctx: 'category:' + r.name })), 6) : '';
   return html`<section class="panel tr-card">${panelHead('Year over year', y.title)}${verdict(y.head, y.tone, y.text)}${
     y.enough ? foldOnPhone('trYoy',
       html`<div class="tr-vs"><span class="num">${money0(y.now)}</span><span class="sub-s">vs. ${money0(y.prev)} a year ago</span></div>${

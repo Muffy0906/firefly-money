@@ -4,7 +4,7 @@ import { getAll } from '../core/api';
 import { App, absDiff, arr, fmtDay, money, money0, monthRange, type Range, sumDiff, todayIso, txHref } from '../core/base';
 import { closeDrawer, openDrawer } from '../core/dom';
 import { gone, sorry } from '../core/arrive';
-import { nameAvatar, normGroup } from '../core/feed';
+import { keepTx, nameAvatar, normGroup } from '../core/feed';
 import { LS, addDays, daysBetween } from '../core/helpers';
 import { lists } from '../core/lists';
 import { route } from '../core/router';
@@ -105,7 +105,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
   };
 
   // The biggest purchases, and the day with the most spending
-  const buys = [...splits].sort((a, b) => b.amount - a.amount).slice(0, pageOpt('reports', 'top')), byDay = new Map<string, number>();
+  const buys = [...splits].sort((a, b) => b.amount - a.amount).slice(0, pageOpt('reports', 'top')), shown = new Set(buys.map(s => s.gid)), byDay = new Map<string, number>();
   splits.forEach(s => add(byDay, s.day, s.amount));
   const bigDay = [...byDay].sort((a, b) => b[1] - a[1])[0];
   // Payees paid this month and not once in the twelve months before
@@ -123,6 +123,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
   if (fresh.length && !noNew) notes.push(html`${fresh.length} new payee${fresh.length === 1 ? '' : 's'}, starting with ${fresh[0].name}.`);
   if (late.length) notes.push(html`<span class="up">${late.length} bill${late.length === 1 ? ' is' : 's are'} overdue.</span>`);
 
+  groups.filter(g => shown.has(g.id)).forEach(keepTx);
   const cards = [
     shows('weeks') && html`<section class="panel chart">${panelHead('Week by week', 'What you spent each week')}${gone(D.spends) ? sorry() : weekBars(splits, cur, days) || emptyNote('No purchases.')}</section>`,
     shows('buys') && gone(D.spends) ? html`<section class="panel"><h2>Biggest purchases</h2>${sorry()}</section>`

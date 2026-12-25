@@ -14,6 +14,8 @@ import type { At, FFGroup, FFRecurrence, Page } from '../core/firefly';
    is never offered for deletion. */
 type Kind = 'payees' | 'sources' | 'categories' | 'tags' | 'budgets';
 type Item = { id: string, name: string };
+// Where each one is, for its right-click menu (features/menuitems.ts)
+const AT: Record<Kind, string> = { payees: '#/account/', sources: '#/account/', categories: '#/transactions?category=', tags: '#/transactions?tag=', budgets: '#/transactions?budget=' };
 const KINDS: [Kind, string, string][] = [
   ['payees', 'Payees', 'Shops and people you’ve paid, with no transactions'],
   ['sources', 'Income sources', 'Who paid you, with no transactions'],
@@ -74,7 +76,7 @@ VIEWS.cleanup = async (r, paint) => {
     k}"><div class="panel-head"><h2>${
     title}</h2><button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button></div><p class="lead">${
     found[k].length} unused · ${lead}</p><div class="list">${
-    htmlList(found[k].map(x => html`<label class="row check"><input type="checkbox" name="id" value="${
+    htmlList(found[k].map(x => html`<label class="row check" data-ctx="${AT[k]}${x.id}"><input type="checkbox" name="id" value="${
       x.id}" data-onchange="App.cleanupCount(this)"><span class="name">${x.name}</span></label>`))
     }</div><button class="btn small" disabled>Delete selected</button></form></section>` : '';
   const boxes = () => [...document.querySelectorAll<HTMLInputElement>('#view .cleanup input[name=id]')], key = (b: HTMLInputElement) => b.form!.dataset.kind + ':' + b.value;

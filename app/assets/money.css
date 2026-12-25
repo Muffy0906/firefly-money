@@ -1698,6 +1698,7 @@
      which hid the page (see .scrim too). Without one, Safari and the Home Screen app show the page through their own blur. */
   html.native { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
   html.native body { -webkit-user-select: none; user-select: none; }
+  html.native dialog { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }      /* (the app menu can’t open over one, so its text is copied the usual way) */
   html.native input, html.native textarea, html.native [contenteditable] { -webkit-user-select: text; user-select: text; }
   @media (max-width: 900px) {
     main#view { padding-top: calc(28px + env(safe-area-inset-top, 0px)) !important;

@@ -326,7 +326,7 @@ VIEWS.reports = async (r, paint) => {
   const accs = own.map((a, i) => ({ a, s: balStart[i], e: balEnd[i] })).filter((x): x is typeof x & { s: number, e: number } => x.s != null && x.e != null && !!(x.s || x.e));
   const still = accs.filter(x => Math.abs(x.e - x.s) < .005), fold = still.length > 2 && still.length < accs.length;      // (the ones that didn't move go behind one line)
   const accRows = htmlList((fold ? accs.filter(x => !still.includes(x))
-    : accs).map(({ a, s, e }) => html`<tr><td class="desc">${a.name}</td><td class="amt hide-s">${money(s)}</td><td class="amt">${
+    : accs).map(({ a, s, e }) => html`<tr data-ctx="#/account/${a.id}"><td class="desc">${a.name}</td><td class="amt hide-s">${money(s)}</td><td class="amt">${
       money(e)}</td><td class="amt ${e - s > 0 ? 'pos' : e - s < 0 ? 'neg' : 'neutral'}">${e - s > 0 ? '+' : ''}${money(e - s)}</td></tr>`));
   const kpi = (label: string, of: unknown[], value: Html, sub: Html | string = '') => {      // of: what it's worked out from
     if (gone(...of)) { value = html`<div class="val num">—</div>`; sub = 'can’t be loaded right now'; }
@@ -394,7 +394,7 @@ VIEWS.reports = async (r, paint) => {
           fmtDate(R.end > t ? t : R.end)}</th><th class="r">Change</th></tr></thead><tbody>${accRows}</tbody></table>${
           fold ? html`<details class="tx-more bal-still" id="balStill"><summary>No change <span class="chip">${
             still.length}</span></summary><div class="list">${
-            htmlList(still.map(x => html`<div class="row"><span class="name">${x.a.name}</span><span class="num">${money(x.e)}</span></div>`))
+            htmlList(still.map(x => html`<div class="row" data-ctx="#/account/${x.a.id}"><span class="name">${x.a.name}</span><span class="num">${money(x.e)}</span></div>`))
             }</div></details>` : ''
           }`
         : html`<div class="center-empty">No balances.</div>`

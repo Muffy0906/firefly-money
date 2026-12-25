@@ -17,10 +17,10 @@ describe('context menu', () => {
   it('offers what belongs to the thing clicked', () => {
     vi.spyOn(Date, 'now').mockReturnValue(1e6);
     expect(open('#bud')).toBe(true);
-    expect(labels()).toEqual(['Show transactions', 'Edit', 'Delete']);
+    expect(labels()).toEqual(['Show transactions', 'Add transaction', 'Edit', 'Copy “Sample budget”', 'Delete']);
     close();
     open('#other');
-    expect(labels()).toEqual(['Open', 'Open in new tab', 'Copy link']);
+    expect(labels()).toEqual(['Open', 'Open in new tab', 'Copy link', 'Copy “Reports”']);
     close();
     open('#view');      // empty space never borrows the first link on the page
     expect(labels()).toContain('Add transaction');

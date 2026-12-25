@@ -4,7 +4,7 @@ import { opt } from '../core/dom';
 import { LS } from '../core/helpers';
 import { FOCUS_VIEWS } from '../core/router';
 import { t } from '../core/spanish';
-import { fcHorizon, forecastModel, horizonText, logForecast } from '../pages/forecast';
+import { eventCtx, fcHorizon, forecastModel, horizonText, logForecast } from '../pages/forecast';
 import { card, cards, head, none, numbers, type Row, rows } from './parts';
 import { balanceLine, when } from './data';
 
@@ -15,7 +15,7 @@ FOCUS_VIEWS.forecast = async (r, paint) => {
   const m = await forecastModel(r.q.account || LS.get('fcAccount', ''), +(r.q.days || fcHorizon()));
   // Note today's guess, so the usual page can say how close past ones came
   if (paint.live && m.sel) { const was = LS.get('fcLog', []), log = logForecast(was, m.sel, todayIso(), m.series.length > 30 ? m.series[30].b : undefined, m.start); if (JSON.stringify(log) !== JSON.stringify(was)) LS.set('fcLog', log); }
-  const ev = m.ev.filter(e => !e.off), out = ev.filter(e => e.amount < 0 && e.kind !== 'Everyday'), into = ev.filter(e => e.amount > 0), row = (e: typeof ev[0]): Row => ({ name: e.label, sub: when(e.date), value: money0(Math.abs(e.amount)) });
+  const ev = m.ev.filter(e => !e.off), out = ev.filter(e => e.amount < 0 && e.kind !== 'Everyday'), into = ev.filter(e => e.amount > 0), row = (e: typeof ev[0]): Row => ({ name: e.label, sub: when(e.date), value: money0(Math.abs(e.amount)), ctx: eventCtx(e) });
   const daily = m.basis.everyday && m.basis.everydayMonth >= 1 ? m.basis.everydayMonth : 0;
   paint(html`${head('Forecast', html`<select aria-label="Account" data-onchange="App.fcSet('account', this.value)">${htmlList(m.banks.map(a => opt(a.id, a.name, m.sel)))}${opt('all', 'All bank accounts', m.sel)}</select>`)}${numbers('forecast', [
     { key: 'safe', label: m.short ? 'Short by' : 'Safe to spend', value: money0(m.short || m.safe), count: m.short || m.safe, bad: !!m.short, sub: m.short ? 'below zero on ' + fmtDay(m.firstNeg || m.minDate) : 'over the next ' + horizonText(m.horizon), chart: balanceLine('fc', m) },

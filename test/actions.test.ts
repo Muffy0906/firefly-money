@@ -181,9 +181,36 @@ describe('keys, menus and the calendar', () => {
     await open('accounts'); expect(menu(view().querySelector('[data-onclick*="#/account/1\'"]')!)).toEqual(expect.arrayContaining(['Open', 'Add transaction', 'Reconcile', 'Edit', 'Delete']));
     await open('piggy'); const items = menu(view().querySelector('section.panel h2:not(.x)')!); expect(items.length).toBeGreaterThan(0);
     await open('rules'); expect(menu(view().querySelector('[data-onclick*="ruleForm(\'2\')"]')!)).toEqual(expect.arrayContaining(['Run…', 'Edit', 'Delete']));
-    await open('categories'); expect(menu(view().querySelector('a[href*="category="]')!)).toEqual(['Show transactions', 'Edit', 'Delete']);
+    await open('categories'); expect(menu(view().querySelector('a[href*="category="]')!)).toEqual(['Show transactions', 'Add transaction', 'Edit', expect.stringMatching(/^Copy “/), 'Copy details', 'Delete']);
     expect(menu(view())).toEqual(expect.arrayContaining(['Add transaction', 'Search', 'Hide amounts', 'Settings']));
     press('Escape', document.querySelector('.ctxmenu button')!); expect(document.querySelector('.ctx')).toBeNull();
+  });
+  const pick = (label: string) => [...document.querySelectorAll<HTMLElement>('.ctxmenu button')].find(b => text(b).startsWith(label))!.click();
+  it('copies any words shown, and all that is known about a transaction', async () => {
+    const copied: string[] = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s: string) => { copied.push(s); } } });
+    await open('transactions?type=withdrawal'); const row = view().querySelector('tr[data-gid]')!, g = S.txMeta[(row as HTMLElement).dataset.gid!].g, sp = g.splits[0];
+    sp.notes = 'Sample note'; sp.tags = ['Sample tag'];
+    menu(row.querySelector('.desc')!); pick('Copy “'); menu(row.querySelector('.catcol span')!); pick('Copy “'); menu(row.querySelector('.desc')!); pick('Copy details');
+    expect(copied.slice(0, 2)).toEqual([sp.description, sp.category]);
+    for (const x of [sp.description, 'Date: ', 'From: ' + sp.source_name, 'To: ' + sp.destination_name, 'Category: ' + sp.category, 'Tags: Sample tag', 'Notes: Sample note']) expect(copied[2]).toContain(x);
+    // While amounts are hidden, none is written on the menu
+    const p = document.createElement('p'); p.textContent = 'About $12 left'; view().append(p); localStorage.setItem('money.privacy', 'true');
+    expect(menu(p)).toContain('Copy text'); localStorage.removeItem('money.privacy'); expect(menu(p)).toContain('Copy “About $12 left”');
+  });
+  it('right-click knows days, months, and things a row only mentions', async () => {
+    await open('transactions'); const head = view().querySelector<HTMLElement>('tr.dayhead')!, day = head.dataset.day!;
+    expect(menu(head.querySelector('.dl')!)).toEqual(['Show this day’s transactions', 'Add transaction on this day', 'Copy date', 'Copy details']);
+    pick('Add transaction on this day'); await until(() => $('txForm')); expect(S.form.date).toBe(day); App.closeDrawer();
+    const mo = document.createElement('article'); mo.dataset.ctx = 'month:2026:9'; mo.innerHTML = '<h2>October 2026</h2>'; view().append(mo);      // (a card of the Timeline)
+    expect(menu(mo.firstElementChild!)).toEqual(expect.arrayContaining(['Show transactions', 'Show overview', 'Show report'])); pick('Show transactions'); expect(location.hash).toBe('#/transactions?start=2026-10-01&end=2026-10-31');
+    await open('forecast'); const pay = menu(view().querySelector('tr[data-ctx^="#/account/"] .desc')!); expect(pay).toEqual(expect.arrayContaining(['Open account', 'Edit account', 'Leave out of the forecast'])); expect(pay).not.toContain('Delete');
+    await open('categories'); const cat = view().querySelector('a[href*="category="]')!; menu(cat); pick('Add transaction'); await until(() => $('txForm')); expect(S.form.splits[0].category).toBe(text(cat)); App.closeDrawer();
+  });
+  it('right-click has a row’s own buttons too, each once', async () => {
+    await open('review'); const items = menu(view().querySelector('.td-odd .desc')!); expect(items).toEqual(expect.arrayContaining(['Open', 'Looks right', 'Delete'])); expect(new Set(items).size).toBe(items.length);
+    // "Everything else" stands for many categories, so it offers none of them
+    const d = document.createElement('div'); d.className = 'list'; d.innerHTML = '<div class="row"><span class="name">Two</span><a href="#/transactions?category=1">a</a><a href="#/transactions?category=2">b</a></div>'; view().append(d);
+    expect(menu(d.querySelector('.name')!)).not.toContain('Edit');
   });
   it('picks a date', () => {
     const i = document.createElement('input'); i.type = 'date'; i.value = '2026-10-20'; view().append(i); i.click(); const pop = $('calpop'); expect(pop.hidden).toBe(false); expect(text(pop)).toContain('October 2026');

@@ -190,6 +190,7 @@ export type Row = {
   href?: string, click?: Html,    // opens a page, or runs a handler (a literal data-onclick, see core/events.ts)
   act?: unknown,                  // one small button at the end (Record). Only with a row that isn't itself a button
   off?: boolean,                  // done with: quieter
+  ctx?: string,                   // what it is about, for its right-click menu, when its link doesn't say (features/menuitems.ts)
 };
 export function row(r: Row) {
   const bar = r.pct == null ? ''
@@ -199,11 +200,11 @@ export function row(r: Row) {
   const main = html`${r.lead ? html`<span class="fm-lead">${r.lead}</span>` : ''}<span class="fm-tx"><span class="name">${r.name}</span>${
     r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span>${r.note ? html`<span class="fm-note sub-s">${r.note}</span>` : ''}${
     r.value == null ? '' : html`<span class="num">${r.value}</span>`}`;
-  const cls = 'fm-row' + (r.pct == null ? '' : ' fm-barred') + (r.off ? ' fm-off' : '');
-  if (r.act) return html`<div class="${cls}">${r.href ? html`<a class="fm-main" href="${r.href}">${main}</a>` : r.click ? html`<button type="button" class="fm-main" ${r.click}>${main}</button>` : html`<span class="fm-main">${main}</span>`}${r.act}${bar}</div>`;
-  if (r.href) return html`<a class="${cls}" href="${r.href}">${main}${bar}</a>`;
-  if (r.click) return html`<button type="button" class="${cls}" ${r.click}>${main}${bar}</button>`;
-  return html`<div class="${cls}">${main}${bar}</div>`;
+  const ctx = r.ctx ? html` data-ctx="${r.ctx}"` : '', cls = 'fm-row' + (r.pct == null ? '' : ' fm-barred') + (r.off ? ' fm-off' : '');
+  if (r.act) return html`<div class="${cls}"${ctx}>${r.href ? html`<a class="fm-main" href="${r.href}">${main}</a>` : r.click ? html`<button type="button" class="fm-main" ${r.click}>${main}</button>` : html`<span class="fm-main">${main}</span>`}${r.act}${bar}</div>`;
+  if (r.href) return html`<a class="${cls}"${ctx} href="${r.href}">${main}${bar}</a>`;
+  if (r.click) return html`<button type="button" class="${cls}"${ctx} ${r.click}>${main}${bar}</button>`;
+  return html`<div class="${cls}"${ctx}>${main}${bar}</div>`;
 }
 // two: side by side on a wide screen, read down the first column and then the second. add: the last row, which makes a new one (plus: false when it only brings more)
 export const rows = (xs: Row[], o: { two?: boolean, add?: { label: string, click: Html, plus?: boolean } } = {}) => {

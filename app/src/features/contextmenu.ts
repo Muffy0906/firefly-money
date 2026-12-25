@@ -1,154 +1,15 @@
 /* ================= Context menu =================
    Right-click (or touch and hold) opens the app's own menu in place of the browser's, with actions for whatever is
-   under the pointer. Text fields keep the browser's menu (paste, spelling), and Shift + right-click always gives it. */
+   under the pointer (features/menuitems.ts). Text fields keep the browser's menu (paste, spelling), and Shift + right-click always gives it. */
 import { html, htmlList } from '../core/html';
-import { App, S, el } from '../core/base';
-import { toast } from '../core/dom';
+import { el } from '../core/base';
 import { buzz } from '../core/haptics';
-import { LS } from '../core/helpers';
-import { isAsset, isCard, isLiab } from '../core/lists';
 import { still } from '../core/motion';
-
-type Item = { label: string, run: () => unknown, danger?: boolean };
-type Groups = Item[][];
+import { type Item, menuFor } from './menuitems';
 
 const NATIVE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog';
 // Where holding a finger already means something: panning the map, moving a tile, scrubbing a chart
 const NO_HOLD = NATIVE + ', .leaflet-container, #dash.editing, .grip, .rsz, .story, .grab, svg.lines, .nw-scrub, .ctx';
-
-const item = (label: string, run: () => unknown, danger = false): Item => ({ label, run, ...(danger ? { danger } : {}) });
-const go = (hash: string) => () => { location.hash = hash; };
-
-async function copy(text: string) {
-  try { await navigator.clipboard.writeText(text); return toast('Copied'); } catch (e) { /* not a secure page: the old way */ }
-  const ta = document.createElement('textarea');
-  ta.value = text; ta.readOnly = true; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-  document.body.appendChild(ta); ta.select();
-  const ok = document.execCommand('copy');
-  ta.remove(); toast(ok ? 'Copied' : 'Couldn’t copy');
-}
-
-// The first link or handler in `box` that matches: an id in its address or in the App call it makes
-function ref(box: Element, re: RegExp): string {
-  for (const n of [box, ...box.querySelectorAll('a[href], [data-onclick]')]) {
-    const m = re.exec(n.getAttribute('href') || '') || re.exec(n.getAttribute('data-onclick') || '');
-    if (m) return decodeURIComponent(m[1]);
-  }
-  return '';
-}
-
-function txItems(box: HTMLElement, gid: string): Groups {
-  const meta = S.txMeta[gid], row = box.closest<HTMLElement>('tr[data-gid]');
-  const first: Item[] = [item('Open', () => App.editTx(gid))], rest: Groups = [];
-  if (meta) {
-    const g = meta.g, sp = g.splits.length === 1 ? g.splits[0] : null;
-    if (sp && g.type === 'withdrawal') first.push(item('Again', () => App.againTx(gid)));
-    const cat = row?.querySelector<HTMLElement>('.inl[data-k="category"]'), bud = row?.querySelector<HTMLElement>('.inl[data-k="budget"]');
-    if (cat) first.push(item('Change category', () => App.pick(cat)));
-    if (bud && g.type === 'withdrawal') first.push(item('Change budget', () => App.pick(bud)));
-    const other = sp && (g.type === 'withdrawal' ? sp.destination_id : g.type === 'deposit' ? sp.source_id : '');
-    if (other && other !== meta.accountId) first.push(item(g.type === 'deposit' ? 'Open income source' : 'Open payee', go('#/account/' + other)));
-    const tick = row?.querySelector<HTMLInputElement>('input[data-sel]');
-    if (tick) first.push(item(tick.checked ? 'Unselect' : 'Select', () => { tick.checked = !tick.checked; App.selChanged(); }));
-    first.push(item('Copy amount', () => copy(String(Math.abs(g.cur ? g.nativeTotal || 0 : g.total).toFixed(2)))));
-    rest.push([item('Delete', () => App.softDeleteTx([gid]), true)]);
-  }
-  return [first, ...rest];
-}
-
-function accountItems(id: string): Groups {
-  const a = S.lists?.byId[id];
-  const first: Item[] = [item('Open', go('#/account/' + id))];
-  if (!a) return [first];
-  const own = isAsset(a) || isLiab(a), kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type;
-  if (own) first.push(item('Add transaction', () => App.newTxFor(id)));
-  if (isCard(a) && a.balance < 0) first.push(item('Record payment', () => App.cardPay(id)));
-  if (own) first.push(item('Reconcile', go('#/reconcile/' + id)));
-  first.push(item('Edit', () => App.accountForm(id, kind)));
-  return [first, [item('Delete', () => App.deleteAccount(id), true)]];
-}
-
-// The thing a row, chip or card stands for: a transaction, an account, a budget…
-function thingItems(t: Element): Groups {
-  const row = t.closest<HTMLElement>('tr, .row, .cat, .td-row, .td-tx, .review-row, .chip, .part-wrap, summary, a, button');
-  const box = row || t as HTMLElement, near = t.closest('a[href], [data-onclick]');
-  // Only a row is searched inside: around empty space, the whole page's links are not "what was clicked"
-  const find = (re: RegExp) => (near && ref(near, re)) || (row ? ref(row, re) : '');
-
-  const gid = box.closest<HTMLElement>('tr[data-gid]')?.dataset.gid || find(/App\.editTx\('([^']+)'\)/);
-  if (gid) return txItems(box, gid);
-
-  let id = find(/#\/account\/(\d+)/);
-  if (id) return accountItems(id);
-
-  const listed = (label: string, key: string, v: string, edit: () => unknown, del: () => unknown): Groups =>
-    [[item(label, go('#/transactions?' + key + '=' + encodeURIComponent(v))), item('Edit', edit)], [item('Delete', del, true)]];
-  if ((id = find(/[?&]budget=(\d+)/))) return listed('Show transactions', 'budget', id, () => App.budgetForm(id), () => App.deleteThing('budgets', id, 'budget'));
-  if ((id = find(/[?&]category=(\d+)/))) return listed('Show transactions', 'category', id, () => App.categoryForm(id), () => App.deleteThing('categories', id, 'category'));
-  if ((id = find(/[?&]tag=(\d+)/))) return [[item('Show transactions', go('#/transactions?tag=' + id))], [item('Delete tag', () => App.deleteTag(id), true)]];
-
-  const billId = find(/[?&]bill=(\d+)/) || find(/App\.billForm\('([^']+)'\)/);
-  if (billId) {
-    const first = [item('Show transactions', go('#/transactions?bill=' + billId))];
-    if (box.querySelector('[data-onclick^="App.billPay("]')) first.push(item('Record payment', () => App.billPay(billId)));
-    if (!S.billCache?.[billId]) return [[item('Open bills', go('#/bills')), ...first]];
-    first.push(item('Edit', () => App.billForm(billId)));
-    return [first, [item('Delete', () => App.deleteThing('bills', billId, 'bill'), true)]];
-  }
-
-  const card = t.closest('.fm-row, section.panel');      // (Focus mode lists them in one card, a row each)
-  const piggy = card && card.querySelectorAll('[data-onclick^="App.piggyForm(\'"]').length === 1 ? ref(card, /App\.piggyForm\('([^']+)'\)/) : '';
-  if (piggy && S.piggyCache?.[piggy]) return [
-    [item('Add money', () => App.piggyMoney(piggy, 1)), item('Take out', () => App.piggyMoney(piggy, -1)), item('Edit', () => App.piggyForm(piggy))],
-    [item('Delete', () => App.deleteThing('piggy-banks', piggy, 'piggy bank'), true)]];
-  if ((id = find(/App\.recurForm\('([^']+)'\)/)) && S.recCache?.[id]) return [[item('Edit', () => App.recurForm(id))], [item('Delete', () => App.deleteRecur(id), true)]];
-  if ((id = find(/App\.ruleForm\('([^']+)'\)/)) && S.rules?.[id]) return [[item('Run…', () => App.runRules('rule', id)), item('Edit', () => App.ruleForm(id))], [item('Delete', () => App.deleteRule(id), true)]];
-  if ((id = find(/App\.groupForm\('([^']+)'\)/))) return [[item('Run…', () => App.runRules('group', id)), item('Add rule', () => App.ruleForm(null, id)), item('Edit', () => App.groupForm(id))], [item('Delete', () => App.deleteGroup(id), true)]];
-
-  const a = t.closest<HTMLAnchorElement>('a[href]');
-  if (a) return [[
-    item('Open', () => a.click()),
-    item('Open in new tab', () => window.open(a.href, '_blank', 'noopener')),
-    item('Copy link', () => copy(a.href)),
-  ]];
-  return [];
-}
-
-function menuFor(t: Element): Groups {
-  const groups: Groups = [];
-  const picked = String(window.getSelection() || '').trim();
-  if (picked) groups.push([item('Copy', () => copy(picked))]);
-
-  const things = thingItems(t);
-  groups.push(...things);
-  const figure = t.closest<HTMLElement>('.amt, .num, .val, .total');
-  if (!picked && figure && !things.some(g => g.some(i => i.label === 'Copy amount'))) groups.push([item('Copy amount', () => copy(figure.textContent!.trim()))]);
-
-  if (t.closest('#drawer')) return [...groups, [item('Close', () => App.closeDrawerAsk())]];
-
-  const tile = t.closest<HTMLElement>('#dash [data-w]');
-  if (tile) {
-    const gear = tile.querySelector<HTMLElement>('.obtn');
-    groups.push([...(gear ? [item('Card settings', () => gear.click())] : []), item('Hide card', () => App.dashHide(tile.dataset.w!)), item('Customize', () => App.dashEdit(true))]);
-  }
-  if (things.length) return groups;
-
-  // Empty space: what the page itself offers, then the app's everyday actions
-  const add = document.querySelector<HTMLElement>('#view .head .actions .btn.primary:not(.new-tx), #view .fm-new');
-  const cust = tile ? null : document.querySelector<HTMLElement>('#view .head .actions .dash-edit');
-  groups.push([
-    item('Add transaction', () => App.quickAdd()),
-    ...(add ? [item(add.textContent!.replace(/^\s*\+\s*/, ''), () => add.click())] : []),
-    ...(cust ? [item('Customize', () => cust.click())] : []),
-  ]);
-  groups.push([
-    item('Search', () => App.openPalette()),
-    item(LS.get('privacy', false) ? 'Show amounts' : 'Hide amounts', () => App.togglePrivacy()),
-    item('Refresh', () => App.refreshPage()),
-    item('Settings', go('#/settings')),
-  ]);
-  return groups;
-}
 
 /* ---------- The menu itself ---------- */
 let layer: HTMLElement | null = null, items: Item[] = [], openedAt = 0, back: HTMLElement | null = null;
@@ -162,7 +23,7 @@ export function closeMenu(refocus = false) {
 
 function openMenu(t: Element, x: number, y: number) {
   closeMenu();
-  const groups = menuFor(t).filter(g => g.length);
+  const groups = menuFor(t);
   if (!groups.length) return;
   items = groups.flat();
   back = document.activeElement as HTMLElement | null;
@@ -204,6 +65,8 @@ function openMenu(t: Element, x: number, y: number) {
   });
 }
 
+// The picker chooses on mouse down: not with the right button, which only wants the menu
+window.addEventListener('mousedown', e => { if (e.button === 2 && (e.target as Element).closest?.('#pickpop')) e.stopPropagation(); }, true);
 document.addEventListener('contextmenu', e => {
   let t = e.target instanceof Element ? e.target : null;
   if (!t || el('app').hidden) return;

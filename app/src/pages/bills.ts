@@ -304,14 +304,15 @@ const CAL_STATE: Record<string, string[]> = { paid: ['good', 'Paid'], due: ['war
 function billCalendar(bills: FFBill[], cur: Period) {
   const t = todayIso(), { days, sum } = billDays(bills, t, cur);
   const amtOf = (x: BillDay, fmt: (n: number) => string) => x.own ? fmt === money0 ? moneyIn(Math.round(x.own.v), x.own.code).replace(/[.,]00(?!\d)/, '') : moneyIn(x.own.v, x.own.code) : fmt(x.amt);
-  // A paid bill opens the charge that paid it; one still due opens the bill
+  // A paid bill opens the charge that paid it; one still due opens the bill. Either way its right-click menu is the bill's
+  const ctx = (x: BillDay) => '#/transactions?bill=' + x.id;
   const pill = (x: BillDay) => {
     const cls = 'bpill ' + CAL_STATE[x.state][0], tip = x.name + (x.n! > 1 ? ' (' + x.n + ' parts)' : '') + ' · ' + CAL_STATE[x.state][1] + ' · ' + amtOf(x, money), inner = html`<span class="nm">${x.name}</span><span class="num">${amtOf(x, money0)}</span>`;
-    return x.gid ? html`<button type="button" class="${cls}" title="${tip}" data-onclick="App.editTx('${x.gid}')">${inner}</button>` : html`<button type="button" class="${cls}" title="${tip}" data-onclick="App.billForm('${x.id}')">${inner}</button>`;
+    return x.gid ? html`<button type="button" class="${cls}" title="${tip}" data-ctx="${ctx(x)}" data-onclick="App.editTx('${x.gid}')">${inner}</button>` : html`<button type="button" class="${cls}" title="${tip}" data-onclick="App.billForm('${x.id}')">${inner}</button>`;
   };
   const row = (x: BillDay) => {
     const inner = html`<span class="name">${x.name}${x.n! > 1 ? ' · ' + x.n + ' parts' : ''} <span class="chip ${CAL_STATE[x.state][0]}" data-ui>${CAL_STATE[x.state][1]}</span></span><span class="num">${amtOf(x, money)}</span>`;
-    return x.gid ? html`<button type="button" class="row" data-onclick="App.editTx('${x.gid}')">${inner}</button>` : html`<button type="button" class="row" data-onclick="App.billForm('${x.id}')">${inner}</button>`;
+    return x.gid ? html`<button type="button" class="row" data-ctx="${ctx(x)}" data-onclick="App.editTx('${x.gid}')">${inner}</button>` : html`<button type="button" class="row" data-onclick="App.billForm('${x.id}')">${inner}</button>`;
   };
   // The month's own days, from where it starts (a month can start on any day, see cycleDay) to where it ends
   const lead = leadDays(parseIso(cur.start)), n = daysBetween(cur.start, cur.end) + 1;
@@ -319,10 +320,10 @@ function billCalendar(bills: FFBill[], cur: Period) {
   for (let i = 0; i < lead; i++) cells.push(html`<div class="bcal-day pad"></div>`);
   for (let i = 0; i < n; i++) {
     const iso = addDays(cur.start, i), list = days[iso] || [], d = +iso.slice(8, 10);
-    cells.push(html`<div class="bcal-day${iso === t ? ' today' : ''}${iso < t ? ' past' : ''}"><span class="d">${d}</span>${htmlList(list.map(pill))}</div>`);
+    cells.push(html`<div class="bcal-day${iso === t ? ' today' : ''}${iso < t ? ' past' : ''}" data-ctx="day:${iso}"><span class="d">${d}</span>${htmlList(list.map(pill))}</div>`);
   }
   // On a phone the grid is too narrow for names, so the same month shows as a list of days
-  const agenda = htmlList(Object.keys(days).sort().map(d => html`<div class="bcal-agenda-day"><div class="eyebrow">${fmtDay(d)}${d === t ? ' · today' : ''}</div>${htmlList(days[d].map(row))}</div>`));
+  const agenda = htmlList(Object.keys(days).sort().map(d => html`<div class="bcal-agenda-day" data-ctx="day:${d}"><div class="eyebrow">${fmtDay(d)}${d === t ? ' · today' : ''}</div>${htmlList(days[d].map(row))}</div>`));
   const left = [...new Set(Object.values(days).flat().flatMap(x => x.own ? [x.own.code] : []))];
   const kpi = (label: string, v: number, cls = '') => kpiCard(label, money0(v), null, cls);
   return html`<div class="kpis">${kpi('Paid', sum.paid, 'pos')}${kpi('Still due', sum.due)}${

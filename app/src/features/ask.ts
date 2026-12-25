@@ -1,7 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
 import { absDiff, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
-import { type Split, normGroup } from '../core/feed';
+import { type Split, keepTx, normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, lists } from '../core/lists';
 import { fcHorizon, forecastModel, horizonText, shortText } from '../pages/forecast';
@@ -226,7 +226,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const txs = (await getAll('/transactions', { type: 'withdrawal', ...p })).map(normGroup).filter(g => g.splits.some(mine)).sort((a, b) => b.total - a.total).slice(0, 5), top = txs[0], name = of?.name || '';
     if (!txs.length) return { title: t(of ? 'Nothing was spent on {name} {period}.' : 'Nothing was spent {period}.', { name, period: r.label }), how: 'Withdrawals from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.' };
     return { title: said(of ? 'Your biggest expense on {name} {period} was {n}: {description} on {date}.' : 'Your biggest expense {period} was {n}: {description} on {date}.', money(top.total), { name, period: r.label, description: top.title || top.splits[0].description, date: fmtDay(top.date) }),
-      lines: txs.map(g => html`<button type="button" class="row link" data-onclick="App.editTx('${g.id}')"><span class="name">${g.title || g.splits[0].description} <span class="sub-s">${fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></button>`),
+      lines: txs.map(keepTx).map(g => html`<button type="button" class="row link" data-onclick="App.editTx('${g.id}')"><span class="name">${g.title || g.splits[0].description} <span class="sub-s">${fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></button>`),
       how: 'Every withdrawal' + (of ? ' on ' + name : '') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', largest first.' };
   }
   if (q.intent === 'bills' || q.intent === 'safe') {
