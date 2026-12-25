@@ -3979,3 +3979,20 @@ input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
   .editor-row { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 16px; } .editor-row > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 900px) { #view > .pg > label.check, .cleanup .row.check { min-height: 44px; } }
 @media (max-width: 360px) { .head .head-row { gap: 8px; } }
+
+/* Pills that wrap under a name or onto a second line keep clear of each other and of the line below */
+.chip:not(.inl) { margin-block: 4px; }
+/* The four loan choices: one per line where two across would break the words */
+@media (max-width: 760px) { html:not(#_) .seg.even.q4 { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-lg); } }
+/* The narrowest phones: tighter padding inside controls, so words aren't cut off or pushed to a second line */
+@media (max-width: 360px) {
+  html:not(#_) #view .seg button, html:not(#_) #view .seg a { padding-inline: 8px; }
+  html:not(#_) input[type=date], html:not(#_) .head .actions .fc-pick, html:not(#_) .head .actions select { padding-inline: 8px; }
+  .head .actions .month { gap: 4px; }
+  .head .actions .month .ml { display: none; }
+  .head .actions .month .ms { display: inline; }
+  .head .actions .month .btn { padding-inline: 8px; margin-left: 0; }
+  html:not(#_) .head .actions .month span { min-width: 68px; }
+  html:not(#_) #view .txbar .tabs a { padding-inline: 4px; font-size: var(--fs-sm); }
+  .txbar { gap: 4px; }
+}
