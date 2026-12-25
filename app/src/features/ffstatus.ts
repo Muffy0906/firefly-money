@@ -6,8 +6,8 @@ import { html, htmlList, raw } from '../core/html';
 
 /* ================= Firefly III connection pill =================
    Shows whether Firefly III answers. Every request the app makes already tells (core/api.ts ffSeen), and while the
-   page is on screen a background ping asks Firefly every 5 seconds (every 3 while it’s down), and at once when the
-   app comes back to the screen or the network returns. The ping is a HEAD of /api/v1/about: no body, no retries,
+   page is on screen a background ping asks Firefly every 5 seconds (every 3 while it’s down; once a minute when nobody
+   has touched the page for a while), and at once when the app comes back to the screen or the network returns. The ping is a HEAD of /api/v1/about: no body, no retries,
    given up on after 4 seconds (a switched-off Firefly host can leave the proxy waiting a minute), and the service
    worker leaves HEAD alone, so it can't answer from its saved copy and make a dead server look alive.
    Desktop: a pill under "Money" in the sidebar (just its dot when the sidebar is folded).
@@ -152,7 +152,7 @@ function paint() {
 }
 addEventListener('money-ff', paint);
 
-const PING_OK = 5e3, PING_DOWN = 3e3, PING_WAIT = 4e3;
+const PING_OK = 5e3, PING_IDLE = 6e4, PING_DOWN = 3e3, PING_WAIT = 4e3;
 let pingTimer: ReturnType<typeof setTimeout> | undefined;
 // One HEAD of /about: 'ok' | 'auth' from a Firefly answer, a failed Response, 'hang' (no answer in PING_WAIT),
 // 'gone' (this server can't be reached at all) or 'out' (signed out: says nothing about Firefly)
@@ -210,8 +210,12 @@ async function check() {
     }
   }
   // the next one; a hidden page waits until it's shown again (visibilitychange below)
-  if (document.visibilityState === 'visible') pingTimer = setTimeout(check, FF.state === 'ok' || FF.state === 'checking' ? PING_OK : PING_DOWN);
+  if (document.visibilityState === 'visible') pingTimer = setTimeout(check, FF.state !== 'ok' && FF.state !== 'checking' ? PING_DOWN : idle() ? PING_IDLE : PING_OK);
 }
+// A page left open asks only once a minute; the first touch after that checks at once
+let used = Date.now();
+const idle = () => Date.now() - used > PING_IDLE;
+for (const k of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(k, () => { const back = idle(); used = Date.now(); if (back) check(); }, { passive: true, capture: true });
 setInterval(() => { if (!document.hidden) paint(); }, 15e3);      // keeps "checked 20s ago" honest
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); else clearTimeout(pingTimer); });
 addEventListener('focus', () => { if (Date.now() - FF.at > 3e3) check(); });

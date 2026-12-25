@@ -8,8 +8,9 @@ const KEEP_PROBLEMS = 30, KEEP_SLOW = 8;
 
 /* A request's path without anything that says what you bought, searched for or where you were */
 export function safePath(url: string): string {
-  const path = url.split('?')[0];
-  if (!path.startsWith('/api/')) return '/' + (/^\/(logo|tile|osm|wx|geo|fx|assets)(?=\/|$)/.exec(path)?.[1] ?? '');
+  const path = url.split('?')[0], relay = /^\/api\/(logo|tile|osm|wx|geo|fx)(?=\/|$)/.exec(path);
+  if (relay) return relay[0];
+  if (!path.startsWith('/api/')) return path.startsWith('/assets/') ? '/assets' : '/';
   return path.replace(/^(\/api\/v1\/tags\/)[^/]+/, '$1…').replace(/[^\x21-\x7e…]/g, '?').slice(0, 120);
 }
 

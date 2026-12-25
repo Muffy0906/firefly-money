@@ -28,7 +28,7 @@ describe('page markup', () => {
     const handle = createMockApi(new Date(2026, 9, 20));
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
       const u = new URL(String(input), 'http://x'), at = u.pathname.indexOf('/api/v1/');
-      if (at < 0) return new Response(u.pathname.startsWith('/fx/') ? '{"base":"USD","rates":{"INR":95.24}}' : '{}', { status: 200 });
+      if (at < 0) return new Response(u.pathname.startsWith('/api/fx/') ? '{"base":"USD","rates":{"INR":95.24}}' : '{}', { status: 200 });
       if (override[u.pathname.slice(at + 7)]) return new Response(JSON.stringify(override[u.pathname.slice(at + 7)]), { status: 200, headers: { 'Content-Type': 'application/json' } });
       let body = {}; try { body = typeof init.body === 'string' ? JSON.parse(init.body) : {}; } catch { /* */ }
       try { const out = handle(u.pathname.slice(at + 7), Object.fromEntries(u.searchParams), (init.method || 'GET').toUpperCase(), body); return out === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } }); }

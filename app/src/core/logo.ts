@@ -4,7 +4,7 @@ import { LS } from './helpers';
 /* ---------- Logos ----------
    A payee's or account's logo is the icon of its website. The website is guessed from the name
    (Walmart → walmart.com) unless one was set for it (LS logoSites, by lower-case name; '' = no logo).
-   The browser only ever asks this server (/logo/<domain>), which fetches the icon and caches it, so the
+   The browser only ever asks this server (/api/logo/<domain>), which fetches the icon and caches it, so the
    page's security policy stays 'self' and no other site sees who you pay. A logo that doesn't exist
    falls back to the monogram underneath it. */
 const NOISE = /^(sq|tst|pos|ach|dd|pp|paypal|aplpay|sp|py|ic|in|web|pmt)\s*\*\s*|^(sq|tst)\s+/i;
@@ -58,5 +58,5 @@ function guessDomain(name: string) {
 export function logoImg(name: string) {
   if (!logosOn()) return '';
   const d = logoDomain(name);
-  return d && !failed.has(d) ? html`<img class="logo" src="logo/${d}" data-d="${d}" alt="" loading="lazy" decoding="async">` : '';
+  return d && !failed.has(d) ? html`<img class="logo" src="api/logo/${d}" data-d="${d}" alt="" loading="lazy" decoding="async">` : '';
 }

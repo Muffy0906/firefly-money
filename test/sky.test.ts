@@ -143,10 +143,10 @@ describe('Interstellar sky: choosing a place', () => {
     expect(ts).toMatch(/zp = loc \|\| zonePlace\(n\)/);
   });
   it('searches through this server, not another site, and stores the choice on the device only', () => {
-    expect(settings).toContain("fetch('/geo?q='"); expect(settings).not.toMatch(/https?:\/\/[a-z-]*open-meteo/);
+    expect(settings).toContain("fetch('/api/geo?q='"); expect(settings).not.toMatch(/https?:\/\/[a-z-]*open-meteo/);
     expect(settings).toContain("LS.set('skyLoc', { lat: f.lat, lon: f.lon, name: f.name })");
     expect(settings).toContain('data-onclick="App.skyPick(this.dataset.i)"'); expect(settings).toContain('data-onclick="App.skyLocation()"'); expect(settings).toContain('data-onclick="App.skyClear()"');
-    const at = conf.indexOf('location = /geo {'), block = conf.slice(at, conf.indexOf('\n    }', at));
+    const at = conf.indexOf('location = /api/geo {'), block = conf.slice(at, conf.indexOf('\n    }', at));
     expect(at).toBeGreaterThan(-1);
     for (const x of ['limit_except GET { deny all; }', 'limit_req zone=relay', 'proxy_set_header Cookie ""', 'proxy_set_header Authorization ""', 'geocoding-api.open-meteo.com']) expect(block).toContain(x);
     expect(block).toMatch(/\$arg_q !~/);

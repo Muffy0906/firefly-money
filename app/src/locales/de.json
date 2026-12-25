@@ -4107,5 +4107,7 @@
   "Your net worth is {n}.": "Dein Nettovermögen beträgt {n}.",
   "Your net worth was {n} on {date}.": "Dein Nettovermögen betrug am {date} {n}.",
   "It corrects the balance on {day}. It doesn’t count as spending or income.": "Sie korrigiert den Saldo am {day}. Sie zählt weder als Ausgabe noch als Einnahme.",
-  "Select {name}, {date}": "{name}, {date} auswählen"
+  "Select {name}, {date}": "{name}, {date} auswählen",
+  "Short": "Kurz",
+  "It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.": "Es hat weniger als 12 Zeichen und ließe sich erraten. Setze auf deinem Server ein längeres DASH_PASSWORD; danach meldet sich jedes Gerät neu an."
 }

@@ -148,7 +148,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
   const feedback = group('feedback', 'Feedback', feedbackBody(ab),
     'Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.');
 
-  const devs = devices ? group('devices', 'Devices', deviceRows(devices), 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
+  const devs = devices ? group('devices', 'Devices', html`${S.shortPassword ? row(html`Dashboard password <span class="chip warn">Short</span>`, 'It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.', '') : ''}${deviceRows(devices)}`, 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
@@ -216,7 +216,7 @@ function skySearch(q: string) {
   skyTimer = window.setTimeout(async () => {
     skyRes(skyMsg('Searching…'));
     try {
-      const r = await fetch('/geo?q=' + encodeURIComponent(q) + '&l=' + (['es', 'de', 'zh-CN', 'zh-TW'].find(l => l === LS.get('lang', '')) || 'en'), { credentials: 'same-origin' });
+      const r = await fetch('/api/geo?q=' + encodeURIComponent(q) + '&l=' + (['es', 'de', 'zh-CN', 'zh-TW'].find(l => l === LS.get('lang', '')) || 'en'), { credentials: 'same-origin' });
       const j = r.ok ? await r.json() as { results?: { name: string, admin1?: string, country?: string, latitude: number, longitude: number }[] } : null;
       if (seq !== skySeq) return;
       if (!j) { skyFound = []; skyRes(skyMsg('Place search isn’t available right now.')); return; }

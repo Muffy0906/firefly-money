@@ -8,7 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json build.mjs ./
 COPY app/src app/src
-RUN npm run check && npm run build
+RUN npx tsc -p . && npm run build
 
 FROM nginx:1.31-alpine
 

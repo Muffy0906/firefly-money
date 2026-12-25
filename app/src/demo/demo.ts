@@ -40,6 +40,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const u = new URL(input instanceof Request ? input.url : String(input), location.href);
   if (u.pathname.endsWith('/api/money-session')) return new Response(null, { status: 204 });   // sign in or out
   if (u.pathname.endsWith('/api/money-alive')) return new Response(null, { status: 204, headers: { 'X-Money-Server': '1' } });   // the connection ping's "is Money there?"
+  if (u.pathname.endsWith('/api/money-about')) return new Response(null, { status: 404 });      // no Firefly to open
   if (u.pathname.endsWith('/api/money-filing')) return new Response(null, { status: 404 });      // no server to do the filing: the To do page does it itself (features/filing.ts)
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
   const now = Math.floor(Date.now() / 1000);

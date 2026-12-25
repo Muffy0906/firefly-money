@@ -141,7 +141,12 @@ function dailyPanel(buys: Buy[], start: string, end: string, spent: number) {
 const CMP_LABEL: Record<string, string> = { prev: 'the period before', year: 'the same dates last year' };
 // The report as CSV, rebuilt each time the page is drawn
 let csvRows: (string | number)[][] = [];
-const csvCell = (v: string | number) => typeof v === 'number' ? v.toFixed(2) : /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+// (a spreadsheet would run a name starting with =, +, - or @ as a formula, so it gets an apostrophe in front)
+const csvCell = (v: string | number) => {
+  if (typeof v === 'number') return v.toFixed(2);
+  const s = /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
 export const toCsv = (rows: (string | number)[][]) => rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 function reportCsv() { saveBlob(new Blob([toCsv(csvRows)], { type: 'text/csv' }), 'money-report-' + todayIso() + '.csv'); }
 // Saved reports: a name and the page's query (range, preset and comparison), synced like other settings

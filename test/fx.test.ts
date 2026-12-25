@@ -93,7 +93,7 @@ describe('fetching rates', () => {
   it('asks the first service for only the currencies in use', async () => {
     const urls: string[] = [];
     await fxEnsure(['INR', 'USD', 'jpy', 'INR', ''], false, async u => { urls.push(u); return frank({ INR: 83.9, JPY: 150.25 }); }, T0);
-    expect(urls).toEqual(['/fx/a/USD/INR,JPY']);
+    expect(urls).toEqual(['/api/fx/a/USD/INR,JPY']);
     expect(FX.rates.INR).toMatchObject({ r: '83.9', at: T0 });
     expect(convertToPrimary('125000.00', 'INR')).toBe(1489.87);
     expect(fxStatus(T0 + 1000)).toMatchObject({ foreign: ['INR', 'JPY'], stale: false, missing: [] });
@@ -115,11 +115,11 @@ describe('fetching rates', () => {
   });
   it('falls back to the second service when the first fails or lacks a currency', async () => {
     const urls: string[] = [];
-    await fxEnsure(['INR'], false, async u => { urls.push(u); if (u.startsWith('/fx/a/')) throw new Error('502'); return erapi({ INR: 84.1, EUR: 0.92 }); }, T0);
-    expect(urls).toEqual(['/fx/a/USD/INR', '/fx/b/USD']);
+    await fxEnsure(['INR'], false, async u => { urls.push(u); if (u.startsWith('/api/fx/a/')) throw new Error('502'); return erapi({ INR: 84.1, EUR: 0.92 }); }, T0);
+    expect(urls).toEqual(['/api/fx/a/USD/INR', '/api/fx/b/USD']);
     expect(FX.rates.INR.r).toBe('84.1');
     expect(FX.rates.EUR).toBeUndefined();           // not on any account: not kept
-    await fxEnsure(['INR', 'PKR'], true, async u => u.startsWith('/fx/a/') ? frank({ INR: 83.9 }) : erapi({ INR: 84.1, PKR: 278.5 }), T0);
+    await fxEnsure(['INR', 'PKR'], true, async u => u.startsWith('/api/fx/a/') ? frank({ INR: 83.9 }) : erapi({ INR: 84.1, PKR: 278.5 }), T0);
     expect(FX.rates.INR.r).toBe('83.9');
     expect(FX.rates.PKR).toMatchObject({ r: '278.5', src: 'open.er-api.com' });
   });
@@ -199,7 +199,7 @@ describe('the server', () => {
   const conf = readFileSync('app/default.conf.template', 'utf8');
   it('fetches rates itself, so the page still talks to nobody else', () => {
     expect(conf).toContain("connect-src 'self'");
-    for (const loc of ['location ~ "^/fx/a/', 'location ~ "^/fx/b/']) {
+    for (const loc of ['location ~ "^/api/fx/a/', 'location ~ "^/api/fx/b/']) {
       const at = conf.indexOf(loc), block = conf.slice(at, conf.indexOf('\n    }', at));
       expect(at).toBeGreaterThan(-1);
       expect(block).toContain('limit_except GET { deny all; }');

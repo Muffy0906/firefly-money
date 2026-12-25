@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createGateway } from './gateway.ts';
@@ -86,16 +86,28 @@ describe('gateway', () => {
     expect(await (await fetch(base + '/sw.js')).text()).toContain('money-v1');
     expect(await (await fetch(base + '/icon.svg')).text()).toContain('<svg');
   });
-  it('relays logos, weather, geo and rates without a session, only for valid paths', async () => {
-    expect((await fetch(base + '/wx/51.5/-0.1')).status).toBe(200);
+  it('relays logos, weather, geo and rates for a signed-in app only, and only for valid paths', async () => {
+    for (const p of ['/api/logo/acme.com', '/api/tile/1/0/0.png', '/api/osm/walmart/12', '/api/wx/51.5/-0.1', '/api/geo?q=Quito', '/api/fx/b/USD']) expect((await fetch(base + p)).status, p).toBe(401);
+    expect((await fetch(base + '/logo/acme.com')).headers.get('content-type')).toBe('text/html');      // where they used to be, open to anyone
+    expect(relayed).toEqual([]);
+    const get = async (p: string, method = 'GET') => fetch(base + '/api' + p, { method, headers: { cookie: cookieOf(issue(S, false, false)) } });      // no X-Money: an <img> can't send one
+    expect((await get('/wx/51.5/-0.1')).status).toBe(200);
     expect(relayed.at(-1)).toBe('https://api.open-meteo.com/v1/forecast?latitude=51.5&longitude=-0.1&current=weather_code');
-    expect((await fetch(base + '/fx/a/USD/EUR,GBP')).headers.get('cache-control')).toBe('no-store');
-    expect((await fetch(base + '/geo?q=Paris&l=es')).status).toBe(200); expect(relayed.at(-1)).toContain('language=es');
-    expect((await fetch(base + '/geo?q=a')).status).toBe(400);
-    expect((await fetch(base + '/wx/1/2')).status).toBe(200);      // not a relay path: the app page, never forwarded
-    const n = relayed.length; await fetch(base + '/wx/51.5/-0.1'); expect(relayed.length).toBe(n);      // second one from the cache
-    const logo = await fetch(base + '/logo/nope.example'); expect(logo.status).toBe(404); expect(logo.headers.get('cache-control')).toBe('public, max-age=86400');
-    expect((await fetch(base + '/logo/acme.com', { method: 'POST' })).status).toBe(405);
+    expect((await get('/fx/a/USD/EUR,GBP')).headers.get('cache-control')).toBe('no-store');
+    expect((await get('/geo?q=Quito&l=es')).status).toBe(200); expect(relayed.at(-1)).toContain('language=es');
+    expect((await get('/geo?q=a')).status).toBe(400);
+    const n = relayed.length; expect((await get('/wx/1/2')).status).toBe(403);      // not a relay path: Firefly's, which needs X-Money
+    await get('/wx/51.5/-0.1'); expect(relayed.length).toBe(n);      // the second time from the cache
+    const logo = await get('/logo/nope.example'); expect(logo.status).toBe(404); expect(logo.headers.get('cache-control')).toBe('private, max-age=86400');
+    expect((await get('/logo/acme.com', 'POST')).status).toBe(405);
+  });
+  it('says where Firefly is, and that the password is short, only to a signed-in app', async () => {
+    const ask = (headers: Record<string, string>) => fetch(base + '/api/money-about', { headers }), cookie = cookieOf(issue(S, false, false));
+    expect((await ask({ 'X-Money': '1' })).status).toBe(401); expect((await ask({ cookie })).status).toBe(403);
+    const x = await (await ask({ cookie, 'X-Money': '1' })).json() as { firefly: string, shortPassword: boolean };
+    expect(x.firefly).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/); expect(x.shortPassword).toBe(true);
+    // Not in the page anyone can load
+    expect(readFileSync('app/index.html', 'utf8')).not.toContain('FIREFLY_URL');
   });
   it('counts page visits for a signed-in app only', async () => {
     expect((await fetch(base + '/api/money-pages')).status).toBe(401);

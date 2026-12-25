@@ -32,7 +32,7 @@ describe('logoDomain', () => {
     expect(JSON.parse(localStorage.getItem('money.logoSites')!)).toEqual({ 'corner shop': 'cornermarket.com' });
   });
   it('can be turned off', () => {
-    expect(String(logoImg('Walmart'))).toContain('src="logo/walmart.com"');
+    expect(String(logoImg('Walmart'))).toContain('src="api/logo/walmart.com"');
     localStorage.setItem('money.logos', 'false');
     expect(logoImg('Walmart')).toBe('');
   });

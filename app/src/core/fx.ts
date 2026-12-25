@@ -3,7 +3,7 @@
    group totals, income, spending, budgets) has to be one figure in the main currency, so every amount that enters
    the app from Firefly goes through convertToPrimary() here, and nowhere else does the arithmetic.
 
-   Rates are today's, from a free service that needs no key, asked through this server (/fx/ in
+   Rates are today's, from a free service that needs no key, asked through this server (/api/fx/ in
    default.conf.template): Frankfurter first, open.er-api.com for whatever it doesn't have or when it fails.
    Firefly's own /exchange-rates are not used (they're whatever was last typed in). Only the currencies the accounts
    and active bills use are asked for and kept. A rate is kept on this device for an hour (rates only, never Firefly data); when a
@@ -167,7 +167,7 @@ export function fxEnsure(codes: string[], force = false, get: FxFetch = getJson,
     for (const [key, name] of SOURCES) {
       if (!left.length) break;
       try {
-        const j = await get(key === 'a' ? '/fx/a/' + base + '/' + left.join(',') : '/fx/b/' + base);
+        const j = await get(key === 'a' ? '/api/fx/a/' + base + '/' + left.join(',') : '/api/fx/b/' + base);
         if (base !== FX.primary) return;
         const got = readRates(j, base, left);
         for (const [c, r] of Object.entries(got.rates)) FX.rates[c] = { r, at: now, src: name, day: got.day };

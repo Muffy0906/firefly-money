@@ -84,7 +84,7 @@ describe('devices', () => {
 describe('log', () => {
   it('leaves out searches, tag names, shops and places', () => {
     expect(safePath('/api/v1/search/transactions?query=doctor')).toBe('/api/v1/search/transactions'); expect(safePath('/api/v1/tags/Secret%20trip/transactions')).toBe('/api/v1/tags/…/transactions');
-    expect(safePath('/logo/shop.com')).toBe('/logo'); expect(safePath('/wx/51.5/-0.1')).toBe('/wx'); expect(safePath('/anything')).toBe('/');
+    expect(safePath('/api/logo/shop.com')).toBe('/api/logo'); expect(safePath('/api/wx/51.5/-0.1')).toBe('/api/wx'); expect(safePath('/api/geo?q=home')).toBe('/api/geo'); expect(safePath('/logo/shop.com')).toBe('/'); expect(safePath('/anything')).toBe('/');
   });
   it('is quiet about normal answers, and says a repeated failure once a minute', () => {
     let t = 0; const lines: string[] = [], l = new Log(x => lines.push(x), false, () => t);

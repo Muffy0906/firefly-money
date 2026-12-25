@@ -74,11 +74,12 @@ describe('Pre-release audit: contrast and labels', () => {
 });
 
 describe('Pre-release audit: gateway', () => {
-  it('rate-limits the unauthenticated logo and map-tile proxies', () => {
+  it('rate-limits the logo and map-tile proxies, and asks for the session', () => {
     const conf = readFileSync('app/default.conf.template', 'utf8');
-    for (const loc of ['location ~ "^/logo/', 'location ~ "^/tile/']) {
+    for (const loc of ['location ~ "^/api/logo/', 'location ~ "^/api/tile/']) {
       const at = conf.indexOf(loc);
       expect(conf.slice(at, conf.indexOf('\n    }', at))).toContain('limit_req zone=relay');
+      expect(conf.slice(at, conf.indexOf('\n    }', at))).toContain('if ($money_session = "")');
     }
   });
 });

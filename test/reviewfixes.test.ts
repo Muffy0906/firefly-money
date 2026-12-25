@@ -8,7 +8,7 @@ import { LS } from '../app/src/core/helpers';
 import { isLiab, lists } from '../app/src/core/lists';
 import { route } from '../app/src/core/router';
 import { loanHistory } from '../app/src/pages/loans';
-import { $, confirm, fail, fill, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
+import { $, NOW, confirm, fail, fill, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
 
 vi.setConfig({ testTimeout: 30000 });
 // (the real form submits through core/events.ts, which main.ts loads)
@@ -126,7 +126,7 @@ describe('numbers that mislead', () => {
     const fees = billOf('9', 'Boat mooring', { amount_min: '100000', amount_max: '100000', currency_code: 'INR', pay_dates: ['2026-10-28'], next_expected_match: '2026-10-28' });
     on('GET /bills', () => ({ data: [fees] }));
     await open(''); expect(tile('bills')).toContain('$1,049.98'); expect(tile('safe')).not.toContain('Leaves out');
-    FX.missing.clear(); S.lists = null; freshApp(); on('GET /bills', () => ({ data: [fees] })); on(/ \/fx\//, () => fail(502)); FX.rates = {};
+    FX.missing.clear(); S.lists = null; freshApp(); on('GET /bills', () => ({ data: [fees] })); on(/ \/api\/fx\//, () => fail(502)); FX.rates = {};
     await open(''); expect(tile('bills')).toContain('₹1,00,000'); expect(tile('safe')).toContain('Leaves out INR');
   });
   it('works out a loan’s progress from what is still owed', async () => {
@@ -207,5 +207,23 @@ describe('keyboard and screen readers', () => {
   });
   it('leaves out of the Tab order what only screen readers see', async () => {
     await open('reports'); await until(() => all('.ag-card .sr-only a').length); all('.ag-card .sr-only a').forEach(a => expect(a.tabIndex).toBe(-1));
+  });
+});
+
+describe('what the server tells only someone signed in', () => {
+  it('links to Firefly in the menu, and says in Settings when the password is a short one', async () => {
+    on('POST /api/money-session', () => null); on('GET /api/money-about', () => ({ firefly: 'https://firefly.example', shortPassword: true }));
+    on('GET /api/money-devices', () => ({ devices: [{ id: 'a', name: 'Safari on iPhone', first: 1, seen: 2, exp: 3, here: true }] }));
+    const link = $('ffLink'); expect(link.hidden).toBe(true); expect(link.hasAttribute('href')).toBe(false);
+    $('loginPw').value = 'demo'; $('loginForm').dispatchEvent(new Event('submit', { cancelable: true }));
+    await until(() => !link.hidden, 'link'); expect(link.getAttribute('href')).toBe('https://firefly.example');
+    await open('settings?s=devices'); await until(() => text(view()).includes('Safari on iPhone'), 'devices'); expect(text(view())).toContain('It has fewer than 12 characters');
+    S.shortPassword = false; await App.reload(); await until(() => !text(view()).includes('It has fewer than 12 characters'), 'no hint');
+  });
+  it('asks if Firefly is there once a minute, not every 5 seconds, when nobody touches the page', async () => {
+    await open('transactions'); press('a'); const asked = () => sent.filter(x => x.method === 'HEAD').length, wait = vi.spyOn(globalThis, 'setTimeout'), next = () => wait.mock.calls.map(c => c[1]).filter(ms => ms === 5000 || ms === 60000).pop();
+    let n = asked(); App.ffCheck(); await until(() => asked() > n && next(), 'asked'); expect(next()).toBe(5000);
+    vi.setSystemTime(+NOW + 5 * 60e3); wait.mockClear(); n = asked(); App.ffCheck(); await until(() => asked() > n && next(), 'asked again'); expect(next()).toBe(60000);
+    n = asked(); press('a'); await until(() => asked() > n, 'asked at once'); await until(() => next() === 5000, 'back to every 5 seconds'); wait.mockRestore();
   });
 });

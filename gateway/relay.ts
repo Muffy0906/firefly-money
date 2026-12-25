@@ -1,5 +1,5 @@
-/* Public relays (logos, map tiles, store lookup, weather, place search, exchange rates): this server asks the other site,
-   so the browser never contacts it. Same paths, patterns, limits and cache times as the nginx config.
+/* Relays (logos, map tiles, store lookup, weather, place search, exchange rates), under /api/ and for a signed-in app only:
+   this server asks the other site, so the browser never contacts it. Same paths, patterns, limits and cache times as the nginx config.
    Answers are kept in memory (bounded), keyed by upstream URL. */
 const UA = 'Money/1 (self-hosted Firefly III frontend; +https://github.com/Muffy0906/firefly-money)';
 export type Route = {
@@ -10,10 +10,10 @@ const json = { ua: UA, json: true, cache: 'no-store', timeout: 10000, burst: 20 
 const GEO_LANG: Record<string, string> = { es: 'es', de: 'de', 'zh-CN': 'zh', 'zh-TW': 'zh' };
 export const ROUTES: Route[] = [
   { name: 'logo', match: /^\/logo\/([a-z0-9][a-z0-9.-]{0,62}\.[a-z]{2,12})$/, upstream: m => `https://icons.duckduckgo.com/ip3/${m[1]}.ico`, ua: 'Money', ttl: 30 * 864e5, failTtl: 864e5,
-    cache: 'public, max-age=604800', timeout: 10000, burst: 100, noLogo: true },
+    cache: 'private, max-age=604800', timeout: 10000, burst: 100, noLogo: true },
   { name: 'tile', match: /^\/tile\/(1?[0-9])\/([0-9]{1,6})\/([0-9]{1,6})\.png$/, upstream: m => `https://tile.openstreetmap.org/${m[1]}/${m[2]}/${m[3]}.png`, ua: UA, ttl: 30 * 864e5, failTtl: 6e5,
-    cache: 'public, max-age=604800', timeout: 10000, burst: 100 },
-  { name: 'osm', match: /^\/osm\/([a-z0-9.]{2,30})\/([0-9]{1,6})$/, ua: UA, ttl: 30 * 864e5, failTtl: 6e4, cache: 'public, max-age=86400', timeout: 20000, burst: 20,
+    cache: 'private, max-age=604800', timeout: 10000, burst: 100 },
+  { name: 'osm', match: /^\/osm\/([a-z0-9.]{2,30})\/([0-9]{1,6})$/, ua: UA, ttl: 30 * 864e5, failTtl: 6e4, cache: 'private, max-age=86400', timeout: 20000, burst: 20,
     upstream: m => `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(`[out:json][timeout:15];(nwr["brand"~"${m[1]}",i]["ref"~"^0*${m[2]}$"];nwr["name"~"${m[1]}",i]["ref"~"^0*${m[2]}$"];);out center 8;`)}` },
   { name: 'wx', match: /^\/wx\/(-?[0-9]{1,2}\.[0-9])\/(-?[0-9]{1,3}\.[0-9])$/, ttl: 15 * 6e4, failTtl: 6e4, ...json,
     upstream: m => `https://api.open-meteo.com/v1/forecast?latitude=${m[1]}&longitude=${m[2]}&current=weather_code` },
@@ -71,7 +71,7 @@ export class Relay {
       const headers: Record<string, string> = { 'X-Content-Type-Options': 'nosniff' };
       if (hit.status === 200) { headers['Content-Type'] = r.json ? 'application/json' : hit.type; headers['Cache-Control'] = r.cache; return { status: 200, headers, body: hit.body }; }
       // a failure: logos answer a plain, cacheable 404 and the app shows the monogram; the rest say 502
-      if (r.noLogo) { headers['Cache-Control'] = 'public, max-age=86400'; return { status: 404, headers, body: Buffer.alloc(0) }; }
+      if (r.noLogo) { headers['Cache-Control'] = 'private, max-age=86400'; return { status: 404, headers, body: Buffer.alloc(0) }; }
       return { status: 502, headers, body: Buffer.alloc(0) };
     }
     return null;

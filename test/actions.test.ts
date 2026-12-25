@@ -60,7 +60,7 @@ describe('settings', () => {
     $<HTMLTextAreaElement>('look-paste').value = '{}'; App.lookPaste(); expect(toastText()).toContain('isn’t a saved look');
   });
   it('finds a place for the sky, and forgets it', async () => {
-    App.setTheme('interstellar'); await open('settings?s=look'); on('GET /geo', () => ({ results: [{ name: 'Springfield', country: 'Nowhere', latitude: 10.04, longitude: 20.06 }] }));
+    App.setTheme('interstellar'); await open('settings?s=look'); on('GET /api/geo', () => ({ results: [{ name: 'Springfield', country: 'Nowhere', latitude: 10.04, longitude: 20.06 }] }));
     App.skySearch('spring'); await until(() => view().querySelector('.sky-pick')); App.skyPick('0'); expect(LSget('skyLoc')).toEqual({ name: 'Springfield, Nowhere', lat: 10, lon: 20.1 });
     App.skyWeather('rain'); expect(LSget('skyWx')).toBe('rain'); App.skyClear(); expect(LSget('skyLoc')).toBeNull();
   });

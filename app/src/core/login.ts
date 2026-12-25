@@ -17,7 +17,16 @@ function firstPage() {
   const done = parseHash().name ? null : startBatching();
   void route().finally(() => done?.());
 }
-function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); if (App.reopenKept) void App.reopenKept().catch(() => {}); }
+function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); if (App.reopenKept) void App.reopenKept().catch(() => {}); void aboutServer(); }
+// What the server tells only someone signed in: where Firefly is, for "Open Firefly III" in the menu, and whether the password is a short one (Settings → Devices)
+async function aboutServer() {
+  try {
+    const r = await fetch('/api/money-about', { cache: 'no-store', headers: { 'X-Money': '1' } }); if (!r.ok) return;
+    const x: { firefly?: string, shortPassword?: boolean } = await r.json(), a = el('ffLink');
+    S.shortPassword = !!x.shortPassword;
+    if (/^https?:\/\//.test(x.firefly || '')) { a.setAttribute('href', x.firefly!); a.hidden = false; }
+  } catch { /* can't be reached: no link this time */ }
+}
 // The Home Screen shortcut "Add expense" opens /?add=1: straight to a blank new expense with the quick-add field focused
 function openAddShortcut() {
   if (!/[?&]add=1\b/.test(location.search)) return;
@@ -103,10 +112,6 @@ document.addEventListener('click', e => {
   const node = src && src.querySelector('.name, .nm');
   S.vtFrom = node ? { node, t: Date.now() } : null;
 }, true);
-(function initFireflyLink() {
-  const a = el('ffLink'), href = a.getAttribute('href') || '';
-  if (!/^https?:\/\//.test(href)) a.hidden = true;
-})();
 window.addEventListener('hashchange', () => { const instant = S.tabNav; S.tabNav = false; if (!el('app').hidden) route({ nav: true, instant }); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('drawer').classList.contains('open') && !el<HTMLDialogElement>('confirm').open) { e.preventDefault(); App.closeDrawerAsk ? App.closeDrawerAsk() : closeDrawer(); } });
 (async function boot() {
@@ -114,7 +119,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('drawer
   S.remember = rememberedSignIn(); S.signedIn = false;      // the saved flag only says how long to stay in: the server says whether you are
   dropSavedCopies();      // left by versions that kept a copy of your data on the device
   try { await api('/about'); S.signedIn = true; showApp(); }
-  catch (e) { if (e instanceof AuthError) showLogin(S.remember ? 'Please sign in again.' : ''); else { showApp(); addEventListener('online', () => { api('/about', { fresh: true }).then(() => { S.signedIn = true; }, () => {}); }, { once: true }); } }
+  catch (e) { if (e instanceof AuthError) showLogin(S.remember ? 'Please sign in again.' : ''); else { showApp(); addEventListener('online', () => { api('/about', { fresh: true }).then(() => { S.signedIn = true; void aboutServer(); }, () => {}); }, { once: true }); } }
 })();
 
 // The methods markup handlers call (see events.ts), added to App and to its type

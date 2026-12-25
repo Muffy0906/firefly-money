@@ -14,7 +14,7 @@ import { doneState } from '../core/ui';
    Transactions as a map (pages/transactions.ts, ?view=map): purchases that have a location (the Apple Pay shortcut
    sends one, see docs/apple-pay.md) as pins, one per payee and place, sized by what was spent there. The map is
    Leaflet, loaded only when it is first shown (vendor/leaflet.ts).
-   Its pictures are OpenStreetMap's, fetched and kept by this Money server (/tile/ in default.conf.template), so the
+   Its pictures are OpenStreetMap's, fetched and kept by this Money server (/api/tile/ in default.conf.template), so the
    browser only talks to Money. */
 export type Spot = { key: string, name: string, lat: number, lng: number, total: number, groups: Group[] };
 
@@ -263,7 +263,7 @@ async function txMap(groups: Group[], period: string, live: boolean, page: (sum:
   if (!box) return;
   if (!L) { box.innerHTML = String(html`<div class="center-empty">Couldn’t load the map. Check the connection and open the page again.</div>`); return; }
   map = L.map(box, { maxZoom: 19 });
-  L.tileLayer('/tile/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+  L.tileLayer('/api/tile/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
   const most = Math.max(1, ...spots.map(s => s.total)), M = map;
   const draw = () => {
     if (fix) return;                              // dragging a pin to correct it: leave the pins alone

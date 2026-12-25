@@ -53,7 +53,6 @@ if (demo) {
   const version = 'demo · ' + new Date().toISOString().slice(0, 10);
   const page = readFileSync('app/index.html', 'utf8')
     .replaceAll('${MONEY_VERSION}', version)
-    .replaceAll('${FIREFLY_URL}', '')
     .replace('<meta name="robots" content="noindex">', `<meta name="robots" content="index,follow">
 <link rel="canonical" href="${home}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Money"><meta property="og:title" content="Money: a dashboard for Firefly III">
