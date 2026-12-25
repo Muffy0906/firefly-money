@@ -3665,9 +3665,10 @@ html[data-theme="soft"] .chip.bad { background: color-mix(in srgb, var(--alarm) 
 html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; height: 54px; }
 @media (max-width: 700px) {
   html[data-theme="soft"] .cards .w[data-w="insights"] .insights { margin-top: -28px; padding-top: 28px; }    /* room for the shadows of the cards above */
-  html[data-theme="soft"] .txbar .search { flex: 0 0 54px; width: 54px; min-width: 54px; height: 54px; }
-  html[data-theme="soft"] .txbar .search input { width: 54px; min-width: 54px; }
-  html[data-theme="soft"] .txbar .search:not(:focus-within) > svg { left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
+  /* round only while folded: in use it takes the row, as in the other themes */
+  html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) { flex: 0 0 54px; width: 54px; min-width: 54px; height: 54px; }
+  html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) input { width: 54px; min-width: 54px; }
+  html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) > svg { left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
   html[data-theme="soft"] .txbar .tabs { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0; }
   html[data-theme="soft"] .txbar .tabs a { padding-inline: 12px; font-size: 14px; }
 }
