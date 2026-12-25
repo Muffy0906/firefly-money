@@ -198,7 +198,7 @@ async function check(mobile: boolean): Promise<string[]> {
     for (const name of ['Top payees', 'Income sources', 'Piggy banks', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends', 'Money personality']) {
       await page.locator('.add-card', { hasText: name }).click(); await painted(); await page.waitForSelector('#dashCols');
     }
-    for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`adding the '${k}' card from Customize did not show it`);
+    for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) await page.waitForSelector(`#dash [data-w="${k}"]`, { timeout: 5000 }).catch(() => errors.push(`adding the '${k}' card from Customize did not show it`));
     if (await page.locator('.add-card', { hasText: 'Top payees' }).count()) errors.push('an added card is still offered under Add cards');
     await page.locator('#dashCols button', { hasText: '2' }).click(); await page.waitForTimeout(600);
     if (await ev("el('dash').dataset.cols + '/' + JSON.parse(localStorage.getItem('money.dash')).cols") !== '2/2') errors.push('picking 2 columns did not apply or save');
