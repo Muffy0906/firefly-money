@@ -1088,7 +1088,7 @@
   .side .foot .toggles a { display: flex; align-items: center; gap: 8px; }     /* Open Firefly III: a link that looks and lines up like the buttons */
   .toggles :is(button, a) svg { width: 15px; height: 15px; flex: none; }
   .toggles button.on { color: var(--text) !important; }
-  .toggles.sheet { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .toggles.sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
   .toggles.sheet button svg { width: 16px; height: 16px; }
   .ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; z-index: 30; width: 40px; height: 40px; border-radius: 50%; background: var(--panel); box-shadow: var(--shadow); display: grid; place-items: center;
     color: var(--muted); transform: translate(-50%, -50px); opacity: 0; transition: transform .25s, opacity .25s; pointer-events: none; }
