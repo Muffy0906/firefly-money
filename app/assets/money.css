@@ -1906,13 +1906,13 @@
   .st-row { display: flex; align-items: center; gap: 12px; font-size: var(--fs-base); padding: 8px 0; border-top: 1px solid var(--line); }
   .st-row span:not(.av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 170px; margin: 20px 0 8px; }
-  .st-months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; height: 100%; }
+  .st-months > div { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; padding-bottom: 24px; }      /* the bars share what's left above their letters, so the tallest months still differ */
   .st-months i { display: block; width: 100%; height: 0; border-radius: var(--r-xs); background: color-mix(in srgb, var(--text) 22%, transparent); }
   .st-months .hi i { background: var(--accent); }
   .st-months .fut i { background: var(--line); }
   .st-card.on .st-months i { animation: stGrowH .8s var(--ease-out) both; animation-delay: calc(.7s + var(--j) * .05s); }
   @keyframes stGrowH { from { height: 0; } to { height: max(3px, var(--v)); } }
-  .st-months span { font-size: var(--fs-2xs); opacity: .7; }
+  .st-months span { position: absolute; bottom: 0; font-size: var(--fs-2xs); opacity: .7; }
   .st-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
   .st-btns .btn { min-width: 0; }
   
@@ -1933,6 +1933,7 @@
     /* the title and the other years share a line */
     .st-intro { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; column-gap: 16px; }
     .st-month { flex: 2 1 560px; }
+    .st-intro > .st-in:not(:has(.st-big, .st-years)) { display: none; }      /* lines the desktop leaves out take no gap, so the year starts at the cards' edge */
     .st-intro .st-years { margin: 0 0 0 auto; align-self: center; }
     .st-big { font-size: 56px; }
     .st-h { font-size: 28px; }
@@ -1946,6 +1947,11 @@
   }
   @media (min-width: 1200px) {     /* four to a row: a whole year fits one screen */
     .st-card:not(.st-intro, .st-end, .st-none) { flex: 1 1 calc(25% - 12px); }
+  }
+  @media (min-width: 1200px) and (max-width: 1499px) {     /* narrow cards: names and amounts get the room */
+    .st-num { font-size: 34px; }
+    .st-row .av { display: none; }
+    .st-bar { font-size: var(--fs-sm); gap: 8px; }
   }
   /* ---------- Bento Overview (dashboard.ts): tiles small, medium or large; phones two small ones to a row ---------- */
   .cards .w { container-type: inline-size; }
@@ -2156,7 +2162,7 @@
   .cards.bento .w[data-w="heatmap"] > .panel { display: flex; flex-direction: column; }
   .cards.bento .w[data-w="heatmap"] .hm { flex: 1; grid-template-rows: auto 1fr; }
   .cards.bento .w[data-w="heatmap"] .hm-grid { grid-auto-rows: 1fr; }
-  .cards.bento .w[data-w="heatmap"] .hm-cell { aspect-ratio: auto; min-height: clamp(22px, 9cqi, 34px); }
+  .cards.bento .w[data-w="heatmap"] .hm-cell { aspect-ratio: auto; min-height: clamp(22px, 9cqi, 34px); height: 100%; max-height: max(22px, 11cqi); align-self: center; }      /* round days, never tall pills, however tall the card */
   /* a narrow balances card: name and amount get the room, the 30-day line steps aside */
   @container (max-width: 320px) { .w:is([data-w="cash"], [data-w="cards"]) .list .row > svg { display: none; } }
 
@@ -2646,6 +2652,16 @@ html:not(#_) .head .actions .month .round { width: var(--ctl); }
 
 /* Touch targets: small buttons, the phone search button and the Timeline links keep their look but get a 44px tap area on touch screens */
 @media (pointer: coarse) {
+  /* names that open something, the months to predict from, and rows shorter than a finger */
+  :is(.namecol a.desc, .picks button, .trend-row .name a, .cards.bento .w .row.payrow .rowmain, .sk-table > summary) { position: relative; }
+  :is(.namecol a.desc, .picks button, .trend-row .name a, .cards.bento .w .row.payrow .rowmain, .sk-table > summary)::after { content: ""; position: absolute; }
+  .namecol a.desc::after { inset: -14px -8px; }
+  .binsight header a.desc { padding-block: 12px; margin-block: -12px; }
+  .trend-row .name { padding-block: 8px; margin-block: -8px; } .trend-row .name a::after { inset: -8px 0 -24px; }
+  .picks button::after { inset: -4px 0; }
+  .cards.bento .w .row.payrow .rowmain::after { inset: -11px 0; }
+  .cards.bento .w .list > a.row { min-height: 44px; }
+  .sk-table > summary::after { inset: -4px 0; }
   .btn.small, .tl-go, .search-btn, .nw-gear { position: relative; }
   .search-btn { position: fixed; }
   .btn.small::after, .tl-go::after, .search-btn::after, .nw-gear::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
@@ -2923,7 +2939,7 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
   /* ---------- Budget insights: a card per budget under the Budgets list ---------- */
   .bi-wrap { margin-top: var(--card-gap); }
   .bi-wrap > .lead { margin: 2px 0 16px; }
-  .binsights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--card-gap); align-items: start; }
+  .binsights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--card-gap); align-items: stretch; }
   .binsight { min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: var(--card-pad); }
   .binsight > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
   .binsight > header .desc { font-size: var(--fs-lg); font-weight: 600; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3026,7 +3042,7 @@ html[data-theme="spatial"] .opill { background: rgba(255, 255, 255, .18); box-sh
 .td-fold > summary h2 { margin: 0; }
 .td-fold[open] > summary { margin-bottom: 12px; }
 #tdFiled .sub-s { margin: 0; }
-@media (hover: none) { .swipe-hint { display: inline; } }
+@media (hover: none) { .swipe-hint { display: block; } .daycards > .swipe-hint { margin: 0 0 12px; } }
 @media (max-width: 900px) { .td-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .td-act { padding-left: 48px; min-height: 0; padding-bottom: 4px; } .td-in { padding-left: 0; } .td-tx { min-height: 44px; } .xfer-pair .td-act { padding-left: 0; } }
 @media (max-width: 480px) { .td-act [data-cat]:nth-child(3) { display: none; } }      /* so a question's answers fit on one line; Other has them all */
 @media (prefers-reduced-motion: reduce) { .td-row, .td-row summary::after, .td-fold > summary::after { transition: none; } }
@@ -3078,6 +3094,15 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 .row.payrow .rowmain .num { flex: none; }
 .row.payrow .btn { flex: none; white-space: nowrap; }
 @media (max-width: 340px) { .row.payrow { gap: 8px; } .row.payrow .rowmain { gap: 8px; } .row.payrow .rowmain .spark { display: none; } .row.payrow .btn { padding-inline: 12px; } }
+
+/* on a phone the 30-day line is shorter, so the card's name fits */
+@media (min-width: 341px) and (max-width: 480px) { .w:is([data-w="cash"], [data-w="cards"]) .row .spark { width: 36px; } .row.payrow .rowmain { gap: 8px; } }
+
+/* the narrowest phones: a name takes a second line before it is cut short */
+@media (max-width: 340px) {
+  .w:is([data-w="cards"], [data-w="goals"]) .row .name { white-space: normal; overflow-wrap: anywhere; }
+  .chg-row { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 60px; gap: 8px; }
+}
 
 /* The narrowest phones (320): tables give up side padding so the last column isn't clipped, and a row's buttons stack */
 @media (max-width: 340px) {

@@ -11,7 +11,7 @@ import { billDays } from '../pages/bills';
 import { type Refund, insight } from './refunds';
 import { barChart } from './charts';
 import { pageCard, pageOpt } from './pageopts';
-import { type Mover, chargesOf, trends } from './unusual';
+import { type Mover, chargesOf, lessRefundCharges, trends } from './unusual';
 import { emptyNote, panelHead } from '../core/ui';
 
 /* ================= One month's report =================
@@ -44,20 +44,21 @@ function paySave(f: HTMLFormElement) {
 }
 
 /* ---------- What it reads, besides the report's own numbers ---------- */
-type MonthData = { before: ApiData, sources: ApiData, past: [ApiData, ApiData][], payees: ApiData, spends: ApiData[], bills: ApiData[] };
+type MonthData = { before: ApiData, sources: ApiData, past: [ApiData, ApiData][], payees: ApiData, spends: ApiData[], bills: ApiData[], refunds: Refund[] };
 export async function loadMonth(cur: Month, rs: Promise<Refund[]>): Promise<MonthData> {
   const k = usualOver(), { soFar, days } = soFarOf(cur), last = addDays(cur.start, -1), before = { start: monthRange(cur.y, cur.m - k).start, end: last };
   const g = (path: string, p: Range) => insight(path, p, rs).catch(() => []);
   const wins = soFar ? Array.from({ length: k }, (_, i) => { const m = monthRange(cur.y, cur.m - 1 - i), e = addDays(m.start, days - 1); return { start: m.start, end: e < m.end ? e : m.end }; }) : [before];
-  const [inc, sources, past, payees, spends, bills] = await Promise.all([
+  const [inc, sources, past, payees, spends, bills, refunds] = await Promise.all([
     g('/insight/income/total', before), paySources().size ? g('/insight/income/revenue', before) : [],
     Promise.all(wins.map(w => Promise.all([g('/insight/expense/category', w), g('/insight/expense/no-category', w)]))),
     shows('fresh') || shows('notes') ? g('/insight/expense/expense', { start: monthSince(cur), end: last }) : [],
     // (the merchants card needs the months before too: the same request then covers both)
     getAll('/transactions', { start: shows('merchants') ? monthRange(cur.y, cur.m - 5).start : cur.start, end: cur.end, type: 'withdrawal' }).catch(() => []),
     shows('bills') || shows('notes') ? getAll('/bills', { start: cur.start, end: cur.end }).catch(() => []) : [],
+    shows('merchants') ? rs.catch(() => []) : [],
   ]);
-  return { before: inc, sources, past, payees, spends, bills };
+  return { before: inc, sources, past, payees, spends, bills, refunds };
 }
 
 /* ---------- What it shows ---------- */
@@ -116,7 +117,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, cats, pay
   const cards = [
     shows('weeks') && html`<section class="panel chart">${panelHead('Week by week', 'What you spent each week')}${weekBars(splits, cur, days) || emptyNote('No purchases.')}</section>`,
     shows('buys') && html`<section class="panel">${panelHead('Biggest purchases', html`${splits.length} purchase${splits.length === 1 ? '' : 's'} in all`)}${buys.length ? html`<div class="list">${htmlList(buys.map(s => html`<button type="button" class="row" data-onclick="App.editTx('${s.gid}')">${who(s.destination_name || s.description, html`${s.description}<br><span class="sub-s">${fmtDay(s.date)}${s.category ? ' · ' + s.category : ''}</span>`)}<span class="num">${money(s.amount)}</span></button>`))}</div>` : emptyNote('No purchases.')}</section>`,
-    shows('merchants') && merchants(trends(chargesOf(groups), soFar ? t : cur.end), soFar),
+    shows('merchants') && merchants(trends(lessRefundCharges(chargesOf(groups), D.refunds), soFar ? t : cur.end), soFar),
     shows('fresh') && html`<section class="panel">${panelHead('New payees', 'Paid this month and not in the year before')}${fresh.length ? html`<div class="list">${htmlList(fresh.slice(0, 6).map(x => html`<a class="row" href="#/account/${x.id}">${who(x.name)}<span class="num">${money(absDiff(x))}</span></a>`))}</div>` : emptyNote('No new payees. Same places as always.')}</section>`,
     shows('bills') && html`<section class="panel"><div class="panel-head"><h2>Bills</h2><a class="link" href="#/bills?view=calendar">Calendar</a></div>${bills.length ? html`<p class="lead">${bills.filter(x => x.state === 'paid').length} of ${bills.length} paid</p><div class="list"><div class="row"><span class="name">${tr('Paid')}</span><span class="num pos">${money0(billSum.paid)}</span></div><div class="row"><span class="name">${tr('Still due')}</span><span class="num">${money0(billSum.due)}</span></div>${late.length ? html`<div class="row"><span class="name">${tr('Overdue: {names}', { names: late.map(x => x.name).join(', ') })}</span><span class="num neg">${money0(billSum.late)}</span></div>` : ''}</div>` : emptyNote('No bills due this month.')}</section>`,
   ].filter(Boolean);

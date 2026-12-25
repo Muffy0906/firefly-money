@@ -189,10 +189,11 @@ export async function loadTrends(today = todayIso()) {
   const rows = creepRows(txs.filter(t => t.date <= months[11].end), months);
   return { rows, creep: creep(rows), yoy: yoy(txs, r), rhythm: rhythm(txs.filter(t => t.date <= months[11].end), months) };
 }
-export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: boolean }): Promise<Html | string> {
+// also: a card about the same twelve months that goes with them (fees and interest)
+export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: boolean }, also: Promise<Html | string> = Promise.resolve('')): Promise<Html | string> {
   if (!want.creep && !want.yoy && !want.rhythm) return '';
   try {
     const t = await loadTrends();
-    return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>${want.creep ? creepCard(t.creep, t.rows) : ''}<div class="flow report-cols">${want.yoy ? yoyCard(t.yoy) : ''}${want.rhythm ? rhythmCards(t.rhythm) : ''}</div></div>`;
-  } catch (e) { return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">Couldn’t load the trends. Try again in a moment.</p></div>`; }
+    return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>${want.creep ? creepCard(t.creep, t.rows) : ''}<div class="flow report-cols">${want.yoy ? yoyCard(t.yoy) : ''}${want.rhythm ? rhythmCards(t.rhythm) : ''}${await also}</div></div>`;
+  } catch (e) { return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">Couldn’t load the trends. Try again in a moment.</p>${await also}</div>`; }
 }

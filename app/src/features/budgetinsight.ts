@@ -56,7 +56,7 @@ export function budgetInsight(months: BMonth[], today: string, alertPct: number,
     if (!streak) streak = { kind, n: 1 }; else if (streak.kind === kind) streak.n++; else break;
   }
   let worst: BInsight['worst'] = null;
-  for (const m of rated) { const by = m.spent - m.limit; if (by > 0 && (!worst || by > worst.by)) worst = { label: m.label, by }; }
+  for (const m of rated) { const by = m.spent - m.limit; if (by > 0 && (!worst || by > worst.by)) worst = { label: m.short, by }; }
   const overCount = rated.filter(m => m.spent > m.limit).length;
   let tone: Tone = 'none', head = '', text = '';
   if (!limit) { head = 'No amount set'; text = avgSpend != null ? 'Averages ' + money0(avgSpend) + ' a month.' : spent ? money0(spent) + ' spent so far.' : 'Nothing spent yet.'; }

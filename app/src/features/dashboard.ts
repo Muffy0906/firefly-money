@@ -36,6 +36,7 @@ type Size = 's' | 'm' | 'l';
 const DASH_SIZE: Record<string, Size> = { spent: 's', earned: 's', budgets: 's', bills: 's', subs: 's', scSavings: 's', scConsistency: 's', scBills: 's', scCushion: 's', scTidiness: 's', scDebt: 's', insights: 'l', cashflow: 'l', heatmap: 'l', activity: 'l', flow: 'l', recent: 'l' };
 const SIZES: Size[] = ['s', 'm', 'l'];
 const sizeOf = (L: DashLayout, k: string): Size => SIZES.includes((L.size || {})[k] as Size) ? (L.size || {})[k] as Size : DASH_SIZE[k] || 'm';
+export const tileSize = (k: string): Size => sizeOf(dashLayout(), k);
 // Rough card heights, only used to deal cards into columns evenly the first time
 const DASH_EST: Record<string, number> = { spent: 170, earned: 170, insights: 200, safe: 200, attention: 200, spending: 640, budgets: 300, cash: 300, cards: 290, loans: 250, bills: 220, heatmap: 420, activity: 330, payees: 640, income: 260, goals: 260, networth: 330,
   pace: 380, savings: 330, trends: 420, subs: 200, habits: 330, scorecard: 200, scSavings: 170, scConsistency: 170, scBills: 170, scCushion: 170, scTidiness: 170, scDebt: 170 };

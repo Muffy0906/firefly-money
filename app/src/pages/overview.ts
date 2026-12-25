@@ -16,7 +16,7 @@ import { gettingStarted } from '../features/started';
 import { SC_KEYS, SC_TILES, loadScore, scorecardOn, scorecardTile, scoreTile } from './scorecard';
 import type { Score } from '../features/scorecard';
 import { type Buy, HABIT_DAYS, habitStats, habitsHiddenToday, habitsOn, habitsPanel } from '../features/habits';
-import { DASH_NAMES, tileOn, tileOpt } from '../features/dashboard';
+import { DASH_NAMES, tileOn, tileOpt, tileSize } from '../features/dashboard';
 import { activityPanel, activityRange, barChart, categoryTagBreakdown, paceChart, pctLabel, ring, shareChart, sparkBars, twoLines } from '../features/charts';
 import { type NetWorthPoint, nwGear, nwLine, nwOptsForm, nwWords } from '../features/networth';
 import { bindSwipe } from '../features/phone';
@@ -372,8 +372,10 @@ function loansPanel(loans: Account[], prog: any = {}) {
   }));
   return html`<section class="panel">${panelHead('Loans', 'Remaining balance and payoff progress', { href: '#/loans', label: 'Plan payoff' })}${loans.length ? html`<div class="total num" style="margin-bottom:4px">${money0(loans.reduce((s, l) => s + l.debt, 0))}</div><div class="loan-rows">${rows}${more ? html`<a class="row more" href="#/loans" style="padding:12px 0;border-top:1px solid var(--line)"><span class="name">${more} more</span><span class="neutral">→</span></a>` : ''}</div>` : html`${emptyNote(html`No loans. <a class="link" href="#/accounts">Add one</a>`)}`}</section>`;
 }
-export function cashFlow(trend: CashMonth[]) {
-  const W = window.innerWidth < 600 ? 420 : window.innerWidth >= 1700 ? 1500 : 960, H = 210, top = 10, bottom = 28, n = trend.length;
+// How wide the Cash flow chart is drawn: a tile that isn't the full width gets a narrower drawing, so its bars fill the card
+const cashWidth = (tile = false) => window.innerWidth < 600 ? 420 : tile && tileSize('cashflow') !== 'l' ? 560 : window.innerWidth >= 1700 ? 1500 : 960;
+export function cashFlow(trend: CashMonth[], W = cashWidth()) {
+  const H = 210, top = 10, bottom = 28, n = trend.length;
   const max = Math.max(1, ...trend.flatMap(t => [t.income, t.spend])), slot = W / n, bw = Math.min(34, slot / 4);
   const yy = (v: number) => top + (H - top - bottom) * (1 - v / max);
   const bars = htmlList(trend.map((t, i) => {
@@ -386,11 +388,12 @@ export function cashFlow(trend: CashMonth[]) {
 }
 // The Cash flow tile drawn as its ⚙ says: bars (cashFlow above), smooth lines, or what was kept each month
 function cashFlowAs(trend: CashMonth[], style: string) {
-  if (style === 'bars') return cashFlow(trend);
+  const W = cashWidth(true);
+  if (style === 'bars') return cashFlow(trend, W);
   const n = trend.length, months = n === 6 ? 'six' : String(n);
-  if (style === 'lines') return html`${panelHead('Cash flow', html`Earned vs. spent over the last ${months} months`)}${twoLines(trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go })), ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Income and spending by month', { w: window.innerWidth < 600 ? 420 : window.innerWidth >= 1700 ? 1500 : 960, h: 240 })}`;
+  if (style === 'lines') return html`${panelHead('Cash flow', html`Earned vs. spent over the last ${months} months`)}${twoLines(trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go })), ['Earned', 'Spent'], ['var(--income)', 'var(--spend)'], 'Income and spending by month', { w: W, h: 240 })}`;
   const full = fullMonths(trend), kept = full.reduce((s, t) => s + t.income - t.spend, 0);
-  return html`${panelHead('Cash flow', html`What you kept each month · ${money0(kept / full.length)} a month on average`)}${barChart(trend.map(t => ({ label: t.label, v: t.income - t.spend, go: t.go })), v => (v < 0 ? '−' : '') + money0(Math.abs(v)), 'Earned minus spent by month', { w: window.innerWidth < 600 ? 420 : window.innerWidth >= 1700 ? 1500 : 960, h: 220 })}`;
+  return html`${panelHead('Cash flow', html`What you kept each month · ${money0(kept / full.length)} a month on average`)}${barChart(trend.map(t => ({ label: t.label, v: t.income - t.spend, go: t.go })), v => (v < 0 ? '−' : '') + money0(Math.abs(v)), 'Earned minus spent by month', { w: W, h: 220 })}`;
 }
 // Spending pace: where this month's running total is against the same day last month, and where it's heading
 function pacePanel(cur: Period, prev: Period, now: { date: string, total: number }[], before: { date: string, total: number }[]) {
@@ -422,7 +425,7 @@ function trendsPanel(labels: string[], months: ApiData[][], ranges: Period[]) {
   const rows = htmlList(top.map(r => {
     const now = r.v[r.v.length - 1], past = r.v.slice(0, -1), usual = past.length ? past.reduce((s, x) => s + x, 0) / past.length : 0, d = usual ? (now - usual) / usual * 100 : 0;
     const name = r.id ? html`<a href="#/transactions?category=${r.id}" style="text-decoration:none">${r.name}</a>` : r.name;
-    return html`<div class="trend-row"><span class="name">${name}<span class="sub-s">${usual ? html`<span class="${d > 0 ? 'up' : 'down'}">${Math.abs(d) < 5 ? t('about usual') : t('{percentage}% {direction} usual', { percentage: Math.round(Math.abs(d)), direction: t(d > 0 ? 'above' : 'below') })}</span>` : t('new')}</span></span>${sparkBars(r.v, max, r.v.map((v, i) => labels[i] + ' · ' + money0(v)), r.id ? ranges.map(mo => txHref({ category: r.id }, mo)) : undefined)}<span class="num">${money0(now)}</span></div>`;
+    return html`<div class="trend-row"><span class="name">${name}<span class="sub-s">${usual ? html`<span class="${Math.abs(d) < 5 ? 'neutral' : d > 0 ? 'up' : 'down'}">${Math.abs(d) < 5 ? t('about usual') : t('{percentage}% {direction} usual', { percentage: Math.round(Math.abs(d)), direction: t(d > 0 ? 'above' : 'below') })}</span>` : t('new')}</span></span>${sparkBars(r.v, max, r.v.map((v, i) => labels[i] + ' · ' + money0(v)), r.id ? ranges.map(mo => txHref({ category: r.id }, mo)) : undefined)}<span class="num">${money0(now)}</span></div>`;
   }));
   return html`<section class="panel">${panelHead('Category trends', html`Your biggest categories, ${labels[0]} to ${labels[labels.length - 1]}`)}${rows ? html`<div class="trends">${rows}</div>` : html`${emptyNote('No spending recorded yet.')}`}</section>`;
 }

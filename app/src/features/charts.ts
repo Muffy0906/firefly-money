@@ -121,7 +121,7 @@ export function overLap(pct: number) { return Number.isFinite(pct) && pct > 100 
 export function ring(pct: number, cls = '', sub = '', mid = '') {
   const p = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0)), o = overLap(pct), label = mid || pctLabel(pct);
   const lap = o > 0 ? html`<circle class="lap" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${o.toFixed(2)} ${(100 - o).toFixed(2)}" style="--at:1"/>` : '';
-  return html`<div class="ring ${cls}${o > 0 ? ' over' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="base" cx="60" cy="60" r="50"/><circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" style="--at:0"/>${lap}</svg><div class="mid"><strong class="num${label.length > 3 ? ' l' + Math.min(5, label.length) : ''}">${label}</strong>${sub ? html`<span>${sub}</span>` : ''}</div></div>`;
+  return html`<div class="ring ${cls}${o > 0 ? ' over' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="base" cx="60" cy="60" r="50"/>${p > 0 ? html`<circle class="seg" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" style="--at:0"/>` : ''}${lap}</svg><div class="mid"><strong class="num${label.length > 3 ? ' l' + Math.min(5, label.length) : ''}">${label}</strong>${sub ? html`<span>${sub}</span>` : ''}</div></div>`;
 }
 
 // Two amounts over time (earned and spent) as smooth lines, the first with a soft fill under it
@@ -136,7 +136,7 @@ export function twoLines(pts: LinePoint[], names: [string, string], colors: [str
   const la = smoothPath(pts.map((p, i) => [x(i), y(p.a)])), lb = smoothPath(pts.map((p, i) => [x(i), y(p.b)]));
   const area = la + ' L' + x(n - 1).toFixed(1) + ' ' + base + ' L' + x(0).toFixed(1) + ' ' + base + ' Z';
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
-  const every = Math.max(1, Math.ceil(n / 6)), ticks = htmlList(pts.map((p, i) => (i % every || x(n - 1) - x(i) < 50) && i !== n - 1 ? '' : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p.label}</text>`));
+  const need = 6 + 1.5 * (innerWidth < 380 ? 8 : 6.6) * Math.max(...pts.map(p => p.label.length)), every = Math.max(1, Math.ceil(n / 6), Math.ceil(need / ((W - pl - pr) / Math.max(1, n - 1)))), ticks = htmlList(pts.map((p, i) => (i % every || x(n - 1) - x(i) < need) && i !== n - 1 ? '' : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p.label}</text>`));
   const hits = htmlList(pts.map((p, i) => html`<rect ${hitBox(x(i), (W - pl - pr) / Math.max(1, n - 1), pl, W - pr)} y="0" height="${base}" fill="transparent" data-tip="${p.label + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${p.go ? html` data-go="${p.go}"` : ''}/>`));
   return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${colors[0]}" stop-opacity=".32"/><stop offset="1" stop-color="${colors[0]}" stop-opacity="0"/></linearGradient></defs><g class="grid">${grid}</g><path class="area" d="${area}" fill="url(#lg-a)" style="color:${colors[0]}"/><path class="draw" pathLength="1" d="${la}" fill="none" stroke="${colors[0]}" stroke-width="2.6" stroke-linecap="round"/><path class="draw late" pathLength="1" d="${lb}" fill="none" stroke="${colors[1]}" stroke-width="2.2" stroke-linecap="round"/>${ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:${colors[0]};--w:2.6px"></i>${names[0]}</span><span><i class="lg-ln" style="--c:${colors[1]};--w:2.2px"></i>${names[1]}</span></div>`;
 }
@@ -165,9 +165,12 @@ export function barChart(pts: { label: string, v: number | null, go?: string, pa
   const W = size ? size.w : innerWidth < 600 ? 360 : 640, H = size ? size.h : 200, pt = 18, n = pts.length, vals = pts.map(p => p.v || 0);
   const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), rng = hi - lo || 1, pb = lo < 0 ? 42 : 26;     // room under a bar below zero for its amount
   const y = (v: number) => pt + (H - pb - pt) * (hi - v) / rng, zero = y(0), slot = W / n, bw = Math.min(38, slot * .5);
+  // Where the amounts would touch (a year of bars on the narrowest phones) every other one is written, and the highest; the rest are in the tips
+  const texts = pts.map(p => p.v == null ? '' : fmt(p.v)), wide = Math.max(0, ...texts.map(t => t.length)) * (innerWidth < 360 ? 8 : 6.6), peak = vals.indexOf(hi), crowded = !size && wide > slot;
+  const says = (i: number) => !crowded || (Math.abs(i - peak) % 2 === 0);
   const bars = htmlList(pts.map((p, i) => {
     const cx = slot * i + slot / 2, v = p.v, top = v == null ? zero : Math.min(y(v), zero), h = v == null ? 0 : Math.max(2, Math.abs(y(v) - zero));
-    return html`<g data-tip="${p.label + ' · ' + (v == null ? 'no income' : fmt(v) + (p.part ? ' so far' : ''))}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"></rect>${v == null ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(12, bw / 2).toFixed(1)}"></rect><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${(v < 0 ? top + h + 13 : top - 6).toFixed(1)}" text-anchor="middle">${fmt(v)}</text>`}<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.label}</text></g>`;
+    return html`<g data-tip="${p.label + ' · ' + (v == null ? 'no income' : fmt(v) + (p.part ? ' so far' : ''))}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"></rect>${v == null ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(12, bw / 2).toFixed(1)}"></rect><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${(v < 0 ? top + h + 13 : top - 6).toFixed(1)}" text-anchor="middle">${says(i) ? texts[i] : ''}</text>`}<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.label}</text></g>`;
   }));
   return html`<svg class="barchart${upBad ? ' upbad' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><line x1="0" x2="${W}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" stroke="var(--line)"/>${bars}</svg>`;
 }
@@ -264,6 +267,8 @@ function sparkline(vals: number[], owed: boolean) {
 /* ---------- Activity grid: a year of days like GitHub's, weeks as columns, stronger colour = more spent ---------- */
 export type AgDay = { iso: string, v: number, n: number, level: number };
 const AG_WEEKS = 53;
+// The weeks a page-wide grid shows: a year, or as many as fill a very wide screen (each is a 14px cell and its 4px gap)
+export const activityWeeks = () => { const v = document.getElementById('view'); return innerWidth < 1500 || !v ? AG_WEEKS : Math.max(AG_WEEKS, Math.min(104, Math.floor((v.clientWidth - (parseFloat(getComputedStyle(v).paddingLeft) || 0) * 2 - 34) / 18))); };
 // The days from the start of the period (at most the last 53 weeks of it, up to today), each with its level 0-4:
 // quartiles of the days that had spending, so one huge day can't wash the rest out
 export function activityDays(buys: { date: string, amount: number }[], start: string, end: string, today = todayIso(), weeks = AG_WEEKS) {
@@ -291,7 +296,7 @@ export function activityRange(key: string, today: string, first: string) {
   return { start, end: today };
 }
 export function activityPanel(buys: { date: string, amount: number }[], start: string, end: string, tile?: { range: string, weeks?: number } | null, heading: Html | string = '') {
-  const days = activityDays(buys, start, end, todayIso(), tile ? 2000 : AG_WEEKS);
+  const days = activityDays(buys, start, end, todayIso(), tile ? 2000 : activityWeeks());
   if (!days.length || !buys.length) return tile ? html`<section class="panel chart ag-card" aria-label="Activity"><p class="ag-none">No spending in this range.</p></section>` : '';
   const lead = leadDays(parseIso(days[0].iso));    // blank cells before the first day, so each row is one weekday
   const t = todayIso();

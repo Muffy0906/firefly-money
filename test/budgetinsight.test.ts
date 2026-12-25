@@ -43,7 +43,7 @@ describe('budget insight', () => {
     expect(i.streak).toEqual({ kind: 'under', n: 2 });  // Sep and Oct; Aug was over
     expect(i.overCount).toBe(2);
     expect(i.counted).toBe(6);
-    expect(i.worst).toEqual({ label: 'Month 5', by: 200 });
+    expect(i.worst).toEqual({ label: 'M5', by: 200 });
     expect(i.head).toBe('Stayed within');
   });
   it('copes with no amount, no history and a month that has not started', () => {
