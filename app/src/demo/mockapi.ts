@@ -345,18 +345,24 @@ export function createMockApi(now = new Date()) {
     return [...sums].map(([tag, v]) => ({ id: tag, name: tag, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
   };
 
-  // An account as it stood at the end of a past day: today's balance minus everything that moved it since
-  const balanceOn = (a: MockAccount, day: string) => {
-    const t = a.attributes;
-    if (t.type !== 'asset' && t.type !== 'liability') return a;
-    let moved = 0;
+  // What moved each account after a day, in one pass over the history
+  const movedSince = (day: string) => {
+    const moved: Record<string, number> = {};
     for (const g of TX) {      // newest first, so stop at the day
       const j = jd(g);
       if (j.date.slice(0, 10) <= day) break;
-      if (j.destination_id === a.id) moved += +j.amount;
-      if (j.source_id === a.id) moved -= +j.amount;
+      moved[j.destination_id] = (moved[j.destination_id] || 0) + +j.amount;
+      moved[j.source_id] = (moved[j.source_id] || 0) - +j.amount;
     }
-    return { ...a, attributes: { ...t, current_balance: (+t.current_balance - moved).toFixed(2) } };
+    return moved;
+  };
+  // Accounts as they stood at the end of a past day: today's balance minus everything that moved it since
+  const balancesOn = (list: MockAccount[], day: string) => {
+    const moved = movedSince(day);
+    return list.map(a => {
+      const t = a.attributes;
+      return t.type !== 'asset' && t.type !== 'liability' ? a : { ...a, attributes: { ...t, current_balance: (+t.current_balance - (moved[a.id] || 0)).toFixed(2) } };
+    });
   };
   // One part of a transaction with what a request says about it on top. New payees and categories are made as they're named, like in Firefly.
   const saved = (old: Partial<MockSplit>, s: any, id: string): MockSplit => {
@@ -410,7 +416,7 @@ export function createMockApi(now = new Date()) {
     if (path === '/about') return { data: { version: '6.2.0' } };
     if (path === '/accounts') {
       const kind = q.type === 'liabilities' ? 'liability' : q.type, list = !kind || kind === 'all' ? ACC : ACC.filter(a => a.attributes.type === kind);
-      return page(q.date ? list.map(a => balanceOn(a, q.date)) : list, q);
+      return page(q.date ? balancesOn(list, q.date) : list, q);
     }
     if ((m = path.match(/^\/preferences\/([\w.-]+)$/))) {
       if (method === 'PUT' || method === 'POST') PREFS[m[1]] = body.data;

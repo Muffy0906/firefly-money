@@ -1,11 +1,17 @@
 import { defineConfig } from 'vitest/config';
 
-// Unit tests for the app's pure logic (npm test). The page-level checks live in dev/smoke_test.py.
+// Unit and page tests (npm test). What needs a real browser lives in dev/smoke.ts.
+const all = ['test/**/*.test.ts', 'test/**/*.test.tsx', 'gateway/**/*.test.ts'];
+// These replace window.location or read a streamed answer, which only works in a process of its own. The rest share theirs,
+// which takes half the time.
+const alone = ['apihang', 'batch', 'base.window', 'currencyfresh', 'foreigncurrency', 'map', 'progress'].map(f => `test/${f}.test.ts`);
+const common = { environment: 'jsdom', setupFiles: ['test/setup.ts'] };
 export default defineConfig({
-  esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   test: {
-    environment: 'jsdom',
-    include: ['test/**/*.test.ts', 'test/**/*.test.tsx', 'gateway/**/*.test.ts'],
-    setupFiles: ['test/setup.ts'],
+    projects: [
+      { extends: true, test: { ...common, name: 'app', include: all, exclude: alone, pool: 'vmThreads' } },
+      { extends: true, test: { ...common, name: 'alone', include: alone, pool: 'forks' } },
+    ],
   },
 });
