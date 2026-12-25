@@ -273,11 +273,12 @@
   .tx-more > summary::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-hover, .15s); }
   .tx-more[open] > summary::before { transform: rotate(45deg); }
   /* Folded sections open and close by sliding to their height, where the browser can animate to a natural height
-     (Chrome and Edge); elsewhere they open at once, as before */
+     (Chrome and Edge); elsewhere they open at once, as before. Clipped only while moving, so an open one
+     doesn't cut off the shadows of what's inside */
   @supports (interpolate-size: allow-keywords) { @media (prefers-reduced-motion: no-preference) {
     :root { interpolate-size: allow-keywords; }
     :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)::details-content { height: 0; overflow: clip; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete; }
-    :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)[open]::details-content { height: auto; }
+    :is(.set-more, .rulegroup, .td-fold, .tx-more, .split-tax, .sk-table)[open]::details-content { height: auto; overflow: visible; transition: height var(--dur-slow) var(--ease-glide), content-visibility .3s allow-discrete, overflow 0s var(--dur-slow) allow-discrete; }
   } }
   .set-more > summary > :first-child { flex: 1; }
   .set-body { padding: 0 0 16px; }
