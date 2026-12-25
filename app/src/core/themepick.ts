@@ -51,11 +51,18 @@ export function themeButtons() {
   const acc = ACCENTS[mode];
   return html`<div class="tpick">${row('Mode', htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k)))))}${acc ? row('Accent', htmlList(acc.map(([k, name]) => chip(k, name, k === cur)))) : ''}</div>`;
 }
+// The preview bar's short picker: the same modes and accents, in two rows
+export function tryRows(cur: string) {
+  const mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
+  const chip = (k: string, name: string, on: boolean, to: string, text: boolean) => html`<button type="button" role="radio" class="tt-chip${text ? ' tt-mode' : ''}${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${text ? name : full.get(k) || name}" title="${text ? name : full.get(k) || name}" data-onclick="App.tryTheme('${to}')"><span class="tt-dot" style="background:${sw.get(k) || ''};background-origin:border-box"></span>${text ? name : ''}</button>`;
+  const acc = ACCENTS[mode];
+  return html`<div class="tt-sw" role="radiogroup" aria-label="Mode">${htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k), true)))}</div>${acc ? html`<div class="tt-sw" role="radiogroup" aria-label="Accent">${htmlList(acc.map(([k, name]) => chip(k, name, k === cur, k, false)))}</div>` : ''}`;
+}
 // Arrow keys move through each row (modes, accents) as a radio group (and pick the one you land on); Tab leaves the group
 document.addEventListener('keydown', e => {
-  const t = e.target instanceof Element ? e.target.closest<HTMLElement>('.tpick .tp') : null;
+  const t = e.target instanceof Element ? e.target.closest<HTMLElement>('.tpick .tp, #themeTry .tt-chip') : null;
   if (!t || e.altKey || e.ctrlKey || e.metaKey) return;
-  const all = [...t.closest('[role=radiogroup]')!.querySelectorAll<HTMLElement>('.tp')], i = all.indexOf(t);
+  const all = [...t.closest('[role=radiogroup]')!.querySelectorAll<HTMLElement>('[role=radio]')], i = all.indexOf(t);
   const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % all.length : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + all.length - 1) % all.length
     : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
   if (to < 0) return;

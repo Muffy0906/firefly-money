@@ -1,4 +1,4 @@
-import { html, htmlList } from './html';
+import { html } from './html';
 import { AuthError, PAGES, api, dropSavedCopies } from './api';
 import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signOut } from './auth';
 import { App, S, el, nowMonth } from './base';
@@ -8,7 +8,7 @@ import { lists } from './lists';
 import { hashWith, parseHash, route } from './router';
 import { applyCustom, autoThemeNow, currentTheme } from './themevars';
 import { LS } from './helpers';
-import { THEMES, themeButtons, rememberAccent } from './themepick';
+import { THEMES, themeButtons, rememberAccent, tryRows } from './themepick';
 import { collectTx, newTx, renderTxForm } from '../features/txform';
 
 /* ================= Login / boot ================= */
@@ -67,14 +67,20 @@ export function setTheme(k: string, save = true) {
    The picker previews without saving (a reload also drops it). The bar stays on every page until you choose. */
 let tryBase: string | null = null;
 const savedTheme = () => { try { return localStorage.getItem('moneyTheme') || 'auto'; } catch (e) { return 'auto'; } };
-const themeLabel = (k: string) => (THEMES.find(t => t[0] === k) || [k, k])[1];
+const themeLabel = (k: string) => k === 'auto' ? 'Auto' : (THEMES.find(t => t[0] === k) || [k, k])[1];
 function tryBar(on: boolean, cur = currentTheme()) {
   let b = document.getElementById('themeTry');
   if (!on) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'themeTry'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Theme preview'); document.body.appendChild(b); }
-  const keep = b.querySelector('.tt-sw')?.scrollLeft || 0;
-  b.innerHTML = String(html`<div class="tt-sw" role="radiogroup" aria-label="Themes">${htmlList(THEMES.map(([k, name, sw]) => html`<button type="button" role="radio" class="tt-chip${k === cur ? ' on' : ''}" aria-checked="${k === cur ? 'true' : 'false'}" aria-label="${name}" title="${name}" data-onclick="App.tryTheme('${k}')" style="background:${sw};background-origin:border-box"></button>`))}</div><div class="tt-row"><span class="tt-msg">Trying <strong>${themeLabel(cur)}</strong>. Browse any page, then save.</span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>`);
-  const sc = b.querySelector<HTMLElement>('.tt-sw'); if (sc) { sc.scrollLeft = keep; b.querySelector('.tt-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  // Redrawn on every pick: each row keeps its scroll, the chosen chip stays in sight and keeps the focus
+  const keep = [...b.querySelectorAll('.tt-sw')].map(r => r.scrollLeft), had = b.querySelector('.tt-sw')?.contains(document.activeElement) ? 0 : b.querySelectorAll('.tt-sw')[1]?.contains(document.activeElement) ? 1 : -1;
+  b.innerHTML = String(html`<div class="tt-row"><span class="tt-msg"><strong>${themeLabel(cur)}</strong><span>Preview. Browse, then save.</span></span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>${tryRows(cur)}`);
+  b.querySelectorAll<HTMLElement>('.tt-sw').forEach((r, i) => {
+    r.scrollLeft = keep[i] || 0;
+    const on = r.querySelector<HTMLElement>('.on');
+    on?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (i === had) on?.focus();
+  });
 }
 function tryTheme(k: string) {
   if (tryBase === null) tryBase = savedTheme();

@@ -3278,13 +3278,20 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 .recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
 .recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
 .recents .chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
-  #themeTry { position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; width: min(560px, calc(100vw - 24px)); padding: 12px 12px 12px 16px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow); font-size: var(--fs-sm); }
-  #themeTry .tt-msg { flex: 1; min-width: 0; }
-  @media (max-width: 900px) { #themeTry { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+  /* solid in every theme: the page colour under the panel colour, so the glass looks don't let the page text through */
+  #themeTry { position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; width: min(640px, calc(100vw - 24px)); padding: 12px; background-color: var(--bg); background-image: linear-gradient(var(--panel), var(--panel)); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow); font-size: var(--fs-sm); }
+  @media (max-width: 900px) { #themeTry { bottom: calc(96px + env(safe-area-inset-bottom)); } }
   #themeTry .tt-row { display: flex; align-items: center; gap: 8px; }
-  #themeTry .tt-sw { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
-  #themeTry .tt-chip { flex: none; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
-  #themeTry .tt-chip.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #themeTry .tt-msg { flex: 1; min-width: 0; display: grid; padding-left: 4px; line-height: 1.3; }
+  #themeTry .tt-msg strong { font-size: var(--fs-md); }
+  #themeTry .tt-msg span { color: var(--muted); font-size: var(--fs-xs); }
+  #themeTry .tt-sw { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  @media (min-width: 901px) { #themeTry .tt-sw { flex-wrap: wrap; } }
+  #themeTry .tt-chip { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0; border: 1.5px solid transparent; border-radius: var(--r-pill); background: none; color: var(--text); font: inherit; cursor: pointer; }
+  #themeTry .tt-mode { padding: 0 12px 0 8px; border-color: var(--line); white-space: nowrap; }
+  #themeTry .tt-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+  #themeTry .tt-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  #themeTry .tt-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 16%, transparent); }
   /* Menu position (Settings → Appearance): right, top or bottom, on a computer. Phones keep the tab bar. */
   @media (min-width: 901px) {
     /* Right: the same floating card as the left, with its margin on the side facing the page and the toggle flipped */
