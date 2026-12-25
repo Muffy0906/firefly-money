@@ -199,7 +199,9 @@ export function closeDrawer() {
   const shut = () => {
     if (S.drawerTok !== my) return;
     d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); el('scrim').classList.remove('open'); el('app').inert = false;
-    const back = S.drawerReturn; S.drawerReturn = null;
+    // Back to where it was opened from, or to its row in the list if a tap on that opened it or the list was drawn again since
+    let back = S.drawerReturn; S.drawerReturn = null;
+    if (h && (!back?.isConnected || back === document.body)) back = document.querySelector<HTMLElement>('#view tr[data-gid="' + h.id + '"] .open-row');
     if (back && back.isConnected && back.focus && d.contains(document.activeElement)) back.focus({ preventScroll: true });
     d.inert = true;   // off screen, so Tab skips its buttons
   };

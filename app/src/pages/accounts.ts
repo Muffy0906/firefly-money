@@ -34,6 +34,8 @@ function groupTotal(items: Account[], pick: (x: { balance: number, debt: number 
   return { text: money(t.total), note: t.left.length ? ' · leaves out ' + t.left.join(', ') + ' (not converted)' : '' };
 }
 function fundMonths(v: string) { LS.set('fundMonths', +v || 6); route(); }
+// An account's name in the list is a link of its own (Ctrl or ⌘ opens it in a new tab); the rest of its row leads there too
+const nameLink = (a: Account) => html`<a class="nm open-row" href="#/account/${a.id}" data-onclick="event.stopPropagation()">${a.name}</a>`;
 VIEWS.accounts = async (r, paint) => {
   const L = await lists(true);
   const tab = ['assets', 'cards', 'liabilities', 'expense', 'revenue'].includes(r.q.tab) ? r.q.tab : 'assets';      // from the address bar: only a known tab, it ends up in a click handler
@@ -58,27 +60,27 @@ VIEWS.accounts = async (r, paint) => {
   let cols: Html, row: (a: Account) => Html, total = '';
   if (tab === 'assets') {
     cols = html`<th>Name</th><th class="hide-s">Type</th><th class="r">Balance</th>`;
-    row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span></td><td class="hide-s neutral">${ROLE_LABEL[a.role] || a.role}</td><td class="amt">${ownAmt(a, (a.nat || a).balance, a.balance)}</td>`;
+    row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span></td><td class="hide-s neutral">${ROLE_LABEL[a.role] || a.role}</td><td class="amt">${ownAmt(a, (a.nat || a).balance, a.balance)}</td>`;
     const t = groupTotal(items, x => x.balance); total = t.text + ' total' + t.note;
   } else if (tab === 'cards') {
     cols = html`<th>Name</th><th class="hide-s">Payment due</th><th class="r">Owed</th>`;
-    row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span></td><td class="hide-s neutral">${a.paymentDate ? 'Day ' + parseIso(String(a.paymentDate).slice(0, 10)).getDate() + ' of the month' : '—'}</td><td class="amt">${(a.nat || a).balance < 0 ? ownAmt(a, -(a.nat || a).balance, -a.balance) : (a.nat || a).balance > 0 ? html`<span class="pos">Credit ${ownAmt(a, (a.nat || a).balance, a.balance)}</span>` : html`<span class="pos">Paid off</span>`}</td>`;
+    row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span></td><td class="hide-s neutral">${a.paymentDate ? 'Day ' + parseIso(String(a.paymentDate).slice(0, 10)).getDate() + ' of the month' : '—'}</td><td class="amt">${(a.nat || a).balance < 0 ? ownAmt(a, -(a.nat || a).balance, -a.balance) : (a.nat || a).balance > 0 ? html`<span class="pos">Credit ${ownAmt(a, (a.nat || a).balance, a.balance)}</span>` : html`<span class="pos">Paid off</span>`}</td>`;
     const t = groupTotal(items, x => Math.max(0, -x.balance)); total = t.text + ' owed in total' + t.note;
   } else if (tab === 'liabilities') {
     cols = html`<th>Name</th><th class="hide-s">Paid off</th><th class="hide-s">Interest</th><th class="r">Remaining</th>`;
-    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span><div class="sub-s" data-ui style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${pr.pct.toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.paid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
+    row = a => { const pr = prog[a.id] || {}; return html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span><div class="sub-s" data-ui style="text-transform:capitalize">${a.liabType}</div></td><td class="hide-s" style="min-width:200px">${pr.pct != null ? html`<div class="track" style="max-width:220px"><div class="fill good" style="width:${pr.pct.toFixed(1)}%"></div></div><div class="sub-s">${a.debt ? pr.pct.toFixed(0) + '% · ' + money0(pr.paid) + ' of ' + money0(pr.borrowed) : 'Paid off'}</div>` : hist ? html`<span class="neutral">—</span>` : waitNum(160)}</td><td class="hide-s neutral">${num(a.interest) ? num(a.interest) + '% ' + a.interestPeriod : '—'}</td><td class="amt">${ownAmt(a, (a.nat || a).debt, a.debt)}</td>`; };
     const paid = items.reduce((t, a) => t + ((prog[a.id] || {}).interest || 0), 0);
     const t = groupTotal(items, x => x.debt); total = t.text + ' owed in total' + t.note + (paid >= 1 ? ' · ' + money0(paid) + ' interest paid so far' : '');
   } else {
     const used = items.filter(a => sums[a.id]).length, when = cur.all ? 'all time' : 'in ' + cur.label;
     cols = html`<th>Name</th><th class="r">${tab === 'expense' ? 'Spent' : 'Received'} ${cur.all ? 'all time' : 'in ' + cur.short}</th>`;
-    row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}<span class="nm">${a.name}</span></span></td><td class="amt">${sums[a.id] ? money(sums[a.id]) : html`<span class="neutral">—</span>`}</td>`;
+    row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span></td><td class="amt">${sums[a.id] ? money(sums[a.id]) : html`<span class="neutral">—</span>`}</td>`;
     total = !flows ? '' : money(items.reduce((s, a) => s + (sums[a.id] || 0), 0)) + (tab === 'expense' ? ' spent at ' + used + ' of ' + items.length + ' payees ' : ' received from ' + used + ' of ' + items.length + ' income sources ') + when;
   }
   // A real Firefly grows one payee per merchant: past 50 the biggest are listed and the rest are one tap away
   const ranked = [...items].sort((a, b) => (sums[b.id] || 0) - (sums[a.id] || 0) || a.name.localeCompare(b.name));
   const capped = flow && ranked.length > 50 && r.q.all !== '1', listed = capped ? ranked.slice(0, 50) : ranked;
-  const body = flow && !flows && items.length ? html`<div style="padding:16px">${waitBox(320)}</div>` : items.length ? html`<table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${htmlList(listed.map(a => html`<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/${a.id}')"${a.active ? '' : html` style="opacity:.5"`}>${row(a)}</tr>`))}</tbody></table>${capped ? html`<p class="sub-s" style="padding:12px 16px 4px">Showing the biggest 50. <a class="link" href="#/accounts?tab=${tab}&all=1">Show all ${ranked.length}</a></p>` : ''}` : html`<div class="center-empty">Nothing here yet.</div>`;
+  const body = flow && !flows && items.length ? html`<div style="padding:16px">${waitBox(320)}</div>` : items.length ? html`<table class="tbl"><thead><tr>${cols}</tr></thead><tbody>${htmlList(listed.map(a => html`<tr class="click" data-onclick="App.go('#/account/${a.id}')"${a.active ? '' : html` style="opacity:.5"`}>${row(a)}</tr>`))}</tbody></table>${capped ? html`<p class="sub-s" style="padding:12px 16px 4px">Showing the biggest 50. <a class="link" href="#/accounts?tab=${tab}&all=1">Show all ${ranked.length}</a></p>` : ''}` : html`<div class="center-empty">Nothing here yet.</div>`;
   paint(html`${head('Accounts', total, html`${flow ? monthNav(true, undefined, true) : ''}<button class="btn primary" data-add="New account" data-onclick="App.accountForm(null,'${tab === 'assets' ? 'asset' : tab === 'cards' ? 'card' : tab === 'liabilities' ? 'liability' : tab}')">+ New account</button>`)}<div class="tabs">${tabLink('assets', 'Bank accounts')}${tabLink('cards', 'Credit cards')}${tabLink('liabilities', 'Loans & debts')}${tabLink('expense', 'Payees')}${tabLink('revenue', 'Income sources')}</div>${runwayHtml ?? waitPanel(110)}<section class="panel flush">${body}</section>${inactiveCount ? html`<p style="margin-top:16px"><a class="link" href="${hashWith({ inactive: show ? '' : '1' })}">${show ? 'Hide' : 'Show'} ${inactiveCount} inactive</a></p>` : ''}`);
   });
 };

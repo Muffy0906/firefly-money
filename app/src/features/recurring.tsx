@@ -25,8 +25,8 @@ async function recurringList(): Promise<Html> {
     const sign = at.type === 'withdrawal' ? 'neg' : at.type === 'deposit' ? 'pos' : 'neutral';
     const ends = at.repeat_until ? 'until ' + fmtDate(at.repeat_until) : at.nr_of_repetitions ? at.nr_of_repetitions + ' times' : '';
     return (
-      <tr class="click" tabindex={0} role="button" data-onclick={`App.recurForm('${x.id}')`} style={at.active === false ? 'opacity:.5' : undefined}>
-        <td><div class="desc">{at.title}{at.active === false ? <>{' '}<span class="chip">Inactive</span></> : null}</div><div class="sub-s">{rep.description || ''}{ends ? ' · ' + ends : ''}</div></td>
+      <tr class="click" data-onclick={`App.recurForm('${x.id}')`} style={at.active === false ? 'opacity:.5' : undefined}>
+        <td><div class="desc"><button type="button" class="open-row">{at.title}</button>{at.active === false ? <>{' '}<span class="chip">Inactive</span></> : null}</div><div class="sub-s">{rep.description || ''}{ends ? ' · ' + ends : ''}</div></td>
         <td class="fromto hide-s">{t.source_name || ''} → {t.destination_name || ''}</td>
         <td class="hide-s">{next.length ? next.map((d: string) => <span class="chip">{fmtDay(d)}</span>) : <span class="neutral">—</span>}</td>
         <td class={'amt ' + sign}>{moneyIn(num(t.amount), t.currency_code)}</td>

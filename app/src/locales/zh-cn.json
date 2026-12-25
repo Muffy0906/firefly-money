@@ -4106,5 +4106,6 @@
   "Not safely: only {n} is safe to spend from {account}, {amount} less than that.": "不太安全：{account} 只有 {n} 可安全支出，还差 {amount}。",
   "Your net worth is {n}.": "你的净资产为 {n}。",
   "Your net worth was {n} on {date}.": "{date}，你的净资产为 {n}。",
-  "It corrects the balance on {day}. It doesn’t count as spending or income.": "它会更正 {day} 的余额，不计为支出或收入。"
+  "It corrects the balance on {day}. It doesn’t count as spending or income.": "它会更正 {day} 的余额，不计为支出或收入。",
+  "Select {name}, {date}": "选择{name}，{date}"
 }

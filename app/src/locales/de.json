@@ -4106,5 +4106,6 @@
   "Not safely: only {n} is safe to spend from {account}, {amount} less than that.": "Nicht sicher: Von {account} sind nur {n} verfügbar, {amount} weniger als das.",
   "Your net worth is {n}.": "Dein Nettovermögen beträgt {n}.",
   "Your net worth was {n} on {date}.": "Dein Nettovermögen betrug am {date} {n}.",
-  "It corrects the balance on {day}. It doesn’t count as spending or income.": "Sie korrigiert den Saldo am {day}. Sie zählt weder als Ausgabe noch als Einnahme."
+  "It corrects the balance on {day}. It doesn’t count as spending or income.": "Sie korrigiert den Saldo am {day}. Sie zählt weder als Ausgabe noch als Einnahme.",
+  "Select {name}, {date}": "{name}, {date} auswählen"
 }

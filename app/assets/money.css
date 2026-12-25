@@ -25,6 +25,8 @@
   html[data-theme="sunrise"] { --spend-t: #c0301b; --good-t: #0a7650; --warn-t: #8a5800; }
   html[data-theme="rose"] { --spend-t: #b8335b; --good-t: #1b7552; --warn-t: #855808; }
   @media (prefers-color-scheme: light) { html:not([data-theme]) { --spend-t: #a64d2a; --good-t: #3f6b54; --warn-t: #86600f; } }
+  /* --focus: the ring round the field you're typing in. It's the accent, but never a red one: that is what an error looks like (a red accent of your own: core/themevars.ts) */
+  :root { --focus: var(--accent); } :is(html[data-theme="neumorph"], html[data-theme="frosted"], html[data-theme="matte"], html[data-theme="polar"]) { --focus: var(--text); }
   :root { --accent: var(--text); --on-accent: var(--bg); color-scheme: light dark; --ease-glide: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.2, .8, .2, 1); --t-hover: .14s; --dur-fast: .15s; --dur-base: .25s; --dur-slow: .35s; --ease-enter: cubic-bezier(.2, .8, .2, 1); --ease-exit: cubic-bezier(.4, 0, 1, 1);
     --ease-spring: cubic-bezier(.32, .72, 0, 1); }
   html[data-theme="light"] { --bg: #f6f5f1; --panel: #ffffff; --line: #e9e7e0; --text: #22221f; --muted: #6a665c; --faint: #efede7;
@@ -62,7 +64,7 @@
   html[data-theme="neumorph"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: #20242e; border-color: transparent; border-radius: calc(32px * var(--rs, 1)); box-shadow: 14px 14px 34px rgba(5, 6, 9, .7), -6px -6px 18px rgba(255, 255, 255, .03); }
   html[data-theme="neumorph"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--n-in); }
   html[data-theme="neumorph"] textarea:not([type]) { border-radius: 20px; }
-  html[data-theme="neumorph"] :is(input, select, textarea):focus { border-color: transparent; box-shadow: var(--n-in), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+  html[data-theme="neumorph"] :is(input, select, textarea):focus { border-color: transparent; box-shadow: var(--n-in), 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
   html[data-theme="neumorph"] :is(.btn, .round, .wctl button) { background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: 5px 5px 12px rgba(8, 10, 14, .55), -4px -4px 10px rgba(255, 255, 255, .035); }
   html[data-theme="neumorph"] :is(.btn, .round, .wctl button):active { box-shadow: var(--n-in); }
   html[data-theme="neumorph"] :is(.btn.primary, .tabbar .plus, .fab) { background: linear-gradient(135deg, #f4694a, #f89c7c); color: var(--on-accent); border-color: transparent; box-shadow: 5px 5px 14px rgba(8, 10, 14, .55), 0 0 18px rgba(244, 105, 74, .25); }
@@ -177,6 +179,7 @@
   label > input, label > select, label > textarea { display: block; width: 100%; margin-top: 4px; }
   input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea {
     padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); font-size: var(--fs-md); outline: none; min-width: 0; max-width: 100%; }
+  ::placeholder { color: var(--muted); opacity: 1; }      /* the browser's own grey ignores the theme and is too faint on most */
   input:focus, select:focus, textarea:focus { border-color: var(--muted); }
   textarea { resize: vertical; border-radius: var(--r-lg); }
   label.check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text); }
@@ -994,15 +997,18 @@
   .tbl.feed .catcol .inl { padding: 4px 8px; margin-left: -8px; }
   .tbl.feed .inl:hover { background: var(--faint); box-shadow: 0 0 0 1px var(--line); color: var(--text); }
   .chip.ghost { background: none; border: 1px dashed var(--line); opacity: 0; }
-  .tbl.feed tr:hover .chip.ghost, .tbl.feed tr.kfocus .chip.ghost, .tbl.feed tr:focus-visible .chip.ghost { opacity: 1; }
+  .tbl.feed tr:hover .chip.ghost, .tbl.feed tr.kfocus .chip.ghost, .tbl.feed tr:has(:focus-visible) .chip.ghost { opacity: 1; }
   @media (hover: none) { .chip.ghost { display: none; } .kbd-hint { display: none; } }   /* key hints mean nothing without a keyboard */
   .tbl.feed tr[data-gid] { scroll-margin: 48px 0 90px; }
-  .tbl.feed tr.kfocus td, .tbl.feed tr.click:focus-visible td { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+  .tbl.feed tr.kfocus td, .tbl.feed tr.click:has(.open-row:focus-visible) td { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
   .tbl.feed tr.kfocus td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-  .tbl tr.click:focus { outline: none; }
-  .tbl.feed tr.click:focus-visible td, .tbl tr.click:focus-visible td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
-  .tbl.feed tr.click:focus-visible td:first-child, .tbl tr.click:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
-  .tbl.feed tr.click:focus-visible td:last-child, .tbl tr.click:focus-visible td:last-child { box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+  /* The name in a row or a card is the button or link that opens it, for the keyboard and for screen readers; it looks like
+     the plain text it was, and with the keyboard the whole row lights up. A tap anywhere on the row opens it too */
+  .open-row { display: block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+  .tbl .open-row:focus { outline: none; }
+  .tbl.feed tr.click:has(.open-row:focus-visible) td, .tbl tr.click:has(.open-row:focus-visible) td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+  .tbl.feed tr.click:has(.open-row:focus-visible) td:first-child, .tbl tr.click:has(.open-row:focus-visible) td:first-child { box-shadow: inset 3px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+  .tbl.feed tr.click:has(.open-row:focus-visible) td:last-child, .tbl tr.click:has(.open-row:focus-visible) td:last-child { box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
   .cap-note { margin: 16px 0 0; text-align: center; }
   .tbl.feed tr.saving { opacity: .55; }
   .tbl.feed tr.saving .amt, .tbl.feed tr.saving .inl { background: linear-gradient(90deg, transparent, var(--faint), transparent); background-size: 200% 100%; animation: shimmer 1s infinite linear; }
@@ -1115,7 +1121,7 @@
   html[data-theme="glass"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .btn, .round, .wctl button) {
     background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
   html[data-theme="glass"] select option { background: #16122e; }
-  html[data-theme="glass"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent); }
+  html[data-theme="glass"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent), 0 0 18px color-mix(in srgb, var(--focus) 25%, transparent); }
   html[data-theme="glass"] .seg { background: rgba(255, 255, 255, .06); }
   html[data-theme="glass"] :is(.seg button, .tabs a).on { background: rgba(255, 255, 255, .14); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
   html[data-theme="glass"] .tbl.feed tr.dayhead div { background: rgba(20, 16, 42, .55); }
@@ -1245,7 +1251,7 @@
   html[data-theme="frosted"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button) {
     background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
   html[data-theme="frosted"] select option { background: #f6efe7; }
-  html[data-theme="frosted"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  html[data-theme="frosted"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
   /* pill buttons: ink for the main action, glass for the rest */
   html[data-theme="frosted"] .btn { background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .7); }
   html[data-theme="frosted"] .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 6px 18px rgba(23, 19, 15, .25); }
@@ -1361,7 +1367,7 @@
   html[data-theme="spatial"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
     background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
   html[data-theme="spatial"] select option { background: #39424f; }
-  html[data-theme="spatial"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+  html[data-theme="spatial"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
   html[data-theme="spatial"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 6px 18px rgba(30, 80, 170, .35); }
   html[data-theme="spatial"] .tbl.feed td { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .1); }
   html[data-theme="spatial"] .tbl.feed tr.dayhead div { background: rgba(48, 56, 69, .8); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
@@ -1407,7 +1413,7 @@
   html[data-theme="matte"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
     background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
   html[data-theme="matte"] select option { background: #1b1d21; }
-  html[data-theme="matte"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+  html[data-theme="matte"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
   html[data-theme="matte"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 6px 16px rgba(255, 95, 0, .22); }
   html[data-theme="matte"] .tbl.feed td { background: rgba(255, 255, 255, .035); border-color: rgba(255, 255, 255, .06); }
   html[data-theme="matte"] .tbl.feed tr.dayhead div { background: rgba(20, 21, 24, .86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -2725,7 +2731,7 @@ html[data-theme="polar"] :is(.panel, .daycards tbody.day, .daycards > .center-em
 html[data-theme="polar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: var(--p-pop); border-color: var(--line); border-radius: calc(28px * var(--rs));
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 html[data-theme="polar"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--p-ctl); border-color: var(--p-ctl-line); }
-html[data-theme="polar"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+html[data-theme="polar"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
 html[data-theme="polar"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 6px 16px rgba(228, 0, 43, .25); }
 html[data-theme="polar"] .tbl.feed td { background: var(--p-row); border-color: var(--p-row-line); }
 html[data-theme="polar"] .tbl.feed tr.dayhead div { background: var(--p-head); }
@@ -2832,7 +2838,7 @@ html[data-theme="interstellar"] :is(.panel, .daycards tbody.day, .daycards > .ce
 html[data-theme="interstellar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: rgba(9, 12, 18, .97); border-color: var(--line); border-radius: calc(28px * var(--rs)); }
 html[data-theme="interstellar"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--panel); border-color: rgba(190, 204, 224, .2); }
 html[data-theme="interstellar"] select option { background: #0b0f16; }
-html[data-theme="interstellar"] :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+html[data-theme="interstellar"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
 html[data-theme="interstellar"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 html[data-theme="interstellar"] .tbl.feed td { background: rgba(190, 204, 224, .04); border-color: rgba(190, 204, 224, .08); }
 html[data-theme="interstellar"] .tbl.feed tr.dayhead div { background: rgba(9, 12, 18, .94); }
@@ -3168,8 +3174,8 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
   .tbl input[type=checkbox] { width: 24px; height: 24px; }
 }
 
-.field-err { display: block; margin-top: 4px; font-size: var(--fs-xs); font-weight: 500; color: var(--spend); }
-[aria-invalid="true"] { border-color: var(--spend) !important; }
+.field-err { display: block; margin-top: 4px; font-size: var(--fs-xs); font-weight: 500; color: var(--spend-t); }
+[aria-invalid="true"] { border-color: var(--spend-t) !important; }
 
 /* Phone: the category and budget pills in a transaction row are 19px tall, too small to hit apart from the row, and a tap on the
    row's middle landed on them. On touch they aren't targets: a tap opens the transaction (its Category and Budget fields), and
@@ -3470,7 +3476,7 @@ html[data-theme="soft"] :is(.btn:not(.link), .round, .wctl button, .search-btn, 
 html[data-theme="soft"] :is(.btn:not(.link), .round, .wctl button, .search-btn, .tabbar .plus) { transition: box-shadow .18s, background-color .18s, transform var(--dur-fast) var(--ease-out), opacity var(--t-hover); }
 html[data-theme="soft"] :is(.btn.primary, .fab, .tabbar .plus) { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 html[data-theme="soft"] :is(.btn:not(.link), .round, .fab, .tabbar .plus, .side .nav a):active { box-shadow: var(--in-s); }
-html[data-theme="soft"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html[data-theme="soft"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* fields are pressed wells */
 html[data-theme="soft"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], input[type=email], input[type=url], select, textarea) { background-color: var(--well); border-color: transparent; border-radius: 999px; box-shadow: var(--in-s); font-weight: 400; }
@@ -3746,7 +3752,7 @@ html.focus-mode #view .fm-feed .cat-s { display: inline; margin: 0; font-size: v
 html.focus-mode #view .fm-feed .txt { display: block; } html.focus-mode #view .fm-feed .txt > .meta { margin-top: 2px; }
 html.focus-mode .swipe-hint { display: none; }
 @media (max-width: 900px) { html.focus-mode #view .fm-feed :is(td:first-child, .dayhead div) { padding-left: var(--card-pad); } html.focus-mode #view .fm-feed :is(td:last-child, .dayhead div) { padding-right: var(--card-pad); } html.focus-mode #view .fm-feed .dayhead td { padding: 0; } }
-html.focus-mode #view .fm-feed td { border-color: transparent; } html.focus-mode #view .fm-feed tr:not(.dayhead) > td { padding-block: 8px; } html.focus-mode #view .fm-feed tr:not(:hover, .kfocus, :focus-visible) > td { background: none; }
+html.focus-mode #view .fm-feed td { border-color: transparent; } html.focus-mode #view .fm-feed tr:not(.dayhead) > td { padding-block: 8px; } html.focus-mode #view .fm-feed tr:not(:hover, .kfocus, :has(.open-row:focus-visible)) > td { background: none; }
 html.focus-mode #view .fm-feed tr.dayhead { position: static; }
 html.focus-mode #view .fm-feed tr.dayhead div { padding-block: 20px 4px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; }
 html.focus-mode .map-stack > #storeList { display: none; }      /* (To do has the same suggestions) */

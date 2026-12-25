@@ -8,7 +8,7 @@ import { LS } from '../app/src/core/helpers';
 import { isLiab, lists } from '../app/src/core/lists';
 import { route } from '../app/src/core/router';
 import { loanHistory } from '../app/src/pages/loans';
-import { $, confirm, fail, fill, freshApp, on, open, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
+import { $, confirm, fail, fill, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
 
 vi.setConfig({ testTimeout: 30000 });
 // (the real form submits through core/events.ts, which main.ts loads)
@@ -173,5 +173,39 @@ describe('flows that trip you up', () => {
   it('still fails as a whole when nothing can be read', async () => {
     await open(''); CACHE.clear(); on(/GET /, () => fail(500));
     await route(); expect(text(view())).toContain('Couldn’t load this page.');
+  });
+});
+
+describe('keyboard and screen readers', () => {
+  const all = (q: string) => [...view().querySelectorAll<HTMLElement>(q)];
+  it('keeps rows as rows: the name opens one, and each tick box says which it is', async () => {
+    await open('transactions'); await until(() => all('tr[data-gid]').length > 5);
+    const rows = all('tr[data-gid]'); rows.forEach(r => { expect(r.hasAttribute('role')).toBe(false); expect(r.hasAttribute('tabindex')).toBe(false); expect(r.querySelector('button.open-row')!.textContent).toBeTruthy(); });
+    const says = rows.map(r => r.querySelector('input[data-sel]')!.getAttribute('aria-label')!); says.forEach(x => expect(x).toMatch(/^Select .+, \w{3} \d+$/));
+    // nothing that can be pressed sits inside something else that can
+    expect(view().querySelector(':is(a, button, [role=button], [role=link]) :is(a, button, input, select, [tabindex])')).toBeNull();
+    await open('accounts?tab=asset'); const acct = all('tr.click a.open-row'); expect(acct.length).toBeGreaterThan(1); acct.forEach(a => expect(a.getAttribute('href')).toMatch(/^#\/account\/\d+$/));
+  });
+  it('puts the focus back on the row a closed drawer came from', async () => {
+    await open('transactions'); await until(() => all('tr[data-gid]').length > 5);
+    const row = all('tr[data-gid]')[2]; row.querySelector<HTMLElement>('.open-row')!.focus();
+    await App.editTx(row.dataset.gid!); await until(() => $('txForm')); $('drawer').querySelector<HTMLElement>('input')!.focus();
+    await route(); App.closeDrawer();      // the list was drawn again meanwhile
+    await until(() => document.activeElement?.matches('.open-row')); expect(document.activeElement!.closest('tr')!.dataset.gid).toBe(row.dataset.gid);
+  });
+  it('makes the days above Transactions one Tab stop, with arrow keys between them', async () => {
+    await open('transactions'); await until(() => all('.dbars .db').length);
+    const days = all('.dbars .db:not(:disabled)'), stops = () => days.filter(d => d.tabIndex === 0).map(d => d.dataset.day), go = (k: string) => { press(k, document.activeElement!); return (document.activeElement as HTMLElement).dataset.day; };
+    expect(stops()).toEqual(['2026-10-20']); days[days.length - 1].focus();
+    expect(go('ArrowLeft')).toBe('2026-10-19'); expect(stops()).toEqual(['2026-10-19']);
+    expect(go('Home')).toBe('2026-10-01'); expect(go('ArrowLeft')).toBe('2026-10-01'); expect(go('End')).toBe('2026-10-20'); expect(go('ArrowRight')).toBe('2026-10-20');
+  });
+  it('gives a month’s calendar one stop too: up and down go by a week', async () => {
+    await open('forecast'); await until(() => all('.cc-main .hm-cell:not(.pad)').length);
+    const days = all('.cc-main .hm-cell:not(.pad)'); expect(days.filter(d => d.tabIndex === 0)).toEqual([days[0]]);
+    days[0].focus(); press('ArrowDown', days[0]); expect(document.activeElement).toBe(days[7]); press('ArrowUp', days[7]); expect(document.activeElement).toBe(days[0]);
+  });
+  it('leaves out of the Tab order what only screen readers see', async () => {
+    await open('reports'); await until(() => all('.ag-card .sr-only a').length); all('.ag-card .sr-only a').forEach(a => expect(a.tabIndex).toBe(-1));
   });
 });

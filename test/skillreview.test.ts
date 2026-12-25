@@ -11,7 +11,7 @@ describe('Skill review: touch, keyboard and announcements', () => {
     expect(touch).toMatch(/:is\(\.tagcloud \.chip, \.saved-reports \.chip\) button::after \{ content: ""; position: absolute; inset: -12px -6px; \}/);
   });
   it('shows the add-budget chip to a keyboard user and drops the invalid dashed shadow', () => {
-    expect(css).toContain('.tbl.feed tr:focus-visible .chip.ghost');
+    expect(css).toContain('.tbl.feed tr:has(:focus-visible) .chip.ghost');
     expect(css).not.toContain('inset 0 0 0 1px dashed');
   });
   it('hides keyboard hints on touch screens but keeps the swipe hint', () => {

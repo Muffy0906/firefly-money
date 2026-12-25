@@ -1,5 +1,5 @@
 import { Html, html, htmlList } from './html';
-import { type ApiData, approx, fmtD, money, moneyIn, num, parseIso, S, todayIso } from './base';
+import { type ApiData, approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from './base';
 import { convertToPrimary, isForeign } from './fx';
 import { daysBetween } from './helpers';
 import { logoImg } from './logo';
@@ -203,7 +203,7 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
       const close = lastDay ? html`</tbody>` : ''; lastDay = day; const net = byDay[day];
       dh = html`${close}<tbody class="day" style="--rows:${perDay[day]}"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${dayTitle(day)}</span>${Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
     }
-    return html`${dh}<tr class="click" tabindex="0" role="button" data-gid="${g.id}" data-day="${day}"${cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${(S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select"></td>` : ''}<td><div class="txmain">${avatarHtml(g)}<div class="txt"><div class="desc">${desc}</div><div class="meta">${chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
+    return html`${dh}<tr class="click" data-gid="${g.id}" data-day="${day}"${cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${(S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select ${desc}, ${fmtDay(g.date)}"></td>` : ''}<td><div class="txmain">${avatarHtml(g)}<div class="txt"><button type="button" class="desc open-row">${desc}</button><div class="meta">${chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
   }));
   return html`<table class="tbl feed${opts.select ? ' has-sel' : ''}">${rows}</tbody></table>`;
 }

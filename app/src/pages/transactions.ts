@@ -158,14 +158,15 @@ async function monthStrip(cur: Period, key: string, rank = true) {
   list.reduce((t, d) => (cum[d] = t + (byDay[d] || 0)), 0);
   const most = Math.max(1, ...list.map(d => (running ? cum : byDay)[d] || 0));
   const fmt = (d: string) => fmtD(d, { weekday: 'short', month: 'short', day: 'numeric' });
+  const stop = list.includes(today) ? today : list[0];      // one Tab stop for the whole strip (features/a11y.ts)
   const bars = htmlList(list.map(d => {
     const v = byDay[d] || 0, n = nDay[d] || 0, label = fmt(d) + ': ' + (v ? money(v) + ' spent' : 'nothing spent');
     const tip = fmt(d) + (d === today ? ' (today)' : '') + '\n' + (v ? money(v) + ' spent · ' + n + (n === 1 ? ' purchase' : ' purchases') : 'Nothing spent') + (running ? '\n' + money(cum[d]) + ' so far this month' : '');
     return d > today
       ? html`<button type="button" class="db fut" style="--v:0" aria-label="${fmt(d)}" disabled><i></i></button>`
-      : html`<button type="button" class="db${d === today ? ' now' : ''}" data-day="${d}" data-onclick="App.txDay(this.dataset.day)" style="--v:${((running ? cum[d] : v) / most).toFixed(3)}" data-tip="${tip}" aria-label="${label}"><i></i></button>`;
+      : html`<button type="button" class="db${d === today ? ' now' : ''}" tabindex="${d === stop ? 0 : -1}" data-day="${d}" data-onclick="App.txDay(this.dataset.day)" style="--v:${((running ? cum[d] : v) / most).toFixed(3)}" data-tip="${tip}" aria-label="${label}"><i></i></button>`;
   }));
-  return { n: ++stripN, html: html`<section class="panel txsum" id="txsum" data-selfmorph data-k="${key}" data-n="${stripN}"><div class="ts-k"><div><span class="eyebrow">Spent</span><strong class="num">${money0(spent)}</strong></div><div><span class="eyebrow">Earned</span><strong class="num pos">${money0(earned)}</strong></div><div><span class="eyebrow">Net</span><strong class="num${net < 0 ? ' neg' : ''}">${net > 0 ? '+' : ''}${money0(net)}</strong></div></div>${list.length ? html`<div class="dbars" role="group" aria-label="Spending each day">${bars}</div>` : ''}</section>` };
+  return { n: ++stripN, html: html`<section class="panel txsum" id="txsum" data-selfmorph data-k="${key}" data-n="${stripN}"><div class="ts-k"><div><span class="eyebrow">Spent</span><strong class="num">${money0(spent)}</strong></div><div><span class="eyebrow">Earned</span><strong class="num pos">${money0(earned)}</strong></div><div><span class="eyebrow">Net</span><strong class="num${net < 0 ? ' neg' : ''}">${net > 0 ? '+' : ''}${money0(net)}</strong></div></div>${list.length ? html`<div class="dbars" role="toolbar" data-arrows="1" aria-label="Spending each day">${bars}</div>` : ''}</section>` };
 }
 
 // On a phone the first tap on a day's bar shows its tip (see polish.ts) and a second tap on it goes to the day, since
