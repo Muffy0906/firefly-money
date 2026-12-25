@@ -1,4 +1,4 @@
-import { html, htmlList } from '../core/html';
+import { type Html, html, htmlList } from '../core/html';
 import { fmtDay, money, money0 } from '../core/base';
 import { ICON_X } from '../core/dom';
 import { emptyNote } from '../core/ui';
@@ -49,7 +49,7 @@ const offRow = (i: SubItem) => html`<div class="row"><span class="name"><a class
 export function subAuditPanel(a: SubAudit, rises: Rise[] = [], ideas: Recurring[] = [], start = false) {
   const known = new Set([...a.items, ...a.off].map(i => i.billId)), apart = rises.filter(r => !known.has(r.id));
   if (!a.items.length && !a.off.length && !apart.length) return '';
-  const stat = (label: string, value: string) => html`<div><dt>${label}</dt><dd class="num">${value}</dd></div>`;
+  const stat = (label: string, value: string | Html) => html`<div><dt>${label}</dt><dd class="num">${value}</dd></div>`;
   const fold = (id: string, label: string, rows: unknown[], open = false, lead = '') => rows.length ? html`<details class="tx-more" id="${id}"${
     open ? ' open' : ''}><summary>${label} <span class="chip">${rows.length}</span></summary>${
     lead ? html`<p class="lead">${lead}</p>` : ''}<div class="list">${htmlList(rows)}</div></details>` : '';
@@ -57,7 +57,7 @@ export function subAuditPanel(a: SubAudit, rises: Rise[] = [], ideas: Recurring[
     a.items.length ? html`<strong class="num mh-total">${money0(a.monthly)}<span class="sub-s">a month</span></strong>` : ''}</header>
 ${a.items.length ? html`<dl class="bi-stats">${stat('A year', money0(a.yearly))}${stat('Active', String(a.items.length - a.quiet))}${
   a.hikes ? stat('Went up', String(a.hikes)) : ''}${a.late ? stat('Late', String(a.late)) : ''}${
-  a.quiet ? stat('Maybe cancelled', money0(a.quietYearly) + ' a year') : ''}</dl>` : ''
+  a.quiet ? stat('Maybe cancelled', html`${money0(a.quietYearly)} <span class="sub-s">a year</span>`) : ''}</dl>` : ''
 }
 ${a.items.length || apart.length ? html`<div class="list">${htmlList([...apart.map(riseRow), ...a.items.map(i => row(i, rises.find(r => r.id === i.billId)))])}</div>` : emptyNote('You dismissed all of them.')}
 ${fold('subsIdeas', 'Not bills yet', ideas.map(ideaRow), start, 'As bills they show up in Coming up and in the safe-to-spend forecast.')}${fold('subsOff', 'Dismissed', a.off.map(offRow))}</section>`;

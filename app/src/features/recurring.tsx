@@ -36,9 +36,9 @@ async function recurringList(): Promise<Html> {
     );
   };
   const add = <button class="btn small" data-onclick="App.recurForm()">+ New recurring</button>;
-  if (!recs.length) return render(<section class="panel" id="recurring"><div class="panel-head"><h2>Recurring transactions</h2>{add}</div><p class="sub-s" style="margin:0">Add rent, a salary or a subscription and Firefly will create each one for you on schedule.</p></section>);
+  if (!recs.length) return render(<section class="panel" id="recurring"><div class="panel-head"><h2>Recurring transactions</h2>{add}</div><p class="sub-s" style="margin:8px 0 0">Add rent, a salary or a subscription and Firefly will create each one for you on schedule.</p></section>);
   return render(<section class="panel flush" id="recurring">
-    <div style="padding:var(--card-pad) var(--card-pad) 8px"><div class="panel-head"><h2>Recurring transactions</h2>{add}</div><p class="lead">Firefly adds these by itself when they are due, as long as its daily cron job is set up.</p></div>
+    <div style="padding:var(--card-pad) var(--card-pad) 8px"><div class="panel-head"><h2>Recurring transactions</h2>{add}</div><p class="lead" style="margin-top:8px">Firefly adds these by itself when they are due, as long as its daily cron job is set up.</p></div>
     <table class="tbl"><thead><tr><th>Name</th><th class="hide-s">From → To</th><th class="hide-s">Next</th><th class="r">Amount</th></tr></thead><tbody>{recs.map(x => <Row x={x} />)}</tbody></table>
   </section>);
 }

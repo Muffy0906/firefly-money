@@ -24,6 +24,17 @@ describe('the + button', () => {
     for (const [, lip, plus] of steps) expect(lip).toBeGreaterThanOrEqual(Math.max(24, 26 * plus));
     expect(css).toContain('.fab.peek svg { translate: calc((var(--lip) - 56px) / 2) 0; scale: var(--plus); }');
   });
+  it('looks again after a change of theme, which moves what is under it', async () => {
+    await import('../app/src/features/fabdodge'); const fab = document.getElementById('fab')!; fab.hidden = false; fab.className = 'fab';
+    vi.spyOn(fab, 'getBoundingClientRect').mockReturnValue(new DOMRect(1356, 816, 56, 56));
+    let under: Element[] = []; document.elementsFromPoint = () => under;
+    const still = () => new Promise(r => setTimeout(r, 950));
+    await still(); expect(fab.classList.contains('peek')).toBe(false);
+    under = [document.createElement('button')]; document.documentElement.dataset.theme = 'midnight';
+    await still(); expect(fab.classList.contains('peek')).toBe(true);
+    under = []; document.documentElement.dataset.theme = 'soft';
+    await still(); expect(fab.classList.contains('peek')).toBe(false);
+  });
   it('is the only + on a phone: a page’s own button beside the title says New, and does what the page’s full button does', async () => {
     for (const [page, name] of [['bills', 'New bill'], ['budgets', 'New budget'], ['piggy', 'New piggy bank'], ['categories', 'New category'], ['rules', 'New rule'], ['accounts', 'New account']]) {
       await open(page);

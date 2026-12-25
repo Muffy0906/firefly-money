@@ -48,7 +48,7 @@ VIEWS.piggy = async (r, paint) => {
     : sort === 'left' ? (a, b) => (b.target - b.current) - (a.target - a.current) : (a, b) => a.group.localeCompare(b.group));
   const bars = pageOpt('piggy', 'style') === 'bar';
   const cards = htmlList(shown.map((p, i) => {
-    const heading = sort === 'group' && p.group && (i === 0 || shown[i - 1].group !== p.group) ? html`<div class="eyebrow full" style="margin:8px 0 -6px">${p.group}</div>` : '';
+    const heading = sort === 'group' && p.group && (i === 0 || shown[i - 1].group !== p.group) ? html`<div class="eyebrow full" style="margin:8px 0 -6px" data-user-content>${p.group}</div>` : '';
     const pct = pctOf(p);
     return html`${heading}<section class="panel"><div class="panel-head"><h2>${
       p.name}</h2><button class="btn small" data-onclick="App.piggyForm('${p.id}')">Edit</button></div><p class="lead">${

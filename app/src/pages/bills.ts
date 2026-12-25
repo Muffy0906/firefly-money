@@ -165,7 +165,7 @@ VIEWS.bills = async (r, paint) => {
   const statusOf = (x: Info, parts = 0) => {
     const { at, dues, paidN, due, paid, early, got, approx: ap } = x, bc = String(at.currency_code || '');
     const tail = parts ? html` <span class="sub-s">· ${parts} parts</span>` : '';
-    return at.active === false ? html`<span class="chip">Inactive</span>` : paid ? html`<span class="chip good">${early ? 'Paid early' : 'Paid this month'}</span>${tail}` :
+    return at.active === false ? html`<span class="chip">Inactive</span>` : paid ? html`<span class="chip good">${early ? 'Paid early' : 'Paid'}</span>${tail}` :
       due ? html`${due < t ? html`<span class="chip bad">Overdue since ${fmtDay(due)}</span>` : html`<span class="chip warn">Due ${fmtDay(due)}</span>`}${
         got ? html` <span class="sub-s">${ap ? '≈ ' : ''}${moneyIn(got, bc)} of ${moneyIn(num(at.amount_min), bc)} paid</span>`
           : paidN ? html` <span class="sub-s">${paidN} of ${paidN + dues.length} paid</span>` : ''
@@ -197,7 +197,7 @@ VIEWS.bills = async (r, paint) => {
   const groupRow = (item: BillItem) => {
     const xs = item.parts.map(info), live = xs.filter(x => x.at.active !== false), open = live.filter(x => !x.paid), pending = open.filter(x => x.due).sort((a, c) => a.due.localeCompare(c.due)), n = xs.length;
     const total = xs.reduce((s, x) => s + billAmount(x.at), 0), paidParts = live.filter(x => x.paid).length, lead = pending[0] || open[0] || xs[0];
-    const status = !live.length ? html`<span class="chip">Inactive</span>` : !open.length ? html`<span class="chip good">${xs.every(x => x.early) ? 'Paid early' : 'Paid this month'}</span> <span class="sub-s">· ${n} parts</span>` :
+    const status = !live.length ? html`<span class="chip">Inactive</span>` : !open.length ? html`<span class="chip good">${xs.every(x => x.early) ? 'Paid early' : 'Paid'}</span> <span class="sub-s">· ${n} parts</span>` :
       pending.length ? html`${
         pending[0].due < t ? html`<span class="chip bad">Overdue since ${fmtDay(pending[0].due)}</span>`
           : html`<span class="chip warn">Due ${fmtDay(pending[0].due)}</span>`
@@ -221,7 +221,7 @@ VIEWS.bills = async (r, paint) => {
     const earliest = (i: BillItem) => i.parts.map(p => info(p)).map(x => x.due).filter(Boolean).sort()[0] || '9';
     const gs = groupBills(items).sort((a, c) => grp(a.parts[0]).localeCompare(grp(c.parts[0])) || earliest(a).localeCompare(earliest(c)));
     return htmlList(gs.map((g, i) => {
-      const heading = grp(g.parts[0]) && (i === 0 || grp(gs[i - 1].parts[0]) !== grp(g.parts[0])) ? html`<tr><td colspan="4" class="eyebrow" style="padding-top:20px">${grp(g.parts[0])}</td></tr>` : '';
+      const heading = grp(g.parts[0]) && (i === 0 || grp(gs[i - 1].parts[0]) !== grp(g.parts[0])) ? html`<tr><td colspan="4" class="eyebrow" style="padding-top:20px" data-user-content>${grp(g.parts[0])}</td></tr>` : '';
       return html`${heading}${g.parts.length > 1 ? groupRow(g) : rowOf(info(g.parts[0]))}`;
     }));
   };

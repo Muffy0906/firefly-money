@@ -23,8 +23,8 @@ describe('one page head', () => {
   });
   it('every page passes head() a subtitle (the rate note shares the slot)', () => {
     const bare: string[] = [];
-    for (const [f, src] of pages as string[][]) for (const m of src.matchAll(/\bhead\(([^\n]*)/g)) {
-      const args = m[1];
+    for (const [f, src] of pages as string[][]) for (const m of src.matchAll(/\bhead\(([^]{0,200})/g)) {
+      const args = m[1].replace(/\s+/g, ' ');
       if (/^(\)|'[^']*'\)|'[^']*', ''[,)])/.test(args)) bare.push(f + ': head(' + args.slice(0, 40));
     }
     expect(bare).toEqual([]);

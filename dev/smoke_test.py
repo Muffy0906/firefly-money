@@ -21,7 +21,7 @@ PAGES = ['', 'forecast', 'transactions', 'review', 'accounts', 'account/1', 'acc
 _root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 _src = open(os.path.join(_root, 'index.html')).read() + ''.join(
     open(os.path.join(d, f)).read() for d, _, fs in os.walk(os.path.join(_root, 'src')) for f in fs if f.endswith('.ts'))
-HANDLERS = sorted({re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", '1', re.sub(r"' \+ .*? \+ '", '1', h)).replace("\\'", "'") for h in re.findall(r'data-on[a-z]+="(.*?)"', _src)})
+HANDLERS = sorted({re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", '1', re.sub(r"' \+ .*? \+ '", '1', h)).replace("\\'", "'") for h in re.findall(r'data-on[a-z]+="(.*?)"', _src, re.S)})
 SHOTS = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
 # The page for the current hash has painted (not the previous page or the loading skeleton) and no animation is running
 # (a function, not an expression: Playwright evals expressions, which the Content-Security-Policy refuses)
@@ -387,7 +387,7 @@ async def screenshots(pw, out):
         pg = await ctx.new_page(); await pg.goto(BASE + '#/' + route)
         await pg.wait_for_function(PAINTED); await pg.wait_for_function("() => !document.querySelector('#view .sk, #view [aria-busy]')"); await pg.wait_for_timeout(2800)
         # The demo picks its own theme on every load, so another one is chosen after it has opened
-        if theme: await pg.evaluate(f"App.tryTheme('{theme}'); App.saveTheme()"); await pg.wait_for_timeout(900)
+        if theme: await pg.evaluate(f"App.tryTheme('{theme}'); App.saveTheme()"); await pg.wait_for_timeout(2500)      # the + button moves off any text about a second later
         await pg.evaluate("document.querySelectorAll('a').forEach(a => { if (a.textContent.trim().startsWith('Demo')) a.style.display = 'none' }); document.getElementById('toast').style.display = 'none'")
         if action: await action(pg)
         await pg.screenshot(path=f'{out}/{name}.png', full_page=full); await ctx.close()

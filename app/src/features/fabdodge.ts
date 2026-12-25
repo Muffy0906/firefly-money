@@ -50,5 +50,6 @@ export function covers(fab: DOMRect, stack: Element[]) {
   addEventListener('hashchange', () => { fab.classList.remove('peek'); settle(); });
   new MutationObserver(settle).observe(el('view'), { childList: true, subtree: true });
   new MutationObserver(settle).observe(fab, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  new MutationObserver(settle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });     // another theme has other sizes
   settle();
 })();
