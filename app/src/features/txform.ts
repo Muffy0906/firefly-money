@@ -24,6 +24,7 @@ export type SplitForm = { jid: string, description: string, amount: string, coun
   auto?: boolean, taxed?: string };      // auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
 export type TxForm = { id: string, type: string, date: string, fullDate?: string, title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
   nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
+  nlFix?: { words: Record<string, { n: number, acc: string }>, names: Record<string, string> },   // what was put right on them: words that are an account ('' = the shop), and payees by what was typed
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,
   defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
@@ -624,7 +625,7 @@ async function deleteTx() {
 /* ---------- Duplicate ---------- */
 // The open transaction, splits and all, as a new one dated today
 export function copyForm(f: TxForm, date: string): TxForm {
-  return { ...f, id: '', date, rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlChips: '', splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
+  return { ...f, id: '', date, rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlChips: '', nlFix: undefined, splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
 }
 function duplicateTx() {
   collectTx(); if (!S.form) return;
