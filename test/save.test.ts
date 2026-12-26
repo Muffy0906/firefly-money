@@ -6,13 +6,16 @@ import { normGroup, txRows } from '../app/src/core/feed';
 import { saveParts } from '../app/src/core/save';
 import '../app/src/features/bulk';
 import '../app/src/features/picker';
+import { raw } from './support/raw';
 
 vi.mock('../app/src/core/router', async orig => ({ ...(await orig<typeof import('../app/src/core/router')>()), route: vi.fn(async () => {}) }));
 
 // A split of two parts in a fake Firefly that treats a save like the real one: a part the list leaves out is deleted.
 type Part = Record<string, any>;
 let parts: Part[], puts: { transactions: Part[], group_title?: string }[];
-const part = (jid: string, category: string, tags: string[] = []): Part => ({ transaction_journal_id: jid, type: 'withdrawal', date: '2026-12-10T00:00:00+00:00', amount: '20', description: 'Part ' + jid, source_id: '1', source_name: 'Checking', destination_id: '5', destination_name: 'Example Mart', category_name: category || null, budget_id: null, tags });
+const part = (jid: string, category: string, tags: string[] = []): Part => ({ transaction_journal_id: jid, type: 'withdrawal',
+  date: '2026-12-10T00:00:00+00:00', amount: '20', description: 'Part ' + jid, source_id: '1', source_name: 'Checking', destination_id: '5',
+  destination_name: 'Example Mart', category_name: category || null, budget_id: null, tags });
 const group = (ps: Part[]) => ({ id: '9', type: 'transactions', attributes: { group_title: 'Store run', transactions: ps } });
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false })); Element.prototype.scrollIntoView = () => {};      // jsdom has neither
@@ -42,7 +45,7 @@ describe('saving a change to a split from a filtered list', () => {
     expect(puts).toEqual([]);
   });
   // What a category, tag or search list gives: only the part that matches
-  const shown = () => normGroup(group([parts[1]]));
+  const shown = () => normGroup(raw(group([parts[1]])));
   it('the category chip in a row changes that part only', async () => {
     document.body.innerHTML = '<div id="view"></div><div id="pickpop" hidden></div><div id="toast"></div>';
     document.getElementById('view')!.innerHTML = String(txRows([shown()]));

@@ -5,6 +5,7 @@ import { currentTheme } from './themevars';
 export const THEMES = [
   ['auto', 'Calm (follows your system)', 'linear-gradient(135deg,#f6f5f1 50%,#1d1e1b 50%)'],
   ['light', 'Calm light', '#f6f5f1'], ['dark', 'Calm dark', '#1d1e1b'],
+  ['soft', 'Soft', 'linear-gradient(135deg,#e7ecf3 0 55%,#364f6a 55%)'],
   ['neumorph', 'Neumorphic coral', 'linear-gradient(135deg,#1c1f27 45%,#f4694a 45%,#f89c7c)'],
   ['carbon', 'Carbon neon', 'linear-gradient(135deg,#1f1f23 45%,#39ff9f 45%,#19e3ff)'],
   ['midnight', 'Midnight', 'linear-gradient(135deg,#7c5cff,#38bdf8)'], ['neon', 'Neon', 'linear-gradient(135deg,#ff2e97,#00e0ff)'],
@@ -27,7 +28,7 @@ export const THEMES = [
 ];
 // The picker: a mode row (Auto, Light, Dark and the glass looks), then an accent row for Light or Dark.
 // Accents are the old pastel and bold themes; they are still stored as the theme key, so saved choices keep working.
-export const MODES: [string, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['glass', 'Liquid glass'], ['frosted', 'Frosted glass'], ['spatial', 'Spatial glass'], ['matte', 'Matte glass'], ['polar', 'Polar glass'], ['interstellar', 'Interstellar']];
+export const MODES: [string, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['soft', 'Soft'], ['glass', 'Liquid glass'], ['frosted', 'Frosted glass'], ['spatial', 'Spatial glass'], ['matte', 'Matte glass'], ['polar', 'Polar glass'], ['interstellar', 'Interstellar']];
 export const ACCENTS: Record<string, [string, string][]> = {
   light: [['light', 'Calm'], ['sakura', 'Sakura Milk'], ['mint', 'Mint Cream'], ['lavender', 'Lavender Haze'], ['peach', 'Peach Fizz'], ['sky', 'Sky Powder'], ['butter', 'Butter & Sage'], ['sunrise', 'Sunrise'], ['rose', 'Rosé']],
   dark: [['dark', 'Calm'], ['neumorph', 'Neumorphic coral'], ['carbon', 'Carbon neon'], ['midnight', 'Midnight'], ['neon', 'Neon'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['nord', 'Nord']],
@@ -45,16 +46,30 @@ const modeTarget = (m: string) => { const a = accents()[m]; return (m === 'light
 // border-box origin: otherwise the gradient tiles under the 2px border and a sliver of the opposite colour shows at the edge
 export function themeButtons() {
   const cur = currentTheme(), mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
-  const chip = (k: string, name: string, on: boolean, to = k) => html`<button type="button" role="radio" class="tp${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${full.get(k) || name}" data-onclick="App.tryTheme('${to}')"><span class="tp-sw" style="background:${sw.get(k) || ''};background-origin:border-box"></span><span class="tp-name">${name}</span></button>`;
+  const chip = (k: string, name: string, on: boolean, to = k) => html`<button type="button" role="radio" class="tp${on ? ' on' : ''}" aria-checked="${
+    on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${full.get(k) || name}" data-onclick="App.tryTheme('${
+    to}')"><span class="tp-sw" style="background:${sw.get(k) || ''};background-origin:border-box"></span><span class="tp-name">${name}</span></button>`;
   const row = (label: string, items: any) => html`<div class="tp-group" role="radiogroup" aria-label="${label}"><div class="tp-head" aria-hidden="true">${label}</div><div class="tp-grid">${items}</div></div>`;
   const acc = ACCENTS[mode];
   return html`<div class="tpick">${row('Mode', htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k)))))}${acc ? row('Accent', htmlList(acc.map(([k, name]) => chip(k, name, k === cur)))) : ''}</div>`;
 }
+// The preview bar's short picker: the same modes and accents, in two rows
+export function tryRows(cur: string) {
+  const mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
+  const chip = (k: string, name: string, on: boolean, to: string, text: boolean) => html`<button type="button" role="radio" class="tt-chip${
+    text ? ' tt-mode' : ''}${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${
+    text ? name : full.get(k) || name}" title="${text ? name : full.get(k) || name}" data-onclick="App.tryTheme('${
+    to}')"><span class="tt-dot" style="background:${sw.get(k) || ''};background-origin:border-box"></span>${text ? name : ''}</button>`;
+  const acc = ACCENTS[mode];
+  return html`<div class="tt-sw" role="radiogroup" aria-label="Mode">${
+    htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k), true)))}</div>${
+    acc ? html`<div class="tt-sw" role="radiogroup" aria-label="Accent">${htmlList(acc.map(([k, name]) => chip(k, name, k === cur, k, false)))}</div>` : ''}`;
+}
 // Arrow keys move through each row (modes, accents) as a radio group (and pick the one you land on); Tab leaves the group
 document.addEventListener('keydown', e => {
-  const t = e.target instanceof Element ? e.target.closest<HTMLElement>('.tpick .tp') : null;
+  const t = e.target instanceof Element ? e.target.closest<HTMLElement>('.tpick .tp, #themeTry .tt-chip') : null;
   if (!t || e.altKey || e.ctrlKey || e.metaKey) return;
-  const all = [...t.closest('[role=radiogroup]')!.querySelectorAll<HTMLElement>('.tp')], i = all.indexOf(t);
+  const all = [...t.closest('[role=radiogroup]')!.querySelectorAll<HTMLElement>('[role=radio]')], i = all.indexOf(t);
   const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % all.length : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + all.length - 1) % all.length
     : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
   if (to < 0) return;

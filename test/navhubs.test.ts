@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, it, expect } from 'vitest';
 import { FOLDED, HUBS, NAV, NAV_GROUPS, hubOf, hubTabs, navItem, tabPages } from '../app/src/core/dom';
 
@@ -29,9 +30,12 @@ describe('Sidebar hubs', () => {
     expect(String(hubTabs('piggy'))).toMatch(/href="#\/budgets" role="tab" class=""/);
     expect(String(hubTabs('transactions'))).toBe('');
   });
-  it('names the merged items in the menu', () => {
-    expect(navItem('bills')[1]).toBe('Bills & recurring');
-    expect(navItem('categories')[1]).toBe('Categories & rules');
+  it('gives a page one name: in the menu, the phone bar, its tabs, the search and its title', () => {
+    for (const [r, name] of NAV) {
+      expect(navItem(r)[1]).toBe(name); const tabs = HUBS[hubOf(r)]; if (tabs) expect(tabs.find(t => t[0] === r)![1]).toBe(name);
+      const page = readFileSync('app/src/pages/' + (r === 'scorecard' ? 'scorecard.tsx' : (r || 'overview') + '.ts'), 'utf8');
+      expect(page, name).toMatch(new RegExp("head\\((scope \\|\\| )?'" + name + "'"));
+    }
   });
 });
 

@@ -3,7 +3,7 @@ import { Filer, type Filing, type Send } from '../core/filing';
 import { invalidate } from '../core/lists';
 
 /* Filing by habit, from the app's side. The Money server does the work (gateway/filer.ts), also while no one has the app
-   open. Where the server can't (the online demo, the older nginx image), the same code runs here instead, and then only
+   open. Where the server can't (the online demo, an older server), the same code runs here instead, and then only
    files when To do is opened. */
 export type FilingNow = Filing & { filed?: number, undone?: number, byServer: boolean };
 

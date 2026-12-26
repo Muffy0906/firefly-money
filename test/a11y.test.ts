@@ -19,10 +19,11 @@ describe('keyboard and screen reader basics', () => {
     expect(src('features/a11y.ts')).toContain("closest('a.skip')");     // handled in script: a #view link would be a route
     expect(css).toMatch(/\.skip:focus \{ top:/);
   });
-  it('accounts and recurring rows are reachable and open from the keyboard', () => {
-    expect(src('pages/accounts.ts')).toContain('<tr class="click" tabindex="0" role="link"');
-    expect(src('features/recurring.tsx')).toContain('<tr class="click" tabindex={0} role="button"');
-    expect(src('features/a11y.ts')).toContain("tr.click[tabindex]:not([data-gid])");
+  it('placeholders follow the theme, and a red accent never colours the ring round a focused field', () => {
+    expect(css).toContain('::placeholder { color: var(--muted); opacity: 1; }');
+    expect(css).toContain(':root { --focus: var(--accent); }');
+    const rings = [...css.matchAll(/:is\(input, select, textarea\):focus \{[^}]*\}/g)].map(m => m[0]);
+    expect(rings.length).toBeGreaterThan(5); rings.forEach(r => { expect(r).toContain('var(--focus)'); expect(r).not.toContain('var(--accent)'); });
   });
   it('the current page, tab and segment are announced', () => {
     const a = src('features/a11y.ts');
@@ -57,7 +58,7 @@ describe('keyboard and screen reader basics', () => {
     expect(r).not.toContain('${(e as Error).message}<br>');
   });
   it('the Menu sheet closes when the page changes (Back)', () => {
-    expect(src('features/a11y.ts')).toMatch(/hashchange[\s\S]*sheet-search[\s\S]*closeDrawer/);
+    expect(src('features/a11y.ts')).toMatch(/hashchange[\s\S]*toggles\.sheet[\s\S]*closeDrawer/);
   });
 });
 

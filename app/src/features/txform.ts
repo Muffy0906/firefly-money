@@ -1,19 +1,21 @@
 import { type Html, html, htmlList } from '../core/html';
 import { AuthError, api, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
-import { type ApiData, App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
+import { App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
 import { LS, fmtSize, lookedAt } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
-import { closeDrawer, confirmBox, drawerDirty, formError, heroParts, icon, openDrawer, opt, toast, vt, vtName } from '../core/dom';
+import { closeDrawer, confirmBox, drawerDirty, emptyState, formError, icon, openDrawer, opt, toast } from '../core/dom';
 import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative } from '../core/feed';
 import { hoursText, lensOn } from '../core/worklens';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
+import { arrive, fly, restRect, still } from '../core/motion';
 import { route } from '../core/router';
 import { countAdded } from './quirks';
 import { decimalsOf } from '../core/fx';
 import { fromUnits, leftOver, shareTax, toUnits } from './splitmath';
 import { MAX_FILE, sendFile } from './attachments';
+import type { At, FFGroup, FFSplit, One } from '../core/firefly';
 
 /* ================= Transaction form ================= */
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
@@ -21,7 +23,7 @@ export type SplitForm = { jid: string, description: string, amount: string, coun
   tags: string, notes: string, location: string, fa: string, fc: string, orig: Partial<Record<string, string>>,
   auto?: boolean, taxed?: string };      // auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
 export type TxForm = { id: string, type: string, date: string, fullDate?: string, title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
-  nlBase?: ApiData, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
+  nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,
   defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
@@ -53,12 +55,12 @@ function useRecent(i: number) {
   const r = recents()[i], f = S.form; if (!r || !f || f.id) return;
   collectTx();
   const s = f.splits[0]; f.type = 'withdrawal';
-  s.description = r.d; s.amount = r.a; s.counter = r.p; s.category = r.c; s.budget = r.b;
+  s.description = r.d; s.amount = r.a; s.counter = r.p; s.category = r.c; s.budget = r.b; f.catPre = undefined;
   renderTxForm();
   if (r.p) void App.payeeFill(0, r.p);
   el('drawerBody').querySelector<HTMLInputElement>('[data-k=amount]')?.select();
 }
-const NL_HINTS = ['Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work', 'Try: coffee 4.50 #Eating out', 'Try: uber 18 yesterday @Work', 'Try: salary 3000 income'];
+const NL_HINTS = ['Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work', 'Try: coffee 4.50 #Dining', 'Try: uber 18 yesterday @Work', 'Try: salary 3000 income'];
 const nlHint = () => NL_HINTS[new Date().getDate() % NL_HINTS.length];
 const recentChips = (f: TxForm) => {
   const l = f.id || f.refundOf || f.draft || f.splits.length > 1 || f.splits[0].description ? [] : recents();
@@ -75,6 +77,13 @@ export function newTx(preset: { type?: string, date?: string, account?: string, 
   // A payment into an account in another currency: what it gets in its own currency (fa in fc), with amount the main-currency figure
   fa?: string, fc?: string } = {}) {
   const L = S.lists!; S.drawerHero = null;
+  // A new Firefly has no account to pay from yet: the form couldn't be saved, so it starts with making one
+  if (!L.own.length) {
+    S.form = null;
+    return openDrawer('New transaction',
+      emptyState('list', 'Add an account first', 'A transaction needs the account it was paid from, or paid into.',
+        html`<button type="button" class="btn primary" data-onclick="App.accountForm(null,'asset')">Add an account</button>`));
+  }
   const firstAsset = (L.own.find(a => isAsset(a) && !isCard(a)) || L.own[0] || {}).id || '';
   S.form = { id: '', type: preset.type || 'withdrawal', date: preset.date || todayIso(), title: '', main: preset.account || firstAsset, src: preset.account || firstAsset, dst: '', rules: true, splits: [blankSplit()] };
   prefillLast(S.form, lastUsed(), new Set(L.own.map(a => a.id)), preset);
@@ -93,6 +102,10 @@ export function newTx(preset: { type?: string, date?: string, account?: string, 
   renderTxForm();
 }
 const EDITABLE = ['withdrawal', 'deposit', 'transfer'];
+// Payee lookups still on their way (features/polish.ts). A save waits for them, so it has the payee's own category, but not
+// for long: a slow answer leaves the category empty.
+export const filling = new Set<Promise<void>>();
+const filled = () => filling.size ? Promise.race([Promise.allSettled(filling), new Promise(r => setTimeout(r, 4000))]) : null;
 let saving = false;      // guards against a double-tap or double-click firing two saves of the same form
 // The edit form for a saved transaction
 function formOf(g: Group): TxForm {
@@ -122,20 +135,17 @@ export async function editTx(id: string) {
   } else S.drawerHero = null;
   // The list already has the whole transaction, so the form opens filled in straight away; the copy fetched
   // from Firefly III replaces it only if it differs and you haven't started editing.
-  const known = meta && S.lists && EDITABLE.includes(meta.g.type) ? meta.g : null;
+  const known = meta && S.lists && !S.lists.partial && EDITABLE.includes(meta.g.type) ? meta.g : null;
   const loading = html`<div style="padding:8px 0">${htmlList(['60%', '100%', '100%', '80%'].map(w => html`<div class="sk" style="width:${w};height:38px;margin-bottom:16px"></div>`))}</div>`;
-  const rowAv = row && row.querySelector('.av') as HTMLElement, parts = heroParts(row, S.drawerHero);
+  const rowAv = row?.querySelector<HTMLElement>('.av'), from = rowAv?.getBoundingClientRect(), d = el('drawer');
   let shown = null as TxForm | null, shownJson = '', typed = '';
-  const opening = vt('drawer-open', () => {
-    if (rowAv) rowAv.style.viewTransitionName = '';
-    parts.forEach(p => { p.el.style.viewTransitionName = ''; vtName(el('drawer').querySelector(p.sel), p.vtn); });
-    if (known) { shown = S.form = formOf(known); shownJson = JSON.stringify(shown); renderTxForm(); collectTx(); typed = JSON.stringify(S.form); }
-    else openDrawer('Loading…', loading);
-    vtName(el('drawer').querySelector('.dhero .av'), 'txav');
-  }, () => { vtName(rowAv, 'txav'); parts.forEach(p => vtName(p.el, p.vtn)); });
+  if (known) { shown = S.form = formOf(known); shownJson = JSON.stringify(shown); renderTxForm(); collectTx(); typed = JSON.stringify(S.form); }
+  else openDrawer('Loading…', loading);
+  // The row's picture goes up into the sheet's header while the sheet comes in
+  const av = d.querySelector<HTMLElement>('.dhero .av');
+  if (av && rowAv && from?.width) fly(av, from, restRect(av, d), d, [av, rowAv]);
   try {
-    const [res] = await Promise.all([api('/transactions/' + id), lists()]);
-    if (opening) await opening.updateCallbackDone.catch(() => {});   // the drawer shell must be in place before the form goes in
+    const [res] = await Promise.all([api<One<FFGroup>>('/transactions/' + id), lists()]);
     const g = normGroup(res.data);
     if (shown) {
       if (S.form !== shown || !el('drawer').classList.contains('open')) return;      // closed, or moved on to another form
@@ -176,13 +186,73 @@ export function renderTxForm() {
   }
   const dateAcct = html`<label>Date<input type="date" id="f-date" value="${f.date}" required></label>${accountsHtml}`;
   const splitHtml = htmlList(f.splits.map((s, i) =>
-    html`<div class="split" data-i="${i}">${multi ? html`<div class="split-head"><span>Split ${i + 1}</span><button type="button" class="link" data-onclick="App.removeSplit(${i})">Remove</button></div>` : ''}<label>Description<input type="text" data-k="description" value="${s.description}" required></label><div class="grid2"><label>Amount<input type="number" data-k="amount" value="${s.amount}" step="0.01" min="0.01" inputmode="decimal" required data-oninput="App.splitCalc(${i})"></label>${f.type !== 'transfer' ? html`<label>${f.type === 'withdrawal' ? 'Paid to' : 'Received from'}<input type="text" data-k="counter" list="dl-counter" value="${s.counter}" placeholder="Name" data-onchange="App.payeeFill(${i}, this.value)"></label>` : html`<span></span>`}</div>${i === 0 && !multi ? dateAcct : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${s.category}" placeholder="None"></label>${f.type === 'withdrawal' ? html`<label>Budget<select data-k="budget">${opt('', 'None', s.budget)}${htmlList(L.budgets.filter(b => b.active || b.id === s.budget).map(b => opt(b.id, b.name, s.budget)))}</select></label>` : html`<span></span>`}</div><details class="tx-more"${txMoreOpen || s.bill || s.tags || s.notes || s.location || s.fa ? ' open' : ''}><summary data-onclick="App.txMore(this)">More details</summary><div class="grid2">${f.type === 'withdrawal' ? html`<label>Bill<select data-k="bill">${opt('', 'None', s.bill)}${htmlList(L.bills.map(b => opt(b.id, b.name, s.bill)))}</select></label>` : html`<span></span>`}<label>Tags<input type="text" data-k="tags" list="dl-tags" value="${s.tags}" placeholder="Comma separated"></label></div><label>Location<input type="text" data-k="location" value="${s.location}" placeholder="Coordinates or Apple Maps link"></label>${L.foreign.length ? html`<div class="grid2"><label>Foreign amount (optional)<input type="number" data-k="fa" step="0.01" min="0" value="${s.fa}"></label><label>Foreign currency<select data-k="fc">${opt('', 'None', s.fc)}${htmlList(L.foreign.map(c => opt(c.code, c.code + ' · ' + c.name, s.fc)))}</select></label></div>` : ''}<label>Notes<textarea data-k="notes" rows="2">${s.notes}</textarea></label></details></div>`));
+    html`<div class="split" data-i="${i}">${
+      multi ? html`<div class="split-head"><span>Split ${i + 1}</span><button type="button" class="link" data-onclick="App.removeSplit(${
+        i})">Remove</button></div>` : ''
+      }<label>Description<input type="text" data-k="description" value="${
+      s.description}" required></label><div class="grid2"><label>Amount<input type="number" data-k="amount" value="${
+      s.amount}" step="0.01" min="0.01" inputmode="decimal" required data-oninput="App.splitCalc(${i})"></label>${
+      f.type !== 'transfer' ? html`<label>${
+          f.type === 'withdrawal' ? 'Paid to' : 'Received from'}<input type="text" data-k="counter" list="dl-counter" value="${
+          s.counter}" placeholder="Store or person" autocomplete="off" data-onchange="App.payeeFill(${i}, this.value)"></label>`
+        : html`<span></span>`
+      }</div>${
+      i === 0 && !multi ? dateAcct : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${
+      s.category}" placeholder="None"></label>${
+      f.type === 'withdrawal' ? html`<label>Budget<select data-k="budget">${
+          opt('', 'None', s.budget)}${htmlList(L.budgets.filter(b => b.active || b.id === s.budget).map(b => opt(b.id, b.name, s.budget)))}</select></label>`
+        : html`<span></span>`
+      }</div><details class="tx-more"${
+      txMoreOpen || s.bill || s.tags || s.notes || s.location || s.fa ? ' open' : ''
+      }><summary data-onclick="App.txMore(this)">More details</summary><div class="grid2">${
+      f.type === 'withdrawal' ? html`<label>Bill<select data-k="bill">${
+          opt('', 'None', s.bill)}${htmlList(L.bills.map(b => opt(b.id, b.name, s.bill)))}</select></label>`
+        : html`<span></span>`
+      }<label>Tags<input type="text" data-k="tags" list="dl-tags" value="${
+      s.tags}" placeholder="Comma separated"></label></div><label>Location<input type="text" data-k="location" value="${
+      s.location}" placeholder="Coordinates or Apple Maps link"></label>${
+      L.foreign.length ? html`<div class="grid2 ends"><label>Foreign amount (optional)<input type="number" data-k="fa" step="0.01" min="0" value="${
+        s.fa}"></label><label>Foreign currency<select data-k="fc">${opt('', 'None', s.fc)}${
+        htmlList(L.foreign.map(c => opt(c.code, c.code + ' · ' + c.name, s.fc)))}</select></label></div>` : ''
+      }<label>Notes<textarea data-k="notes" rows="2">${
+      s.notes}</textarea></label></details></div>`));
   const body =
-    html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${f.refundOf ? html`<p class="sub-s refund-of">Refund of ${f.refundOf.label}. It goes back into the account you paid from, and Reports and Budgets take it off that spending.</p>` : ''}${f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="${nlHint()}" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${f.nlChips || ''}</div></div>${recentChips(f)}`}<div class="seg even">${typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${multi ? totalHtml(f) : ''}${splitHtml}${multi ? taxHtml(f) : ''}${f.id ? html`<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button>` : html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button><label class="btn small">+ Attach a file<input type="file" class="sr-only" multiple data-onchange="App.txFiles(this)"></label></div><div id="txFiles">${filesHtml(f)}</div>`}<label class="check"><input type="checkbox" id="f-rules"${f.rules ? ' checked' : ''}> Run my Firefly rules on this transaction</label>${f.id || f.refundOf ? '' : html`<label class="check"><input type="checkbox" id="f-another"${another ? ' checked' : ''} data-onchange="App.txAnother(this.checked)"> Add another after this one</label>`}<datalist id="dl-counter">${htmlList(counterList.map(a => html`<option value="${a.name}">`))}</datalist><datalist id="dl-cat">${htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><datalist id="dl-tags">${htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button type="submit" hidden></button></form>${f.id ? html`<div id="txExtras"><p class="sub-s">Loading attachments and links…</p></div>` : ''}`;
+    html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${
+      f.refundOf ? html`<p class="sub-s refund-of">Refund of ${
+        f.refundOf.label}. It goes back into the account you paid from, and Reports and Budgets take it off that spending.</p>` : ''
+      }${
+      f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="${
+        nlHint()
+        }" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${
+        f.nlChips || ''}</div></div>${recentChips(f)}`
+      }<div class="seg even">${
+      typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${
+      multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${
+      multi ? totalHtml(f) : ''}${splitHtml}${multi ? taxHtml(f) : ''}${
+      f.id ? html`<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button>`
+        : html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button><label class="btn small">+ Attach a file<input type="file" class="sr-only" multiple data-onchange="App.txFiles(this)"></label></div><div id="txFiles">${
+          filesHtml(f)}</div>`
+      }<label class="check"><input type="checkbox" id="f-rules"${
+      f.rules ? ' checked' : ''}> Run my Firefly rules on this transaction</label>${
+      f.id || f.refundOf ? '' : html`<label class="check"><input type="checkbox" id="f-another"${
+        another ? ' checked' : ''} data-onchange="App.txAnother(this.checked)"> Add another after this one</label>`
+      }<datalist id="dl-counter">${
+      htmlList(counterList.map(a => html`<option value="${a.name}">`))}</datalist><datalist id="dl-cat">${
+      htmlList(L.categories.map(c => html`<option value="${c.name}">`))}</datalist><datalist id="dl-tags">${
+      htmlList(L.tags.map(t => html`<option value="${t.name}">`))}</datalist><button type="submit" hidden></button></form>${
+      f.id ? html`<div id="txExtras"><p class="sub-s">Loading attachments and links…</p></div>` : ''}`;
   // The extra actions: inline on a roomy screen, behind a "more actions" button on a phone, so the footer keeps just Cancel and Save
-  const extra = f.id ? html`<button class="btn danger" type="button" data-onclick="App.deleteTx()">Delete</button><button class="btn" type="button" data-onclick="App.duplicateTx()" title="A new transaction with the same details, dated today">Duplicate</button>${f.type === 'withdrawal' ? html`<button class="btn" type="button" data-onclick="App.refundTx()" title="Money back for this purchase, into the account it was paid from">Refund</button>` : ''}` : html`<button class="btn" type="button" data-onclick="App.saveDraft()" title="Keep it on this list to finish later; nothing goes to Firefly yet">${f.draft ? 'Update draft' : 'Save as draft'}</button>`;
+  const extra = f.id ? html`<button class="btn danger" type="button" data-onclick="App.deleteTx()">Delete</button><button class="btn" type="button" data-onclick="App.duplicateTx()" title="A new transaction with the same details, dated today">Duplicate</button>${
+      f.type === 'withdrawal' ? html`<button class="btn" type="button" data-onclick="App.refundTx()" title="Money back for this purchase, into the account it was paid from">Refund</button>` : ''
+      }`
+    : html`<button class="btn" type="button" data-onclick="App.saveDraft()" title="Keep it on this list to finish later; nothing goes to Firefly yet">${
+      f.draft ? 'Update draft' : 'Save as draft'}</button>`;
   const phone = matchMedia('(max-width: 600px)').matches;
-  const foot = html`${phone ? html`<details class="foot-more"><summary class="btn" aria-label="More actions">${icon('more')}</summary><div class="foot-menu">${extra}</div></details>` : extra}<span class="grow"></span><button class="btn" type="button" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" type="button" id="txSave" data-onclick="App.submit('txForm')">${f.id ? 'Save changes' : 'Add transaction'}</button>`;
+  const foot = html`${
+    phone ? html`<details class="foot-more"><summary class="btn" aria-label="More actions">${icon('more')}</summary><div class="foot-menu">${
+      extra}</div></details>` : extra
+    }<span class="grow"></span><button class="btn" type="button" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" type="button" id="txSave" data-onclick="App.submit('txForm')">${
+    f.id ? 'Save changes' : 'Add transaction'}</button>`;
   const wasOpen = el('drawer').classList.contains('open') && el('txForm');
   const scroll = wasOpen ? el('drawerBody').scrollTop : 0;
   // Typing in "Describe it" redraws the form on every key. Keep that box itself, so the iPhone keyboard stays as it is:
@@ -228,7 +298,13 @@ export function collectTx() {
 }
 /* ---------- Files picked before the transaction exists: kept with the open form, sent once it's saved ---------- */
 const FILES = new WeakMap<TxForm, File[]>();
-const filesHtml = (f: TxForm) => { const l = FILES.get(f) || []; return l.length ? html`<div class="list tx-files">${htmlList(l.map((x, i) => html`<div class="row"><span class="name">${x.name} <span class="sub-s">${fmtSize(x.size)}</span></span><button type="button" class="link" aria-label="Remove ${x.name}" data-onclick="App.txFileOut(${i})">Remove</button></div>`))}</div>` : ''; };
+const filesHtml = (f: TxForm) => {
+  const l = FILES.get(f) || [];
+  return l.length ? html`<div class="list tx-files">${
+    htmlList(l.map((x, i) => html`<div class="row"><span class="name">${x.name} <span class="sub-s">${
+      fmtSize(x.size)}</span></span><button type="button" class="link" aria-label="Remove ${x.name}" data-onclick="App.txFileOut(${i})">Remove</button></div>`))
+    }</div>` : '';
+};
 function setFiles(l: File[]) { const f: TxForm = S.form; FILES.set(f, l); f.files = l.length || undefined; el('txFiles').innerHTML = String(filesHtml(f)); }
 function txFiles(input: HTMLInputElement) {
   if (!S.form) return;
@@ -251,7 +327,9 @@ function leftText(f: TxForm): [string, string] {
 }
 function totalHtml(f: TxForm) {
   const [text, k] = leftText(f);
-  return html`<div class="split-total"><label>Total charged<input type="number" id="f-total" value="${f.total || ''}" step="0.01" min="0" inputmode="decimal" placeholder="Optional" data-oninput="App.splitCalc(-1)"></label><output id="splitLeft" data-k="${k}" aria-live="polite">${text}</output></div>`;
+  return html`<div class="split-total"><label>Total charged<input type="number" id="f-total" value="${
+    f.total || ''}" step="0.01" min="0" inputmode="decimal" placeholder="Optional" data-oninput="App.splitCalc(-1)"></label><output id="splitLeft" data-k="${
+    k}" aria-live="polite">${text}</output></div>`;
 }
 const taxedUnits = (f: TxForm) => f.splits.map(s => { const all = toUnits(s.amount, splitDec(f)); return (s.taxed ?? '') === '' ? all : Math.min(all, Math.max(0, toUnits(s.taxed, splitDec(f)))); });
 function taxText(f: TxForm): string {
@@ -266,7 +344,14 @@ let taxOpen = false;
 const partName = (s: SplitForm, i: number) => { const n = s.category.trim() || s.description.trim(); return 'Split ' + (i + 1) + (n ? ' · ' + n : ''); };      // numbered like the parts above: they often share a name
 function taxHtml(f: TxForm) {
   if (f.type !== 'withdrawal') return '';
-  return html`<details class="split-tax" id="splitTax"${taxOpen ? ' open' : ''}><summary data-onclick="App.splitTaxOpen(this)">Add sales tax</summary><p class="sub-s" id="taxText" role="status">${taxText(f)}</p>${htmlList(f.splits.map((s, i) => html`<label class="tax-row"><span data-part="${i}">${partName(s, i)}</span><input type="number" data-tax="${i}" value="${s.taxed ?? ''}" step="0.01" min="0" inputmode="decimal" placeholder="${s.amount || '0'}" aria-label="Taxed amount, part ${i + 1}" data-oninput="App.splitCalc(-1)"></label>`))}<p class="sub-s">How much of each part was taxed. Leave empty for all of it, or enter 0 for none.</p><button type="button" class="btn small" id="taxGo" data-onclick="App.splitTax()"${taxReady(f) ? '' : ' disabled'}>Add the tax to the parts</button></details>`;
+  return html`<details class="split-tax" id="splitTax"${
+    taxOpen ? ' open' : ''}><summary data-onclick="App.splitTaxOpen(this)">Add sales tax</summary><p class="sub-s" id="taxText" role="status">${
+    taxText(f)}</p>${
+    htmlList(f.splits.map((s, i) => html`<label class="tax-row"><span data-part="${i}">${
+      partName(s, i)}</span><input type="number" data-tax="${i}" value="${s.taxed ?? ''}" step="0.01" min="0" inputmode="decimal" placeholder="${
+      s.amount || '0'}" aria-label="Taxed amount, part ${i + 1}" data-oninput="App.splitCalc(-1)"></label>`))
+    }<p class="sub-s">How much of each part was taxed. Leave empty for all of it, or enter 0 for none.</p><button type="button" class="btn small" id="taxGo" data-onclick="App.splitTax()"${
+    taxReady(f) ? '' : ' disabled'}>Add the tax to the parts</button></details>`;
 }
 // While typing: fill the part that takes what's left, and refresh the sums in place (a redraw would take the keyboard away)
 function splitCalc(i: number) {
@@ -294,8 +379,8 @@ function addSplit() {
   // One receipt: the same shop and tags, so only the category and the amounts are left to fill in
   f.splits.push({ ...blankSplit(), description: first.description, counter: first.counter, tags: first.tags, amount: f.total && left ? fromUnits(left, splitDec(f)) : '', auto: true });
   renderTxForm();
-  const card = document.querySelector<HTMLElement>('#txForm .split[data-i="' + (f.splits.length === 2 ? 0 : f.splits.length - 1) + '"]');
-  setTimeout(() => card?.scrollIntoView({ block: 'nearest' }), 60);
+  const cards = [...document.querySelectorAll<HTMLElement>('#txForm .split')].slice(f.splits.length === 2 ? 0 : -1); cards.forEach(n => arrive(n, 0));
+  setTimeout(() => cards[0]?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), 60);
 }
 function removeSplit(i: number) {
   collectTx(); const f: TxForm = S.form; f.splits.splice(i, 1);
@@ -365,11 +450,11 @@ function buildTxPayload() {
    would add it twice. So after a save that got no answer, the next Save first asks Firefly whether a transaction
    with the same description, amount and date was created in the last minute. Nothing is sent or changed by this. */
 export const SAVED_WINDOW_MS = 60000;
-export function looksSaved(groups: ApiData[], body: { transactions?: Record<string, unknown>[] }, now = Date.now()): boolean {
+export function looksSaved(groups: FFGroup[], body: { transactions?: Record<string, unknown>[] }, now = Date.now()): boolean {
   const want = body.transactions || [];
   return groups.some(g => {
-    const a = (g && g.attributes) || {}, at = Date.parse(a.created_at || '');
-    const have: ApiData[] = a.transactions || [];
+    const a: Partial<At<FFGroup>> = (g && g.attributes) || {}, at = Date.parse(a.created_at || '');
+    const have = a.transactions || [];
     if (!(now - at <= SAVED_WINDOW_MS && at - now < 5000) || have.length !== want.length) return false;
     return want.every(w => have.some(h => String(h.description || '').trim() === String(w.description || '').trim()
       && Math.abs(num(h.amount) - num(w.amount)) < 0.005 && String(h.date || '').slice(0, 10) === String(w.date || '').slice(0, 10)));
@@ -384,10 +469,10 @@ async function alreadySaved(body: ReturnType<typeof buildTxPayload>): Promise<bo
 /* ---------- Same one already there? ----------
    Before a new transaction is saved, the day's transactions are checked for one with the same description and amount
    (Firefly's own duplicate guard is off here on purpose, so a deliberate repeat can still be saved: it only asks). */
-export function duplicateOf(groups: ApiData[], body: { transactions?: Record<string, unknown>[] }): boolean {
+export function duplicateOf(groups: FFGroup[], body: { transactions?: Record<string, unknown>[] }): boolean {
   const want = body.transactions || [], norm = (v: unknown) => String(v || '').trim().toLowerCase();
   return want.length > 0 && groups.some(g => {
-    const have: ApiData[] = ((g && g.attributes) || {}).transactions || [];
+    const have = ((g && g.attributes) || {} as At<FFGroup>).transactions || [];
     return have.length === want.length && want.every(w => have.some(h => norm(h.description) === norm(w.description)
       && Math.abs(num(h.amount) - num(w.amount)) < 0.005 && String(h.date || '').slice(0, 10) === String(w.date || '').slice(0, 10)
       && (!w.type || !h.type || h.type === w.type)));
@@ -450,7 +535,10 @@ function nextTx(f: TxForm) {
 async function saveTx(formEl: HTMLFormElement) {
   if (saving) return;      // a second click/tap while the first save is still in flight
   saving = true;
-  try { await saveTxInner(formEl); } finally { saving = false; }
+  try {
+    const f = S.form; await filled();
+    if (S.form === f) await saveTxInner(formEl);      // not closed while it waited
+  } finally { saving = false; }
 }
 async function saveTxInner(formEl: HTMLFormElement) {
   collectTx();
@@ -487,7 +575,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     if (dup && !await confirmBox('Already have this one?', 'A transaction with the same description, amount and date is already there. Save it again?', 'Save anyway')) return;
   }
   const row = f.id && document.querySelector<HTMLElement>('#view tr[data-gid="' + f.id + '"]');
-  const undoBody = f.id ? restoreBody(S.formBase) : null;
+  const undoBody = f.id && !f.draft ? restoreBody(S.formBase) : null;      // reopened after signing in: what it was before isn't known
   // Adding another: the form waits for the answer, so a refused save never lands on top of the next one you're typing
   const again = !f.id && !f.refundOf && another, files = (!f.id && FILES.get(f)) || [], draft = f.draft ? drafts().find(d => d.id === f.draft) : undefined;
   if (again) { el('txForm')!.inert = true; el<HTMLButtonElement>('txSave').disabled = true; } else closeDrawer();
@@ -497,11 +585,12 @@ async function saveTxInner(formEl: HTMLFormElement) {
     const a = row.querySelector('.amt'); if (a && f.splits.length === 1 && f.type !== 'transfer') a.innerHTML = String(amtInner((f.type === 'deposit' ? 1 : -1) * Math.abs(num(f.splits[0].amount))));
     const c = row.querySelector('.catcol span'); if (c && f.splits.length === 1) { c.textContent = f.splits[0].category || '—'; }
   } else toast('Saving…');
+  let landed = false;      // Firefly has it: whatever fails after this, it must not be offered again
   try {
     let gid = '', unsent = '';
-    if (f.id) await api('/transactions/' + f.id, { method: 'PUT', body });
+    if (f.id) { await api('/transactions/' + f.id, { method: 'PUT', body }); landed = true; }
     else {
-      const res: ApiData = await api('/transactions', { method: 'POST', body });
+      const res = await api('/transactions', { method: 'POST', body }); landed = true;
       if (f.refundOf && f.type === 'deposit') await linkRefund(res, f.refundOf.jid);
       gid = String(res?.data?.id || ''); if (gid) lookedAt([gid]);      // you know this one: To do doesn't show it as new
       // The transaction is in Firefly now, so a file that fails must not bring the form back
@@ -519,7 +608,7 @@ async function saveTxInner(formEl: HTMLFormElement) {
     else if (!gid || !undoAddBar(gid, said, draft, !again)) toast(said);
     route();
   } catch (e) {
-    if (e instanceof AuthError) { if (again) closeDrawer(); return showLogin(e.message); }
+    if (e instanceof AuthError) { closeDrawer(); if (!landed) keepForSignIn(f); return showLogin(e.message); }
     if (row) row.classList.remove('saving');
     // no answer came back (dropped connection, timeout, server error): Firefly may have saved it all the same
     if (!f.id && (!(e as ApiError).status || (e as ApiError).status! >= 500)) f.maybeSaved = true;
@@ -558,9 +647,9 @@ function refundTx() {
   toast('Refund ready · change the amount if only part came back');
 }
 // Links a new refund to its purchase with Firefly's Refund link type ("… (partially) refunds …"), if it still has one
-async function linkRefund(res: ApiData, origJid: string) {
+async function linkRefund(res: One<FFGroup>, origJid: string) {
   try {
-    const jid = String((((res && res.data && res.data.attributes.transactions) || [])[0] || {}).transaction_journal_id || ''), type = await refundLinkType();
+    const jid = String((((res && res.data && res.data.attributes.transactions) || [])[0] || {} as Partial<FFSplit>).transaction_journal_id || ''), type = await refundLinkType();
     if (jid && origJid && type) await api('/transaction-links', { method: 'POST', body: { link_type_id: type.id, outward_id: jid, inward_id: origJid } });
   } catch (e) { if (e instanceof AuthError) throw e; toast('Refund added, but it could not be linked to the purchase'); }
 }
@@ -575,6 +664,26 @@ function saveDraft() {
   const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlChips: '' };
   LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
   closeDrawer(); toast(f.files ? 'Saved as a draft without its files · attach them when you add it' : f.draft ? 'Draft updated' : 'Saved as a draft · find it at the top of Transactions'); route();
+}
+/* ---------- The sign-in ended with a transaction half typed: kept as a draft, and opened again after signing in ---------- */
+function keepForSignIn(f: TxForm) {
+  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlChips: '' };
+  LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
+  LS.set('reopen', { id, files: !!f.files });
+}
+// Called as the sign-in screen comes up. True when something waits for the next sign-in
+function keepTyped() {
+  if (S.form && el('txForm') && el('drawer').classList.contains('open')) {
+    collectTx();
+    if (JSON.stringify(S.form) !== S.formBase) keepForSignIn(S.form);
+  }
+  return !!LS.get('reopen', null);
+}
+async function reopenKept() {
+  const kept = LS.get('reopen', null) as { id: string, files: boolean } | null; if (!kept) return;
+  LS.set('reopen', null);
+  await lists(); openDraft(kept.id);
+  toast('Here’s what you were typing' + (kept.files ? ' · attach its files again' : ''));
 }
 function dropDraft(id: string) { LS.set('drafts', drafts().filter(d => d.id !== id)); }
 function openDraft(id: string) {
@@ -595,7 +704,14 @@ async function closeDrawerAsk() {
 export function draftsPanel() {
   const list = drafts().sort((a, b) => b.t - a.t);
   if (!list.length) return '';
-  return html`<section class="panel drafts"><div class="panel-head"><h2>Drafts</h2><span class="neutral">${list.length} to finish</span></div><div class="list">${htmlList(list.map(d => html`<div class="row"><button type="button" class="link name" data-onclick="App.openDraft('${d.id}')" style="text-align:left">${draftLabel(d)}<span class="sub-s" style="display:block">${d.form.date ? fmtDay(d.form.date) + ' · ' : ''}saved ${fmtDay(isoDate(new Date(d.t)))}</span></button><span style="display:flex;gap:12px;align-items:center"><span class="num">${draftTotal(d.form) ? money(draftTotal(d.form)) : ''}</span><button type="button" class="link" data-onclick="App.deleteDraft('${d.id}')" aria-label="Delete draft">Delete</button></span></div>`))}</div></section>`;
+  return html`<section class="panel drafts"><div class="panel-head"><h2>Drafts</h2><span class="neutral">${
+    list.length} to finish</span></div><div class="list">${
+    htmlList(list.map(d => html`<div class="row"><button type="button" class="link name" data-onclick="App.openDraft('${d.id}')" style="text-align:left">${
+      draftLabel(d)}<span class="sub-s" style="display:block">${d.form.date ? fmtDay(d.form.date) + ' · ' : ''}saved ${
+      fmtDay(isoDate(new Date(d.t)))}</span></button><span style="display:flex;gap:12px;align-items:center"><span class="num">${
+      draftTotal(d.form) ? money(draftTotal(d.form)) : ''}</span><button type="button" class="link" data-onclick="App.deleteDraft('${
+      d.id}')" aria-label="Delete draft">Delete</button></span></div>`))
+    }</div></section>`;
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type
@@ -606,6 +722,8 @@ const methods = {
   refundTx,
   saveDraft,
   openDraft,
+  keepTyped,
+  reopenKept,
   deleteDraft,
   editTx,
   saveTx,

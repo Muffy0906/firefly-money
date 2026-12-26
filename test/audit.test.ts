@@ -5,8 +5,10 @@ import { billDays, billDueDates, billEnds, billOnce, billDues, billsMonthly } fr
 import { limitTotal } from '../app/src/pages/budgets';
 import { cardDue } from '../app/src/features/insights';
 import { samePoint } from '../app/src/pages/overview';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
-const bill = (name: string, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => ({
+const bill = (name: string, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => raw<FFBill>({
   id: name, attributes: { name, amount_min: '100', amount_max: '100', pay_dates: pay.map(d => d + 'T00:00:00-04:00'), paid_dates: paid.map(d => ({ transaction_group_id: 'g' + d, date: d + 'T00:00:00-04:00' })), ...more } });
 const NOV = { start: '2026-11-01', end: '2026-11-30' };
 
@@ -39,24 +41,24 @@ describe('bill calendar and Recap totals', () => {
 
 describe('bills that end', () => {
   it('describes the end and renew-by dates', () => {
-    expect(billEnds({ end_date: '2099-03-01', extension_date: '2099-02-01' })).toContain('Ends');
-    expect(billEnds({ end_date: '2099-03-01', extension_date: '2099-02-01' })).toContain('Renew or cancel by');
-    expect(billEnds({ end_date: '2020-03-01' })).toContain('Ended');
-    expect(billEnds({})).toBe('');
+    expect(billEnds(raw({ end_date: '2099-03-01', extension_date: '2099-02-01' }))).toContain('Ends');
+    expect(billEnds(raw({ end_date: '2099-03-01', extension_date: '2099-02-01' }))).toContain('Renew or cancel by');
+    expect(billEnds(raw({ end_date: '2020-03-01' }))).toContain('Ended');
+    expect(billEnds(raw({}))).toBe('');
   });
   it('lists no due date past the end date', () => {
-    expect(billDues({ end_date: '2099-04-01', repeat_freq: 'monthly', pay_dates: ['2099-03-01', '2099-04-01', '2099-05-01'] }).map(x => x.date)).toEqual(['2099-03-01', '2099-04-01']);
+    expect(billDues(raw({ end_date: '2099-04-01', repeat_freq: 'monthly', pay_dates: ['2099-03-01', '2099-04-01', '2099-05-01'] })).map(x => x.date)).toEqual(['2099-03-01', '2099-04-01']);
   });
   it('counts a one-time bill in full in its month only', () => {
-    const bill = (attributes: object) => ({ id: '1', attributes: { currency_code: 'USD', amount_min: '120', amount_max: '120', ...attributes } });
+    const bill = (attributes: object) => raw<FFBill>({ id: '1', attributes: { currency_code: 'USD', amount_min: '120', amount_max: '120', ...attributes } });
     const list = [bill({ date: '2099-03-05', end_date: '2099-03-06', repeat_freq: 'yearly', skip: 31 }), bill({ date: '2099-01-01', repeat_freq: 'yearly' })];
     expect(billsMonthly(list, { start: '2099-03-01', end: '2099-03-31' }, '2099-03-20')).toEqual({ total: 130, count: 2 });
     expect(billsMonthly(list, { start: '2099-04-01', end: '2099-04-30' }, '2099-04-02')).toEqual({ total: 10, count: 1 });
   });
   it('knows a bill that ends before it would come round again', () => {
-    expect(billOnce({ date: '2099-03-01', end_date: '2099-03-02', repeat_freq: 'yearly', skip: 31 })).toBe(true);
-    expect(billOnce({ date: '2099-03-01', end_date: '2099-04-01', repeat_freq: 'monthly' })).toBe(false);
-    expect(billOnce({ date: '2099-03-01', repeat_freq: 'yearly', skip: 31 })).toBe(false);
+    expect(billOnce(raw({ date: '2099-03-01', end_date: '2099-03-02', repeat_freq: 'yearly', skip: 31 }))).toBe(true);
+    expect(billOnce(raw({ date: '2099-03-01', end_date: '2099-04-01', repeat_freq: 'monthly' }))).toBe(false);
+    expect(billOnce(raw({ date: '2099-03-01', repeat_freq: 'yearly', skip: 31 }))).toBe(false);
   });
 });
 

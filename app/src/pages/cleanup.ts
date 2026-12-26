@@ -1,11 +1,12 @@
 import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { withAuth } from '../core/auth';
-import { App, arr, type ApiData } from '../core/base';
+import { App, arr } from '../core/base';
 import { confirmBox, head, toast, backLink } from '../core/dom';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { doneState } from '../core/ui';
+import type { At, FFGroup, FFRecurrence, Page } from '../core/firefly';
 
 /* ================= Clean up: payees, income sources, categories, tags and budgets that nothing uses =================
    One pass over every transaction and recurring transaction narrows it down; then each candidate is asked for its
@@ -13,6 +14,8 @@ import { doneState } from '../core/ui';
    is never offered for deletion. */
 type Kind = 'payees' | 'sources' | 'categories' | 'tags' | 'budgets';
 type Item = { id: string, name: string };
+// Where each one is, for its right-click menu (features/menuitems.ts)
+const AT: Record<Kind, string> = { payees: '#/account/', sources: '#/account/', categories: '#/transactions?category=', tags: '#/transactions?tag=', budgets: '#/transactions?budget=' };
 const KINDS: [Kind, string, string][] = [
   ['payees', 'Payees', 'Shops and people you’ve paid, with no transactions'],
   ['sources', 'Income sources', 'Who paid you, with no transactions'],
@@ -23,19 +26,22 @@ const KINDS: [Kind, string, string][] = [
 const ownPath = (k: Kind, x: Item) => k === 'payees' || k === 'sources' ? '/accounts/' + x.id : '/' + k + '/' + encodeURIComponent(x.id);
 export type Used = { accounts: Set<string>, categories: Set<string>, budgets: Set<string>, tags: Set<string> };
 // What the transactions and recurring transactions use: account, category and budget ids, and tag names
-export function usedBy(groups: ApiData[]): Used {
+export function usedBy(groups: (FFGroup | FFRecurrence)[]): Used {
   const u: Used = { accounts: new Set(), categories: new Set(), budgets: new Set(), tags: new Set() };
-  groups.forEach(g => ((g.attributes || {}).transactions || []).forEach((s: ApiData) => {
+  groups.forEach(g => ((g.attributes || {} as At<FFGroup>).transactions || []).forEach(s => {
     [s.source_id, s.destination_id].forEach(id => id != null && u.accounts.add(String(id)));
     if (s.category_id != null) u.categories.add(String(s.category_id));
     if (s.budget_id != null) u.budgets.add(String(s.budget_id));
-    (s.tags || []).forEach((t: unknown) => u.tags.add(String(t).toLowerCase()));
+    (s.tags || []).forEach(t => u.tags.add(String(t).toLowerCase()));
   }));
   return u;
 }
 let found: Record<Kind, Item[]> = { payees: [], sources: [], categories: [], tags: [], budgets: [] };
 // The page while it looks: reading every transaction takes a while with years of history, so say what it's doing
-const looking = (what: string, pct: number) => html`<div class="head"><div class="head-text"><h1>Clean up</h1><div class="sub-slot"><p class="sub">Looking for unused items…</p></div></div><div class="actions"></div></div><section class="panel" id="cleanLoading" aria-live="polite"><div class="center-empty"><p id="cleanWhat" style="margin:0 0 16px">${what}</p><div class="track" style="max-width:320px;margin:0 auto"><div class="fill good" id="cleanBar" style="width:${pct}%"></div></div><p class="sub-s" style="margin:16px 0 0">Nothing is deleted until you choose it.</p></div></section>`;
+const looking = (what: string,
+    pct: number) => html`<div class="head"><div class="head-text"><h1>Clean up</h1><div class="sub-slot"><p class="sub">Looking for unused items…</p></div></div><div class="actions"></div></div><section class="panel" id="cleanLoading" aria-live="polite"><div class="center-empty"><p id="cleanWhat" style="margin:0 0 16px">${
+  what}</p><div class="track" style="max-width:320px;margin:0 auto"><div class="fill good" id="cleanBar" style="width:${
+  pct}%"></div></div><p class="sub-s" style="margin:16px 0 0">Nothing is deleted until you choose it.</p></div></section>`;
 function progress(what: string, pct: number) {
   const t = document.getElementById('cleanWhat'), b = document.getElementById('cleanBar');
   if (t && b) { t.textContent = what; b.style.width = pct + '%'; }
@@ -45,7 +51,7 @@ VIEWS.cleanup = async (r, paint) => {
   if (!document.querySelector('#view .cleanup-list[data-found]')) paint(looking('Reading your payees, categories, tags and budgets…', 5));
   const L = await lists(true);
   progress('Reading every transaction…', 15);
-  const [txs, recs] = await Promise.all([getAll('/transactions', { type: 'all' }), getAll('/recurrences').catch(() => [])]);
+  const [txs, recs] = await Promise.all([getAll('/transactions', { type: 'all' }), getAll('/recurrences')]);      // a failed read stops here: what it uses would look unused
   progress('Working out what nothing uses…', 35);
   const u = usedBy([...txs, ...recs]);
   const cand: Record<Kind, Item[]> = {
@@ -60,25 +66,38 @@ VIEWS.cleanup = async (r, paint) => {
   const keep = new Set<string>();
   for (let i = 0; i < all.length; i += 6) {
     progress('Double-checking ' + Math.min(i + 6, all.length) + ' of ' + all.length + ' unused items…', 35 + Math.round(60 * i / all.length));
-    await Promise.all(all.slice(i, i + 6).map(({ k, x }) => api(ownPath(k, x) + '/transactions', { params: { limit: 1, page: 1 }, fresh: true })
+    await Promise.all(all.slice(i, i + 6).map(({ k, x }) => api<Page<FFGroup>>(ownPath(k, x) + '/transactions', { params: { limit: 1, page: 1 }, fresh: true })
       .then(res => { if (arr(res).length) keep.add(k + ':' + x.id); }).catch(e => { if (e instanceof AuthError) throw e; keep.add(k + ':' + x.id); })));
   }
   found = Object.fromEntries((Object.keys(cand) as Kind[]).map(k => [k, cand[k].filter(x => !keep.has(k + ':' + x.id)).sort((a, b) => a.name.localeCompare(b.name))])) as Record<Kind, Item[]>;
   const total = Object.values(found).reduce((n, xs) => n + xs.length, 0);
-  const section = ([k, title, lead]: [Kind, string, string]) => found[k].length ? html`<section class="panel cleanup"><form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="${k}"><div class="panel-head"><h2>${title}</h2><button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button></div><p class="lead">${found[k].length} unused · ${lead}</p><div class="list">${htmlList(found[k].map(x => html`<label class="row check"><input type="checkbox" name="id" value="${x.id}" data-onchange="App.cleanupCount(this)"><span class="name">${x.name}</span></label>`))}</div><button class="btn small" disabled>Delete selected</button></form></section>` : '';
+  const section = ([k, title,
+      lead]: [Kind, string, string]) => found[k].length ? html`<section class="panel cleanup"><form data-onsubmit="event.preventDefault();App.cleanupDelete(this)" data-kind="${
+    k}"><div class="panel-head"><h2>${
+    title}</h2><button type="button" class="link" data-onclick="App.cleanupAll(this)">Select all</button></div><p class="lead">${
+    found[k].length} unused · ${lead}</p><div class="list">${
+    htmlList(found[k].map(x => html`<label class="row check" data-ctx="${AT[k]}${x.id}"><input type="checkbox" name="id" value="${
+      x.id}" data-onchange="App.cleanupCount(this)"><span class="name">${x.name}</span></label>`))
+    }</div><button class="btn small" disabled>Delete selected</button></form></section>` : '';
   const boxes = () => [...document.querySelectorAll<HTMLInputElement>('#view .cleanup input[name=id]')], key = (b: HTMLInputElement) => b.form!.dataset.kind + ':' + b.value;
   const ticked = new Set(boxes().filter(b => b.checked).map(key));
-  paint(html`${backLink('#/settings?s=data', 'Data')}${head('Clean up', total ? total + ' unused item' + (total === 1 ? '' : 's') + ' found' : 'Nothing to clean up', '')}${total ? html`<p class="sub-s" style="margin:-10px 0 20px;max-width:640px">Nothing is selected until you pick it, and deleting asks first. Rules that mention a deleted item may need a look afterwards.</p><div class="cleanup-list" data-found>${htmlList(KINDS.map(section))}</div>` : html`<section class="panel">${doneState('All tidy', 'Every payee, income source, category, tag and budget is in use.', 60)}</section>`}`);
+  paint(html`${backLink('#/settings?s=data', 'Data')}${
+    head('Clean up', total ? total + ' unused item' + (total === 1 ? '' : 's') + ' found' : 'Nothing to clean up', '')}${
+    total ? html`<p class="sub-s" style="margin:-10px 0 20px;max-width:640px">Nothing is selected until you pick it, and deleting asks first. Rules that mention a deleted item may need a look afterwards.</p><div class="cleanup-list" data-found>${
+        htmlList(KINDS.map(section))}</div>`
+      : html`<section class="panel">${doneState('All tidy', 'Every payee, income source, category, tag and budget is in use.', 60)}</section>`
+    }`);
   // What was ticked stays ticked (and only that), with its button counting it
   if (ticked.size) boxes().forEach(b => { b.checked = ticked.has(key(b)); cleanupCount(b); });
 };
 function cleanupCount(box: HTMLInputElement) {
   const f = box.form!, n = f.querySelectorAll('input[name=id]:checked').length, b = f.querySelector<HTMLButtonElement>(':scope > .btn')!;
+  f.querySelector('.panel-head .link')!.textContent = f.querySelector('input[name=id]:not(:checked)') ? 'Select all' : 'Select none';
   b.disabled = !n; b.textContent = n ? 'Delete ' + n + ' selected' : 'Delete selected';
 }
 function cleanupAll(btn: HTMLElement) {
   const boxes = [...btn.closest('form')!.querySelectorAll<HTMLInputElement>('input[name=id]')], on = boxes.some(b => !b.checked);
-  boxes.forEach(b => { b.checked = on; }); btn.textContent = on ? 'Select none' : 'Select all';
+  boxes.forEach(b => { b.checked = on; });
   if (boxes[0]) cleanupCount(boxes[0]);
 }
 async function cleanupDelete(f: HTMLFormElement) {

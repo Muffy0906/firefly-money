@@ -106,13 +106,15 @@ describe('habits card', () => {
     expect(overview).toContain("tileOn('habits') && habitsOn()");
   });
   it('lays out at every width and theme with tokens only', () => {
-    const block = css.slice(css.indexOf('/* Habits card'), css.indexOf('/* The "Looks like a bill" rows'));
+    const block = css.slice(css.indexOf('/* Habits card'), css.indexOf('/* Repeating charges on Bills'));
     expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(block).toContain('overflow-wrap: anywhere');
   });
   it('has Spanish for every phrase', () => {
     const cat = es as Record<string, string>;
-    for (const k of ['Habits', 'Habits card', 'Small wins, no pressure', 'Hide for today', 'Everything categorized', 'No-spend days', 'No bills due this week', 'Budgets are on track', 'Categorize {n} expenses', 'Net worth passed {amount} this month.', '{n} weeks in a row']) expect(cat[k], k).toBeTruthy();
+    for (const k of ['Habits', 'Habits card', 'Small wins, no pressure', 'Hide for today', 'Everything categorized', 'No-spend days', 'No bills due this week',
+        'Budgets are on track', 'Categorize {n} expenses', 'Net worth passed {amount} this month.', '{n} weeks in a row'])
+      expect(cat[k], k).toBeTruthy();
   });
 });
 

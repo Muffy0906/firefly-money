@@ -1,4 +1,4 @@
-// The catalog arrives as its own script (locales/es.ts, de.ts, zh-cn.ts, zh-tw.ts) when that language is picked; English never loads it
+// The catalog arrives as its own script (locales/es.ts, de.ts, it.ts, zh-cn.ts, zh-tw.ts) when that language is picked; English never loads it
 const catalog = (): Record<string, string> => (globalThis as unknown as Record<string, Record<string, string> | undefined>)['MONEY_' + langPref().toUpperCase().replace('-', '_')] || {};
 type PhraseTemplate = { re: RegExp, names: string[], translated: string, prefix: string, strong: boolean };
 type PatternIndex<T> = { byPrefix: Map<string, T[]>, withoutPrefix: T[], order: Map<T, number> };
@@ -53,9 +53,11 @@ function matchingPatterns<T>(index: PatternIndex<T>, key: string): T[] {
 }
 // Dynamic phrases match the complete text node or attribute. This translates UI copy
 // assembled with names, dates, and amounts while leaving surrounding user content alone.
+// Filled in by t() alone: matched against the page it would also catch names people gave ("Holiday budget")
+const BY_T = new Set(['{name} budget']);
 const phrases = lazy((): PhraseTemplate[] => Object.entries(catalog()).flatMap(([source, translated]) => {
   const matches = [...source.matchAll(PLACEHOLDER)];
-  if (!matches.length || !/\p{L}/u.test(source.replace(PLACEHOLDER, ''))) return [];   // "{a} {b}" matches any text and says nothing
+  if (!matches.length || BY_T.has(source) || !/\p{L}/u.test(source.replace(PLACEHOLDER, ''))) return [];   // "{a} {b}" matches any text and says nothing
   let pattern = '^', offset = 0;
   const names: string[] = [];
   for (const match of matches) {
@@ -134,9 +136,10 @@ function translate(root: ParentNode) {
     }
   });
 }
+// Names people gave things are left alone; data-ui marks a text of ours that sits in the same place as one
 function translateText(node: Node) {
   const owner = node.parentElement;
-  if (owner?.closest('.nm,.name,.acct,.desc,.payee,.merchant,.cat,.tag,[data-user-content]')) return;
+  if (!owner?.hasAttribute('data-ui') && owner?.closest('.nm,.name,.acct,.desc,.payee,.merchant,.cat,.tag,[data-user-content]')) return;
   const value = node.nodeValue || '', trimmed = value.trim(), translated = translation(trimmed);
   if (translated && translated !== trimmed) node.nodeValue = value.slice(0, value.indexOf(trimmed)) + translated + value.slice(value.indexOf(trimmed) + trimmed.length);
 }
@@ -144,7 +147,7 @@ function translateText(node: Node) {
 /* The interface is English unless another language is picked in Settings → Appearance → Language (stored as money.lang).
    It is applied by translating the rendered DOM against that language's catalog (es.json, de.json), so English stays the source text. */
 export const LANG_KEY = 'money.lang';
-export const LANGS: [string, string][] = [['en', 'English'], ['es', 'Español'], ['de', 'Deutsch'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
+export const LANGS: [string, string][] = [['en', 'English'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
 export function langPref(): string {
   try { const raw = localStorage.getItem(LANG_KEY); const v = raw && JSON.parse(raw); return LANGS.some(([code]) => code === v) ? v : 'en'; } catch (e) { return 'en'; }
 }

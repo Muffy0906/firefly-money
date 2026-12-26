@@ -1,10 +1,11 @@
-"""Smoke test: opens every page and every "new …" form against the demo server and fails on any JS error.
+"""Smoke test of the built online demo (.github/workflows/pages.yml): opens every page and every "new …" form and fails on any
+JS error. (npm run smoke, dev/smoke.ts, does the same for the app on its own server.)
 
     pip install playwright && playwright install chromium
-    python3 dev/mock_server.py &        # in another terminal
-    python3 dev/smoke_test.py
+    npm run build:demo && python3 -m http.server 8777 -d site &
+    BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py
 
-The README pictures are taken from the online demo, so they show the theme and layout it opens in:
+The README pictures are taken from it too, so they show the theme and layout it opens in:
 
     npm run build:demo && python3 -m http.server 8777 -d site &
     BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py --shots docs/screenshots
@@ -20,11 +21,11 @@ PAGES = ['', 'forecast', 'transactions', 'review', 'accounts', 'account/1', 'acc
 _root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 _src = open(os.path.join(_root, 'index.html')).read() + ''.join(
     open(os.path.join(d, f)).read() for d, _, fs in os.walk(os.path.join(_root, 'src')) for f in fs if f.endswith('.ts'))
-HANDLERS = sorted({re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", '1', re.sub(r"' \+ .*? \+ '", '1', h)).replace("\\'", "'") for h in re.findall(r'data-on[a-z]+="(.*?)"', _src)})
+HANDLERS = sorted({re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", '1', re.sub(r"' \+ .*? \+ '", '1', h)).replace("\\'", "'") for h in re.findall(r'data-on[a-z]+="(.*?)"', _src, re.S)})
 SHOTS = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
 # The page for the current hash has painted (not the previous page or the loading skeleton) and no animation is running
 # (a function, not an expression: Playwright evals expressions, which the Content-Security-Policy refuses)
-PAINTED = """() => { const r = parseHash(); return !S.vtRun && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
+PAINTED = """() => { const r = parseHash(); return !S.vtRun && !document.querySelector('#view > .leaving') && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
   && document.querySelector('#view .head .actions, #view .error, #story'); }"""
 # A form is open and has finished loading / the form is closed and the page behind it can be used again
 DRAWER_READY = """() => el('drawer').classList.contains('open') && el('drawer').getAttribute('aria-label') !== 'Loading…'"""
@@ -44,7 +45,7 @@ async def check(pw, width, height, mobile):
     page = await ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(f'{page.url}: {e}'))
-    # anything the Content-Security-Policy blocks (the mock server sends the same policy as nginx)
+    # anything the Content-Security-Policy blocks (the demo carries the same policy as the server sends)
     page.on('console', lambda m: any(k in m.text for k in ('Content Security Policy', 'Escaped HTML-looking text', 'Html joined with +')) and errors.append(f'{page.url}: {m.text}'))
     # Signing in (the static demo needs none and never shows the sign-in screen)
     await page.goto(BASE)
@@ -71,7 +72,7 @@ async def check(pw, width, height, mobile):
     # every data-on* handler in the source parses and calls an App method that exists
     if not mobile:
         await goto(page, '')
-        await page.evaluate('loadLazy()')      # the rarely used pages add their handlers to App when they load
+        await page.evaluate('Promise.all([loadLazy(), loadFocus()])')      # the rarely used pages and Focus mode's add their handlers to App when they load
         for h in HANDLERS:
             bad = await page.evaluate('''h => { try { const p = parseHandler(h); const miss = p.filter(s => s.fn && typeof App[s.fn] !== 'function');
               return miss.length ? 'no App.' + miss[0].fn : ''; } catch (e) { return e.message; } }''', h)
@@ -233,7 +234,7 @@ async def check(pw, width, height, mobile):
             if not await page.locator(f'#dash [data-w="{k}"]').count(): errors.append(f'overview card {k!r} is missing')
         if await page.locator('#dash [data-w="payees"]').count(): errors.append('a new overview shows every card instead of the starting few')
         await page.evaluate('App.dashEdit(true)'); await page.wait_for_selector('#dashCols')
-        for name in ['Top payees', 'Income sources', 'Savings goals', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends']:
+        for name in ['Top payees', 'Income sources', 'Piggy banks', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends']:
             await page.locator('.add-card', has_text=name).click(); await page.wait_for_function(PAINTED, timeout=15000); await page.wait_for_selector('#dashCols')
         await page.wait_for_selector('#dash [data-w="payees"] .part', timeout=15000)
         if not await page.locator('.add-card', has_text='Money personality').count(): errors.append('the Money personality is not offered under Add cards')
@@ -284,7 +285,9 @@ async def check(pw, width, height, mobile):
         if not await page.evaluate("""(() => { const ts = [...document.querySelectorAll('#dash > .w, #dash .w')].map(e => [e.dataset.w, e.getBoundingClientRect().top]);
           const nw = ts.find(t => t[0] === 'networth'); return nw && ts.every(t => t[1] <= nw[1] + 1); })()"""):
             errors.append('an added card did not go at the end of the Overview: ' + str(await page.evaluate("[...document.querySelectorAll('#dash .w')].map(e => e.dataset.w + ' ' + Math.round(e.getBoundingClientRect().top) + ' ' + Math.round(e.getBoundingClientRect().left) + ' ' + Math.round(e.getBoundingClientRect().width))")))
-        # Payees list what was spent at each one in the month picked at the top
+        # Payees list what was spent at each one in the month picked at the top. None of the demo's is a brand Money knows, so
+        # one gets its website typed in (as in its settings), for the logo check below
+        await page.evaluate("localStorage.setItem('money.logoSites', JSON.stringify({ streamflix: 'streamflix.com' }))")
         await goto(page, 'accounts?tab=expense'); await page.wait_for_selector('#view .tbl td.amt')
         if '$' not in await page.locator('#view .tbl tbody tr td.amt').first.inner_text() or not await page.locator('#view .month').count():
             errors.append('the Payees tab does not show a total for the month')
@@ -384,7 +387,7 @@ async def screenshots(pw, out):
         pg = await ctx.new_page(); await pg.goto(BASE + '#/' + route)
         await pg.wait_for_function(PAINTED); await pg.wait_for_function("() => !document.querySelector('#view .sk, #view [aria-busy]')"); await pg.wait_for_timeout(2800)
         # The demo picks its own theme on every load, so another one is chosen after it has opened
-        if theme: await pg.evaluate(f"App.tryTheme('{theme}'); App.saveTheme()"); await pg.wait_for_timeout(900)
+        if theme: await pg.evaluate(f"App.tryTheme('{theme}'); App.saveTheme()"); await pg.wait_for_timeout(2500)      # the + button moves off any text about a second later
         await pg.evaluate("document.querySelectorAll('a').forEach(a => { if (a.textContent.trim().startsWith('Demo')) a.style.display = 'none' }); document.getElementById('toast').style.display = 'none'")
         if action: await action(pg)
         await pg.screenshot(path=f'{out}/{name}.png', full_page=full); await ctx.close()
@@ -393,13 +396,13 @@ async def screenshots(pw, out):
     async def quick_add(pg):
         await pg.evaluate('App.quickAdd()'); await pg.wait_for_selector('#nlq'); await pg.wait_for_timeout(300)
         await pg.locator('#nlq').press_sequentially('coffee 5.40 rewards yesterday', delay=10); await pg.wait_for_timeout(500)
-    async def to_flow(pg):
-        await pg.evaluate("document.querySelector('[data-w=flow]').scrollIntoView({block:'end'})"); await pg.evaluate('scrollBy(0,30)'); await pg.wait_for_timeout(900)
+    async def to_cashflow(pg):
+        await pg.evaluate("document.querySelector('[data-w=cashflow]').scrollIntoView({block:'end'})"); await pg.evaluate('scrollBy(0,30)'); await pg.wait_for_timeout(900)
     async def phone_scroll(pg):
         await pg.evaluate("document.querySelector('[data-w=spending]').scrollIntoView({block:'start'})"); await pg.evaluate('scrollBy(0,-90)'); await pg.wait_for_timeout(900)
-    # The demo's own look first (Polar glass): the README leads with it
+    # The demo's own look first, the one a fresh install has: the README leads with it
     await shot('', 'overview', 1600, 1000, scale=2)
-    await shot('', 'overview-charts', 1600, 1000, action=to_flow)
+    await shot('', 'overview-charts', 1600, 1000, action=to_cashflow)
     await shot('transactions', 'quick-add', action=quick_add)
     await shot('', 'phone-overview', 402, 874, True)
     await shot('', 'phone-overview-charts', 402, 874, True, action=phone_scroll)

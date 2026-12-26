@@ -1,9 +1,9 @@
 Where: r/selfhosted (use the "Finance Management"/"Release" flair if offered; check the sub's current AI/self-promo rules first)
 
-Title: Money: a mobile-first front end for Firefly III with Apple Pay auto-logging (single nginx container, no DB)
+Title: Money: a mobile-first front end for Firefly III with Apple Pay auto-logging (single container, no DB)
 
 Body:
-I use Firefly III but wanted something quicker on my phone, so I built Money. It's a static web app plus nginx that talks to your existing Firefly through its API. No database, no cloud, no telemetry; the Firefly token stays server-side behind a password.
+I use Firefly III but wanted something quicker on my phone, so I built Money. It's a static web app plus a small server that talks to your existing Firefly through its API. No database, no cloud, no telemetry; the Firefly token stays server-side behind a password.
 
 - Type `coffee 5.40 amex yesterday` and it fills in the form
 - iPhone Shortcut logs each Apple Pay tap

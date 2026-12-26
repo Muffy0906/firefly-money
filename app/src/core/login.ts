@@ -1,4 +1,4 @@
-import { html, htmlList } from './html';
+import { html } from './html';
 import { AuthError, PAGES, api, dropSavedCopies } from './api';
 import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signOut } from './auth';
 import { App, S, el, nowMonth } from './base';
@@ -8,7 +8,7 @@ import { lists } from './lists';
 import { hashWith, parseHash, route } from './router';
 import { applyCustom, autoThemeNow, currentTheme } from './themevars';
 import { LS } from './helpers';
-import { THEMES, themeButtons, rememberAccent } from './themepick';
+import { THEMES, themeButtons, rememberAccent, tryRows } from './themepick';
 import { collectTx, newTx, renderTxForm } from '../features/txform';
 
 /* ================= Login / boot ================= */
@@ -17,7 +17,20 @@ function firstPage() {
   const done = parseHash().name ? null : startBatching();
   void route().finally(() => done?.());
 }
-function showApp() { S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage(); if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut(); }
+function showApp() {
+  S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage();
+  if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut();
+  if (App.reopenKept) void App.reopenKept().catch(() => {}); void aboutServer();
+}
+// What the server tells only someone signed in: where Firefly is, for "Open Firefly III" in the menu, and whether the password is a short one (Settings → Devices)
+async function aboutServer() {
+  try {
+    const r = await fetch('/api/money-about', { cache: 'no-store', headers: { 'X-Money': '1' } }); if (!r.ok) return;
+    const x: { firefly?: string, shortPassword?: boolean } = await r.json(), a = el('ffLink');
+    S.shortPassword = !!x.shortPassword;
+    if (/^https?:\/\//.test(x.firefly || '')) { a.setAttribute('href', x.firefly!); a.hidden = false; }
+  } catch { /* can't be reached: no link this time */ }
+}
 // The Home Screen shortcut "Add expense" opens /?add=1: straight to a blank new expense with the quick-add field focused
 function openAddShortcut() {
   if (!/[?&]add=1\b/.test(location.search)) return;
@@ -67,14 +80,23 @@ export function setTheme(k: string, save = true) {
    The picker previews without saving (a reload also drops it). The bar stays on every page until you choose. */
 let tryBase: string | null = null;
 const savedTheme = () => { try { return localStorage.getItem('moneyTheme') || 'auto'; } catch (e) { return 'auto'; } };
-const themeLabel = (k: string) => (THEMES.find(t => t[0] === k) || [k, k])[1];
+const themeLabel = (k: string) => k === 'auto' ? 'Auto' : (THEMES.find(t => t[0] === k) || [k, k])[1];
 function tryBar(on: boolean, cur = currentTheme()) {
   let b = document.getElementById('themeTry');
   if (!on) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('div'); b.id = 'themeTry'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Theme preview'); document.body.appendChild(b); }
-  const keep = b.querySelector('.tt-sw')?.scrollLeft || 0;
-  b.innerHTML = String(html`<div class="tt-sw" role="radiogroup" aria-label="Themes">${htmlList(THEMES.map(([k, name, sw]) => html`<button type="button" role="radio" class="tt-chip${k === cur ? ' on' : ''}" aria-checked="${k === cur ? 'true' : 'false'}" aria-label="${name}" title="${name}" data-onclick="App.tryTheme('${k}')" style="background:${sw};background-origin:border-box"></button>`))}</div><div class="tt-row"><span class="tt-msg">Trying <strong>${themeLabel(cur)}</strong>. Browse any page, then save.</span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>`);
-  const sc = b.querySelector<HTMLElement>('.tt-sw'); if (sc) { sc.scrollLeft = keep; b.querySelector('.tt-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  // Redrawn on every pick: each row keeps its scroll, the chosen chip stays in sight and keeps the focus
+  const keep = [...b.querySelectorAll('.tt-sw')].map(r => r.scrollLeft), had = b.querySelector('.tt-sw')?.contains(document.activeElement) ? 0 : b.querySelectorAll('.tt-sw')[1]?.contains(document.activeElement) ? 1 : -1;
+  b.innerHTML = String(html`<div class="tt-row"><span class="tt-msg"><strong>${
+    themeLabel(cur)
+    }</strong><span>Preview. Browse, then save.</span></span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>${
+    tryRows(cur)}`);
+  b.querySelectorAll<HTMLElement>('.tt-sw').forEach((r, i) => {
+    r.scrollLeft = keep[i] || 0;
+    const on = r.querySelector<HTMLElement>('.on');
+    on?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (i === had) on?.focus();
+  });
 }
 function tryTheme(k: string) {
   if (tryBase === null) tryBase = savedTheme();
@@ -91,16 +113,12 @@ function cancelTheme() { const k = tryBase; tryBase = null; tryBar(false); if (k
 function autoTick() { const k = autoThemeNow(); if (k && tryBase === null && k !== currentTheme()) setTheme(k, false); }
 setInterval(autoTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoTick(); }); setTimeout(autoTick, 0);
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
-// Remember which account name was clicked so it can morph into the next page's title
+// Remember which account name was clicked: it grows into the next page's title (core/turn.ts)
 document.addEventListener('click', e => {
   const src = (e.target as HTMLElement).closest && (e.target as HTMLElement).closest('a[href^="#/account/"], tr[data-onclick*="#/account/"]');
-  const node = src && src.querySelector('.name, .nm');
+  const node = src && (src.matches('.name, .nm, a.desc') ? src : src.querySelector('.name, .nm, a.desc'));
   S.vtFrom = node ? { node, t: Date.now() } : null;
 }, true);
-(function initFireflyLink() {
-  const a = el('ffLink'), href = a.getAttribute('href') || '';
-  if (!/^https?:\/\//.test(href)) a.hidden = true;
-})();
 window.addEventListener('hashchange', () => { const instant = S.tabNav; S.tabNav = false; if (!el('app').hidden) route({ nav: true, instant }); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('drawer').classList.contains('open') && !el<HTMLDialogElement>('confirm').open) { e.preventDefault(); App.closeDrawerAsk ? App.closeDrawerAsk() : closeDrawer(); } });
 (async function boot() {
@@ -108,7 +126,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('drawer
   S.remember = rememberedSignIn(); S.signedIn = false;      // the saved flag only says how long to stay in: the server says whether you are
   dropSavedCopies();      // left by versions that kept a copy of your data on the device
   try { await api('/about'); S.signedIn = true; showApp(); }
-  catch (e) { if (e instanceof AuthError) showLogin(S.remember ? 'Please sign in again.' : ''); else { showApp(); addEventListener('online', () => { api('/about', { fresh: true }).then(() => { S.signedIn = true; }, () => {}); }, { once: true }); } }
+  catch (e) { if (e instanceof AuthError) showLogin(S.remember ? 'Please sign in again.' : ''); else { showApp(); addEventListener('online', () => { api('/about', { fresh: true }).then(() => { S.signedIn = true; void aboutServer(); }, () => {}); }, { once: true }); } }
 })();
 
 // The methods markup handlers call (see events.ts), added to App and to its type
@@ -116,6 +134,7 @@ const methods = {
   reload: route,
   newTx: async () => { await lists(); newTx(); },
   newTxFor: async (id: string) => { await lists(); newTx({ account: id }); },
+  newTxWith: async (preset: Parameters<typeof newTx>[0]) => { await lists(); newTx(preset); },
   txType: (t: string) => { collectTx(); S.form.type = t; if (t === 'transfer' && !S.form.dst) S.form.src = S.form.main; renderTxForm(); },
   search: (q: string) => { location.hash = hashWith({ search: q.trim(), page: '' }); },
   allTime: () => { S.all = true; route({ nav: true }); },
@@ -135,7 +154,6 @@ const methods = {
   print: () => window.print(),
   removeRow: (b: HTMLElement) => b.closest('.editor-row')!.remove(),
   palBackdrop: (e: Event, box: HTMLElement) => { if (e.target === box) App.closePalette(); },
-  enterClick: (e: KeyboardEvent, n: HTMLElement) => { if (e.key === 'Enter') n.click(); },
   nlKey: (e: KeyboardEvent, input: HTMLInputElement) => { if (e.key === 'Enter') { e.preventDefault(); App.nlParse(input.value, true); } },
   linkKey: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); App.findLink(); } },
   rulesSearch: (f: HTMLFormElement & { q: HTMLInputElement }) => { const q = f.q.value.trim(); location.hash = '#/rules' + (q ? '?q=' + encodeURIComponent(q) : ''); },

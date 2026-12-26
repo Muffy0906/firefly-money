@@ -3,10 +3,10 @@
    group totals, income, spending, budgets) has to be one figure in the main currency, so every amount that enters
    the app from Firefly goes through convertToPrimary() here, and nowhere else does the arithmetic.
 
-   Rates are today's, from a free service that needs no key, asked through this server (/fx/ in
-   default.conf.template): Frankfurter first, open.er-api.com for whatever it doesn't have or when it fails.
+   Rates are today's, from a free service that needs no key, asked through this server (/api/fx/ in
+   gateway/relay.ts): Frankfurter first, open.er-api.com for whatever it doesn't have or when it fails.
    Firefly's own /exchange-rates are not used (they're whatever was last typed in). Only the currencies the accounts
-   use are asked for and kept. A rate is kept on this device for an hour (rates only, never Firefly data); when a
+   and active bills use are asked for and kept. A rate is kept on this device for an hour (rates only, never Firefly data); when a
    fetch fails the last one is used and the app says how old it is, and with no rate at all the amount is left out
    of totals and flagged. Nothing here is ever written back to Firefly.
 
@@ -22,7 +22,8 @@ export const FX = {
   primary: 'USD',
   dp: {} as Record<string, number>,          // decimals per currency, as Firefly has them
   rates: {} as Record<string, Rate>,
-  needed: [] as string[],                    // the foreign currencies the accounts use
+  needed: [] as string[],                    // the foreign currencies the accounts and the active bills use
+  bills: [] as string[],                     // of those, the ones only a bill uses
   missing: new Set<string>(),                // currencies an amount came in with no rate for (left out of totals)
   failedAt: 0, loaded: false,
 };
@@ -134,7 +135,7 @@ export function fxSetup(primary: string, dp: Record<string, number> = {}) {
 const getJson: FxFetch = async url => {
   const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 8000) : 0;
   try {
-    const r = await fetch(url, { cache: 'no-store', credentials: 'omit', ...(ac ? { signal: ac.signal } : {}) });
+    const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin', ...(ac ? { signal: ac.signal } : {}) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } finally { clearTimeout(t); }
@@ -166,7 +167,7 @@ export function fxEnsure(codes: string[], force = false, get: FxFetch = getJson,
     for (const [key, name] of SOURCES) {
       if (!left.length) break;
       try {
-        const j = await get(key === 'a' ? '/fx/a/' + base + '/' + left.join(',') : '/fx/b/' + base);
+        const j = await get(key === 'a' ? '/api/fx/a/' + base + '/' + left.join(',') : '/api/fx/b/' + base);
         if (base !== FX.primary) return;
         const got = readRates(j, base, left);
         for (const [c, r] of Object.entries(got.rates)) FX.rates[c] = { r, at: now, src: name, day: got.day };

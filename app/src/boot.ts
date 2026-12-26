@@ -14,16 +14,22 @@ import './core/sky';
 })();
 // Each translation is a separate script, added only when that language is picked (before app.js runs, so the first screen is already translated).
 // A fixed relative path (the page is always at the site's root, which the online demo has under /firefly-money/); no version
-// stamp, so the browser checks with the server each time (nginx sends no-cache for unversioned assets)
+// stamp, so the browser checks with the server each time (it sends no-cache for unversioned assets)
 (function () { try {
   var lang = JSON.parse(localStorage.getItem('money.lang') || '""');
   if (lang === 'es') document.write('<script src="assets/js/es.js"></script>');
   else if (lang === 'de') document.write('<script src="assets/js/de.js"></script>');
+  else if (lang === 'it') document.write('<script src="assets/js/it.js"></script>');
   else if (lang === 'zh-CN') document.write('<script src="assets/js/zh-cn.js"></script>');
   else if (lang === 'zh-TW') document.write('<script src="assets/js/zh-tw.js"></script>');
 } catch (e) {} })();
 // Used Money on this device before? Checked before anything writes, so What's new can tell an update from a new install
 (function () { try { window.MONEY_RETURNING = Object.keys(localStorage).some(function (k) { return k.indexOf('money') === 0; }); } catch (e) {} })();
-// The sidebar folded down to its icons (Collapse sidebar), before the first paint so the page doesn't jump
-(function () { try { if (localStorage.getItem('money.sideMini') === 'true') document.documentElement.classList.add('side-mini'); } catch (e) {} })();
+// Focus mode (Settings), and the sidebar folded down to its icons (Collapse sidebar; Focus mode starts with it folded and
+// keeps its own choice): before the first paint so the page doesn't jump
+(function () { try {
+  var focus = localStorage.getItem('money.focus') === 'true';
+  if (focus) document.documentElement.classList.add('focus-mode');
+  if (focus ? localStorage.getItem('money.focusSide') !== 'false' : localStorage.getItem('money.sideMini') === 'true') document.documentElement.classList.add('side-mini');
+} catch (e) {} })();
 (function () { try { var t = autoThemeNow() || localStorage.getItem('moneyTheme'); if (t && t !== 'auto') document.documentElement.setAttribute('data-theme', t); applyCustom(); applyLook(); } catch (e) {} })();

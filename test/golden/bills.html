@@ -1,8 +1,23 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Bills</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="New bill">New</button>
+</div>
+</div>
 <div class="sub-slot">
-<p class="sub">About $170 a month across 5 active bills</p>
+<p class="sub">About $1,220 a month across 5 active bills</p>
 </div>
 </div>
 <div class="actions">
@@ -24,7 +39,7 @@
 </svg>
 </button>
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
-<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+<button class="btn small go-all" style="margin-left:8px" data-fold="" data-onclick="App.allTime()">All time</button>
 </div>
 <div class="seg vsw" role="group" aria-label="View">
 <button type="button" class="on" aria-pressed="true" aria-label="List" title="List" data-onclick="App.billsView('list')">
@@ -42,7 +57,7 @@
 </svg>
 </button>
 </div>
-<button class="btn primary" data-onclick="App.billForm()">+ New bill</button>
+<button class="btn primary" data-add="New bill" data-onclick="App.billForm()">+ New bill</button>
 </div>
 </div>
 <label class="check" style="margin:-8px 0 20px">
@@ -60,37 +75,37 @@
 </thead>
 <tbody>
 <tr>
-<td colspan="4" class="eyebrow" style="padding-top:20px">Family</td>
+<td colspan="4" class="eyebrow" style="padding-top:20px" data-user-content="">Family</td>
 </tr>
 <tr>
 <td>
 <a class="desc" href="#/transactions?bill=5" style="text-decoration:none">School Fees</a>
 <div class="sub-s">Every month</div>
 <div class="show-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </div>
 </td>
 <td class="hide-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </td>
-<td class="amt">₹1,00,000.00 · not converted</td>
+<td class="amt">₹1,00,000.00&nbsp;· ≈&nbsp;$1,049.98</td>
 <td class="act">
 <button class="btn small" data-onclick="App.billForm('5')">Edit</button>
 </td>
 </tr>
 <tr>
-<td colspan="4" class="eyebrow" style="padding-top:20px">Home</td>
+<td colspan="4" class="eyebrow" style="padding-top:20px" data-user-content="">Home</td>
 </tr>
 <tr>
 <td>
 <a class="desc" href="#/transactions?bill=3" style="text-decoration:none">City Power &amp; Light</a>
 <div class="sub-s">Every month</div>
 <div class="show-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </div>
 </td>
 <td class="hide-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </td>
 <td class="amt">$80–$115</td>
 <td class="act">
@@ -98,18 +113,18 @@
 </td>
 </tr>
 <tr>
-<td colspan="4" class="eyebrow" style="padding-top:20px">Subscriptions</td>
+<td colspan="4" class="eyebrow" style="padding-top:20px" data-user-content="">Subscriptions</td>
 </tr>
 <tr>
 <td>
 <a class="desc" href="#/transactions?bill=1" style="text-decoration:none">StreamFlix</a>
 <div class="sub-s">Every month</div>
 <div class="show-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </div>
 </td>
 <td class="hide-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </td>
 <td class="amt">$15.49</td>
 <td class="act">
@@ -121,11 +136,11 @@
 <a class="desc" href="#/transactions?bill=2" style="text-decoration:none">Tunes Plus</a>
 <div class="sub-s">Every month</div>
 <div class="show-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </div>
 </td>
 <td class="hide-s">
-<span class="chip good">Paid this month</span>
+<span class="chip good">Paid</span>
 </td>
 <td class="amt">$11.99</td>
 <td class="act">
@@ -143,7 +158,7 @@
 </tbody>
 <tbody class="bills-rest" hidden="">
 <tr>
-<td colspan="4" class="eyebrow" style="padding-top:20px">Car</td>
+<td colspan="4" class="eyebrow" style="padding-top:20px" data-user-content="">Car</td>
 </tr>
 <tr>
 <td>
@@ -158,7 +173,10 @@
 </td>
 <td class="amt">$540.00</td>
 <td class="act">
-<button class="btn small primary" data-onclick="App.billPay('4')">Pay now</button>
+<button class="btn small primary" data-onclick="App.billPay('4')" aria-label="Record a payment for Car insurance">
+<span class="rp-l">Record payment</span>
+<span class="rp-s">Record</span>
+</button>
 <button class="btn small" data-onclick="App.billForm('4')">Edit</button>
 </td>
 </tr>

@@ -1,14 +1,18 @@
 import { type Html, html, htmlList, raw } from './html';
 import { App, S, type State, el, fmtDate, fmtDay, monthRange, nowMonth } from './base';
 import { BUZZ_DELETE, buzz } from './haptics';
+import { closeDialog, fly, landed, sheetFrom, sheetTop, still } from './motion';
 import { t } from './spanish';
+import { inSight, titleRow } from './turn';
 
 /* ================= UI plumbing ================= */
 const ICONS: Record<string, Html> = {
+  spark: html`<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`,
   overview: html`<path class="p1" d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/>`,
   transactions: html`<path class="p1" d="M4 7h13M13 3l4 4-4 4"/><path class="p2" d="M20 17H7M11 13l-4 4 4 4"/>`,
   accounts: html`<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path class="p1" d="M7 15h3"/>`,
   budgets: html`<circle cx="12" cy="12" r="9"/><path class="p1" d="M12 3v9l6 5"/>`,
+  plus: html`<path d="M12 5v14M5 12h14"/>`,
   more: html`<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>`,
   categories: html`<path class="p1" d="M4 4h7v7H4z"/><path class="p2" d="M13 4h7v7h-7z"/><path class="p3" d="M4 13h7v7H4z"/><path class="p4" d="M13 13h7v7h-7z"/>`,
   bills: html`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path class="p1" pathLength="1" d="M9 8h6"/><path class="p2" pathLength="1" d="M9 12h6"/>`,
@@ -28,11 +32,12 @@ const ICONS: Record<string, Html> = {
   viewlist: html`<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>`,
   viewcal: html`<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>`,
   density: html`<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>`,
+  map: html`<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle class="p1" cx="12" cy="10" r="2.5"/>`,
 };
 export const icon = (k: string) => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 export const NAV = [['', 'Overview', 'overview'], ['forecast', 'Forecast', 'forecast'], ['transactions', 'Transactions', 'transactions'], ['review', 'To do', 'review'],
   ['accounts', 'Accounts', 'accounts'], ['loans', 'Loan planner', 'loans'],
-  ['budgets', 'Budgets', 'budgets'], ['categories', 'Categories & tags', 'categories'], ['bills', 'Bills', 'bills'],
+  ['budgets', 'Budgets', 'budgets'], ['categories', 'Categories', 'categories'], ['bills', 'Bills', 'bills'],
   ['piggy', 'Piggy banks', 'piggy'], ['rules', 'Rules', 'rules'], ['year', 'Year in Money', 'year'], ['scorecard', 'Money scorecard', 'scorecard'], ['timeline', 'Timeline', 'timeline'], ['reports', 'Reports', 'reports'], ['settings', 'Settings', 'settings']];
 // Pages that share a top-level menu item. The first page of each hub is its menu item; the others are tabs on every page of the hub
 // (every address still works, and the search finds each page by name)
@@ -40,10 +45,8 @@ export const HUBS: Record<string, [string, string][]> = {
   budgets: [['budgets', 'Budgets'], ['piggy', 'Piggy banks']],
   forecast: [['forecast', 'Forecast'], ['loans', 'Loan planner']],
   reports: [['reports', 'Reports'], ['year', 'Year in Money'], ['timeline', 'Timeline'], ['scorecard', 'Money scorecard']],
-  categories: [['categories', 'Categories & tags'], ['rules', 'Rules']],
+  categories: [['categories', 'Categories'], ['rules', 'Rules']],
 };
-// The menu label, where it says more than the page's own name
-const HUB_LABEL: Record<string, string> = { categories: 'Categories & rules', bills: 'Bills & recurring' };
 export const hubOf = (r: string) => Object.keys(HUBS).find(h => HUBS[h].some(([p]) => p === r)) || (r === 'account' || r === 'reconcile' ? 'accounts' : r);
 // How the sidebar and the phone's More menu group the pages (Settings sits at the bottom of the sidebar)
 export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'review', 'reports']],
@@ -57,16 +60,50 @@ export const navHidden = (): string[] => { try { const v = JSON.parse(localStora
 export const navOrder = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navOrder') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
 // The three pages in the phone's tab bar (the + and More stay)
 export const TAB_DEFAULT = ['', 'transactions', 'budgets'];
-export const tabPages = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.tabs') || 'null'); if (Array.isArray(v) && v.length === 3) return [...new Set([...v.map(x => FOLDED[x] ?? x).filter(x => NAV.some(n => n[0] === x)), ...TAB_DEFAULT])].slice(0, 3); } catch (e) { /* storage blocked */ } return TAB_DEFAULT; };
-export const tabLabel = (r: string) => r === '' ? t('Overview') : r === 'transactions' ? t('Activity') : t((NAV.find(n => n[0] === r) || [r, r])[1]);
-export const navGroups = (): [string, string[]][] => { let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ } const hid = navHidden(); const ord = navOrder(); return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title, rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))]).filter(([title, rs]) => rs.length || !title); };
-export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(HUB_LABEL[r] || n[1]), n[2]]; };
+export const tabPages = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem('money.tabs') || 'null');
+    if (Array.isArray(v) && v.length === 3)
+      return [...new Set([...v.map(x => FOLDED[x] ?? x).filter(x => NAV.some(n => n[0] === x)), ...TAB_DEFAULT])].slice(0, 3);
+  } catch (e) { /* storage blocked */ }
+  return TAB_DEFAULT;
+};
+export const navGroups = (): [string, string[]][] => {
+  let off = false; try { off = localStorage.getItem('money.scorecardPage') === 'false'; } catch (e) { /* storage blocked */ }
+  const hid = navHidden(); const ord = navOrder();
+  return NAV_GROUPS.map(([title, rs]): [string, string[]] => [title ? t(title) : title,
+      rs.filter(r => !(off && r === 'scorecard') && !hid.includes(r)).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99))])
+    .filter(([title, rs]) => rs.length || !title);
+};
+// A page's address, its name and its icon. The name is the same in the menu, the phone's tab bar, the search and the page's own title
+export const navItem = (r: string): string[] => { const n = NAV.find(x => x[0] === r)!; return [n[0], t(n[1]), n[2]]; };
 // The tabs across the top of a hub's pages (nothing on a page that stands alone)
-export const hubTabs = (on: string) => { const t = HUBS[hubOf(on)]; return t ? html`<div class="tabs" role="tablist" aria-label="${HUB_LABEL[hubOf(on)] || t[0][1]}">${htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${label}</a>`))}</div>` : ''; };
+export const hubTabs = (on: string) => {
+  const t = HUBS[hubOf(on)];
+  return t ? html`<div class="tabs" role="tablist" aria-label="${t[0][1]}">${
+    htmlList(t.map(([r, label]) => html`<a href="#/${r}" role="tab" class="${r === on ? 'on' : ''}" aria-selected="${r === on ? 'true' : 'false'}">${
+      label}</a>`))
+    }</div>` : '';
+};
 // A compact icon toggle for how a page shows its content (list or calendar…), for among the buttons in its title row.
 // Its own buttons are viewBtn()s (the markup keeps a literal App.x() handler).
 export const viewSwitch = (label: string, buttons: Html) => html`<div class="seg vsw" role="group" aria-label="${label}">${buttons}</div>`;
 export const viewBtn = (on: boolean, ic: string, label: string, click: Html) => html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${label}" title="${label}" ${click}>${icon(ic)}</button>`;
+// Lights one choice of a tab row or segmented control
+export function light(c: Element, at: number) {
+  c.querySelectorAll(':scope > :is(button, a)').forEach((x, i) => {
+    x.classList.toggle('on', i === at);
+    for (const a of ['aria-selected', 'aria-pressed']) if (x.hasAttribute(a)) x.setAttribute(a, String(i === at));
+  });
+}
+// A choice lit ahead of its page (features/pill.ts) goes back before that page is put away, so the copy kept is true
+export function unpick(root: Element) {
+  [root, ...root.querySelectorAll('[data-picked]')].forEach(c => {
+    const at = (c as HTMLElement).dataset?.picked;
+    if (at === undefined) return;
+    light(c, +at); delete (c as HTMLElement).dataset.picked;
+  });
+}
 // The way back from a page that sits under another: one button, in the same place above the title on every page
 export const backLink = (href: string, label: string) => html`<p class="back-row"><a class="back" href="${href}">${ICON_PREV}<span>${label}</span></a></p>`;
 export function drawNav(active: string) {
@@ -105,8 +142,8 @@ export function confirmBox(title: string, text: string, okLabel = 'Delete') {
   return new Promise<boolean>(res => {
     const d = el<HTMLDialogElement>('confirm');
     d.innerHTML = String(html`<h3>${title}</h3><p>${text}</p><div class="btns"><button class="btn" value="no">Cancel</button><button class="btn primary${/^(Delete|Remove|Unlink|Discard)$/.test(okLabel) ? ' danger' : ''}" value="yes">${okLabel}</button></div>`);
-    d.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.value === 'yes') buzz(BUZZ_DELETE); d.close(); res(b.value === 'yes'); });
-    d.oncancel = () => res(false);
+    d.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.value === 'yes') buzz(BUZZ_DELETE); closeDialog(d); res(b.value === 'yes'); });
+    d.oncancel = e => { e.preventDefault(); closeDialog(d); res(false); };
     d.showModal();
   });
 }
@@ -114,12 +151,11 @@ export function confirmBox(title: string, text: string, okLabel = 'Delete') {
 /* ---------- View Transitions (animated morphs between states) ---------- */
 export const VT_OK = !!document.startViewTransition && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 // Run a DOM update inside a view transition. kind sets a class on <html> so CSS can pick the animation.
-export function vt(kind: string, update: () => void, setup?: () => void) {
+export function vt(kind: string, update: () => void) {
   if (!VT_OK || document.hidden) { update(); return null; }
   const root = document.documentElement;
   if (S.vtRun) { try { S.vtRun.skipTransition(); } catch (e) { /* already done */ } }
   root.classList.add('vt-' + kind);
-  if (setup) setup();
   let t: ViewTransition & { kind?: string };
   try { t = document.startViewTransition(update); } catch (e) { root.classList.remove('vt-' + kind); update(); return null; }
   S.vtRun = t;
@@ -128,27 +164,16 @@ export function vt(kind: string, update: () => void, setup?: () => void) {
   const quiet = () => {};
   t.ready.catch(quiet);
   t.updateCallbackDone.catch(e => { if (!(e instanceof DOMException)) setTimeout(() => { throw e; }); });
-  t.finished.catch(quiet).then(() => { root.classList.remove('vt-' + kind); if (S.vtRun === t) S.vtRun = null; document.querySelectorAll<HTMLElement>('[data-vtn]').forEach(n => { n.style.viewTransitionName = ''; delete n.dataset.vtn; }); });
+  t.finished.catch(quiet).then(() => { root.classList.remove('vt-' + kind); if (S.vtRun === t) S.vtRun = null; });
   return t;
 }
-// Parts of a transaction row that read the same in the sheet's header (payee, amount), so each can grow into its
-// place there and back. A part whose text differs (a description vs. the payee's name) just goes with the row.
-const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
-export function heroParts(row: Element | null | undefined, h: State['drawerHero'] | null | undefined) {
-  if (!row || !h) return [];
-  const name = row.querySelector<HTMLElement>('.desc'), amt = row.querySelector<HTMLElement>('.amt > span:first-child') || row.querySelector<HTMLElement>('.amt');
-  return [[name, 'txname', '.dhero h2', h.name], [amt, 'txamt', '.dhero .dh-amt', h.amount]]
-    .filter(([e, , , t]) => e && same((e as HTMLElement).textContent, t as string))
-    .map(([e, vtn, sel]) => ({ el: e as HTMLElement, vtn: vtn as string, sel: sel as string }));
-}
-export const vtName = (node: Element | null | undefined, name: string) => { if (node) { const n = node as HTMLElement; n.style.viewTransitionName = name; n.dataset.vtn = '1'; } };
-// Drawer header "hero": the transaction's avatar, payee and amount, so the row can morph into it
+// Drawer header "hero": the transaction's avatar, payee and amount. The avatar travels there from its row, and back (fly, motion.ts)
 function drawerHeroHtml(h: NonNullable<State['drawerHero']>) {
   return html`<div class="dhero" data-id="${h.id}">${h.av}<div class="dh-txt"><div class="eyebrow">${h.kicker}</div><h2>${h.name}</h2><div class="sub-s num"><span class="dh-amt">${h.amount}</span> · ${fmtDate(h.date)}</div></div></div>`;
 }
 export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Html | string) {
   const d = el('drawer'), wasOpen = d.classList.contains('open');
-  S.drawerTok = (S.drawerTok || 0) + 1;
+  const top = sheetTop(d), up = wasOpen || top !== null, form = d.querySelector('form')?.id, y = el('drawerBody')?.scrollTop || 0;      // what is there now, and how far up it is
   let h = S.drawerHero;
   if (h && !(title === 'Loading…' || title === 'Transaction' || (S.form && S.form.id === h.id))) h = S.drawerHero = null;
   const keep = h && wasOpen && d.querySelector('.dhero[data-id="' + h.id + '"]');
@@ -156,12 +181,17 @@ export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Ht
     if (title !== 'Loading…') keep.querySelector('.eyebrow')!.textContent = title;
     d.querySelectorAll(':scope > .body, :scope > footer').forEach(n => n.remove());
     d.insertAdjacentHTML('beforeend', String(html`<div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`));
+    settleIn(d, top, form, y);
     return;
   }
-  d.innerHTML = String(html`<div class="grab" aria-hidden="true"></div><header>${h ? drawerHeroHtml({ ...h, kicker: title === 'Loading…' ? h.kicker : title }) : html`<h2>${title}</h2>`}<button class="round" type="button" data-onclick="App.closeDrawerAsk()" aria-label="Close">${ICON_X}</button></header><div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`);
+  d.innerHTML = String(html`<div class="grab" aria-hidden="true"></div><header>${
+    h ? drawerHeroHtml({ ...h, kicker: title === 'Loading…' ? h.kicker : title }) : html`<h2>${title}</h2>`
+    }<button class="round" type="button" data-onclick="App.closeDrawerAsk()" aria-label="Close">${
+    ICON_X}</button></header><div class="body" id="drawerBody">${bodyHtml}</div>${footHtml ? html`<footer>${footHtml}</footer>` : ''}`);
   if (!wasOpen) { S.drawerReturn = document.activeElement as HTMLElement | null; d.removeAttribute('data-dirty'); }
   d.setAttribute('aria-label', String(title === 'Loading…' && h ? h.name : title));
   d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); d.inert = false; el('app').inert = true; el('scrim').classList.add('open');      // the page behind can't be tabbed into while the drawer is up
+  if (up) settleIn(d, top, form, y);
   if (!wasOpen) setTimeout(() => {
     const f = d.querySelector<HTMLElement>('input:not([type=hidden]):not([type=checkbox]):not([type=date]), select');
     if (f && innerWidth > 900) { f.focus(); return; }
@@ -173,26 +203,26 @@ export function openDrawer(title: string, bodyHtml: Html | string, footHtml?: Ht
 // Typing in any drawer form other than the transaction form marks it, so Esc or a backdrop tap can ask before throwing the edits away
 document.addEventListener('input', e => { const t = e.target as HTMLElement; if (t.closest && t.closest('#drawer form') && !t.closest('#txForm')) el('drawer').setAttribute('data-dirty', '1'); });
 export const drawerDirty = () => el('drawer').getAttribute('data-dirty') === '1';
+// The sheet has new content: it goes on to its new height from where it was, and the content fades in (the same form drawn again,
+// for another type or one more part, is still the same form and just changes)
+function settleIn(d: HTMLElement, top: number | null, form: string | undefined, y: number) {
+  const same = !!form && d.querySelector('form')?.id === form;
+  if (same) el('drawerBody').scrollTop = y;
+  sheetFrom(d, top);
+  if (still() || same) return;
+  d.querySelectorAll(':scope > .body, :scope > footer').forEach(n => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }));
+}
 export function closeDrawer() {
-  const d = el('drawer'), h = S.drawerHero;
+  const d = el('drawer'), h = S.drawerHero, open = d.classList.contains('open');
   S.form = null; S.drawerHero = null; d.removeAttribute('data-dirty');
-  const row = h && d.classList.contains('open') && VT_OK && document.querySelector<HTMLElement>('#view tr[data-gid="' + h.id + '"] .av');
-  const my = S.drawerTok = (S.drawerTok || 0) + 1;
-  const shut = () => {
-    if (S.drawerTok !== my) return;
-    d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); el('scrim').classList.remove('open'); el('app').inert = false;
-    const back = S.drawerReturn; S.drawerReturn = null;
-    if (back && back.isConnected && back.focus && d.contains(document.activeElement)) back.focus({ preventScroll: true });
-    d.inert = true;   // off screen, so Tab skips its buttons
-  };
-  if (!row) return shut();
-  // Morph the drawer's avatar back into its row while the drawer slides away
-  const parts = heroParts(row.closest('tr'), h).map(p => ({ ...p, hero: d.querySelector<HTMLElement>(p.sel) }));
-  vt('drawer-close', () => {
-    const dav = d.querySelector<HTMLElement>('.dhero .av'); if (dav) dav.style.viewTransitionName = '';
-    parts.forEach(p => { if (p.hero) p.hero.style.viewTransitionName = ''; });
-    shut(); vtName(row, 'txav'); parts.forEach(p => { if (p.hero) vtName(p.el, p.vtn); });
-  }, () => { vtName(d.querySelector('.dhero .av'), 'txav'); parts.forEach(p => vtName(p.hero, p.vtn)); });
+  const row = h && document.querySelector<HTMLElement>('#view tr[data-gid="' + h.id + '"]'), from = open && row && d.querySelector<HTMLElement>('.dhero .av'), to = from && row.querySelector<HTMLElement>('.av');
+  if (from && to && inSight(to)) fly(from, from.getBoundingClientRect(), to.getBoundingClientRect(), d, [from, to]); else landed();      // its picture goes back to its row
+  d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); el('scrim').classList.remove('open'); el('app').inert = false;
+  // Back to where it was opened from, or to its row in the list if a tap on that opened it or the list was drawn again since
+  let back = S.drawerReturn; S.drawerReturn = null;
+  if (h && (!back?.isConnected || back === document.body)) back = row && row.querySelector<HTMLElement>('.open-row');
+  if (back && back.isConnected && back.focus && d.contains(document.activeElement)) back.focus({ preventScroll: true });
+  d.inert = true;   // off screen, so Tab skips its buttons
 }
 export function formError(msg: string) {
   const b = el('drawerBody'); if (!b) return toast(msg);
@@ -206,20 +236,68 @@ const svgIcon = (d: string, w = 1.8) => raw(`<svg viewBox="0 0 16 16" width="14"
 export const ICON_X = svgIcon('M3.5 3.5l9 9M12.5 3.5l-9 9');
 export const ICON_PREV = svgIcon('M10 3L5 8l5 5');
 export const ICON_NEXT = svgIcon('M6 3l5 5-5 5');
+export const ICON_DOWN = svgIcon('M3 6l5 5 5-5');
 // Today keeps its place (hidden) in the current month, so the arrows don't jump when you step to another month
 // all: whether to offer All time (not on an account's page, which has its own All time tab)
 // shown: the month to show whatever is picked (Reports, which counts All time as this month)
-export function monthNav(all = true, shown?: ReturnType<typeof monthRange>) {
+// fold: on a phone All time goes into the title row's ⋯ (see head)
+export function monthNav(all = true, shown?: ReturnType<typeof monthRange>, fold = false) {
   if (S.all && !shown) return html`<div class="month"><span>All time</span><button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">By month</button></div>`;
   const r = shown || monthRange(S.y, S.m), [ny, nm] = nowMonth();
   const ahead = (r.y - ny) * 12 + (r.m - nm);
   const isNow = ahead >= 12;   // allow planning up to a year ahead
-  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`}</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${ahead !== 0 ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>` : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`}${all ? html`<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>` : ''}</div>`;
+  return html`<div class="month"><button class="round" data-onclick="App.shiftMonth(-1)" aria-label="Previous month">${
+    ICON_PREV}</button><span title="${fmtDate(r.start)} – ${fmtDate(r.end)}"><i class="ml">${r.label}</i><i class="ms">${r.short} ${r.y}</i>${
+    r.start.endsWith('-01') ? '' : html`<small class="cycle">${fmtDay(r.start)} – ${fmtDay(r.end)}</small>`
+    }</span><button class="round" data-onclick="App.shiftMonth(1)" aria-label="Next month"${
+    isNow ? ' disabled' : ''}>${ICON_NEXT}</button>${
+    ahead !== 0 ? html`<button class="btn small go-today" style="margin-left:8px" data-onclick="App.thisMonth()">Today</button>`
+      : html`<button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled>Today</button>`
+    }${
+    all ? html`<button class="btn small go-all" style="margin-left:8px"${fold ? raw(' data-fold') : ''} data-onclick="App.allTime()">All time</button>` : ''
+    }</div>`;
 }
-export function head(title: string | Html, sub: string | Html = '', actions?: string | Html) {
+// On a phone the actions marked data-fold live behind a ⋯ beside the title, and the one marked data-add="name" is a plain "New" there:
+// the only + on a phone's screen is the round one that adds a transaction
+function headTools(actions: string) {
+  const add = /data-add="([^"]*)"/.exec(actions), fold = /<[^>]* data-fold[ >]/.test(actions);
+  if (!add && !fold) return '';
+  return html`<div class="head-tools">${
+    fold ? html`<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">${icon('more')}</button>` : ''
+    }${
+    add ? html`<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="${raw(add[1])}">New</button>` : ''}</div>`;
+}
+// A short list to pick from, in the bottom sheet. A pick closes the sheet first, then runs.
+type Pick = { label: string, on?: boolean, run: () => void };
+let picks: Pick[] = [];
+export function openMenu(title: string, groups: { head?: string, items: Pick[] }[]) {
+  picks = groups.flatMap(g => g.items);
+  let i = 0;
+  openDrawer(title, html`${
+    htmlList(groups.map(g => html`${g.head ? html`<h3 class="pick-h">${g.head}</h3>` : ''}<div class="pick-list">${
+      htmlList(g.items.map(x => html`<button type="button" class="pick-row${x.on ? ' on' : ''}"${
+        x.on === undefined ? '' : html` aria-pressed="${String(x.on)}"`} data-onclick="App.menuPick(${i++})">${x.label}</button>`))
+      }</div>`))
+    }`);
+}
+function menuPick(i: number) { const p = picks[i]; closeDrawer(); if (p) p.run(); }
+const headActions = () => [...document.querySelectorAll<HTMLElement>('#view .head .actions [data-fold]')].filter(b => b.matches('a, button:not(:disabled)'));
+function headMore() {
+  openMenu(titleRow()?.querySelector('h1')?.textContent || '', [{ items: headActions().map(b => ({ label: b.getAttribute('aria-label') || b.textContent!.trim(), run: () => b.click() })) }]);
+}
+function headAdd() { document.querySelector<HTMLElement>('#view .head .actions [data-add]')?.click(); }
+export const onPhone = () => !!window.matchMedia?.('(max-width: 600px)').matches;
+export function head(title: string | Html, sub: string | Html = '', actions: string | Html = '', nav?: Html) {
   // The slot under the title is always there (same height with or without a subtitle), so every page's content starts at the same y.
   // The rate note (features/fxnote.ts, when an account is in another currency) shares the slot
-  return html`<div class="head"><div class="head-text"><h1>${title}</h1><div class="sub-slot">${sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div><div class="actions">${actions || ''}</div></div>${hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0])}`;
+  nav ??= hubTabs(location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || undefined;
+  // On a phone the page's tabs come first, straight under the title, and its own controls (month, pickers) go under them
+  const under = !!nav && onPhone();
+  const tools = headTools(String(actions || ''));
+  const bar = html`<div class="actions">${actions}</div>`;
+  return html`<div class="head"><div class="head-text">${
+    tools ? html`<div class="head-row"><h1>${title}</h1>${tools}</div>` : html`<h1>${title}</h1>`}<div class="sub-slot">${
+    sub ? html`<p class="sub">${sub}</p>` : ''}${App.fxNote ? App.fxNote() : ''}</div></div>${under ? html`<div class="actions"></div>` : bar}</div>${nav || ''}${under && actions ? html`<div class="under-tabs"><div class="head">${bar}</div></div>` : ''}`;
 }
 /* ---------- Empty states: a drawn icon, what the page is for, and the one thing to do next ---------- */
 const EMPTY_ICONS: Record<string, string> = {
@@ -232,13 +310,20 @@ const EMPTY_ICONS: Record<string, string> = {
 };
 export function emptyState(kind: keyof typeof EMPTY_ICONS | string, title: string, text: string, actions?: string | Html) {
   const d = EMPTY_ICONS[kind] || EMPTY_ICONS.list;
-  return html`<div class="empty-state"><div class="es-ic" aria-hidden="true">${raw(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`)}</div><h2>${title}</h2><p>${text}</p>${actions ? html`<div class="es-act">${actions}</div>` : ''}</div>`;
+  return html`<div class="empty-state"><div class="es-ic" aria-hidden="true">${
+    raw(`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${
+      d}</svg>`)
+    }</div><h2>${
+    title}</h2><p>${text}</p>${actions ? html`<div class="es-act">${actions}</div>` : ''}</div>`;
 }
 export const opt = (v: string | number, label: string | number, sel: unknown) => html`<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${label}</option>`;
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
   closeDrawer,
+  headAdd,
+  headMore,
+  menuPick,
 };
 Object.assign(App, methods);
 type Methods = typeof methods;

@@ -18,12 +18,13 @@ const ONE = 'For one month';
 export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
   reports: { title: 'Reports', opts: [
     { id: 'trend', label: 'Earned vs. spent', hint: 'How the top chart draws the period', def: 'lines', choices: [['lines', 'Lines'], ['bars', 'Bars'], ['net', 'What you kept']] },
-    { id: 'share', label: 'Breakdowns', hint: 'The category, budget, tag and payee cards', def: 'donut', choices: STYLE_SHARE },
-    { id: 'rows', label: 'Rows in each breakdown', def: 12, choices: [[6, '6'], [8, '8'], [12, '12'], [20, '20']] },
+    { id: 'share', label: 'Breakdowns', hint: 'Where it went and where it came from', def: 'donut', choices: STYLE_SHARE },
+    { id: 'rows', label: 'Rows in each breakdown', hint: 'The others open under Everything else', def: 6, choices: [[6, '6'], [8, '8'], [12, '12'], [20, '20']] },
     { id: 'usual', label: 'A usual month', hint: 'What one month is compared with', def: 3, choices: [[1, 'Last month'], [3, 'The 3 months before'], [6, 'The 6 months before'], [12, 'The 12 months before']] },
     { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
-    on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'), on('ring', 'Where it went'),
-    on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Merchants up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
+    on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'),
+    on('bycat', 'Where it went, by category'), on('bud', 'Where it went, by budget'), on('tag', 'Where it went, by tag'), on('payee', 'Where it went, by payee'),
+    on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Payees up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
     on('months', 'Cash flow by month', true, 'For periods longer than a month'),
     on('activity', 'Activity grid', true, 'A year of days, stronger colour when you spend more'),
     on('weekday', 'Spending by weekday', false, 'Which days of the week you spend the most'),
@@ -31,8 +32,8 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     on('creep', 'Lifestyle creep', true, 'Income against fixed and everyday spending over 12 months'),
     on('yoy', 'Year over year', true, 'This month against the same month last year'),
     on('rhythm', 'When you spend', true, 'Which weekdays and parts of the month cost most'),
-    on('cat', 'Spending by category', true, 'The smaller ones, or all of them when comparing or with “Where it went” off'), on('bud', 'Spending by budget'), on('tag', 'Spending by tag'), on('inccat', 'Income by category'),
-    on('payee', 'Top payees'), on('src', 'Income by source'), on('fees', 'Fees and interest', true, 'The last 12 months, whatever dates are picked'), on('balances', 'Account balances'),
+    on('src', 'Where it came from, by source'), on('inccat', 'Where it came from, by category'),
+    on('fees', 'Fees and interest', true, 'The last 12 months, whatever dates are picked'), on('balances', 'Account balances'),
   ] },
   categories: { title: 'Categories', opts: [
     { id: 'chart', label: 'Chart', hint: 'Shown above the table', def: 'none', choices: [['none', 'None'], ['donut', 'Donut and bars'], ['bars', 'Bars only'], ['change', 'Change vs. last month']] },
@@ -80,7 +81,10 @@ export function pageCard(page: string, id: string): boolean {
   return typeof v === 'boolean' ? v : !!o.def;
 }
 // The header button (the same one the Overview's Customize uses: an icon on a phone)
-export const customizeButton = (page: string) => html`<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('${page}')" title="Charts and cards on this page" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
+export const customizeButton = (page: string, fold = false) => html`<button class="btn dash-edit page-cust"${
+  fold ? raw(' data-fold') : ''} data-onclick="App.pageCustomize('${
+  page
+  }')" title="Charts and cards on this page" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
 
 const SWITCH = raw('type="checkbox" class="switch" role="switch"');
 function sheet(page: string) {
@@ -92,13 +96,19 @@ function sheet(page: string) {
     return html`<select aria-label="${o.label}" data-onchange="App.pageSet('${page}','${o.id}',this.value)">${htmlList(o.choices!.map(([x, l]) => html`<option value="${String(x)}"${x === v ? ' selected' : ''}>${l}</option>`))}</select>`;
   };
   const charts = P.opts.filter(o => !o.card), cards = P.opts.filter(o => o.card);
-  return html`<div class="page-opts">${charts.length ? html`<h2 class="set-h">Charts</h2><div class="panel set-panel">${htmlList(charts.map(o => row(o, ctl(o))))}</div>` : ''}${cards.length ? html`<h2 class="set-h">Cards to show</h2><div class="panel set-panel">${htmlList(cards.map(o => row(o, ctl(o))))}</div>` : ''}<p class="sub-s">Changes show on the page straight away and are saved with your other settings.</p></div>`;
+  return html`<div class="page-opts">${
+    charts.length ? html`<h2 class="set-h">Charts</h2><div class="panel set-panel">${htmlList(charts.map(o => row(o, ctl(o))))}</div>` : ''}${
+    cards.length ? html`<h2 class="set-h">Cards to show</h2><div class="panel set-panel">${htmlList(cards.map(o => row(o, ctl(o))))}</div>` : ''
+    }<p class="sub-s">Changes show on the page straight away and are saved with your other settings.</p></div>`;
 }
 let before: { page: string, v: Record<string, Val> | undefined } | null = null;   // the page's options when the sheet opened, for Cancel
 function pageCustomize(page: string) {
   const P = PAGE_OPTS[page]; if (!P) return;
   if (!before || before.page !== page || !document.getElementById('drawer')?.classList.contains('open')) { const o = saved()[page]; before = { page, v: o && { ...o } }; }
-  openDrawer('Customize ' + P.title, sheet(page), html`<button class="btn" type="button" data-onclick="App.pageReset('${page}')">Reset</button><span class="grow"></span><button class="btn" type="button" data-onclick="App.pageCancel('${page}')">Cancel</button><button class="btn primary" type="button" data-onclick="App.closeDrawer()">Done</button>`);
+  openDrawer('Customize ' + P.title, sheet(page),
+    html`<button class="btn" type="button" data-onclick="App.pageReset('${
+      page}')">Reset</button><span class="grow"></span><button class="btn" type="button" data-onclick="App.pageCancel('${
+      page}')">Cancel</button><button class="btn primary" type="button" data-onclick="App.closeDrawer()">Done</button>`);
 }
 // Save one option (a select's value comes as text: matched back to its choice) and redraw the page behind the sheet
 function pageSet(page: string, key: string, raw: string | boolean) {

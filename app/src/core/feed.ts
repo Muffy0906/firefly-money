@@ -1,9 +1,12 @@
 import { Html, html, htmlList } from './html';
-import { type ApiData, approx, fmtD, money, moneyIn, num, parseIso, S, todayIso } from './base';
+import { approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from './base';
 import { convertToPrimary, isForeign } from './fx';
-import { daysBetween } from './helpers';
+import { LS, daysBetween } from './helpers';
 import { logoImg } from './logo';
+import { dropRows } from './motion';
+import { t as tr } from './spanish';
 import { hoursText, learnRate, lensOn } from './worklens';
+import type { FFGroup } from './firefly';
 
 /* ================= Transactions: normalize ================= */
 // One split (Firefly "transaction") of a group, in the shape the app uses
@@ -21,9 +24,9 @@ export type Split = {
 // A transaction group: what the app calls a transaction. type and date are its first split's.
 // cur: the one foreign currency all its splits are in ('' when they're in the main currency or mixed), nativeTotal their sum in it
 export type Group = { id: string, title: string, type: string, date: string, splits: Split[], total: number, cur?: string, nativeTotal?: number, unconv?: boolean };
-export function normGroup(g: ApiData): Group {
-  const a = g.attributes || {};
-  const splits: Split[] = (a.transactions || []).map((t: ApiData) => { const foreign = isForeign(t.currency_code), conv = foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
+export function normGroup(g: FFGroup): Group {
+  const a: Partial<FFGroup['attributes']> = g.attributes || {};
+  const splits: Split[] = (a.transactions || []).map(t => { const foreign = isForeign(t.currency_code), conv = foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
     jid: String(t.transaction_journal_id), type: t.type, date: t.date, amount: conv ?? 0, native: num(t.amount), cur: foreign ? String(t.currency_code).toUpperCase() : '', ...(conv == null ? { unconv: true } : {}), description: t.description || '',
     source_id: String(t.source_id || ''), source_name: t.source_name || '', source_type: t.source_type || '',
     destination_id: String(t.destination_id || ''), destination_name: t.destination_name || '', destination_type: t.destination_type || '',
@@ -60,6 +63,8 @@ export const placeFields = (latitude: number, longitude: number) => ({ latitude,
 export const unplaceFields = () => ({ latitude: null, longitude: null, zoom_level: null });
 
 // Signed amount: negative = money out. With an account in view, sign is relative to that account.
+// What moved an account of yours, out of every kind Firefly has: reconciling adjustments count, but what it was opened with isn't a move
+export const balanceMoves = (groups: Group[]) => groups.filter(g => g.type !== 'opening balance');
 export function signed(g: Group, accountId?: string) {
   if (accountId) return g.splits.reduce((s, x) => s + (x.source_id === accountId ? -x.amount : x.destination_id === accountId ? x.amount : 0), 0);
   if (g.type === 'withdrawal') return -g.total;
@@ -112,6 +117,7 @@ const AV_NOISE = /^(sq|tst|pos|ach|dd|pp|paypal|aplpay|sp|py|ic|in|web|pmt)\s*\*
 export function payeeOf(g: Group) {
   const f: Partial<Split> = g.splits[0] || {};
   if (g.type === 'transfer') return { name: g.splits.length > 1 ? (g.title || f.description) : f.destination_name || f.description, kind: 'transfer' };
+  if (g.type === 'reconciliation') return { name: String(f.description || '?'), kind: g.type };      // its other side is an account Firefly keeps for itself
   const side = g.type === 'deposit' ? 'source_name' : 'destination_name';
   const names = [...new Set(g.splits.map(s => s[side]).filter(Boolean))];
   let name = names.length === 1 ? names[0] : (g.title || f.description);
@@ -141,15 +147,12 @@ export const nameAvatar = (name: string, cls = '') => html`<span class="av ${cls
 // Colors for the parts of a whole (a donut's slices and their legend), from the theme so they suit every theme
 // (not --text or --good: some themes' accent is the text color or the same green)
 export const SERIES = ['var(--accent)', 'var(--s2)', 'var(--warn)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--muted)'];
-// The month's biggest categories take the donut's colours in the same order (see shareChart), so a category is the
-// same colour in the feed as in "Where it went"; any other category gets a steady colour of its own
-export function rankCats(rows: { name: string, v: number }[]) {
-  S.catRank = rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 6).map(r => r.name);
-}
+// A category is the same colour in every month and on every page: its place in the saved order (features/catcolors.ts) says
+// which. The first six are the theme's own; the ones after them step around the colour wheel, so neighbours are never alike
 export function catColor(name: string) {
   if (!name) return '';
-  const i = (S.catRank || []).indexOf(name);
-  return i >= 0 ? SERIES[i] : 'hsl(' + hueOf(name) + ' 50% 55%)';
+  const i = (LS.get('catOrder', []) as string[]).indexOf(name), hue = i < 0 ? hueOf(name) : Math.round((130 + (i - 6) * 137.5) % 360);
+  return i >= 0 && i < 6 ? SERIES[i] : 'hsl(' + hue + ' 50% 55%)';
 }
 
 /* ---------- Day labels for the grouped feed ---------- */
@@ -171,7 +174,10 @@ function dayTitle(iso: string) {
 }
 // What a rendered transaction row was drawn from, by group id, so a row can be redrawn or edited in place
 export type TxMeta = { g: Group, accountId: string, opts: { select: boolean, accountId: string } };
-export type TxRowsOpts = { select?: boolean, accountId?: string, empty?: string };
+// cut: the list stops here but its last day may not, so that day's total is left out
+export type TxRowsOpts = { select?: boolean, accountId?: string, empty?: string, cut?: boolean };
+// A transaction shown outside a feed: its right-click menu can then do and copy as much as in one (features/menuitems.ts)
+export const keepTx = (g: Group) => { S.txMeta[g.id] = { ...(S.txMeta[g.id] || { accountId: '', opts: { select: false, accountId: '' } }), g }; return g; };
 export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   if (S.pendingDel && S.pendingDel.size) groups = groups.filter(g => !S.pendingDel.has(g.id));
   if (!groups.length) return html`<div class="center-empty">${opts.empty || 'No transactions.'}</div>`;
@@ -180,6 +186,7 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
   const byDay: Record<string, number> = {};
   const perDay: Record<string, number> = {};     // rows in each day, for the height a day off screen is given (money.css)
   groups.forEach(g => { const d = String(g.date).slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; byDay[d] = (byDay[d] || 0) + signed(g, opts.accountId); });
+  if (opts.cut) byDay[String(groups[groups.length - 1].date).slice(0, 10)] = 0;
   let lastDay = '';
   const rows = htmlList(groups.map(g => {
     const f = g.splits[0], multi = g.splits.length > 1, day = String(g.date).slice(0, 10);
@@ -190,19 +197,38 @@ export function txRows(groups: Group[], opts: TxRowsOpts = {}) {
     const buds = [...new Set(g.splits.map(s => s.budget_name).filter(Boolean))];
     const tags = [...new Set<string>(g.splits.flatMap(s => s.tags))].filter(t => !t.startsWith('Data Import on'));
     const fx = htmlList(g.splits.filter(s => s.fa && s.fc).map(s => html`<span class="chip">${s.fc} ${num(s.fa).toFixed(2)}</span>`));
-    const inl = (k: string) => multi ? '' : html` inl" data-k="${k}" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change ${k}`;
-    const chips = html`<span class="cat-s${inl('category')}">${cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income' : xferLabel(g, opts.accountId)}</span>${fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${b} budget</span>`))}${!buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
+    const inl = (k: string) => multi || g.type === 'reconciliation' ? '' : html` inl" data-k="${k}" role="button" tabindex="0" data-onclick="event.stopPropagation();App.pick(this)" title="Change ${k}`;
+    const chips = html`<span class="cat-s${inl('category')}">${
+      cats.length ? cats.join(', ') : g.type === 'withdrawal' ? 'Uncategorized' : g.type === 'deposit' ? 'Income'
+        : g.type === 'reconciliation' ? 'Reconciliation' : xferLabel(g, opts.accountId)
+      }</span>${
+      fx}${multi ? html`<span class="chip">${g.splits.length} splits</span>` : ''}${
+      htmlList(buds.map(b => html`<span class="bud-s${inl('budget')}">${tr('{name} budget', { name: b })}</span>`))}${
+      !buds.length && !multi && g.type === 'withdrawal' ? html`<span class="chip ghost${inl('budget')}">+ Budget</span>` : ''}${
+      htmlList(tags.map(t => html`<span class="tag-s">#${t}</span>`))}`;
     S.txMeta[g.id] = { g, accountId: opts.accountId || '', opts: { select: !!opts.select, accountId: opts.accountId || '' } };
     let dh: Html | '' = '';
     if (day !== lastDay) {
       const close = lastDay ? html`</tbody>` : ''; lastDay = day; const net = byDay[day];
-      dh = html`${close}<tbody class="day" style="--rows:${perDay[day]}"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${dayTitle(day)}</span>${Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
+      dh = html`${close}<tbody class="day" style="--rows:${perDay[day]}"><tr class="dayhead" data-day="${day}"><td colspan="${cols}"><div><span class="dl">${
+        dayTitle(day)}</span>${
+        Math.abs(net) >= .005 ? html`<span class="num ${net < 0 ? '' : 'pos'}">${net > 0 ? '+' : ''}${money(net)}</span>` : ''}</div></td></tr>`;
     }
-    return html`${dh}<tr class="click" tabindex="0" role="button" data-gid="${g.id}" data-day="${day}"${cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${(S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select"></td>` : ''}<td><div class="txmain">${avatarHtml(g)}<div class="txt"><div class="desc">${desc}</div><div class="meta">${chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
+    return html`${dh}<tr class="click" data-gid="${g.id}" data-day="${day}"${
+      cats.length ? html` style="--cat:${catColor(cats[0])}"` : ''} data-onclick="App.editTx('${g.id}')">${
+      opts.select ? html`<td class="sel" data-onclick="event.stopPropagation()"><input type="checkbox" data-sel="${g.id}" data-onchange="App.selChanged()"${
+        (S.sel || new Set()).has(g.id) ? ' checked' : ''} aria-label="Select ${desc}, ${fmtDay(g.date)}"></td>` : ''
+      }<td><div class="txmain">${
+      avatarHtml(g)}<div class="txt"><button type="button" class="desc open-row">${desc}</button><div class="meta">${
+      chips}</div></div></div></td><td class="fromto hide-s"><span>${flow}</span></td><td class="catcol hide-s"><span class="${cats.length ? '' : 'neutral'}${
+      inl('category')}">${cats.length ? cats.join(', ') : '—'}</span></td>${amountCell(g, opts.accountId)}</tr>`;
   }));
   return html`<table class="tbl feed${opts.select ? ' has-sel' : ''}">${rows}</tbody></table>`;
 }
-// After rows are removed (undo-delete, swipe), drop day headers left with nothing under them
-export function tidyDays() {
-  document.querySelectorAll<HTMLElement>('#view tbody.day').forEach(b => { if (!b.querySelector('tr[data-gid]')) b.remove(); });
+// Takes deleted transactions off the list. A day with nothing left under it goes as a whole
+export function dropTx(ids: string[]) {
+  const rows = [...document.querySelectorAll<HTMLElement>('#view tr[data-gid]')].filter(tr => ids.includes(tr.dataset.gid!));
+  const days = [...new Set(rows.map(tr => tr.closest<HTMLElement>('tbody.day')))].filter(d => d && ![...d.querySelectorAll<HTMLElement>('tr[data-gid]')].some(tr => !rows.includes(tr))) as HTMLElement[];
+  dropRows([...days, ...rows.filter(tr => !days.some(d => d.contains(tr)))]);
+  rows.forEach(tr => { tr.dataset.gid = ''; tr.removeAttribute('data-onclick'); });       // (gone, as far as anything but the eye goes)
 }

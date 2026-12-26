@@ -63,9 +63,9 @@ describe('Reports layout', () => {
     expect(reports).toContain('class="report-gap"');
   });
   it('every range has the same fixed-height grid, so changing the range in settings shifts nothing', () => {
-    expect(css).toMatch(/\.ag-scroll \{ height: 150px; margin: -6px;/);
+    expect(css).toMatch(/\.ag-scroll \{ height: 166px; margin: -6px;/);
     expect(css).toMatch(/\.ag-scroll \{[^}]*padding: 6px/);
-    expect(css).toMatch(/\.ag-none \{ height: 138px/);
+    expect(css).toMatch(/\.ag-none \{ height: 154px/);
     expect(css).toMatch(/\.panel\.ag-card \{ padding: 16px/);
     for (const r of ['1m', 'year', 'all']) expect(String(activityPanel(buys, '2019-01-01', '2026-11-07', { range: r }))).toContain('--agm:14px');
   });
@@ -73,7 +73,7 @@ describe('Reports layout', () => {
     const dash = readFileSync('app/src/features/dashboard.ts', 'utf8'), ov = readFileSync('app/src/pages/overview.ts', 'utf8');
     expect(dash).toMatch(/k === 'activity' && App\.activityRedraw/);
     expect(ov).toMatch(/sec\.replaceWith\(next\)/);
-    expect(ov).toMatch(/const methods = \{ attMore, activityRedraw, nwRedraw \}/);
+    expect(ov).toMatch(/const methods = \{ attMore, activityRedraw, nwRedraw, overviewAgain \}/);
   });
 });
 
@@ -81,5 +81,13 @@ describe('Overview scroller side room', () => {
   it('the page scroller leaves room for card shadows on both sides (desktop 40px, phones 16px)', () => {
     expect(css).toMatch(/#view > \.pg \{[^}]*margin-inline: calc\(-1 \* var\(--pg-side, 40px\)\); padding: var\(--head-gap\) var\(--pg-side, 40px\) var\(--pb\)/);
     expect(css).toMatch(/max-width: 900px\) \{ #view > \.pg \{ --pg-side: 16px/);
+  });
+});
+
+describe('Activity grid trend highlight', () => {
+  it('is instant: a class on the grid, with no fade or opacity on the days', () => {
+    expect(css).toMatch(/\.ag-wrap\.hl \.ag-c:not\(\.on, \.pad\)/);
+    expect(css).not.toMatch(/\.ag-(c|tr)[^{]*\{[^}]*(transition|opacity)/);
+    expect(css).not.toMatch(/\.ag-wrap:has/);
   });
 });

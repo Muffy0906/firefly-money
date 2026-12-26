@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { barChart, paceChart, twoLines, shareChart, sparkBars } from '../app/src/features/charts';
+import { barChart, paceChart, ring, twoLines, shareChart, sparkBars } from '../app/src/features/charts';
 
 const clean = (h: unknown) => { const s = String(h); expect(s).not.toMatch(/NaN|Infinity|undefined/); return s; };
 
@@ -97,5 +97,28 @@ describe('legend swatches match the plotted series', () => {
     expect(String(t)).toContain('class="lg-ln" style="--c:#111;--w:2.6px"'); expect(String(t)).toContain('class="lg-ln" style="--c:#222;--w:2.2px"');
     const p = String(paceChart([1, 2, 3], [1, 2, 3], 30, ['This', 'Last']));
     expect(p).toContain('--c:var(--accent);--w:2.6px'); expect(p).toContain('--c:var(--muted);--w:2px;--o:.7');
+  });
+});
+
+describe('labels that would touch', () => {
+  const xs = (svg: string) => [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" text-anchor="(start|middle|end)">([^<]+)</g)].map(m => ({ x: +m[1], at: m[2], w: m[3].length * 6.6, t: m[3] })).map(l => ({ ...l, from: l.at === 'start' ? l.x : l.at === 'end' ? l.x - l.w : l.x - l.w / 2 }));
+  it('the dates under a daily chart keep clear of each other, whatever the day of the month', () => {
+    for (let n = 2; n <= 31; n++) {
+      const l = xs(clean(twoLines(Array.from({ length: n }, (_, i) => ({ label: 'Dec ' + (i + 1), a: i * 10, b: i * 5 })), ['Earned', 'Spent'], ['a', 'b'], 'x')));
+      l.slice(1).forEach((b, i) => expect(b.from, n + ' days, ' + b.t).toBeGreaterThan(l[i].from + l[i].w));
+    }
+  });
+  it('a year of bars on the narrowest phone writes every other amount, and always the highest', () => {
+    const was = innerWidth; Object.defineProperty(globalThis, 'innerWidth', { value: 320, configurable: true, writable: true });
+    try {
+      const svg = clean(barChart(Array.from({ length: 12 }, (_, i) => ({ label: 'M' + i, v: i === 5 ? 157 : 40 + i })), v => '$' + v, 'x'));
+      const said = [...svg.matchAll(/class="bv" [^>]*>([^<]*)</g)].map(m => m[1]);
+      expect(said[5]).toBe('$157');
+      said.slice(1).forEach((s, i) => expect(!!s && !!said[i]).toBe(false));
+    } finally { Object.defineProperty(globalThis, 'innerWidth', { value: was, configurable: true, writable: true }); }
+  });
+  it('a budget with nothing spent has an empty ring, without a stray dot', () => {
+    expect(clean(ring(0))).not.toMatch(/class="seg/);
+    expect(clean(ring(40))).toMatch(/class="seg/);
   });
 });

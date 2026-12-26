@@ -1,6 +1,7 @@
 import { Html, html, htmlList } from '../core/html';
 import { el, fmtD, isoDate, leadDays, parseIso, todayIso, weekOrder } from '../core/base';
 import { ICON_NEXT, ICON_PREV } from '../core/dom';
+import { growFrom } from '../core/motion';
 
 /* ---------- Date picker ---------- */
 let calInput: HTMLInputElement | null = null, calView = { y: 0, m: 0 };
@@ -13,6 +14,7 @@ function openCal(input: HTMLInputElement) {
   box.hidden = false;
   const top = r.bottom + 6 + box.offsetHeight > innerHeight ? r.top - box.offsetHeight - 6 : r.bottom + 6;
   box.style.top = Math.max(8, top) + 'px'; box.style.left = Math.min(innerWidth - box.offsetWidth - 8, Math.max(8, r.left)) + 'px';
+  growFrom(box, r);
 }
 function drawCal() {
   const { y, m } = calView, first = new Date(y, m, 1), startDow = leadDays(first);
@@ -23,7 +25,12 @@ function drawCal() {
     if (i >= 35 && d.getMonth() !== m) break;
     cells = html`${cells}<button type="button" class="d${d.getMonth() !== m ? ' out' : ''}${iso === tIso ? ' today' : ''}${iso === sel ? ' sel' : ''}" data-d="${iso}">${d.getDate()}</button>`;
   }
-  el('calpop').innerHTML = String(html`<div class="ch"><button type="button" data-nav="-1" aria-label="Previous month">${ICON_PREV}</button><span>${fmtD(first, { month: 'long', year: 'numeric' })}</span><button type="button" data-nav="1" aria-label="Next month">${ICON_NEXT}</button></div><div class="grid7">${htmlList(weekOrder(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']).map(x => html`<span class="dow">${x}</span>`))}${cells}</div><div class="cf"><button type="button" class="link" data-d="${tIso}">Today</button>${input.required ? '' : html`<button type="button" class="link" data-d="">Clear</button>`}</div>`);
+  el('calpop').innerHTML = String(html`<div class="ch"><button type="button" data-nav="-1" aria-label="Previous month">${ICON_PREV}</button><span>${
+    fmtD(first, { month: 'long', year: 'numeric' })}</span><button type="button" data-nav="1" aria-label="Next month">${
+    ICON_NEXT}</button></div><div class="grid7">${
+    htmlList(weekOrder(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']).map(x => html`<span class="dow">${x}</span>`))}${
+    cells}</div><div class="cf"><button type="button" class="link" data-d="${tIso}">Today</button>${
+    input.required ? '' : html`<button type="button" class="link" data-d="">Clear</button>`}</div>`);
 }
 function closeCal() { el('calpop').hidden = true; calInput = null; }
 el('calpop').addEventListener('mousedown', e => e.preventDefault());

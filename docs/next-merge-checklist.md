@@ -4,8 +4,8 @@
 
 ## What is on `next`
 1. **Data layer.** `api()` marks only the saved reads a write can change as out of date (tags from `core/data/query.ts`); a read in flight during a write stays out of date. `QueryClient` exists and is tested but the cache itself is still `api.ts`'s.
-2. **Tests.** `dev/smoke.ts` (`npm run smoke`) replaces the Python smoke test in CI. `dev/smoke_test.py` remains only for README screenshots (`--shots`, used by `pages.yml`). `test/pagegolden.test.ts` compares every page's markup with saved copies.
-3. **Gateway.** `gateway/` (Node, no dependencies) replaces nginx + njs in the `Dockerfile`; the old image is `Dockerfile.nginx`.
+2. **Tests.** `dev/smoke.ts` (`npm run smoke`) replaces the Python smoke test in CI. `dev/smoke_test.py` remains for the online demo (`pages.yml`) and the README screenshots (`--shots`). `test/pagegolden.test.ts` compares every page's markup with saved copies.
+3. **Gateway.** `gateway/` (Node, no dependencies) replaces nginx + njs in the `Dockerfile`. (The nginx version was removed on 25 Dec 2026; the 2.9.0 image is the last one with it.)
 4. **Rendering.** Preact is in the bundle for `render(<Component/>)` (`core/view.ts`). Ported: Recurring (a section of Bills), Scorecard, the Customize bar. Everything else is unchanged `html```.
 5. **To do.** Review, Categorize and Places are one page that asks once per payee (old links still open it). `core/filing.ts` holds the filing rule; the gateway runs it as transactions arrive (`gateway/filer.ts`, `/api/money-filing`).
 6. **Fewer pages.** Five pages are part of others now: Monthly recap in Reports, Recurring in Bills, Unusual charges in To do, Ask in the search, and the map in Transactions. Old links still open the right place (`FOLDED` in `core/dom.ts`).
@@ -34,6 +34,6 @@
 - [ ] Check a reverse-proxy setup (HTTPS in front): the session cookie must be `Secure` (needs `X-Forwarded-Proto: https`).
 - [ ] Compare memory use after a day (relay cache is capped at 64 MB in memory).
 - [ ] Rebase `next` on `main` (the "Speed up Firefly fetches" PR touches `api.ts`); re-run CI.
-- [ ] Merge with a normal merge commit (not squash) so the stages stay readable; tag the previous main as the rollback point; keep `Dockerfile.nginx` for one release so people can roll back.
+- [ ] Merge with a normal merge commit (not squash) so the stages stay readable; tag the previous main as the rollback point (the 2.9.0 image).
 - [ ] Update `unraid/` and TrueNAS descriptions if they mention nginx (none did when checked).
-- [ ] Retake the README pictures (`python3 dev/smoke_test.py --shots docs/screenshots`): most still show the old menu.
+- [x] Retake the README pictures (`python3 dev/smoke_test.py --shots docs/screenshots`): done 25 Dec 2026.

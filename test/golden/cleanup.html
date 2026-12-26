@@ -27,7 +27,7 @@
 </div>
 <p class="lead">1 unused · Shops and people you’ve paid, with no transactions</p>
 <div class="list">
-<label class="row check">
+<label class="row check" data-ctx="#/account/140">
 <input type="checkbox" name="id" value="140" data-onchange="App.cleanupCount(this)">
 <span class="name">Old Gym Membership</span>
 </label>
@@ -43,7 +43,7 @@
 </div>
 <p class="lead">1 unused · Who paid you, with no transactions</p>
 <div class="list">
-<label class="row check">
+<label class="row check" data-ctx="#/account/141">
 <input type="checkbox" name="id" value="141" data-onchange="App.cleanupCount(this)">
 <span class="name">Garage sale</span>
 </label>
@@ -59,7 +59,7 @@
 </div>
 <p class="lead">1 unused · With no transactions or recurring transactions</p>
 <div class="list">
-<label class="row check">
+<label class="row check" data-ctx="#/transactions?category=17">
 <input type="checkbox" name="id" value="17" data-onchange="App.cleanupCount(this)">
 <span class="name">Hobbies</span>
 </label>
@@ -75,7 +75,7 @@
 </div>
 <p class="lead">1 unused · With no transactions. A new budget you haven’t spent from yet shows up here too.</p>
 <div class="list">
-<label class="row check">
+<label class="row check" data-ctx="#/transactions?budget=2">
 <input type="checkbox" name="id" value="2" data-onchange="App.cleanupCount(this)">
 <span class="name">Fun</span>
 </label>

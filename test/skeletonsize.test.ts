@@ -15,7 +15,7 @@ describe('loading placeholders are true to size', () => {
   it('remembers heights only once every card has arrived, and never any numbers', () => {
     expect(src).toContain("d.querySelector('.sk, [aria-busy]')");
     expect(src).toContain('h[skKey(w.dataset.w!)] = Math.round(r * 10) / 10');
-    expect(src.match(/setTimeout\(rememberHeights, 600\)/g)).toHaveLength(3);
+    expect(src.match(/setTimeout\(rememberHeights, 600\)/g)).toHaveLength(2);
   });
   it('draws the net worth placeholder with the chart’s own geometry', () => {
     expect(src).not.toContain('<div class="sk" style="height:56px"></div>');

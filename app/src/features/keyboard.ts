@@ -21,13 +21,6 @@ function kMark(i: number) {
   rows.forEach((r, j) => r.classList.toggle('kfocus', j === S.kIdx));
   rows[S.kIdx].scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
-// A focused row (Tab reaches every row) opens with Enter or Space, like a button
-document.addEventListener('keydown', e => {
-  const tr = e.target instanceof HTMLElement && e.target.matches('tr[data-gid][tabindex]') ? e.target : null;
-  if (!tr || (e.key !== 'Enter' && e.key !== ' ') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (el('drawer').classList.contains('open')) return;
-  e.preventDefault(); e.stopImmediatePropagation(); editTx(tr.dataset.gid!);
-});
 document.addEventListener('keydown', e => {
   if (el('app').hidden || typing(e) || e.metaKey || e.ctrlKey || e.altKey || LS.get('keys', true) === false) return;      // one-letter keys can be switched off (Settings → Appearance)
   if (el('drawer').classList.contains('open') || !el('palette').hidden || el<HTMLDialogElement>('confirm').open || !el('pickpop').hidden) return;
@@ -37,6 +30,7 @@ document.addEventListener('keydown', e => {
   if (k === '[') { e.preventDefault(); return toggleSide(); }
   if (k === 'j' || k === 'ArrowDown' && (S.kIdx ?? -1) >= 0) { e.preventDefault(); return kMark((S.kIdx ?? -1) + 1); }
   if (k === 'k' || k === 'ArrowUp' && (S.kIdx ?? -1) >= 0) { e.preventDefault(); return kMark(Math.max(0, (S.kIdx ?? 0) - 1)); }
+  if (k === 'Enter' && e.target instanceof Element && e.target.closest('a, button, [role=button]')) return;      // that is what Enter is for there
   const i = S.kIdx ?? -1, tr = i >= 0 && kRows()[i]; if (!tr) return;
   if (k === 'Enter' || k === 'o') { e.preventDefault(); editTx(tr.dataset.gid!); }
   else if (k === 'c' || k === 'b') { const n = [...tr.querySelectorAll<HTMLElement>('[data-k="' + (k === 'c' ? 'category' : 'budget') + '"]')].find(x => x.offsetParent !== null); if (n) { e.preventDefault(); pick(n); } }

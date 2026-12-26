@@ -3,9 +3,11 @@ import { billAmountOf, billCurrencies, billPayload, tidyErrors, type BillInput }
 import { billPart, groupBills } from '../app/src/features/billparts';
 import { moneyIn, S } from '../app/src/core/base';
 import { readFileSync } from 'node:fs';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
-const ok: BillInput = { name: 'School Fees', min: '100000', max: '100000', date: '2026-12-05', freq: 'monthly', skip: '0', end: '', ext: '', group: '', notes: '', active: true, currency: 'INR' };
-const mk = (id: string, name: string, cur: string) => ({ id, attributes: { name, amount_min: '1', amount_max: '1', currency_code: cur, repeat_freq: 'monthly', pay_dates: [], paid_dates: [] } });
+const ok: BillInput = { name: 'School Fees', min: '100000', max: '', date: '2026-12-05', freq: 'monthly', every: '1', end: '', ext: '', group: '', notes: '', active: true, currency: 'INR' };
+const mk = (id: string, name: string, cur: string) => raw<FFBill>({ id, attributes: { name, amount_min: '1', amount_max: '1', currency_code: cur, repeat_freq: 'monthly', pay_dates: [], paid_dates: [] } });
 
 describe('bill form payload', () => {
   it('sends the currency and amounts as strings, and no null dates when the bill has none', () => {
@@ -26,6 +28,9 @@ describe('bill form payload', () => {
     expect(tidyErrors({ end_date: e, extension_date: e.map(x => x.replace('end', 'extension')) })).toBe('End date is not a valid date.\nExtension date is not a valid date.');
     expect(tidyErrors({ end_date: ['The end date must be a date after date.', 'The end date must be a date after date.'] })).toBe('End date must be a date after date.');
   });
+  it('takes one amount for a fixed bill and two for one that varies, and “every 2 months” as Firefly’s skip 1', () => {
+    expect(billPayload({ ...ok, max: '120000', every: '2' }, true).body).toMatchObject({ amount_min: '100000', amount_max: '120000', skip: 1 });
+  });
   it('a new bill only sends the dates it has', () => {
     const b = billPayload(ok, false).body!;
     expect('end_date' in b || 'extension_date' in b).toBe(false);
@@ -33,12 +38,12 @@ describe('bill form payload', () => {
   });
   it('refuses what Firefly would refuse', () => {
     expect(billPayload({ ...ok, name: ' ' }, true).error).toMatch(/name/);
-    expect(billPayload({ ...ok, min: '' }, true).error).toMatch(/lowest and highest/);
+    expect(billPayload({ ...ok, min: '' }, true).error).toBe('Enter the amount.');
     expect(billPayload({ ...ok, min: '0' }, true).error).toMatch(/more than zero/);
-    expect(billPayload({ ...ok, min: '200', max: '100' }, true).error).toMatch(/highest amount can’t be below/);
+    expect(billPayload({ ...ok, min: '200', max: '100' }, true).error).toMatch(/can’t be less than the amount/);
     expect(billPayload({ ...ok, date: '' }, true).error).toMatch(/due date/);
-    expect(billPayload({ ...ok, skip: '1.5' }, true).error).toMatch(/whole number/);
-    expect(billPayload({ ...ok, skip: '-1' }, true).error).toMatch(/whole number/);
+    expect(billPayload({ ...ok, every: '1.5' }, true).error).toMatch(/whole number/);
+    expect(billPayload({ ...ok, every: '0' }, true).error).toMatch(/whole number/);
     expect(billPayload({ ...ok, end: '2026-01-01' }, true).error).toMatch(/before its first due date/);
     expect(billPayload({ ...ok, end: '2027-01-01', ext: '2027-02-01' }, true).error).toMatch(/before the bill ends/);
   });

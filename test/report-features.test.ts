@@ -89,6 +89,8 @@ describe('reports', () => {
     expect(compareRange('2026-10-01', '2026-10-31', '')).toBeNull();
   });
   it('writes CSV with quoting', () => {
+    // A name a spreadsheet would run as a formula gets an apostrophe; amounts stay numbers
+    expect(toCsv([['Top payees', '=HYPERLINK("http://x")', -12.5], ['Top payees', '@home', 1], ['Top payees', '-10% Shop', 2]])).toBe('Top payees,"\'=HYPERLINK(""http://x"")",-12.50\r\nTop payees,\'@home,1.00\r\nTop payees,\'-10% Shop,2.00\r\n');
     expect(toCsv([['Section', 'Name', 'Amount'], ['Top payees', 'Joe, "the" plumber', 12.5]])).toBe('Section,Name,Amount\r\nTop payees,"Joe, ""the"" plumber",12.50\r\n');
   });
 });

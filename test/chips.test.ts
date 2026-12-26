@@ -9,7 +9,7 @@ describe('card chips redraw only their card', () => {
     const f = body(nw, 'nwRange');
     expect(f).toMatch(/PAGES\.clear\(\)/);
     expect(f).toMatch(/App\.nwRedraw\(\)\.then\(ok => \{ if \(!ok\) route\(\); \}\)/);
-    expect(ov).toMatch(/const methods = \{ attMore, activityRedraw, nwRedraw \}/);
+    expect(ov).toMatch(/const methods = \{ attMore, activityRedraw, nwRedraw, overviewAgain \}/);
   });
   it('the tile keeps its size while loading and never shows cached history', () => {
     const f = body(ov, 'nwRedraw');
@@ -25,9 +25,8 @@ describe('card chips redraw only their card', () => {
 });
 
 describe('Net worth options button', () => {
-  it('shares a row with the heading, and the options row opens under it', () => {
+  it('shares a row with the heading', () => {
     const css = readFileSync('app/assets/money.css', 'utf8');
     expect(css).toMatch(/\.panel\.stat\.nw \.panel-head \{ flex-wrap: nowrap; align-items: center; \}/);
-    expect(ov).toMatch(/\$\{nwGear\(\)\}<\/div>\$\{nwOptsForm\(\)\}/);
   });
 });

@@ -1,12 +1,17 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Accounts</h1>
+<div class="head-tools">
+<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="New account">New</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">$423,830.16 total</p>
 </div>
 </div>
 <div class="actions">
-<button class="btn primary" data-onclick="App.accountForm(null,'asset')">+ New account</button>
+<button class="btn primary" data-add="New account" data-onclick="App.accountForm(null,'asset')">+ New account</button>
 </div>
 </div>
 <div class="tabs">
@@ -33,22 +38,23 @@
 <strong class="num">24 months</strong>
 <span class="sub-s">of spending covered · $101,215</span>
 </div>
-<dl class="bi-stats">
+<dl class="bi-stats rw-stats">
 <div>
-<dt>Usual month</dt>
-<dd class="num ">$4,297 · avg of 3</dd>
+<dt>Usual month<small>avg of 3</small>
+</dt>
+<dd class="num">$4,297</dd>
 </div>
 <div>
 <dt>Cash alone lasts</dt>
-<dd class="num ">1.1 months</dd>
+<dd class="num">1.1 months</dd>
 </div>
 <div>
 <dt>In cash</dt>
-<dd class="num ">$4,741</dd>
+<dd class="num">$4,741</dd>
 </div>
 <div>
 <dt>In savings</dt>
-<dd class="num ">$96,475</dd>
+<dd class="num">$96,475</dd>
 </div>
 </dl>
 <div class="mh-fund">
@@ -79,56 +85,51 @@
 </tr>
 </thead>
 <tbody>
-<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/8')">
+<tr class="click" data-onclick="App.go('#/account/8')">
 <td class="desc">
 <span class="acct">
-<span class="av sm" style="--h:22" aria-hidden="true">B<img class="logo" src="logo/brokerage.com" data-d="brokerage.com" alt="" loading="lazy" decoding="async">
-</span>
-<span class="nm">Brokerage</span>
+<span class="av sm" style="--h:22" aria-hidden="true">B</span>
+<a class="nm open-row" href="#/account/8" data-onclick="event.stopPropagation()">Brokerage</a>
 </span>
 </td>
 <td class="hide-s neutral">Savings</td>
 <td class="amt">$37,614.88</td>
 </tr>
-<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/7')">
+<tr class="click" data-onclick="App.go('#/account/7')">
 <td class="desc">
 <span class="acct">
-<span class="av sm" style="--h:269" aria-hidden="true">EF<img class="logo" src="logo/emergencyfund.com" data-d="emergencyfund.com" alt="" loading="lazy" decoding="async">
-</span>
-<span class="nm">Emergency Fund</span>
+<span class="av sm" style="--h:269" aria-hidden="true">EF</span>
+<a class="nm open-row" href="#/account/7" data-onclick="event.stopPropagation()">Emergency Fund</a>
 </span>
 </td>
 <td class="hide-s neutral">Savings</td>
 <td class="amt">$6,950.00</td>
 </tr>
-<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/1')">
+<tr class="click" data-onclick="App.go('#/account/1')">
 <td class="desc">
 <span class="acct">
-<span class="av sm" style="--h:206" aria-hidden="true">EC<img class="logo" src="logo/everyday.com" data-d="everyday.com" alt="" loading="lazy" decoding="async">
-</span>
-<span class="nm">Everyday Checking</span>
+<span class="av sm" style="--h:206" aria-hidden="true">EC</span>
+<a class="nm open-row" href="#/account/1" data-onclick="event.stopPropagation()">Everyday Checking</a>
 </span>
 </td>
 <td class="hide-s neutral">Checking / default</td>
 <td class="amt">$4,740.69</td>
 </tr>
-<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/2')">
+<tr class="click" data-onclick="App.go('#/account/2')">
 <td class="desc">
 <span class="acct">
-<span class="av sm" style="--h:304" aria-hidden="true">HY<img class="logo" src="logo/highyield.com" data-d="highyield.com" alt="" loading="lazy" decoding="async">
-</span>
-<span class="nm">High-Yield Savings</span>
+<span class="av sm" style="--h:304" aria-hidden="true">HY</span>
+<a class="nm open-row" href="#/account/2" data-onclick="event.stopPropagation()">High-Yield Savings</a>
 </span>
 </td>
 <td class="hide-s neutral">Savings</td>
 <td class="amt">$89,524.59</td>
 </tr>
-<tr class="click" tabindex="0" role="link" data-onclick="App.go('#/account/14')">
+<tr class="click" data-onclick="App.go('#/account/14')">
 <td class="desc">
 <span class="acct">
-<span class="av sm" style="--h:17" aria-hidden="true">RF<img class="logo" src="logo/retirementfund.com" data-d="retirementfund.com" alt="" loading="lazy" decoding="async">
-</span>
-<span class="nm">Retirement Fund</span>
+<span class="av sm" style="--h:17" aria-hidden="true">RF</span>
+<a class="nm open-row" href="#/account/14" data-onclick="event.stopPropagation()">Retirement Fund</a>
 </span>
 </td>
 <td class="hide-s neutral">Savings</td>

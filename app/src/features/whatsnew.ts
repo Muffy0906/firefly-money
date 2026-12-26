@@ -2,6 +2,10 @@ import { type Html, html, htmlList } from '../core/html';
 import { App, S, el } from '../core/base';
 import { LS } from '../core/helpers';
 import { buzz } from '../core/haptics';
+import { closeDialog } from '../core/motion';
+import { focusOn } from '../core/router';
+import { currentTheme } from '../core/themevars';
+import { type Show, hero, play, tiles } from './showcase';
 
 /* ================= What's new: shown once after each update to a new version ================= */
 // The version comes from the build stamp (meta money-version), e.g. "v2.1.0 (c78fd51 · 2026-11-02)" for a release image.
@@ -9,7 +13,8 @@ import { buzz } from '../core/haptics';
 // release in NOTES. Someone who used an older version sees the popup once, on the first open after each update.
 // A brand-new install skips it (they have the whole app to discover) and just remembers the version.
 // With each release, add its highlights to NOTES (keep them in step with the release notes). A version without
-// highlights here still gets the popup, with a short note and a link to its release notes.
+// highlights here still gets the popup, with a short note and a link to its release notes. A big release can have a `show`
+// in place of the list: a hero and a drawn tile per change (features/showcase.ts).
 const ICONS: Record<string, Html> = {
   glass: html`<path d="M12 3.5c3 3.4 5.5 6.6 5.5 9.8a5.5 5.5 0 0 1-11 0c0-3.2 2.5-6.4 5.5-9.8z"/><path d="M9.4 14.2a2.7 2.7 0 0 0 2.4 2.4"/>`,
   bento: html`<rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5" rx="2"/><rect x="13" y="10.5" width="7.5" height="10" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/>`,
@@ -24,8 +29,31 @@ const ICONS: Record<string, Html> = {
   calendar: html`<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M10 15h4M12.5 13.2L14.3 15l-1.8 1.8"/>`,
   globe: html`<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5z"/>`,
 };
-type Notes = { lead: string, items: [string, string, string][] };
+type Notes = { lead: string, items: [string, string, string][] } | { show: Show };
 const NOTES: Record<string, Notes> = {
+  '3.0.0': { show: {
+    title: 'Meet the Soft theme', text: 'A calm, light look where everything is round: cards rise off the page, fields press into it.',
+    tiles: [
+      { pic: 'focus', wide: true, title: 'Focus mode', text: 'One switch pares every page down to its key numbers and trends. Switch it off in Settings and your own layout is back.', act: ['focus', 'Turn on Focus mode'] },
+      { pic: 'phone', wide: true, title: 'Made for your thumb', text: 'On phones, a new bar sits around the + button, folds away as you scroll and comes back when you need it.' },
+      { pic: 'filing', title: 'It learns your habits', text: 'After three from the same payee, the next one is ready to file. Or let your server file it as it arrives.', act: ['filing', 'Open To do'] },
+      { pic: 'menu', title: 'Right-click anything', text: 'Or touch and hold. Transactions, accounts, budgets and cards show what you can do with them.' },
+      { pic: 'short', title: 'Less scrolling', text: 'Reports and Budgets are about half as long, with one card where there were four.' },
+      { pic: 'trust', title: 'Honest numbers', text: 'Many fixes to totals, bills, loans and refunds. A figure that can’t be read says so instead of showing zero.' },
+      { pic: 'words', title: 'Now in Italian', text: 'Six languages to choose from. Thanks to Timmy93 for the translation.', act: ['language', 'Choose a language'] },
+      { pic: 'server', title: 'A new server inside', text: 'Same settings, one small container. Logos, maps, weather and exchange rates now need you to be signed in.' },
+    ],
+    also: ['Saved searches', 'Search by amount', 'Files on transactions', 'Undo after adding', 'Smoother moves between pages', 'Richer colours on wide-colour screens'],
+  } },
+  '2.9.0': { lead: 'Make the app look your way, forecasts from your daily spending, and faster everyday entry.', items: [
+    ['glass', 'Your look', 'Text size, corner roundness, accent swatches, theme by time of day and a new Neumorphic coral theme. Try a theme across pages, then save or cancel.'],
+    ['sliders', 'Your menu', 'Put the menu left, right, top or bottom, reorder or hide pages, and choose the phone tab bar.'],
+    ['globe', 'Chinese translations', 'Simplified and Traditional Chinese join the interface languages.'],
+    ['pulse', 'Better forecasts', 'Budgets and Forecast predict the month from daily spending, set one-offs apart and detect income by its usual amount.'],
+    ['list', 'Faster to add', 'One-tap recent expenses, the usual amount for a payee, SMS paste, undo, and totals for filtered transactions.'],
+    ['phone', 'Lighter and smoother', 'The Overview makes far fewer requests, long lists load in pages, and the page title shrinks as you scroll on a phone.'],
+    ['lens', 'Fixes', 'New transactions get the current time, budget cards match in height and shared copies stay current.'],
+  ] },
   '2.8.1': { lead: 'Cleaner money amounts, a smarter spending map, and layout fixes on phones.', items: [
     ['globe', 'Spending map', 'Pins group by place with real counts and cluster when zoomed out. The card stack has more breathing room.'],
     ['sliders', 'Money formatting', 'Amounts use each currency\'s own decimals, so yen and other zero-decimal currencies no longer show .00.'],
@@ -131,20 +159,34 @@ function whatsNew(force?: boolean) {
     const d = el<HTMLDialogElement>('whatsNew');
     if (!d || d.open) return;
     if (!force && (el('drawer').classList.contains('open') || el<HTMLDialogElement>('confirm').open || document.hidden)) return;
-    d.innerHTML = String(html`<header><div><div class="eyebrow">What’s new</div><h3 id="wnTitle">Money ${ver}</h3></div><button type="button" class="round wn-x" aria-label="Close" data-onclick="App.whatsNewClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header>
-<p class="wn-lead">${notes ? notes.lead : 'This update brings fixes and smaller improvements. The release notes have the details.'}</p>
-${notes ? html`<ul class="wn-list">${htmlList(notes.items.map(([ic, t, s]) => html`<li><span class="wn-ic">${svg(ic)}</span><div><strong>${t}</strong><span>${s}</span></div></li>`))}</ul>` : ''}
-<div class="btns"><a class="btn" href="https://github.com/Muffy0906/firefly-money/releases/tag/v${ver}" target="_blank" rel="noopener">All the changes</a><button type="button" class="btn primary" data-onclick="App.whatsNewClose()">Got it</button></div>`);
+    const show = notes && 'show' in notes ? notes.show : null, name = html`What’s new in Money ${ver}`;
+    const close = html`<button type="button" class="round wn-x${show ? ' wn-soft' : ''}" aria-label="Close" data-onclick="App.whatsNewClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
+    const body = show ? html`<div class="wn-scroll">${hero(show, name, close, currentTheme() === 'soft')}${tiles({ ...show, tiles: show.tiles.map(t => t.pic === 'focus' && focusOn() ? { ...t, act: undefined } : t) })}</div>`
+      : html`<header><div><div class="eyebrow">What’s new</div><h3 id="wnTitle">Money ${ver}</h3></div>${close}</header>
+<p class="wn-lead">${notes && 'lead' in notes ? notes.lead : 'This update brings fixes and smaller improvements. The release notes have the details.'}</p>
+${notes && 'items' in notes ? html`<ul class="wn-list">${htmlList(notes.items.map(([ic, t, s]) => html`<li><span class="wn-ic">${svg(ic)}</span><div><strong>${t}</strong><span>${s}</span></div></li>`))}</ul>` : ''}`;
+    d.classList.toggle('wn-show', !!show);
+    d.innerHTML = String(html`${body}
+<div class="btns"><a class="btn" href="https://github.com/Muffy0906/firefly-money/releases/tag/v${ver}" target="_blank" rel="noopener">All the changes</a><button type="button" class="btn${show ? '' : ' primary'} wn-done" data-onclick="App.whatsNewClose()">Got it</button></div>`);
     d.setAttribute('aria-labelledby', 'wnTitle');
     d.onclose = () => LS.set('seenVersion', ver);
+    d.oncancel = e => { e.preventDefault(); whatsNewClose(); };
     d.onclick = e => { if (e.target === d) whatsNewClose(); };   // a tap on the backdrop
     d.showModal();
-    d.querySelector<HTMLElement>('.btn.primary')!.focus({ preventScroll: true });
+    d.querySelector<HTMLElement>('.wn-done')!.focus({ preventScroll: true });
+    if (show) play(d);
   }, force ? 0 : 900);
 }
-function whatsNewClose() { buzz(); el<HTMLDialogElement>('whatsNew').close(); }
+function whatsNewClose() { buzz(); closeDialog(el<HTMLDialogElement>('whatsNew')); }
+// A picture's own button: closes this and does what it shows. The theme opens as a preview, to save or cancel (core/login.ts)
+function whatsNewGo(what: string) {
+  whatsNewClose();
+  if (what === 'soft') App.tryTheme('soft');
+  else if (what === 'focus') void App.focusMode(true);
+  else location.hash = what === 'filing' ? '#/review' : '#/settings?s=look';
+}
 
-const methods = { whatsNew, whatsNewClose };
+const methods = { whatsNew, whatsNewClose, whatsNewGo };
 Object.assign(App, methods);
 type Methods = typeof methods;
 declare module '../core/base' { interface AppApi extends Methods {} }

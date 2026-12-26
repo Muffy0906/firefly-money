@@ -1,9 +1,9 @@
 import { html, htmlList } from '../core/html';
 import { PAGES } from '../core/api';
 import { App, S, el } from '../core/base';
-import { vt, vtName } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { LS } from '../core/helpers';
+import { ENTER, glide, home, reveal, roomFor, scrollOver, still } from '../core/motion';
 import { route } from '../core/router';
 import { GRID, ROW, type Tile, gridDrop, gridSettle, snapStep } from './grid';
 import { tilePreview } from './tilepreview';
@@ -17,25 +17,32 @@ import { dashBar } from './dashbar';
 const DASH_WIDE = ['flow', 'cashflow', 'recent'];
 export const DASH_NAMES: Record<string, string> = { safe: 'Safe to spend', attention: 'Needs attention', spending: 'Where it went', budgets: 'Budgets', cash: 'Cash & savings', cards: 'Credit cards',
   loans: 'Loans', bills: 'Coming up', heatmap: 'Daily spending', activity: 'Activity', flow: 'Money flow', cashflow: 'Cash flow', recent: 'Recent transactions',
-  payees: 'Top payees', income: 'Income sources', goals: 'Savings goals', networth: 'Net worth', pace: 'Spending pace', savings: 'Savings rate',
-  trends: 'Category trends', subs: 'Subscriptions', habits: 'Habits', scorecard: 'Money personality', scSavings: 'Savings rating', scConsistency: 'Consistency rating', scBills: 'Bills on time rating', scCushion: 'Cushion rating', scTidiness: 'Tidiness rating', scDebt: 'Debt rating', spent: 'Spent', earned: 'Earned', insights: 'Insights' };
+  payees: 'Top payees', income: 'Income sources', goals: 'Piggy banks', networth: 'Net worth', pace: 'Spending pace', savings: 'Savings rate',
+  trends: 'Category trends', subs: 'Repeating charges', habits: 'Habits', scorecard: 'Money personality', scSavings: 'Savings rating',
+  scConsistency: 'Consistency rating', scBills: 'Bills on time rating', scCushion: 'Cushion rating', scTidiness: 'Tidiness rating', scDebt: 'Debt rating',
+  spent: 'Spent', earned: 'Earned', insights: 'Insights' };
 // One line on each card, for the Add cards list in Customize
 const DASH_ABOUT: Record<string, string> = { safe: 'What you can spend until payday', attention: 'Drafts, bills due, budgets running out',
   spending: 'Spending by category', budgets: 'How each budget is doing', cash: 'Bank account balances', cards: 'What you owe on each card',
   loans: 'Loan balances and payoff', bills: 'Bills due soon', heatmap: 'A calendar of what you spent each day', activity: 'A grid of every day you spent, stronger colour when you spend more', flow: 'Income flowing into spending',
   cashflow: 'Earned vs. spent by month', recent: 'Your latest transactions', payees: 'Who you paid the most', income: 'Where your money came from',
-  goals: 'Piggy bank progress', networth: 'Net worth over time', pace: 'This month’s spending against last month, day by day',
+  goals: 'What you’re saving for', networth: 'Net worth over time', pace: 'This month’s spending against last month, day by day',
   savings: 'How much of your income you kept, month by month', trends: 'Your biggest categories over the last months',
-  spent: 'What you spent, against last month', earned: 'What came in and how much you kept', insights: 'What changed this month', subs: 'What your subscriptions cost, price rises and quiet ones', habits: 'Streaks, this week’s challenges and a short to-do', scorecard: 'Your money personality, with a way to share it', scSavings: 'How much of what came in you kept', scConsistency: 'How steady your monthly spending is', scBills: 'How many bills were paid when due',
+  spent: 'What you spent, against last month', earned: 'What came in and how much you kept', insights: 'What changed this month',
+  subs: 'What subscriptions and other regular charges cost, price rises and quiet ones', habits: 'Streaks, this week’s challenges and a short to-do',
+  scorecard: 'Your money personality, with a way to share it', scSavings: 'How much of what came in you kept',
+  scConsistency: 'How steady your monthly spending is', scBills: 'How many bills were paid when due',
   scCushion: 'How many months your cash and savings cover', scTidiness: 'How many purchases have a category', scDebt: 'Whether what you owe is going down' };
 // A new Overview starts with these, in this order; the rest are one tap away under Customize → Add cards
-// (rows of tiles about as tall as each other: the numbers, then the two short cards, then the charts with the lists)
-const DASH_DEFAULT = ['networth', 'spent', 'earned', 'safe', 'attention', 'spending', 'budgets', 'bills', 'insights', 'cashflow', 'activity', 'habits'];
+// (what to act on first: what is safe to spend and what needs attention. Then the numbers, then the charts with the lists,
+// in rows of tiles about as tall as each other)
+const DASH_DEFAULT = ['safe', 'attention', 'spent', 'earned', 'networth', 'spending', 'budgets', 'bills', 'insights', 'cashflow', 'activity', 'habits'];
 // Each card's bento size: s is a quarter of a wide screen (a sixth of a big one, half a phone), m twice that, l the full width
 type Size = 's' | 'm' | 'l';
 const DASH_SIZE: Record<string, Size> = { spent: 's', earned: 's', budgets: 's', bills: 's', subs: 's', scSavings: 's', scConsistency: 's', scBills: 's', scCushion: 's', scTidiness: 's', scDebt: 's', insights: 'l', cashflow: 'l', heatmap: 'l', activity: 'l', flow: 'l', recent: 'l' };
 const SIZES: Size[] = ['s', 'm', 'l'];
 const sizeOf = (L: DashLayout, k: string): Size => SIZES.includes((L.size || {})[k] as Size) ? (L.size || {})[k] as Size : DASH_SIZE[k] || 'm';
+export const tileSize = (k: string): Size => sizeOf(dashLayout(), k);
 // Rough card heights, only used to deal cards into columns evenly the first time
 const DASH_EST: Record<string, number> = { spent: 170, earned: 170, insights: 200, safe: 200, attention: 200, spending: 640, budgets: 300, cash: 300, cards: 290, loans: 250, bills: 220, heatmap: 420, activity: 330, payees: 640, income: 260, goals: 260, networth: 330,
   pace: 380, savings: 330, trends: 420, subs: 200, habits: 330, scorecard: 200, scSavings: 170, scConsistency: 170, scBills: 170, scCushion: 170, scTidiness: 170, scDebt: 170 };
@@ -161,9 +168,10 @@ const dashOrder = (L: DashLayout, keys: string[]) => {
 // Outside Customize every tile rises as far as it can, so empty space (from a tile moved down, hidden, or shorter
 // than before) always closes up; while customizing, gaps stay where you leave them until you're done.
 type TileEl = HTMLElement & { _g?: Tile };
+const tilesIn = (d: HTMLElement) => [...d.querySelectorAll<TileEl>(':scope > .w[data-w]')];
 function gridLayout(d: HTMLElement, over?: Tile | null) {
   const gap = parseFloat(getComputedStyle(d).columnGap) || 20, pack = !d.classList.contains('editing');
-  const ts = [...d.querySelectorAll<TileEl>(':scope > .w')].map(el => {
+  const ts = tilesIn(d).map(el => {
     const t: any = { el, k: el.dataset.w, x: Number(el.dataset.gx), y: Number(el.dataset.gy), w: Number(el.dataset.gw), float: pack || el.dataset.float === '1' };
     if (over && over.k === t.k) Object.assign(t, over, { float: false });
     el.style.gridColumn = (t.x + 1) + ' / span ' + t.w;
@@ -177,7 +185,7 @@ function gridLayout(d: HTMLElement, over?: Tile | null) {
 // Keep where the tiles are now as their saved spots
 function gridKeep(d: HTMLElement) {
   const L = dashLayout(), free = { ...L.free };
-  d.querySelectorAll<TileEl>(':scope > .w').forEach(el => {
+  tilesIn(d).forEach(el => {
     const t = el._g; if (!t) return;
     el.dataset.gx = String(t.x); el.dataset.gy = String(t.y); el.dataset.gw = String(t.w); delete el.dataset.float;
     free[t.k] = [t.x, t.y, t.w];
@@ -191,14 +199,26 @@ function phoneCards(cards: [Size, unknown][]) {
   let used = 0; const cut = cards.findIndex(([z]) => (used += z === 's' ? 1 : 2) > PHONE_SLOTS);
   if (cut < 0 || cut >= cards.length - 1) return htmlList(cards.map(c => c[1]));
   const more = cards.length - cut;
-  return html`${htmlList(cards.slice(0, cut).map(c => c[1]))}<div class="dash-rest" id="dashRest"${S.dashMore ? '' : ' hidden'}>${htmlList(cards.slice(cut).map(c => c[1]))}</div><button type="button" class="btn dash-more" data-more="${more}" data-onclick="App.dashMore(this)">${S.dashMore ? 'Show fewer' : 'Show ' + more + ' more'}</button>`;
+  return html`${htmlList(cards.slice(0, cut).map(c => c[1]))}<div class="dash-rest" id="dashRest"${S.dashMore ? '' : ' hidden'}>${
+    htmlList(cards.slice(cut).map(c => c[1]))}</div><button type="button" class="btn dash-more" data-more="${more}" data-onclick="App.dashMore(this)">${
+    S.dashMore ? 'Show fewer' : 'Show ' + more + ' more'}</button>`;
 }
 function dashMore(b: HTMLElement) {
-  S.dashMore = !S.dashMore; el('dashRest').hidden = !S.dashMore;
-  b.textContent = S.dashMore ? 'Show fewer' : 'Show ' + b.dataset.more + ' more';
-  if (!S.dashMore) el('dash').scrollIntoView({ block: 'start' });
+  const rest = el('dashRest'), tiles = [...rest.children] as HTMLElement[], open = S.dashMore = !S.dashMore;
+  b.textContent = open ? 'Show fewer' : 'Show ' + b.dataset.more + ' more';
+  if (open) { rest.classList.remove('closing'); roomFor(tiles, () => { rest.hidden = false; }); return; }
+  // Fewer: back up to the first card; the ones that go fade on the way, and give up their room once they are out of sight
+  const pg = b.closest<HTMLElement>('.pg'), d = el('dash'); rest.hidden = true;
+  if (!pg || still()) { d.scrollIntoView({ block: 'start' }); return; }
+  rest.classList.add('closing');
+  tiles.forEach(t => { t.inert = true; t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }); });
+  scrollOver(pg, Math.max(0, d.getBoundingClientRect().top - pg.getBoundingClientRect().top + pg.scrollTop - 100), () => {       // (100: with the row above it in sight)
+    rest.classList.remove('closing'); tiles.forEach(t => { t.inert = false; t.getAnimations?.().forEach(a => a.cancel()); });
+  });
 }
-function dashButton() { return S.dashEdit ? '' : html`<button class="btn small dash-edit" data-onclick="App.dashEdit(true)" title="Move, resize or hide cards" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`; }
+function dashButton() {
+  return S.dashEdit ? '' : html`<button class="btn small dash-edit" data-onclick="App.dashEdit(true)" title="Move, resize or hide cards" aria-label="Customize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customize</span></button>`;
+}
 function dashboard(W: [string, unknown][]) {
   const L = dashLayout(), keys = W.map(w => w[0]), map = Object.fromEntries(W), wide = L.wide || DASH_WIDE, edit = !!S.dashEdit, n = dashCount(L);
   const grid = gridMode(L), units = bentoUnits(), wideScreen = viewWidth() >= 700, order = dashOrder(L, keys), on = (k: string) => !!map[k] && !tileOff(L, k);
@@ -227,13 +247,33 @@ function dashboard(W: [string, unknown][]) {
   const card = (k: string) => {
     const body = map[k]; if (!body || tileOff(L, k)) return '';     // cards that are off wait in Customize's Add cards list
     const g = spot[k], z = sizeOf(L, k), name = DASH_NAMES[k] || k;
-    if (grid) return html`<div class="w ${z}" data-w="${k}" data-gx="${g.x}" data-gy="${g.y}" data-gw="${g.w}"${g.float ? html` data-float="1"` : ''} style="grid-column:${g.x + 1} / span ${g.w};grid-row:${g.y + 1} / span ${g.h}">${edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashWide('${k}')">${g.w === GRID ? 'Narrow' : 'Wide'}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${tileOptsPanel(k)}<span class="rsz" title="Drag to resize" aria-hidden="true"></span>` : ''}${body}</div>`;
-    return html`<div class="w ${z}" data-w="${k}"${span[k] ? html` style="grid-column:span ${span[k]}"` : ''}>${edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashMove('${k}', -1)" aria-label="Move ${name} up" title="Move up">↑</button><button type="button" class="wbtn" data-onclick="App.dashMove('${k}', 1)" aria-label="Move ${name} down" title="Move down">↓</button><button type="button" class="wbtn" data-onclick="App.dashSize('${k}')" title="Change its size">Size: ${sizeLabel(z, units)}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${tileOptsPanel(k)}` : ''}${body}</div>`;
+    if (grid)
+      return html`<div class="w ${z}" data-w="${k}" data-gx="${g.x}" data-gy="${g.y}" data-gw="${g.w}"${
+        g.float ? html` data-float="1"` : ''} style="grid-column:${g.x + 1} / span ${g.w};grid-row:${g.y + 1} / span ${g.h}">${
+        edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${
+          optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashWide('${k}')">${
+          g.w === GRID ? 'Narrow' : 'Wide'}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${
+          tileOptsPanel(k)}<span class="rsz" title="Drag to resize" aria-hidden="true"></span>` : ''
+        }${
+        body}</div>`;
+    return html`<div class="w ${z}" data-w="${k}"${span[k] ? html` style="grid-column:span ${span[k]}"` : ''}>${
+      edit ? html`<div class="wctl"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span><strong>${name}</strong><span class="grow"></span>${
+        optsButton(k)}<button type="button" class="wbtn" data-onclick="App.dashMove('${k}', -1)" aria-label="Move ${
+        name} up" title="Move up">↑</button><button type="button" class="wbtn" data-onclick="App.dashMove('${k}', 1)" aria-label="Move ${
+        name} down" title="Move down">↓</button><button type="button" class="wbtn" data-onclick="App.dashSize('${k}')" title="Change its size">Size: ${
+        sizeLabel(z, units)}</button><button type="button" class="hbtn" data-onclick="App.dashHide('${k}')">Hide</button></div>${tileOptsPanel(k)}` : ''
+      }${
+      body}</div>`;
   };
   const tiles = order.filter(on).map(k => [sizeOf(L, k), card(k)] as [Size, unknown]).filter(t => t[1]);
   const body = grid ? htmlList(keys.map(card)) : edit || wideScreen ? htmlList(tiles.map(t => t[1])) : phoneCards(tiles);
   const offs = keys.filter(k => map[k] && tileOff(L, k));
-  return html`<div class="dash-wrap" data-n="${n}" style="--n:${n}">${edit ? dashBar({ grid, units, wideScreen, cols: String(L.cols || ''), colChoices: DASH_COLS, adds: offs.map(k => ({ key: k, name: DASH_NAMES[k] || k, about: DASH_ABOUT[k] || '', preview: tilePreview(k) })) }) : ''}<div class="cards ${grid ? 'grid' : 'bento'}${edit ? ' editing' : ''}" id="dash" data-n="${n}" data-mode="${grid ? 'grid' : 'bento'}" data-units="${units}" style="--units:${units};--cols:${units * BENTO_SUB}"${L.cols ? html` data-cols="${String(L.cols)}"` : ''}>${body}</div></div>`;
+  return html`<div class="dash-wrap" data-n="${n}" style="--n:${n}">${
+    edit ? dashBar({ grid, units, wideScreen, cols: String(L.cols || ''), colChoices: DASH_COLS,
+      adds: offs.map(k => ({ key: k, name: DASH_NAMES[k] || k, about: DASH_ABOUT[k] || '', preview: tilePreview(k) })) }) : ''
+    }<div class="cards ${
+    grid ? 'grid' : 'bento'}${edit ? ' editing' : ''}" id="dash" data-n="${n}" data-mode="${grid ? 'grid' : 'bento'}" data-units="${units}" style="--units:${
+    units};--cols:${units * BENTO_SUB}"${L.cols ? html` data-cols="${String(L.cols)}"` : ''}>${body}</div></div>`;
 }
 // Keep the change `mut` makes, and while customizing on a phone the tile order on the page (hidden tiles are not on it,
 // so they keep their place in the order)
@@ -241,7 +281,7 @@ function dashSave(mut?: (L: DashLayout) => void) {
   const L = dashLayout(), d = el('dash');
   L.v = 3;
   if (d && d.classList.contains('editing') && d.classList.contains('bento')) {
-    const now = [...d.querySelectorAll<HTMLElement>(':scope > .w')].map(w => w.dataset.w!);
+    const now = tilesIn(d).map(w => w.dataset.w!);
     let i = 0; const was = L.order.length ? L.order : DASH_DEFAULT;
     L.order = was.map(k => now.includes(k) ? now[i++] : k).concat(now.slice(i)).filter((k, j, a) => a.indexOf(k) === j);
   }
@@ -249,29 +289,26 @@ function dashSave(mut?: (L: DashLayout) => void) {
   if (mut) mut(L);
   LS.set('dash', L); return L;
 }
-function dashAnimate(fn: () => void) {
-  const ws = [...document.querySelectorAll<HTMLElement>('#dash .w')];
-  vt('dash', fn, () => ws.forEach(w => { vtName(w, 'dw-' + w.dataset.w); w.style.setProperty('view-transition-class', 'dw'); }));
-}
-const dashRedraw = () => { S.pageKey = ''; PAGES.clear(); route(); };
+// Draws the Overview again in place: the cards go from where they are to where they belong now. It takes what the page has already
+// (overview.ts), so it answers at once; only a card that wasn't there before has to wait for its numbers.
+// hold: what stays where it is on screen, so you can press the same button again
+function dashRedraw(hold: HTMLElement | 'top' | null = null) { S.hold = hold; PAGES.clear(); if (!App.overviewAgain?.()) route(); }
 let dashBefore: string | null = null;      // the layout as it was when Customize opened, for Cancel
 function dashEdit(on: boolean) {
   const d = el('dash');
   if (on) dashBefore = JSON.stringify(LS.get('dash', {}) || {}); else dashBefore = null;
   if (!on && d && d.classList.contains('grid')) {      // done: close the gaps and keep the tidy layout
-    d.querySelectorAll(':scope > .w').forEach((w: any) => { w.dataset.float = '1'; });
-    gridLayout(d); gridKeep(d);
+    tilesIn(d).forEach(w => { w.dataset.float = '1'; });
+    gridMove(d);
   }
-  S.dashEdit = on; dashRedraw();
+  S.dashEdit = on; dashRedraw('top');
 }
 const dashCard = (k: string): any => document.querySelector('#dash [data-w="' + k + '"]');
 // Size: half or full width on a phone; small, medium or the whole row on a wide screen
 const sizeLabel = (z: Size, units: number) => units === 2 ? z === 's' ? 'Full' : 'Half' : 'Size ' + z.toUpperCase();
 function dashSize(k: string) {
   const units = bentoUnits(), next = (z: Size): Size => units === 2 ? z === 's' ? 'm' : 's' : SIZES[(SIZES.indexOf(z) + 1) % 3];
-  const L = dashSave(x => { x.size = { ...x.size, [k]: next(sizeOf(x, k)) }; }), w = dashCard(k); if (!w) return;
-  const z = sizeOf(L, k);
-  dashAnimate(() => { w.classList.remove(...SIZES); w.classList.add(z); w.querySelector('.wbtn').textContent = sizeLabel(z, units); });
+  dashSave(x => { x.size = { ...x.size, [k]: next(sizeOf(x, k)) }; }); dashRedraw(dashCard(k));
 }
 function dashWide(k: string) {
   const w = dashCard(k), d = el('dash'); if (!w || !d.classList.contains('grid')) return;
@@ -283,7 +320,7 @@ function dashWide(k: string) {
 // ⚙: show or hide a tile's settings
 function dashOpts(k: string) {
   S.dashOptsOpen = S.dashOptsOpen === k ? null : k;
-  document.querySelectorAll('#dash .wopts').forEach((p: any) => { p.hidden = p.closest('.w').dataset.w !== S.dashOptsOpen; });
+  document.querySelectorAll<HTMLElement>('#dash .wopts').forEach(p => reveal(p, p.closest<HTMLElement>('.w')!.dataset.w === S.dashOptsOpen));
 }
 // Change one setting: save it and redraw (the tile may need different data); its settings stay open
 function dashOpt(k: string, id: string, v: string | number | boolean) {
@@ -297,11 +334,11 @@ function dashOpt(k: string, id: string, v: string | number | boolean) {
 }
 // Hide a card, or add it back (from Add cards): it moves between the cards and that list, and comes back where it was
 function dashHide(k: string) {
-  const d = el('dash');
+  const d = el('dash'), gone = dashCard(k);
   let under = -1;      // freeform: pin the tiles where they are and put the new one, full width, under the lowest
-  if (d && d.classList.contains('grid') && tileOff(dashLayout(), k)) {
+  if (d && d.classList.contains('grid') && !gone) {
     gridKeep(d);
-    d.querySelectorAll<TileEl>(':scope > .w').forEach(w => { if (w._g) under = Math.max(under, w._g.y + w._g.h); });
+    tilesIn(d).forEach(w => { if (w._g) under = Math.max(under, w._g.y + w._g.h); });
   }
   dashSave(x => {
     const add = tileOff(x, k), shown = (x.shown || []).filter(y => y !== k);
@@ -316,7 +353,7 @@ function dashHide(k: string) {
     x.hidden = x.hidden.filter(y => y !== k).concat(add ? [] : [k]);
     x.shown = add && !DASH_DEFAULT.includes(k) ? [...shown, k] : shown;
   });
-  buzz(8); dashRedraw();
+  buzz(8); dashRedraw(gone && gone.previousElementSibling);       // (the Add cards list above gets longer: what is on screen stays there)
 }
 // Move a card one place up or down among the cards that are showing (the keyboard's way to do what dragging does)
 function dashMove(k: string, dir: number) {
@@ -325,7 +362,7 @@ function dashMove(k: string, dir: number) {
     if (i < 0 || j < 0 || j >= shown.length) return;
     const a = ord.indexOf(k), b = ord.indexOf(shown[j]); [ord[a], ord[b]] = [ord[b], ord[a]]; x.order = ord;
   });
-  buzz(6); dashRedraw();
+  buzz(6); dashRedraw(dashCard(k));
 }
 function dashCols(c: string) {
   const grid = el('dash') && el('dash').classList.contains('grid');      // freeform: start over from that many columns
@@ -333,75 +370,76 @@ function dashCols(c: string) {
 }
 // Freeform: put a tile at a new spot (others make room, animated) and keep the result
 function gridMove(d: HTMLElement, over?: Tile) {
-  const ws = [...d.querySelectorAll<HTMLElement>(':scope > .w')], was = new Map(ws.map(w => [w, w.getBoundingClientRect()]));
-  gridLayout(d, over); gridKeep(d);
-  ws.forEach(w => {
-    const a = was.get(w)!, b = w.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
-    if (!dx && !dy) return;
-    w.style.transition = 'none'; w.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    void w.offsetWidth; w.style.transition = 'transform .2s ease'; w.style.transform = '';
-  });
+  glide(tilesIn(d), () => { gridLayout(d, over); gridKeep(d); });
 }
 // Close the gaps: every tile rises as far as it can, keeping its column and order
 function dashTidy() {
   const d = el('dash'); if (!d || !d.classList.contains('grid')) return;
-  d.querySelectorAll<HTMLElement>(':scope > .w').forEach(w => { w.dataset.float = '1'; });
+  tilesIn(d).forEach(w => { w.dataset.float = '1'; });
   gridMove(d);
 }
-function dashCancel() { if (dashBefore !== null) LS.set('dash', JSON.parse(dashBefore)); dashBefore = null; S.dashEdit = false; dashRedraw(); }
+function dashCancel() { if (dashBefore !== null) LS.set('dash', JSON.parse(dashBefore)); dashBefore = null; S.dashEdit = false; dashRedraw('top'); }
 function dashReset() { LS.set('dash', {}); dashRedraw(); }
 // A window resize that changes how many columns fit redraws the overview with that count's arrangement
 addEventListener('resize', (() => { let t = 0; return () => { clearTimeout(t); t = window.setTimeout(() => {
-  const d = el('dash'); if (d && !d.classList.contains('moving') && (Number(d.dataset.n) !== dashCount(dashLayout()) || (d.dataset.mode === 'grid') !== gridMode(dashLayout()) || Number(d.dataset.units) !== bentoUnits())) { PAGES.clear(); route({ quiet: true, relayout: true }); }     // (the page key stays, so the redraw patches the tiles in place: no new chart nodes, no entrance replay)
+  // (the page key stays, so the redraw patches the tiles in place: no new chart nodes, no entrance replay)
+  const d = el('dash');
+  if (d && !d.classList.contains('moving')
+    && (Number(d.dataset.n) !== dashCount(dashLayout()) || (d.dataset.mode === 'grid') !== gridMode(dashLayout())
+      || Number(d.dataset.units) !== bentoUnits())) {
+    PAGES.clear(); route({ quiet: true, relayout: true });
+  }
 }, 200); }; })());
 // Moving cards in Customize: pointer events, so it works the same with a mouse, a pen or a finger. A mouse can pick a
 // card up anywhere on it; touch uses the ⠿ handle so the page still scrolls. The card follows the pointer as a floating
 // copy, its slot moves to wherever it would land (the others slide out of the way), and the page scrolls when you hold
 // it near the top or bottom edge.
 let gridRO: ResizeObserver | null = null, gridMO: MutationObserver | null = null;
-// Where a tile sits in the layout, leaving out a slide it's in the middle of
-const box = (e: Element) => {
-  const r = e.getBoundingClientRect(), t = getComputedStyle(e).transform, m = t && t !== 'none' ? new DOMMatrixReadOnly(t) : null, dx = m ? m.m41 : 0, dy = m ? m.m42 : 0;
-  return { left: r.left - dx, right: r.right - dx, top: r.top - dy, bottom: r.bottom - dy, width: r.width, height: r.height };
-};
+// The copy you carry: it lifts a little as you pick it up, and settles back into the tile's new place when you let go
+function pick(g: HTMLElement, d: HTMLElement) {
+  const wrap = document.createElement('div'), cards = document.createElement('div');       // (boxes without a layout of their own: the copy looks as it does in the grid)
+  wrap.className = 'dash-wrap carrier'; cards.className = 'cards carrier ' + d.dataset.mode; cards.append(g); wrap.append(cards); document.body.append(wrap);
+  if (!still()) g.animate([{ scale: 1 }, { scale: 1.03 }], { duration: 160, easing: ENTER, fill: 'forwards' });
+  return g;
+}
+function land(g: HTMLElement, w: HTMLElement) {
+  const r = home(w), there = 'translate(' + (r.left - parseFloat(g.style.left)) + 'px,' + (r.top - parseFloat(g.style.top)) + 'px)', done = () => { g.closest('.dash-wrap')!.remove(); w.classList.remove('dragging'); };
+  if (still()) return done();
+  g.animate([{ transform: getComputedStyle(g).transform, scale: getComputedStyle(g).scale }, { transform: there, scale: 1 }], { duration: 240, easing: ENTER, fill: 'forwards' }).finished.then(() => {
+    w.classList.remove('dragging');
+    return g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease', fill: 'forwards' }).finished;       // (its shadow goes softly)
+  }).then(done, done);
+}
+let bound: AbortController | null = null;      // (a redraw keeps the grid's element: it is bound anew, not twice)
 export function bindDash() {
   if (gridRO) { gridRO.disconnect(); gridMO!.disconnect(); gridRO = gridMO = null; }
+  bound?.abort(); bound = null;
   const d = el('dash'); if (!d) return;
   if (d.classList.contains('grid')) return bindGrid(d);
   if (!d.classList.contains('editing')) return;
+  const { signal } = bound = new AbortController();
   let drag: { w: HTMLElement, id: number, x0: number, y0: number, x: number, y: number, ghost?: HTMLElement, raf: number, calm: number } | null = null;
   const dragging = () => drag!;
   const near = (els: Element[], x: number, y: number) => {      // the tile under the pointer, or else the nearest one (so gaps count too)
     let best: Element | null = null, bd = Infinity;
     for (const e of els) {
-      const r = box(e), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dist = dx * dx + dy * dy;
+      const r = home(e), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), dist = dx * dx + dy * dy;
       if (dist < bd) { bd = dist; best = e; }
     }
     return best;
   };
-  const flip = (fn: () => void) => {
-    const ws = [...d.querySelectorAll<HTMLElement>('.w')], was = new Map(ws.map(w => [w, w.getBoundingClientRect()]));
-    fn();
-    ws.forEach(w => {
-      if (w === drag!.w) return;
-      const a = was.get(w)!, b = box(w), dx = a.left - b.left, dy = a.top - b.top;     // from where it is on screen (maybe mid-slide) to its new home
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      w.style.transition = 'none'; w.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      void w.offsetWidth; w.style.transition = 'transform .28s cubic-bezier(.2, .8, .2, 1)'; w.style.transform = '';
-    });
-    drag!.calm = performance.now() + 160;     // let the tiles start moving before deciding again, so two tiles don't keep trading places
-  };
   const put = (parent: Element, ref: Element | null) => {
     const drag = dragging();
     if (ref === drag.w || (ref ? ref.previousElementSibling === drag.w : parent.lastElementChild === drag.w) && drag.w.parentElement === parent) return;
-    flip(() => parent.insertBefore(drag.w, ref));
+    glide(tilesIn(d).filter(w => w !== drag.w), () => parent.insertBefore(drag.w, ref));
+    drag.calm = performance.now() + 160;     // let the tiles start moving before deciding again, so two tiles don't keep trading places
   };
   // The slot goes before or after the tile under the pointer: by which half of it, sideways for a half-width tile
   // The pointer over the gap the tile left (or its own spot) changes nothing; it decides by where tiles are headed, not where they are mid-slide.
   const place = () => {
     if (!drag || performance.now() < drag.calm) return;
-    const { x, y, w } = drag, t = near([...d.querySelectorAll(':scope > .w')], x, y); if (!t || t === w) return;
-    const r = box(t), half = r.width < d.clientWidth * .7;
+    const { x, y, w } = drag, t = near(tilesIn(d), x, y); if (!t || t === w) return;
+    const r = home(t), half = r.width < d.clientWidth * .7;
     const after = half ? x > r.left + r.width / 2 : y > r.top + r.height / 2;
     put(d, after ? t.nextElementSibling : t);
   };
@@ -415,8 +453,7 @@ export function bindDash() {
     const drag = dragging(), r = drag.w.getBoundingClientRect(), g = drag.w.cloneNode(true) as HTMLElement;
     g.classList.add('dash-ghost'); g.removeAttribute('data-w');
     Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    document.body.appendChild(g);
-    drag.ghost = g;
+    drag.ghost = pick(g, d);
     drag.w.classList.add('dragging'); d.classList.add('moving');
     buzz(8);
     drag.raf = requestAnimationFrame(tick);
@@ -427,9 +464,7 @@ export function bindDash() {
     cancelAnimationFrame(raf);
     d.classList.remove('moving');
     if (!ghost) return;
-    const r = w.getBoundingClientRect();
-    ghost.style.transition = 'transform .22s cubic-bezier(.2, .8, .2, 1)'; ghost.style.transform = 'translate(' + (r.left - parseFloat(ghost.style.left)) + 'px,' + (r.top - parseFloat(ghost.style.top)) + 'px)';
-    setTimeout(() => { ghost.remove(); w.classList.remove('dragging'); }, 220);
+    land(ghost, w);
     dashSave();
   };
   d.addEventListener('pointerdown', e => {
@@ -439,46 +474,42 @@ export function bindDash() {
     if (e.pointerType !== 'mouse') lift();
     try { d.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     e.preventDefault();
-  });
+  }, { signal });
   d.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.x = e.clientX; drag.y = e.clientY;
     if (!drag.ghost) { if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 5) return; lift(); }
-    drag.ghost!.style.transform = 'translate(' + (drag.x - drag.x0) + 'px,' + (drag.y - drag.y0) + 'px) scale(1.03)';
+    drag.ghost!.style.transform = 'translate(' + (drag.x - drag.x0) + 'px,' + (drag.y - drag.y0) + 'px)';
     place();
-  });
-  d.addEventListener('pointerup', drop);
-  d.addEventListener('pointercancel', drop);
-  d.addEventListener('lostpointercapture', drop);
+  }, { signal });
+  d.addEventListener('pointerup', drop, { signal });
+  d.addEventListener('pointercancel', drop, { signal });
+  d.addEventListener('lostpointercapture', drop, { signal });
 }
+// Freeform tiles just drawn again: to where they belong, before anything looks where they are
+function layDash() { const d = el('dash'); if (d?.classList.contains('grid')) gridLayout(d); }
 // Freeform tiles: re-measure whenever a tile changes size (data arriving, a narrower window) or is replaced, and let
 // you move tiles by dragging them (a mouse anywhere on the tile, touch by the ⠿ handle) and resize them by the corner.
 function bindGrid(d: HTMLElement) {
   let drag: { w: HTMLElement, t: Tile, resize: boolean, id: number, x0: number, y0: number, x: number, y: number, r0: DOMRect, left: number,
     over: Tile | null, lifted?: boolean, ghost?: HTMLElement, raf: number } | null = null, raf = 0;
   const dragging = () => drag!;
-  const relayout = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (d.isConnected) gridLayout(d, drag && drag.over); }); };
+  const relayout = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (d.isConnected) glide(tilesIn(d).filter(w => w !== drag?.w), () => gridLayout(d, drag && drag.over)); }); };
   if (window.ResizeObserver) {
     const ro = gridRO = new ResizeObserver(relayout);
-    const watch = () => { d.querySelectorAll(':scope > .w').forEach(w => ro.observe(w)); relayout(); };
+    const watch = () => { tilesIn(d).forEach(w => ro.observe(w)); relayout(); };
     gridMO = new MutationObserver(watch); gridMO.observe(d, { childList: true });
     watch();
   }
   gridLayout(d);
   if (!d.classList.contains('editing')) return;
+  const { signal } = bound = new AbortController();
   const cell = () => { const r = d.getBoundingClientRect(), gap = parseFloat(getComputedStyle(d).columnGap) || 20; return { r, gap, cw: (r.width - gap * (GRID - 1)) / GRID }; };
   const shift = (over: Tile) => {
     const drag = dragging();
     if (drag.over && over.x === drag.over.x && over.y === drag.over.y && over.w === drag.over.w) return;
     drag.over = over;
-    const ws = [...d.querySelectorAll<HTMLElement>(':scope > .w')].filter(w => w !== drag.w), was = new Map(ws.map(w => [w, w.getBoundingClientRect()]));
-    gridLayout(d, over);
-    ws.forEach(w => {
-      const a = was.get(w)!, b = box(w), dx = a.left - b.left, dy = a.top - b.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      w.style.transition = 'none'; w.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      void w.offsetWidth; w.style.transition = 'transform .28s cubic-bezier(.2, .8, .2, 1)'; w.style.transform = '';
-    });
+    glide(tilesIn(d).filter(w => w !== drag.w), () => gridLayout(d, over));
   };
   const place = () => {
     if (!drag) return;
@@ -505,7 +536,7 @@ function bindGrid(d: HTMLElement) {
       const g = drag.w.cloneNode(true) as HTMLElement;
       g.classList.add('dash-ghost'); g.removeAttribute('data-w'); g.style.gridColumn = g.style.gridRow = '';
       Object.assign(g.style, { left: drag.r0.left + 'px', top: drag.r0.top + 'px', width: drag.r0.width + 'px' });
-      document.body.appendChild(g); drag.ghost = g; drag.w.classList.add('dragging');
+      drag.ghost = pick(g, d); drag.w.classList.add('dragging');
     }
     drag.raf = requestAnimationFrame(tick);
   };
@@ -516,11 +547,7 @@ function bindGrid(d: HTMLElement) {
     d.classList.remove('moving');
     if (!lifted) return;
     gridLayout(d, over); gridKeep(d);
-    if (ghost) {
-      const r = w.getBoundingClientRect();
-      ghost.style.transition = 'transform .18s ease, opacity .18s'; ghost.style.transform = 'translate(' + (r.left - parseFloat(ghost.style.left)) + 'px,' + (r.top - parseFloat(ghost.style.top)) + 'px)';
-      setTimeout(() => { ghost.remove(); w.classList.remove('dragging'); }, 180);
-    }
+    if (ghost) land(ghost, w);
   };
   d.addEventListener('pointerdown', e => {
     const w = (e.target as HTMLElement).closest<HTMLElement & { _g?: Tile }>('.w'); if (!w || !w._g || e.button > 0 || (e.target as HTMLElement).closest('button, a, input, select, label, .wopts')) return;
@@ -531,17 +558,17 @@ function bindGrid(d: HTMLElement) {
     if (e.pointerType !== 'mouse') lift();
     try { d.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     e.preventDefault();
-  });
+  }, { signal });
   d.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.x = e.clientX; drag.y = e.clientY;
     if (!drag.lifted) { if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 5) return; lift(); }
     if (drag.ghost) drag.ghost.style.transform = 'translate(' + (drag.x - drag.x0) + 'px,' + (drag.y - drag.y0) + 'px)';
     place();
-  });
-  d.addEventListener('pointerup', drop);
-  d.addEventListener('pointercancel', drop);
-  d.addEventListener('lostpointercapture', drop);
+  }, { signal });
+  d.addEventListener('pointerup', drop, { signal });
+  d.addEventListener('pointercancel', drop, { signal });
+  d.addEventListener('lostpointercapture', drop, { signal });
 }
 
 
@@ -550,6 +577,7 @@ const methods = {
   dashboard,
   dashButton,
   dashMore,
+  layDash,
   dashEdit,
   dashOpts,
   dashOpt,

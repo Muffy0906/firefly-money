@@ -7,7 +7,7 @@ const pages = readdirSync('app/src/pages').map(f => [f, readFileSync('app/src/pa
 
 describe('one page head', () => {
   it('head() always renders the subtitle slot, with or without a subtitle', () => {
-    expect(dom).toMatch(/<div class="head-text"><h1>\$\{title\}<\/h1><div class="sub-slot">/);
+    expect(dom).toMatch(/<div class="head-text">\$\{\s*tools \? .*<h1>\$\{title\}<\/h1>`\}<div class="sub-slot">/);
   });
   it('the other places that draw a head (loading skeleton, Clean up) use the same slot', () => {
     for (const f of ['app/src/core/router.ts', 'app/src/pages/cleanup.ts']) expect(readFileSync(f, 'utf8')).toMatch(/class="head-text".*class="sub-slot"/);
@@ -23,22 +23,23 @@ describe('one page head', () => {
   });
   it('every page passes head() a subtitle (the rate note shares the slot)', () => {
     const bare: string[] = [];
-    for (const [f, src] of pages as string[][]) for (const m of src.matchAll(/\bhead\(([^\n]*)/g)) {
-      const args = m[1];
+    for (const [f, src] of pages as string[][]) for (const m of src.matchAll(/\bhead\(([^]{0,200})/g)) {
+      const args = m[1].replace(/\s+/g, ' ');
       if (/^(\)|'[^']*'\)|'[^']*', ''[,)])/.test(args)) bare.push(f + ': head(' + args.slice(0, 40));
     }
     expect(bare).toEqual([]);
   });
   it('on a phone the rate note drops its lead so the subtitle beside it is not cut short', () => {
-    expect(css).toMatch(/@media \(max-width: 600px\) \{ \.head \.sub-slot \.fx-lead \{ display: none; \} \}/);
+    expect(css).toMatch(/@media \(max-width: 600px\) \{[^@]*\.head \.sub-slot \.fx-lead \{ display: none; \}/);
     expect(readFileSync('app/src/features/fxnote.ts', 'utf8')).toContain('class="fx-lead"');
   });
   it('the More sheet keeps all its buttons in one wrapping row', () => {
     const phone = readFileSync('app/src/features/phone.ts', 'utf8');
     expect(phone.match(/class="toggles sheet"/g)).toHaveLength(1);
     expect(phone).not.toContain('style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"');
-    expect(css).toContain('.drawer .menu-h { margin: 16px 0 8px; }');
-    expect(css).toMatch(/\.drawer \.toggles\.sheet \{ margin: 24px 0 0; \}/);
+    expect(css).toContain('.drawer .menu-h { margin: 12px 0 0; }');
+    expect(css).toContain('.drawer .list.menu .row:first-child { padding-top: 12px; }');
+    expect(css).toMatch(/\.drawer \.toggles\.sheet \{ margin: 12px 0 0; \}/);
   });
   it('on a phone the title shrinks in step with the scroll, without layout work or a trigger point', () => {
     const phone = readFileSync('app/src/features/phone.ts', 'utf8');

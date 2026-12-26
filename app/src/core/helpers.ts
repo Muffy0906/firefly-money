@@ -1,4 +1,4 @@
-import { type ApiData, App, isoDate, parseIso } from './base';
+import { App, isoDate, parseIso } from './base';
 
 /* Small shared helpers: dates, local settings, downloads. */
 export function saveBlob(blob: Blob, name: string) {
@@ -9,7 +9,7 @@ export function saveBlob(blob: Blob, name: string) {
 export const addDays = (iso: string, n: number) => { const d = parseIso(iso); d.setDate(d.getDate() + n); return isoDate(d); };
 export const fmtSize = (b: number) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b > 1024 ? Math.round(b / 1024) + ' KB' : (b || 0) + ' B';
 export const LS = {
-  get(k: string, d?: unknown): ApiData { try { const v = localStorage.getItem('money.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  get(k: string, d?: unknown): any { try { const v = localStorage.getItem('money.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem('money.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } if (App.prefChanged) App.prefChanged(k); },
 };
 // Transactions that needn't show as new on To do (pages/review.ts): ones you added yourself or have already dealt with
@@ -24,6 +24,13 @@ export function monthEnds(today: string, n: number, step = 1) {
   return out;
 }
 export const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+// Days far above the rest (the rent, a flight) would flatten all the others in a chart of days: up to two of them are cut
+// short. Where they are cut, or 0 when no day is.
+export function ceiling(days: number[]) {
+  const v = days.filter(x => x > 0).sort((a, b) => b - a); let k = 0;
+  for (let i = 0; i < 2 && v.length > i + 4; i++) if (v[i] > v[i + 1] * 2.2) k = i + 1;
+  return k ? v[k] * 1.25 : 0;
+}
 export const daysBetween = (a: string, b: string) => Math.round((+parseIso(b) - +parseIso(a)) / 864e5);
 export function bizDay(y: number, m: number, day: number) {            // that day of the month (clamped), moved back to Friday if it's a weekend
   const d = new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()), 12);

@@ -62,7 +62,9 @@ function scorePreview() {
   ready = null; file().catch(() => {});                                       // drawn while the preview is read, so Share can answer a tap at once
   const canShare = typeof navigator.share === 'function';
   openDrawer(t('Share your scorecard'), html`<p class="sub-s" style="margin:0 0 12px">${t('This is exactly what gets shared. It has no amounts and no names, only ratings.')}</p><div class="sc-prev" role="img" aria-label="${t('Preview of the scorecard picture')}">${raw(shareSvg(current))}</div>`,
-    html`<span class="grow"></span><button type="button" class="btn" data-onclick="App.closeDrawer()">${t('Close')}</button><button type="button" class="btn${canShare ? '' : ' primary'}" data-onclick="App.scoreDownload()">${t('Save image')}</button>${canShare ? html`<button type="button" class="btn primary" data-onclick="App.scoreShare()">${t('Share')}</button>` : ''}`);
+    html`<span class="grow"></span><button type="button" class="btn" data-onclick="App.closeDrawer()">${
+      t('Close')}</button><button type="button" class="btn${canShare ? '' : ' primary'}" data-onclick="App.scoreDownload()">${t('Save image')}</button>${
+      canShare ? html`<button type="button" class="btn primary" data-onclick="App.scoreShare()">${t('Share')}</button>` : ''}`);
 }
 async function scoreShare() {
   try {

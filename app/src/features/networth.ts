@@ -5,6 +5,7 @@ import { toast } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { type Account, isAsset, isLiab, lists, normAccount } from '../core/lists';
 import { LS, monthEnds } from '../core/helpers';
+import { reveal } from '../core/motion';
 import { route } from '../core/router';
 import { miniLine } from './charts';
 
@@ -33,7 +34,7 @@ async function firstTxDay(): Promise<string> {
   const head = await api('/transactions', { params: { ...q, page: 1, limit: 1 }, fresh: true });
   const last = (head && head.meta && head.meta.pagination && head.meta.pagination.total_pages) || 1;
   const res = last > 1 ? await api('/transactions', { params: { ...q, page: last, limit: 1 }, fresh: true }) : head;
-  const d = String(res && res.data && res.data[0] && res.data[0].attributes.transactions[0].date || '').slice(0, 10);
+  const d = String(res && res.data && res.data[0] && res.data[0].attributes.transactions![0].date || '').slice(0, 10);
   return d || firstOpened() || todayIso();
 }
 async function netWorthHistory(): Promise<NetWorthPoint[]> {
@@ -63,7 +64,10 @@ export async function netWorthOn(days: string[]): Promise<NetWorthPoint[]> {
 export const nwGear = () => html`<button type="button" class="nw-gear" data-onclick="App.nwOpts(this)" aria-expanded="false" aria-label="Net worth options" title="Options"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>`;
 export const nwOptsForm = () => {
   const all = nwAll();
-  return html`<form class="nwcust" hidden data-onsubmit="event.preventDefault();App.nwSet(this.yrs.value)"><input id="nw-yrs" name="yrs" type="number" inputmode="decimal" min="0.25" max="50" step="any" value="${all ? '' : +(nwMonths() / 12).toFixed(2)}" placeholder="Years" aria-label="Years of history"> <span class="sub-s">years</span> <button class="btn small primary">Set</button> <button type="button" class="btn small${all ? ' primary' : ''}" aria-pressed="${all}" data-onclick="App.nwRange(-1)">All time</button></form>`;
+  return html`<form class="nwcust" hidden data-onsubmit="event.preventDefault();App.nwSet(this.yrs.value)"><input id="nw-yrs" name="yrs" type="number" inputmode="decimal" min="0.25" max="50" step="any" value="${
+    all ? '' : +(nwMonths() / 12).toFixed(2)
+    }" placeholder="Years" aria-label="Years of history"> <span class="sub-s">years</span> <button class="btn small primary">Set</button> <button type="button" class="btn small${
+    all ? ' primary' : ''}" aria-pressed="${all}" data-onclick="App.nwRange(-1)">All time</button></form>`;
 };
 
 /* ---------- Time scrubber: drag along the tile's line and it goes back to that month ----------
@@ -100,7 +104,7 @@ function show(box: HTMLElement, i: number) {
   box.style.setProperty('--x', (fx * 100).toFixed(2) + '%'); box.style.setProperty('--ky', ky.toFixed(1) + 'px');
   const big = part(card, 'big'), sub = part(card, 'sub'), today = i === pts.length - 1, d = last.net - p.net;
   if (big) { big.textContent = money0(p.net); big.classList.toggle('negative', p.net < 0); }
-  if (sub) sub.innerHTML = String(today ? html`<strong>Today</strong>` : html`<strong>${label(p.date)}</strong> · <span class="${d >= 0 ? 'down' : 'up'}">${money0(Math.abs(d))} ${d >= 0 ? 'less' : 'more'} than now</span>`);
+  if (sub) sub.innerHTML = String(today ? html`<strong>Today</strong>` : html`<strong>${label(p.date)}</strong> · <span class="${d >= 0 ? 'down' : 'ink'}">${money0(Math.abs(d))} ${d >= 0 ? 'less' : 'more'} than now</span>`);
   // Which accounts moved since then, in the tip above the line
   const names = Object.fromEntries((S.lists ? S.lists.accounts : []).map(a => [a.id, a.name]));
   const mv = today ? [] : movers(p.by || {}, last.by || {}, names), tip = el('tip');
@@ -169,7 +173,7 @@ function nwSet(years: string) {
 // Open or shut the options row under the card's header
 function nwOpts(b: HTMLElement) {
   const f = b.closest('.nw')?.querySelector<HTMLElement>('.nwcust'); if (!f) return;
-  f.hidden = !f.hidden; b.setAttribute('aria-expanded', String(!f.hidden));
+  reveal(f); b.setAttribute('aria-expanded', String(!f.hidden));
   if (!f.hidden) f.querySelector<HTMLInputElement>('input')?.focus();
 }
 

@@ -20,24 +20,17 @@ jobs:
         run: npm test
       - name: Build the scripts
         run: npm run build
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
       - name: Install the browser
         run: npx playwright install --with-deps chromium
-      - name: Smoke test (TypeScript Playwright) on a demo server
+      # The demo server is Money's own server (gateway/) with a pretend Firefly behind it
+      - name: Smoke test on the demo server
         run: |
-          python3 dev/mock_server.py &
+          npm run demo &
           curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8765/ && npm run smoke
-      - name: Smoke test on a slow, flaky demo server (1 in 10 reads fails with 502)
+      - name: Smoke test with a slow, flaky Firefly (1 in 10 reads fails with 502)
         run: |
-          LATENCY=0.1 FAIL_RATE=0.1 PORT=8766 python3 dev/mock_server.py &
+          LATENCY=0.1 FAIL_RATE=0.1 PORT=8766 npm run demo &
           curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8766/ && BASE=http://127.0.0.1:8766/ npm run smoke
-      - name: Smoke test through the Node gateway (demo server stands in for Firefly)
-        run: |
-          MOCK_TOKEN=t PORT=8768 python3 dev/mock_server.py &
-          FIREFLY_URL=http://127.0.0.1:8768 FIREFLY_TOKEN=t DASH_PASSWORD=demo LISTEN_PORT=8770 MONEY_DATA=/tmp/money-data STATIC_ROOT=app node gateway/gateway.ts &
-          curl -sf --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8770/ && BASE=http://127.0.0.1:8770/ npm run smoke
   image:
     # The image builds, starts, and serves the app, the public relays' paths and the sign-in (no real Firefly needed to boot)
     runs-on: ubuntu-latest

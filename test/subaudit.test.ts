@@ -37,14 +37,20 @@ describe('auditSubs', () => {
     expect(auditSubs([], '2026-10-20').items).toEqual([]);
     expect(auditSubs(['2026-09-01', '2026-09-03', '2026-09-09', '2026-09-21'].map((d, i) => c(d, [64, 12, 88, 23][i], 'Grocer')), '2026-10-20').items).toEqual([]);
   });
+  it('leaves the dismissed ones out of every count and total, and keeps them apart', () => {
+    const cs = [...monthly('Music', 10, [6, 7, 8, 9, 10]), ...monthly('Rent', 900, [6, 7, 8, 9, 10], 1), ...['2026-08-04', '2026-09-04', '2026-10-04'].map(d => ({ ...c(d, 5, 'No Id'), payeeId: '' }))];
+    expect(auditSubs(cs, '2026-10-20').yearly).toBe(10980);
+    const a = auditSubs(cs, '2026-10-20', ['rent', 'no id']);
+    expect(a).toMatchObject({ yearly: 120, monthly: 10 }); expect(a.items.map(i => i.payee)).toEqual(['Music']); expect(a.off.map(i => i.payee)).toEqual(['Rent', 'No Id']);
+  });
   it('links to a search on the payee', () => {
     expect(decodeURIComponent(subChargesHref('Music "Plus"').split('search=')[1])).toBe('destination_account_is:"Music Plus"');
   });
 });
 
-describe('subscriptions card', () => {
+describe('repeating charges card', () => {
   it('is a small Overview card that is offered under Add cards, not shown by default', async () => {
     const { DASH_NAMES } = await import('../app/src/features/dashboard');
-    expect(DASH_NAMES.subs).toBe('Subscriptions');
+    expect(DASH_NAMES.subs).toBe('Repeating charges');
   });
 });

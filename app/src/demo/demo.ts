@@ -2,31 +2,28 @@
    app's /api/v1 calls in the browser with made-up data from mockapi.ts, so the demo needs no server at all.
    It's signed in from the start (nothing checks the session) and adds a small "Demo" badge that links to the repo.
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
-import { DEMO_DASH } from './layout';
-import { NotFound, createMockApi } from './mockapi';
+import { Invalid, NotFound, createMockApi } from './mockapi';
 
-// The demo opens in Polar glass in black with a blue room, a crimson accent, clear cards and no blur (a themeCustom pick for polar), with the Overview arranged by layout.ts (this runs before boot.js
-// reads the theme). The demo starts fresh on every page load, for every visitor
-// and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first,
-// and the data is made up in memory, so a reload or a new visit always shows the same starting point.
+// The demo looks like a fresh install with the Soft theme: the default Overview, nothing else changed. It starts over on every page load, for every
+// visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
+// (this runs before boot.js reads the theme), and the data is made up in memory, so a reload always shows the same starting point.
 window.MONEY_DEMO = true;
+// The phone preview is this same page in a phone-sized frame. It shares the visitor's storage, so it leaves it as it is and opens with their theme and language
+const framed = window.self !== window.top && window.name === 'money-phone';
 let lang: string | null = null, skh: string | null = null;
-try { skh = localStorage.getItem('money.skh'); } catch (e) { /* storage blocked */ }      // card heights (no data) survive too, so placeholders are true to size on a revisit
-try { lang = localStorage.getItem('money.lang'); } catch (e) { /* storage blocked */ }   // the language pick survives the wipe, or the switcher's reload would undo it
-try { localStorage.clear(); sessionStorage.clear(); } catch (e) { /* storage blocked */ }
-try { indexedDB.databases?.().then(dbs => dbs.forEach(d => d.name && indexedDB.deleteDatabase(d.name))).catch(() => {}); } catch (e) { /* no IndexedDB */ }
-try { caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); } catch (e) { /* no Cache Storage */ }
-try { navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); } catch (e) { /* no service workers */ }
-try {
-  {
+if (!framed) {
+  try { skh = localStorage.getItem('money.skh'); } catch (e) { /* storage blocked */ }      // card heights (no data) survive too, so placeholders are true to size on a revisit
+  try { lang = localStorage.getItem('money.lang'); } catch (e) { /* storage blocked */ }   // the language pick survives the wipe, or the switcher's reload would undo it
+  try { localStorage.clear(); sessionStorage.clear(); } catch (e) { /* storage blocked */ }
+  try { indexedDB.databases?.().then(dbs => dbs.forEach(d => d.name && indexedDB.deleteDatabase(d.name))).catch(() => {}); } catch (e) { /* no IndexedDB */ }
+  try { caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); } catch (e) { /* no Cache Storage */ }
+  try { navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); } catch (e) { /* no service workers */ }
+  try {
     if (lang) localStorage.setItem('money.lang', lang);
     if (skh) localStorage.setItem('money.skh', skh);
-    localStorage.setItem('moneyTheme', 'polar');
-    localStorage.setItem('money.themeCustom', JSON.stringify({ polar: { bg: '#000000', accent: '#e8173c', glow1: '#06589a', glow2: '#06589a', glow3: '#3a3d44', tint: '#000000', frost: 0, blur: 0 } }));
-    localStorage.setItem('money.nwMonths', '60');
-    localStorage.setItem('money.dash', JSON.stringify(DEMO_DASH));
-  }
-} catch (e) { /* storage blocked */ }
+    localStorage.setItem('moneyTheme', 'soft');   // the demo opens in Soft; an install still follows your system
+  } catch (e) { /* storage blocked */ }
+}
 
 const handle = createMockApi();
 // What the bank brought in over the past few days, still without a category, so there is something to do in To do: at payees it knows and at new ones
@@ -40,17 +37,21 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const u = new URL(input instanceof Request ? input.url : String(input), location.href);
   if (u.pathname.endsWith('/api/money-session')) return new Response(null, { status: 204 });   // sign in or out
   if (u.pathname.endsWith('/api/money-alive')) return new Response(null, { status: 204, headers: { 'X-Money-Server': '1' } });   // the connection ping's "is Money there?"
+  if (u.pathname.endsWith('/api/money-about')) return new Response(null, { status: 404 });      // no Firefly to open
   if (u.pathname.endsWith('/api/money-filing')) return new Response(null, { status: 404 });      // no server to do the filing: the To do page does it itself (features/filing.ts)
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
   const now = Math.floor(Date.now() / 1000);
   if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Devices
     if (init.method === 'DELETE') { const b = JSON.parse(String(init.body)); signedOut.push(...(b.others ? ['b', 'c'] : [b.id])); return new Response('{"saved":true}', { status: 200, headers: json }); }
-    const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true }, { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false }, { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
+    const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true },
+      { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false },
+      { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
     return new Response(JSON.stringify({ devices: all.filter(d => !signedOut.includes(d.id)) }), { status: 200, headers: json });
   }
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
     problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],
     slow: [{ t: (now - 900) * 1000, method: 'GET', path: '/api/v1/transactions', ms: 1840 }, { t: (now - 960) * 1000, method: 'GET', path: '/api/v1/insight/expense/category', ms: 720 }] }), { status: 200, headers: json });
+  if (/\/fx\/[ab]\//.test(u.pathname)) return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24 } }), { status: 200, headers: json });   // today's exchange rate, for the one bill in rupees
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
   await new Promise(r => setTimeout(r, 60 + Math.random() * 120));   // feels like a real server
@@ -64,6 +65,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
     return new Response(JSON.stringify(out), { status: 200, headers: json });
   } catch (e) {
     if (e instanceof NotFound) return new Response(JSON.stringify({ message: 'Resource not found' }), { status: 404, headers: json });
+    if (e instanceof Invalid) return new Response(JSON.stringify({ message: e.message, errors: e.errors }), { status: 422, headers: json });
     return new Response(JSON.stringify({ message: 'The demo doesn’t support that.' }), { status: 500, headers: json });
   }
 };
@@ -78,6 +80,8 @@ const gc: GoatCounter = ((window as unknown as { goatcounter?: GoatCounter }).go
 addEventListener('hashchange', () => gc.count?.());
 
 addEventListener('DOMContentLoaded', () => {
+  if (framed) return void document.documentElement.classList.add('phone-framed');
+  phonePreview();
   const a = document.createElement('a');
   a.className = 'demo-badge';
   a.href = 'https://github.com/Muffy0906/firefly-money';
@@ -94,3 +98,29 @@ addEventListener('DOMContentLoaded', () => {
   new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   setInterval(place, 1000);
 });
+
+// Wider screens get a switch that shows the phone layout on the spot: the page you're on, in a phone-sized frame
+function phonePreview() {
+  const open = document.createElement('button'), box = document.createElement('dialog');
+  open.type = 'button';
+  open.className = 'phone-try';
+  open.textContent = 'Try phone view';
+  box.className = 'phone-demo';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'Back to desktop view';
+  box.append(close);
+  document.body.append(open, box);
+  open.addEventListener('click', () => {
+    const phone = document.createElement('iframe');
+    phone.name = 'money-phone';
+    phone.title = 'Phone view';
+    phone.src = location.pathname + location.hash;
+    box.append(phone);
+    box.showModal();
+  });
+  close.addEventListener('click', () => box.close());
+  box.addEventListener('close', () => box.querySelector('iframe')?.remove());
+  box.addEventListener('keydown', e => e.stopPropagation());      // the page behind has its own shortcuts
+  matchMedia('(max-width: 900px)').addEventListener('change', e => { if (e.matches) box.close(); });
+}

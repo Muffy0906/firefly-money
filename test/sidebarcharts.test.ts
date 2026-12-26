@@ -11,7 +11,7 @@ describe('folding the sidebar leaves the charts alone', () => {
   });
   it('that redraw waits for the data instead of dropping cards to placeholders', () => {
     expect(router).toMatch(/paint\.relayout = !!opts\.relayout/);
-    expect(ov).toMatch(/sleep\(paint\.month \|\| paint\.relayout \? 2500 : 60\)/);
+    expect(ov).toMatch(/put, paint\.month \|\| paint\.relayout \? 2500 : paint\.same \? 60 : 250\)/);
   });
   it('a card is only swapped when its content changed, not the sizes the page fitted its charts to', () => {
     expect(ov).toMatch(/if \(!sameTile\(o, news\[i\]\)\)/);

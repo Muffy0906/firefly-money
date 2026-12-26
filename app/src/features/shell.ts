@@ -1,5 +1,6 @@
 import { App, S, el } from '../core/base';
 import { parseHash } from '../core/router';
+import { page } from '../core/turn';
 import { moreSheet } from './phone';
 import { quickAdd } from './polish';
 
@@ -26,7 +27,7 @@ function appbarScroll() {
 function updateAppbar() {
   const h1 = document.querySelector<HTMLElement>('#view .head h1');
   appbar.querySelector('.ab-title')!.textContent = h1 ? h1.textContent : '';
-  const backP = [...document.querySelectorAll<HTMLElement>('#view .pg > p')].find(p => { const a = p.querySelector('a.link'); return a && /^\s*←/.test(a.textContent); });
+  const backP = [...(page()?.querySelectorAll<HTMLElement>(':scope > p') || [])].find(p => { const a = p.querySelector('a.link'); return a && /^\s*←/.test(a.textContent); });
   const btn = appbar.querySelector<HTMLElement>('.ab-back')!;
   if (backP) {
     const a = backP.querySelector('a.link')!;
@@ -42,14 +43,11 @@ if (SHELL) {
   new MutationObserver(updateAppbar).observe(el('view'), { childList: true });
 }
 
-/* ---------- Sheet open: page steps back; native tab bar hides ---------- */
+/* ---------- Sheet open: heavy-theme motion pauses (money.css); native tab bar hides ---------- */
 let lastChrome = '';
 function nativeChrome() {
   const open = el('drawer').classList.contains('open');
-  if (SHELL && open !== document.documentElement.classList.contains('sheet-open')) {
-    if (open) document.documentElement.style.setProperty('--sy', (innerHeight / 2) + 'px');
-    document.documentElement.classList.toggle('sheet-open', open);
-  }
+  document.documentElement.classList.toggle('sheet-open', open);
   if (!window.MONEY_NATIVE) return;
   const r = parseHash();
   const tab = r.name === '' ? 'home' : ['transactions', 'budgets'].includes(r.name) ? r.name : '';

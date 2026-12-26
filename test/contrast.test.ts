@@ -63,11 +63,21 @@ describe('theme contrast (WCAG AA, 4.5:1)', () => {
     it(k + ': money colours read as text, and button text reads on its fill', () => {
       const bad: string[] = [];
       surfaces(k).forEach((s, i) => {
-        for (const v of ['good', 'spend', 'warn']) { const c = parse(blocks[k]['--' + v + '-t'] ?? blocks[k.split(':')[0]]['--' + v + '-t']) || get(k, '--' + v); if (c) { const r = ratio(c, s); if (r < 4.5) bad.push(v + ' on surface ' + i + ' = ' + r.toFixed(2)); } }
+        for (const v of ['good', 'alarm', 'warn']) { const c = parse(blocks[k]['--' + v + '-t'] ?? blocks[k.split(':')[0]]['--' + v + '-t']) || get(k, '--' + v); if (c) { const r = ratio(c, s); if (r < 4.5) bad.push(v + ' on surface ' + i + ' = ' + r.toFixed(2)); } }
       });
       const acc = parse(blocks[k]['--accent'] ?? blocks[k.split(':')[0]]['--accent']), on = parse(blocks[k]['--on-accent'] ?? blocks[k.split(':')[0]]['--on-accent']);
       if (acc && on && ratio(on, acc) < 4.5) bad.push('on-accent on accent = ' + ratio(on, acc).toFixed(2));
       expect(bad).toEqual([]);
     });
   }
+  it('a Delete button and its question read in every theme', () => {
+    const [, bg, fg] = /#confirm \.btn\.primary\.danger \{ background: (#[0-9a-f]{6});[^}]*[ ;]color: (#[0-9a-f]{3,6});/.exec(css) || [];
+    expect(ratio(parse(fg)!, parse(bg)!)).toBeGreaterThan(4.5);
+    // the text ones take the spend colour meant for text (checked per theme above), not the chart one
+    expect(css).toMatch(/\.btn\.danger \{ color: var\(--alarm-t\); \}/);
+    expect(css).toMatch(/\.ctxmenu button\.danger \{ color: var\(--alarm-t\); \}/);
+  });
+  it('menus that open over the page are solid, also where panels are see-through', () => {
+    for (const m of ['ctxmenu', 'foot-menu']) expect(css).toMatch(new RegExp('\\.' + m + ' \\{[^}]*background: linear-gradient\\(var\\(--panel\\), var\\(--panel\\)\\) var\\(--bg\\)'));
+  });
 });

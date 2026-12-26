@@ -1,7 +1,8 @@
 import { HIDE, clearCache, getAll } from './api';
-import { type ApiData, S, moneyIn, num, parseAmount, todayIso } from './base';
+import { S, moneyIn, num, parseAmount, todayIso } from './base';
 import { LS, addDays } from './helpers';
-import { convertToPrimary, fxEnsure, fxSetup, isForeign } from './fx';
+import { FX, convertToPrimary, fxEnsure, fxSetup, isForeign } from './fx';
+import type { FFAccount, FFBill, FFBudget, FFCategory, FFCurrency, FFTag } from './firefly';
 
 /* ================= Reference lists (cached) ================= */
 export type Account = {
@@ -20,15 +21,15 @@ export function amountOwed(t: Record<string, unknown>): unknown {
   for (const k of ['debt_amount', 'current_debt']) if (t[k] != null && t[k] !== '') return t[k];
   return t.current_balance;
 }
-export function normAccount(a: ApiData): Account {
-  const t = a.attributes || {}, code = String(t.currency_code || '');
+export function normAccount(a: FFAccount): Account {
+  const t: Partial<FFAccount['attributes']> = a.attributes || {}, code = String(t.currency_code || '');
   const debtRaw = amountOwed(t);
   const plan = parsePlan(t.notes), nat = { balance: num(t.current_balance), debt: Math.abs(num(debtRaw)), opening: num(t.opening_balance), plan };
   const foreign = isForeign(code), bal = foreign ? convertToPrimary(t.current_balance, code) : nat.balance;
   const unconv = foreign && bal == null;
   const own = unconv ? { balance: 0, debt: 0, opening: 0 } : foreign ? { balance: bal!, debt: Math.abs(convertToPrimary(debtRaw, code) || 0), opening: convertToPrimary(t.opening_balance, code) || 0 } : nat;
   return {
-    id: String(a.id), name: t.name, type: String(t.type || ''), role: t.account_role || '', active: t.active !== false,
+    id: String(a.id), name: t.name!, type: String(t.type || ''), role: t.account_role || '', active: t.active !== false,
     balance: own.balance, debt: own.debt,
     opening: own.opening, ...(foreign ? { nat, unconv } : {}), liabType: t.liability_type || '', direction: t.liability_direction || '', interest: t.interest || '', interestPeriod: t.interest_period || '',
     paymentDate: t.monthly_payment_date || '', number: t.account_number || '', notes: t.notes || '', currency: t.currency_code || '',
@@ -63,6 +64,7 @@ export type Currency = { id: string, code: string, name: string, symbol: string,
 export type Lists = {
   accounts: Account[], byId: Record<string, Account>, own: Account[], expense: Account[], revenue: Account[],
   categories: Category[], budgets: Budget[], bills: Bill[], tags: Tag[], currencies: Currency[], foreign: Currency[],
+  partial?: boolean,      // one of them couldn't be read: enough to show a page with, not to fill in a form (loadLists)
 };
 // The bills window the Overview and the forecast ask for (from 45 days before this month starts, as far ahead as the safe-to-spend
 // card looks). The lists ask for the same, so the three share one request: the bill rows are the same whatever the dates are.
@@ -79,17 +81,25 @@ export function lists(force?: boolean): Promise<Lists> {
   return ld.p;
 }
 async function loadLists(): Promise<Lists> {
-  const [accounts, categories, budgets, bills, tags, currencies] = await Promise.all([
+  const asked = await Promise.allSettled([
     getAll('/accounts', { type: 'all' }), getAll('/categories'), getAll('/budgets'), getAll('/bills', billsWindow()), getAll('/tags'), getAll('/currencies', {}, true).catch(() => [])   // always fresh: a currency just enabled must show up in pickers, not the saved list,
   ]);
+  // Without the accounts there is nothing to go on. Any other list missing still fails this load, as a form without all its
+  // choices would save over them; the ones there are go along with the error for a page that only shows things (apart in core/arrive.ts)
+  const failed = asked.find(x => x.status === 'rejected');
+  if (asked[0].status === 'rejected') throw asked[0].reason;
+  const [accounts, categories, budgets, bills, tags, currencies] = asked.map(x => x.status === 'fulfilled' ? x.value : []) as [FFAccount[], FFCategory[], FFBudget[], FFBill[], FFTag[], FFCurrency[]];
   const cur = currencies.map(c => ({ id: String(c.id), code: c.attributes.code, name: c.attributes.name, symbol: c.attributes.symbol, enabled: !!c.attributes.enabled,
     primary: !!(c.attributes.primary || c.attributes.default || c.attributes.native) }));
-  // The main currency first, then today's rates for the other currencies the accounts use (core/fx.ts), so every
+  // The main currency first, then today's rates for the other currencies the accounts and bills use (core/fx.ts), so every
   // balance below is already in the main currency. A failed rate fetch never fails the lists.
   const mine = accounts.filter(a => /^(asset|liab|loan|debt|mortgage)/.test(String(a.attributes.type || '')));
   S.currency = (cur.find(c => c.primary) || {} as { code?: string }).code || (mine.find(a => a.attributes.type === 'asset' && a.attributes.currency_code) || { attributes: {} }).attributes.currency_code || S.currency;
-  fxSetup(S.currency, Object.fromEntries(currencies.filter(c => c.attributes.decimal_places != null).map(c => [String(c.attributes.code).toUpperCase(), +c.attributes.decimal_places])));
-  await fxEnsure(mine.map(a => String(a.attributes.currency_code || '')));
+  fxSetup(S.currency, Object.fromEntries(currencies.filter(c => c.attributes.decimal_places != null).map(c => [String(c.attributes.code).toUpperCase(), +c.attributes.decimal_places!])));
+  const codes = (xs: (FFAccount | FFBill)[]) => xs.map(x => String(x.attributes.currency_code || '').toUpperCase()), used = codes(mine);
+  const rates = fxEnsure([...used, ...codes(bills.filter(b => b.attributes.active !== false))]);
+  FX.bills = FX.needed.filter(c => !used.includes(c));
+  await rates;
   const acc = accounts.map(normAccount);
   const enabledCurrencies = cur.filter(c => c.enabled);
   const L: Lists = {
@@ -106,7 +116,8 @@ async function loadLists(): Promise<Lists> {
     foreign: enabledCurrencies.some(c => c.code !== S.currency) ? enabledCurrencies : [],
   };
   HIDE.inactive = new Set(acc.filter(a => !a.active).map(a => a.id)); HIDE.active = acc.filter(a => (isAsset(a) || isLiab(a)) && a.active).map(a => a.id);
-  S.lists = L; S.listsAt = Date.now();
+  S.lists = L; S.listsAt = failed ? 0 : Date.now();
+  if (failed) { L.partial = true; throw Object.assign(failed.reason as Error, { lists: L }); }
   return L;
 }
 export const invalidate = () => { clearCache(); };

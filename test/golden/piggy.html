@@ -1,12 +1,27 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Piggy banks</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="New piggy bank">New</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">$7,153 saved toward $17,400 in goals</p>
 </div>
 </div>
 <div class="actions">
-<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('piggy')" title="Charts and cards on this page" aria-label="Customize">
+<button class="btn dash-edit page-cust" data-fold="" data-onclick="App.pageCustomize('piggy')" title="Charts and cards on this page" aria-label="Customize">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
 <path d="M4 7h10M18 7h2M4 17h4M12 17h8">
 </path>
@@ -17,7 +32,7 @@
 </svg>
 <span>Customize</span>
 </button>
-<button class="btn primary" data-onclick="App.piggyForm()">+ New piggy bank</button>
+<button class="btn primary" data-add="New piggy bank" data-onclick="App.piggyForm()">+ New piggy bank</button>
 </div>
 </div>
 <div class="tabs" role="tablist" aria-label="Budgets">
@@ -77,7 +92,7 @@
 <div>
 <div class="total num" style="margin-bottom:2px">$950</div>
 <div class="neutral">of $2,400</div>
-<div class="sub-s" style="margin-top:8px">Save $207/month to reach it by May 8, 2027 <span class="chip good">On track</span>
+<div class="sub-s" style="margin-top:8px">Save $207/month to reach it by May 8, 2027 <span class="chip good" data-ui="">On track</span>
 </div>
 </div>
 </div>

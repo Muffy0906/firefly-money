@@ -34,20 +34,30 @@ function bars(pairs: boolean) {
 // A line over time, or two (this month against last)
 function line(two: boolean) {
   const up = 'M12 92 C40 88 60 90 84 80 S130 70 150 54 S176 34 188 30', before = 'M12 96 C50 92 90 84 120 78 S170 66 188 62';
-  return svg(html`${head()}${two ? html`<path d="${before}" fill="none" stroke="${faint}" stroke-width="2" stroke-dasharray="4 4"/>` : html`<path d="${up} L188 100 L12 100 Z" fill="var(--good)" fill-opacity=".14"/>`}<path d="${up}" fill="none" stroke="${two ? 'var(--spend)' : 'var(--good)'}" stroke-width="2.5"/>`);
+  return svg(html`${head()}${
+    two ? html`<path d="${before}" fill="none" stroke="${faint}" stroke-width="2" stroke-dasharray="4 4"/>`
+      : html`<path d="${up} L188 100 L12 100 Z" fill="var(--good)" fill-opacity=".14"/>`
+    }<path d="${
+    up}" fill="none" stroke="${two ? 'var(--spend)' : 'var(--good)'}" stroke-width="2.5"/>`);
 }
 // A number with something small under it
 const stat = (c: string, pic: Html | string = '') => svg(html`${text(12, 14, 40)}<rect x="12" y="28" width="96" height="16" rx="5" fill="${c}"/>${text(12, 52, 60)}${pic}`);
-const ring = (cx: number, cy: number, r: number, p: number, c: string) => html`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${faint}" stroke-width="6"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 ${cx} ${cy})"/>`;
+const ring = (cx: number, cy: number, r: number, p: number, c: string) => html`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${
+  faint}" stroke-width="6"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${
+  c}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 ${cx} ${cy})"/>`;
 function calendar() {
   const cells = htmlList([...Array(35)].map((_, i) => { const v = (i * 37 % 11) / 10; return html`<rect x="${12 + (i % 7) * 25}" y="${28 + Math.floor(i / 7) * 16}" width="21" height="12" rx="3" fill="var(--spend)" fill-opacity="${(.12 + v * .7).toFixed(2)}"/>`; }));
   return svg(html`${head()}${cells}`);
 }
 function flow() {
   const band = (y1: number, y2: number, h: number, c: string) => html`<path d="M40 ${y1} C100 ${y1} 100 ${y2} 160 ${y2} L160 ${y2 + h} C100 ${y2 + h} 100 ${y1 + h} 40 ${y1 + h} Z" fill="${c}" fill-opacity=".45"/>`;
-  return svg(html`${head()}<rect x="30" y="30" width="10" height="70" rx="2" fill="var(--good)"/>${band(30, 28, 26, SERIES[0])}${band(56, 60, 20, SERIES[1])}${band(76, 86, 14, SERIES[2])}${band(90, 104 - 4, 6, SERIES[3])}${htmlList([[28, 26], [60, 20], [86, 14]].map(([y, h], i) => html`<rect x="160" y="${y}" width="10" height="${h}" rx="2" fill="${SERIES[i]}"/>`))}`);
+  return svg(html`${head()}<rect x="30" y="30" width="10" height="70" rx="2" fill="var(--good)"/>${
+    band(30, 28, 26, SERIES[0])}${band(56, 60, 20, SERIES[1])}${band(76, 86, 14, SERIES[2])}${band(90, 104 - 4, 6, SERIES[3])}${
+    htmlList([[28, 26], [60, 20], [86, 14]].map(([y, h], i) => html`<rect x="160" y="${y}" width="10" height="${h}" rx="2" fill="${SERIES[i]}"/>`))}`);
 }
-const cards = (n: number) => svg(htmlList([...Array(n)].map((_, i) => html`<rect x="${12 + i * 62}" y="20" width="56" height="70" rx="8" fill="none" stroke="${faint}"/><rect x="${18 + i * 62}" y="28" width="12" height="12" rx="3" fill="${SERIES[i]}" fill-opacity=".5"/>${text(18 + i * 62, 48, 40, 'color-mix(in srgb, var(--text) 40%, transparent)')}${text(18 + i * 62, 58, 32)}${text(18 + i * 62, 66, 36)}`)));
+const cards = (n: number) => svg(htmlList([...Array(n)].map((_, i) => html`<rect x="${12 + i * 62}" y="20" width="56" height="70" rx="8" fill="none" stroke="${
+  faint}"/><rect x="${18 + i * 62}" y="28" width="12" height="12" rx="3" fill="${SERIES[i]}" fill-opacity=".5"/>${
+  text(18 + i * 62, 48, 40, 'color-mix(in srgb, var(--text) 40%, transparent)')}${text(18 + i * 62, 58, 32)}${text(18 + i * 62, 66, 36)}`)));
 
 const PREVIEWS: Record<string, () => Html> = {
   spending: () => donut(), payees: () => donut([28, 22, 20, 16, 14]), income: () => donut([62, 26, 12]),

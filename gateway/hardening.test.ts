@@ -65,7 +65,7 @@ describe('devices', () => {
     expect(await Promise.all([a, b, c].map(async x => (await api(base, x, 'v1/about')).status))).toEqual([200, 401, 401]);
     await api(base, a, 'money-session', { method: 'DELETE' }); expect((await api(base, a, 'v1/about')).status).toBe(401);
   });
-  it('lists and can sign out a cookie from the nginx image', async () => {
+  it('lists and can sign out a cookie from version 2.9 or older', async () => {
     const base = await start(ok), old = 'money_session=' + makeToken(S, Math.floor(Date.now() / 1000) + 9e5, true), mac = await signIn(base);
     expect((await api(base, old, 'v1/about')).status).toBe(200);
     const other = (await (await api(base, mac, 'money-devices')).json() as List).devices.find(d => !d.current)!;
@@ -84,7 +84,7 @@ describe('devices', () => {
 describe('log', () => {
   it('leaves out searches, tag names, shops and places', () => {
     expect(safePath('/api/v1/search/transactions?query=doctor')).toBe('/api/v1/search/transactions'); expect(safePath('/api/v1/tags/Secret%20trip/transactions')).toBe('/api/v1/tags/…/transactions');
-    expect(safePath('/logo/shop.com')).toBe('/logo'); expect(safePath('/wx/51.5/-0.1')).toBe('/wx'); expect(safePath('/anything')).toBe('/');
+    expect(safePath('/api/logo/shop.com')).toBe('/api/logo'); expect(safePath('/api/wx/51.5/-0.1')).toBe('/api/wx'); expect(safePath('/api/geo?q=home')).toBe('/api/geo'); expect(safePath('/logo/shop.com')).toBe('/'); expect(safePath('/anything')).toBe('/');
   });
   it('is quiet about normal answers, and says a repeated failure once a minute', () => {
     let t = 0; const lines: string[] = [], l = new Log(x => lines.push(x), false, () => t);
@@ -98,7 +98,13 @@ describe('log', () => {
   });
   it('reports why Firefly failed and which calls were slowest', async () => {
     const lines: string[] = [];
-    const base = await start((q, s) => { if (q.url!.includes('dead')) q.socket.destroy(); else if (q.url!.includes('half')) { s.writeHead(200, { 'Content-Length': '99' }); s.write('x'); setTimeout(() => q.socket.destroy(), 30); } else ok(q, s); }, { log: x => lines.push(x) }), c = await signIn(base);
+    const base = await start((q, s) => {
+      if (q.url!.includes('dead'))
+        q.socket.destroy();
+      else if (q.url!.includes('half')) { s.writeHead(200, { 'Content-Length': '99' }); s.write('x'); setTimeout(() => q.socket.destroy(), 30); } else ok(q, s);
+    },
+        { log: x => lines.push(x) }),
+      c = await signIn(base);
     expect((await api(base, c, 'v1/dead?query=private')).status).toBe(502); await (await api(base, c, 'v1/accounts')).text();
     await expect(api(base, c, 'v1/half').then(r => r.text())).rejects.toThrow();
     const r = await (await api(base, c, 'money-problems')).json() as { problems: { path: string, why: string }[], slow: { path: string }[] };

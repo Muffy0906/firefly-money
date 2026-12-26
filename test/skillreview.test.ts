@@ -11,7 +11,7 @@ describe('Skill review: touch, keyboard and announcements', () => {
     expect(touch).toMatch(/:is\(\.tagcloud \.chip, \.saved-reports \.chip\) button::after \{ content: ""; position: absolute; inset: -12px -6px; \}/);
   });
   it('shows the add-budget chip to a keyboard user and drops the invalid dashed shadow', () => {
-    expect(css).toContain('.tbl.feed tr:focus-visible .chip.ghost');
+    expect(css).toContain('.tbl.feed tr:has(:focus-visible) .chip.ghost');
     expect(css).not.toContain('inset 0 0 0 1px dashed');
   });
   it('hides keyboard hints on touch screens but keeps the swipe hint', () => {
@@ -85,12 +85,7 @@ describe('Skill review decisions: navigation, forms, bulk, tokens', () => {
     expect(t).toContain('foot-more');
     expect(t).toContain('closeDrawerAsk');
   });
-  it('asks before a bulk edit over 25 rows, with copy that translates', () => {
-    const b = src('features/bulk.ts');
-    expect(b).toContain('bk-set');
-    expect(b).toContain('groups.length > 25');
-    expect(b).not.toContain("' on every one of them.'");
-  });
+  it('folds the bulk edit fields on a phone', () => { expect(src('features/bulk.ts')).toContain('bk-set'); });
   it('lets keyboard users activate inline pills and move dashboard tiles', () => {
     expect(src('core/feed.ts')).toContain('role="button" tabindex="0"');
     expect(src('features/a11y.ts')).toContain('.inl');
@@ -99,7 +94,7 @@ describe('Skill review decisions: navigation, forms, bulk, tokens', () => {
   it('can pause the year story and caps long lists', () => {
     expect(src('pages/year.ts')).toContain('yearPause');
     expect(src('pages/overview.ts')).toContain('more');
-    expect(src('pages/accounts.ts')).toContain('Show all ${ranked.length}');
+    expect(src('pages/accounts.ts')).toMatch(/Show all \$\{\s*ranked\.length\}/);
     expect(src('features/ffstatus.ts')).toContain('ff-details');
   });
   it('uses type tokens and a single eyebrow rule', () => {

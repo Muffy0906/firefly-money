@@ -1,9 +1,10 @@
 import { html, htmlList, raw } from '../core/html';
 import { AuthError, CACHE, PAGES, api, clearCache, getAll, type ApiError } from '../core/api';
+import { arrive, waitNum } from '../core/arrive';
 import { withAuth } from '../core/auth';
 import { PROBLEMS, problemReport } from '../core/errors';
 import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
-import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabLabel, tabPages, toast } from '../core/dom';
+import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabPages, toast } from '../core/dom';
 import { LS, budgetAlert, saveBlob } from '../core/helpers';
 import { skipOneOffs } from '../features/refunds';
 import { buzz, hapticsOn } from '../core/haptics';
@@ -12,13 +13,16 @@ import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSo
 import { THEMES, setTheme, themeButtons } from '../core/login';
 import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
-import { VIEWS, route } from '../core/router';
+import { reveal } from '../core/motion';
+import { VIEWS, focusOn, route } from '../core/router';
 import { fxStatus } from '../core/fx';
 import { LANGS, langPref, t as tr } from '../core/spanish';
 import { habitsOn } from '../features/habits';
 import { scorecardOn, scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
+import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
+import type { FFAbout, FFPreference, One } from '../core/firefly';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
    control). Forms you rarely need (adding a rate, a webhook, a card, exports) and the longer explanations sit in
@@ -43,11 +47,13 @@ const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['b
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
 VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
-  const [about, rates, hooks, ingest, devices, report] = await Promise.all([
-    api('/about').catch(() => ({})), getAll('/exchange-rates').catch(() => null), getAll('/webhooks').catch(() => null), ingestKey(),
-    loadDevices(), r.q.s === 'about' ? loadReport() : null, lensOn() ? learnRate() : null,
-  ]);
-  const cards = ingest ? await loadCards() : null;
+  // What this server answers itself is quick; what Firefly answers fills in when it comes
+  const keyP = ingestKey(), parts = {
+    about: api<FFAbout>('/about').catch((): Partial<FFAbout> => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
+    devices: loadDevices(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
+  };
+  await arrive(r, paint, parts, ['ingest', 'devices', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
+  const { about, rates = null, hooks = null, ingest, devices, report } = got, cards = got.cards ?? null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
   S.rates = rates || [];
 
@@ -55,7 +61,10 @@ VIEWS.settings = async (r, paint) => {
   const months = group('months', 'Months & budgets', html`
     ${row('Month starts on', 'Your payday, if you like', html`<select aria-label="Month starts on" data-onchange="App.setCycleDay(this.value)">${htmlList([...Array(28)].map((_, i) => opt(i + 1, 'the ' + ordinal(i + 1), day)))}</select>`)}
     ${row('Budget warning', 'When a budget is this full', html`<select aria-label="Warn when a budget reaches" data-onchange="App.setBudgetAlert(this.value)">${htmlList([50, 60, 70, 75, 80, 85, 90, 95].map(p => opt(p, p + '%', alertPct)))}</select>`)}
-    ${row('Leave out closed accounts', 'Transactions to or from an inactive account stay out of lists, totals and charts. Its own page still shows them.', html`<input ${SWITCH} aria-label="Leave out closed accounts"${LS.get('hideInactive', false) ? ' checked' : ''} data-onchange="App.toggleHideClosed(this.checked)">`)}
+    ${row('Leave out closed accounts', 'Transactions to or from an inactive account stay out of lists, totals and charts. Its own page still shows them.',
+      html`<input ${SWITCH} aria-label="Leave out closed accounts"${
+        LS.get('hideInactive', false) ? ' checked' : ''} data-onchange="App.toggleHideClosed(this.checked)">`)
+    }
     ${row('Leave out one-offs', 'Spending tagged “One-off” stays out of Spent, trends, pace and reports', html`<input ${SWITCH} aria-label="Leave out one-offs"${skipOneOffs() ? ' checked' : ''} data-onchange="App.toggleOneOffs(this.checked)">`)}`,
     'This month runs ' + fmtDate(ex.start) + ' – ' + fmtDate(ex.end) + '. Budgets, the Overview and reports all use it.' +
       (day > 1 ? ' Firefly’s own pages still use calendar months, and auto-budgets still reset on the 1st.' : ''));
@@ -65,7 +74,13 @@ VIEWS.settings = async (r, paint) => {
     ${html`<div class="tp-wrap"><div class="tp-title">Theme</div>${themeButtons()}</div>`}
     ${row('Text size', 'Everything scales with it', html`<select aria-label="Text size" data-onchange="App.setLook('textSize', this.value)">${htmlList(TEXT_SIZES.map(([v, n]) => opt(v, n, LS.get('textSize', 'm'))))}</select>`)}
     ${row('Corners', 'How round cards and buttons are', html`<select aria-label="Corners" data-onchange="App.setLook('corners', this.value)">${htmlList(CORNERS.map(([v, n]) => opt(v, n, LS.get('corners', 'm'))))}</select>`)}
-    ${currentTheme() === 'auto' ? '' : row('Accent', 'One tap, or pick any color under Customize colors', html`<span class="themes acc-sw">${htmlList(ACCENTS.map(c => html`<button type="button" aria-label="Accent ${c}" title="${c}" style="background:${c}" data-c="${c}" data-onclick="App.themeVar('accent', this.dataset.c)"></button>`))}</span>`)}
+    ${currentTheme() === 'auto' ? ''
+      : row('Accent', 'One tap, or pick any color under Customize colors',
+        html`<span class="themes acc-sw">${
+          htmlList(ACCENTS.map(c => html`<button type="button" aria-label="Accent ${c}" title="${c}" style="background:${c}" data-c="${
+            c}" data-onclick="App.themeVar('accent', this.dataset.c)"></button>`))
+          }</span>`)
+    }
     ${row('Change theme by time of day', autoHint(), html`<input ${SWITCH} aria-label="Change theme by time of day"${autoOn().on ? ' checked' : ''} data-onchange="App.autoSet('on', this.checked)">`)}
     ${autoOn().on ? html`<div class="auto-rows">
       ${row('Day theme', '', html`<select aria-label="Day theme" data-onchange="App.autoSet('day', this.value)">${htmlList(THEMES.filter(t => t[0] !== 'auto').map(([v, n]) => opt(v, n, autoOn().day || AUTO_DEFAULT.day)))}</select>`)}
@@ -76,27 +91,55 @@ VIEWS.settings = async (r, paint) => {
     ${more('menu-layout', 'Menu & tabs', '', html`
 ${row('Menu position', 'Where the menu sits on a computer. Phones keep the bottom bar.', html`<select aria-label="Menu position" data-onchange="App.setSidePos(this.value)">${htmlList(SIDE_POS.map(([v, n]) => opt(v, n, LS.get('sidePos', 'left'))))}</select>`)}
 ${more('menu-pages', 'Menu pages', menuPages().filter(r => !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use, or move them up and down. Hidden pages stay reachable from search and links.</p><div class="menu-pages">${menuRows()}</div>`)}
-${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.', html`<span class="tab-pick">${htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(r => opt(r, tabLabel(r), tabPages()[i])))}</select>`))}</span>`)}
+${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.',
+  html`<span class="tab-pick">${
+    htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${
+      htmlList(tabChoices().map(r => opt(r, navItem(r)[1], tabPages()[i])))}</select>`))
+    }</span>`)
+}
     `)}
     ${more('theme-custom', 'More: colors and glass', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
-    ${more('look-share', 'Copy or paste your look', '', html`<p class="sub-s">Copy your appearance settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)}
+    ${more('look-share', 'Copy or paste your look', '',
+      html`<p class="sub-s">Copy your appearance settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)
+    }
     ${row('Language', 'Interface language. Amounts and dates follow the format below.', html`<select aria-label="Language" data-onchange="App.setLang(this.value)">${htmlList(LANGS.map(([v, n]) => opt(v, n, langPref())))}</select>`)}
     ${row('Number & date format', localeSample(), html`<select aria-label="Number and date format" data-onchange="App.setLocale(this.value)">${htmlList(localeOptions())}</select>`)}
     ${row('Hide amounts', 'Blur every amount. Press P to switch.', html`<input ${SWITCH} aria-label="Hide amounts" data-pref="privacy"${privacy ? ' checked' : ''} data-onchange="App.togglePrivacy()">`)}
-    ${row('Hide when I leave the app', 'Blur amounts as the app goes to the background, so the app switcher doesn’t show them', html`<input ${SWITCH} aria-label="Hide amounts when the app is in the background"${LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)}
+    ${row('Hide when I leave the app', 'Blur amounts as the app goes to the background, so the app switcher doesn’t show them',
+      html`<input ${SWITCH} aria-label="Hide amounts when the app is in the background"${
+        LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)
+    }
     ${row('Habits card', 'Streaks, weekly challenges and a short to-do on Overview', html`<input ${SWITCH} aria-label="Habits card"${habitsOn() ? ' checked' : ''} data-onchange="App.toggleHabits(this.checked)">`)}
     ${row('Money scorecard card', 'Your personality and six ratings on Overview', html`<input ${SWITCH} aria-label="Money scorecard card"${scorecardOn() ? ' checked' : ''} data-onchange="App.toggleScorecard(this.checked)">`)}
-    ${row('Money scorecard page', 'Show it in the menu, under Insights', html`<input ${SWITCH} aria-label="Money scorecard page"${scorecardPageOn() ? ' checked' : ''} data-onchange="App.toggleScorecardPage(this.checked)">`)}
+    ${row('Money scorecard page', 'Show it as a tab in Reports', html`<input ${SWITCH} aria-label="Money scorecard page"${scorecardPageOn() ? ' checked' : ''} data-onchange="App.toggleScorecardPage(this.checked)">`)}
     ${row('Compact view', 'Tighter spacing to fit more in', html`<input ${SWITCH} aria-label="Compact view" data-pref="compact"${compact ? ' checked' : ''} data-onchange="App.toggleDensity()">`)}
-    ${row('Logos', 'Payees’ and banks’ logos instead of initials', html`<input ${SWITCH} aria-label="Show logos"${logosOn() ? ' checked' : ''} data-onchange="App.toggleLogos(this.checked)">`)}
+    ${row('Logos', 'Logos of well-known shops and banks instead of initials', html`<input ${SWITCH} aria-label="Show logos"${logosOn() ? ' checked' : ''} data-onchange="App.toggleLogos(this.checked)">`)}
     ${row('Keyboard shortcuts', 'Every shortcut, in one list. Press ? anywhere to open it.', html`<button type="button" class="btn small" data-onclick="App.shortcutsSheet()">Show list</button>`)}
-    ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.', html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)}
+    ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
+      html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)
+    }
     ${row('Haptics', 'A light tap when you save, delete or flip a switch. iPhone needs iOS 18 or later.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-onchange="App.toggleHaptics(this.checked)">`)}
     ${row('Hours of work', 'Under each purchase, the hours you worked to pay for it', html`<input ${SWITCH} aria-label="Hours of work"${lensOn() ? ' checked' : ''} data-onchange="App.toggleWorkLens(this.checked)">`)}
     ${lensOn() ? html`${row('Hours a week', 'How long you work', html`<input type="number" inputmode="decimal" min="1" max="168" step="0.5" class="set-num" aria-label="Hours a week" value="${workHours()}" data-onchange="App.setWorkHours(this.value)">`)}
-    ${row('Hourly take-home', +LS.get('workRate', 0) > 0 ? 'Yours. Clear it to work it out from your income.' : hourlyRate() ? 'Worked out from what came in over the last six months: ' + money(hourlyRate()) + ' an hour' : 'Working it out from your income…', html`<input type="number" inputmode="decimal" min="0" step="0.01" class="set-num" aria-label="Hourly take-home" placeholder="${hourlyRate() ? hourlyRate().toFixed(2) : 'Auto'}" value="${+LS.get('workRate', 0) > 0 ? String(LS.get('workRate', 0)) : ''}" data-onchange="App.setWorkRate(this.value)">`)}
-    ${workSources().length ? more('workinc', 'Income counted', workSources().length - workSkip().filter(n => workSources().includes(n)).length + ' of ' + workSources().length, html`<p class="sub-s">Untick what isn’t pay, like tax refunds. Counted by who paid it, over the last six months.</p>${workSources().map((n, i) => html`<label class="set-row"><span class="set-label">${n}</span><input ${SWITCH} aria-label="${n}"${workSkip().includes(n) ? '' : ' checked'} data-onchange="App.toggleWorkSource(${i}, this.checked)"></label>`)}`) : ''}` : ''}
-    ${more('logos', 'About logos', '', html`<p class="sub-s">Your Money server fetches each logo from DuckDuckGo’s icon service by the payee’s website (guessed from its name; change it in the account’s settings) and keeps it, so your browser never contacts another site.</p>`)}`,
+    ${row('Hourly take-home',
+      +LS.get('workRate', 0) > 0 ? 'Yours. Clear it to work it out from your income.'
+        : hourlyRate() ? 'Worked out from what came in over the last six months: ' + money(hourlyRate()) + ' an hour' : 'Working it out from your income…',
+      html`<input type="number" inputmode="decimal" min="0" step="0.01" class="set-num" aria-label="Hourly take-home" placeholder="${
+        hourlyRate() ? hourlyRate().toFixed(2) : 'Auto'}" value="${
+        +LS.get('workRate', 0) > 0 ? String(LS.get('workRate', 0)) : ''}" data-onchange="App.setWorkRate(this.value)">`)
+    }
+    ${workSources().length ? more('workinc', 'Income counted',
+      workSources().length - workSkip().filter(n => workSources().includes(n)).length + ' of ' + workSources().length,
+      html`<p class="sub-s">Untick what isn’t pay, like tax refunds. Counted by who paid it, over the last six months.</p>${
+        workSources().map((n, i) => html`<label class="set-row"><span class="set-label">${
+          n}</span><input ${SWITCH} aria-label="${n}"${workSkip().includes(n) ? '' : ' checked'} data-onchange="App.toggleWorkSource(${
+          i}, this.checked)"></label>`)
+        }`) : ''
+    }` : ''
+    }
+    ${more('logos', 'About logos', '',
+      html`<p class="sub-s">Money knows the websites of well-known shops, banks and services. For any other payee, type its website in the account’s settings; until then it shows initials and nothing is looked up. Your Money server fetches each logo from DuckDuckGo’s icon service by that website and keeps it, so your browser never contacts another site.</p>`)
+    }`,
     'Theme, hide amounts, compact view, haptics are saved on this device only. Number & date format, hours of work and your colors for each theme sync like your other settings.');
 
   const syncOff = !!LS.get('syncOff', false), syncAt = LS.get('syncAt', 0);
@@ -104,62 +147,131 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     : syncAt ? 'Last synced ' + fmtDate(isoDate(new Date(syncAt))) + ' at ' + fmtD(new Date(syncAt), { hour: 'numeric', minute: '2-digit' }) + '.' : 'Nothing synced yet.';
   const sync = group('sync', 'Sync', html`
     ${row('Sync between devices', syncStatus, html`<input ${SWITCH} aria-label="Sync this device’s settings"${syncOff ? '' : ' checked'} data-onchange="App.toggleSync(this.checked)">`)}
-    ${row('Load my most-used pages ahead', 'Money remembers which pages you open most, on this server, and fetches them in the background after it opens. Only page names and counts are kept.', html`<input ${SWITCH} aria-label="Load my most-used pages ahead"${LS.get('mostUsed', true) !== false ? ' checked' : ''} data-onchange="App.toggleMostUsed(this.checked)">`)}
+    ${row('Load my most-used pages ahead',
+      'Money remembers which pages you open most, on this server, and fetches them in the background after it opens. Only page names and counts are kept.',
+      html`<input ${SWITCH} aria-label="Load my most-used pages ahead"${
+        LS.get('mostUsed', true) !== false ? ' checked' : ''} data-onchange="App.toggleMostUsed(this.checked)">`)
+    }
     ${row('Most-used history', 'Forget which pages you use most, on every device', html`<button class="btn small" type="button" data-onclick="App.clearMostUsed()">Clear</button>`)}
     ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}`,
     'Your Overview layout, month start, drafts, saved reports, dismissed insights, forecast, loan plan and subscription choices and theme colors are kept in Firefly III, so they follow you to every device.');
 
   const showAll = r.q.rates === 'all', fxs = fxStatus();
-  const rateBody = html`${rates && rates.length ? html`<div class="list">${htmlList(rates.slice(0, showAll ? 500 : 6).map(x => { const a = x.attributes; return html`<div class="row"><span class="name">1 ${a.from_currency_code || a.from} = ${num(a.rate)} ${a.to_currency_code || a.to} <span class="sub-s">${tr('on {date}', { date: fmtDate(a.date) })}</span></span><button class="link" data-onclick="App.deleteRate('${x.id}')">Remove</button></div>`; }))}</div>${rates.length > 6 ? html`<p style="margin:12px 0 0"><a class="link" href="#/settings?s=currencies${showAll ? '' : '&rates=all'}">${showAll ? 'Show fewer' : 'Show all ' + rates.length + ' rates'}</a></p>` : ''}` : html`<p class="sub-s" style="margin:0">Used to convert foreign amounts in reports. No rates yet.</p>`}<form style="margin-top:16px" data-onsubmit="event.preventDefault();App.addRate(this)"><div class="grid2"><label>From<select name="f">${htmlList(enabled.map(c => opt(c.code, c.code, S.currency)))}</select></label><label>To<select name="t">${htmlList(enabled.map(c => opt(c.code, c.code, (enabled.find(x => x.code !== S.currency) || {}).code)))}</select></label><label>Rate<input type="number" step="any" min="0" name="r" required></label><label>Date<input type="date" name="d" value="${todayIso()}" required></label></div><button class="btn small">Add rate</button></form>`;
+  const rateBody = html`${
+    rates && rates.length ? html`<div class="list">${
+        htmlList(rates.slice(0, showAll ? 500 : 6)
+          .map(x => {
+            const a = x.attributes;
+            return html`<div class="row"><span class="name">1 ${a.from_currency_code || a.from} = ${num(a.rate)} ${
+              a.to_currency_code || a.to} <span class="sub-s">${
+              tr('on {date}', { date: fmtDate(a.date) })}</span></span><button class="link" data-onclick="App.deleteRate('${x.id}')">Remove</button></div>`;
+          }))
+        }</div>${
+        rates.length > 6 ? html`<p style="margin:12px 0 0"><a class="link" href="#/settings?s=currencies${showAll ? '' : '&rates=all'}">${
+          showAll ? 'Show fewer' : 'Show all ' + rates.length + ' rates'}</a></p>` : ''
+        }`
+      : html`<p class="sub-s" style="margin:0">Used to convert foreign amounts in reports. No rates yet.</p>`
+    }<form style="margin-top:16px" data-onsubmit="event.preventDefault();App.addRate(this)"><div class="grid2"><label>From<select name="f">${
+    htmlList(enabled.map(c => opt(c.code, c.code, S.currency)))}</select></label><label>To<select name="t">${
+    htmlList(enabled.map(c => opt(c.code, c.code, (enabled.find(x => x.code !== S.currency) || {}).code)))
+    }</select></label><label>Rate<input type="number" step="any" min="0" name="r" required></label><label>Date<input type="date" name="d" value="${
+    todayIso()}" required></label></div><button class="btn small">Add rate</button></form>`;
   const cur = group('currencies', 'Currencies', html`
     ${htmlList(enabled.map(c => row(html`${c.code} · ${c.name}${c.code === S.currency ? html` <span class="chip good">Main</span>` : ''}`, '',
       c.code !== S.currency ? html`<button class="link" data-onclick="App.currency('${c.code}','primary')">Make main</button><button class="link" data-onclick="App.currency('${c.code}','disable')">Disable</button>` : '')))}
-    ${disabled.length ? more('cur-add', 'Enable another currency', '', html`<form class="set-inline" data-onsubmit="event.preventDefault();App.currency(this.c.value,'enable')"><select name="c" aria-label="Currency">${htmlList(disabled.map(c => opt(c.code, c.code + ' · ' + c.name, '')))}</select><button class="btn small">Enable</button></form>`) : ''}
-    ${row('Convert foreign currencies in totals', fxs.foreign.length ? 'Net worth and every other total add accounts in ' + fxs.foreign.join(', ') + ' at today’s rate. Off: they are left out of totals.' : 'Used when an account is in another currency. None is right now.', html`<input ${SWITCH} aria-label="Convert foreign currencies in totals"${fxs.on ? ' checked' : ''} data-onchange="App.fxToggle(this.checked)">`)}
-    ${row('Today’s rates', fxs.rows.length ? html`${htmlList(fxs.rows.map(x => html`<span class="fx-rate${x.old ? ' up' : ''}">${rateText(x.code, x.rate)} · ${x.old ? 'last fetched ' : ''}${fmtD(new Date(x.at), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>`))}${fxs.missing.length ? html`<span class="fx-rate up">No rate for ${fxs.missing.join(', ')}</span>` : ''}` : fxs.missing.length ? html`<span class="up">No rate for ${fxs.missing.join(', ')}</span>` : 'Fetched once an hour, only for the currencies your accounts use.', html`<button class="btn small" type="button" data-onclick="App.fxRefresh(this)">Refresh rates</button>`)}
-    ${rates === null ? '' : more('rates', 'Rates saved in Firefly III', rates.length || '', rateBody, showAll)}`,
+    ${disabled.length ? more('cur-add', 'Enable another currency', '',
+      html`<form class="set-inline" data-onsubmit="event.preventDefault();App.currency(this.c.value,'enable')"><select name="c" aria-label="Currency">${
+        htmlList(disabled.map(c => opt(c.code, c.code + ' · ' + c.name, '')))}</select><button class="btn small">Enable</button></form>`) : ''
+    }
+    ${row('Convert foreign currencies in totals',
+      fxs.foreign.length ? 'Totals add accounts and bills in ' + fxs.foreign.join(', ') + ' at today’s rate. Off: they are left out of totals.'
+        : 'Used when an account or a bill is in another currency. None is right now.',
+      html`<input ${SWITCH} aria-label="Convert foreign currencies in totals"${fxs.on ? ' checked' : ''} data-onchange="App.fxToggle(this.checked)">`)
+    }
+    ${row('Today’s rates',
+      fxs.rows.length ? html`${
+          htmlList(fxs.rows.map(x => html`<span class="fx-rate${x.old ? ' up' : ''}">${
+            rateText(x.code, x.rate)} · ${x.old ? 'last fetched ' : ''}${
+            fmtD(new Date(x.at), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>`))
+          }${
+          fxs.missing.length ? html`<span class="fx-rate up">No rate for ${fxs.missing.join(', ')}</span>` : ''}`
+        : fxs.missing.length ? html`<span class="up">No rate for ${fxs.missing.join(', ')}</span>`
+        : 'Fetched once an hour, only for the currencies your accounts use.',
+      html`<button class="btn small" type="button" data-onclick="App.fxRefresh(this)">Refresh rates</button>`)
+    }
+    ${rates === null ? got.rates === undefined ? row('Rates saved in Firefly III', '', waitNum()) : '' : more('rates', 'Rates saved in Firefly III', rates.length || '', rateBody, showAll)}`,
     'Enabled currencies can be used for foreign amounts and accounts. Totals use today’s rates from Frankfurter (or open.er-api.com), not the ones saved in Firefly III.');
 
   const yr = new Date().getFullYear();
-  const exp = html`<div class="grid2"><label>From (transactions only)<input type="date" id="ex-start" value="${yr - 1}-01-01"></label><label>To<input type="date" id="ex-end" value="${todayIso()}"></label></div><div style="display:flex;flex-wrap:wrap;gap:8px">${htmlList(EXPORTS.map(([k, l]) => html`<button class="btn small" data-onclick="App.exportData('${k}', this)">${l}</button>`))}</div>`;
-  const hookBody = hooks === null ? '' : html`<p class="sub-s" style="margin:0 0 12px">Firefly calls these web addresses when transactions change, for automations like Home Assistant or n8n.</p>${hooks.length ? html`<div class="list">${htmlList(hooks.map(x => { const a = x.attributes, tr = a.trigger || (a.triggers || [])[0];
-      return html`<div class="row"><span class="name"><label class="check" style="margin:0;display:inline-flex"><input type="checkbox"${a.active ? ' checked' : ''} data-onchange="App.toggleHook('${x.id}',this.checked)"> ${a.title}</label><br><span class="sub-s">${(TRIG.find(t => t[0] === tr) || [0, tr])[1]} → ${a.url}</span></span><button class="link" data-onclick="App.deleteHook('${x.id}')">Delete</button></div>`; }))}</div>` : ''}<form data-onsubmit="event.preventDefault();App.addHook(this)" style="margin-top:16px"><div class="grid2"><label>Name<input type="text" name="t" required></label><label>When<select name="w">${htmlList(TRIG.map(([v, l]) => opt(v, l, '')))}</select></label></div><label>URL<input type="text" name="u" placeholder="https://…" required></label><div class="grid2"><label>Send<select name="r">${opt('TRANSACTIONS', 'The transaction', '')}${opt('ACCOUNTS', 'The accounts involved', '')}${opt('NONE', 'Nothing (just ping)', '')}</select></label><span></span></div><button class="btn small">Add webhook</button></form>`;
+  const exp = html`<div class="grid2"><label>From (transactions only)<input type="date" id="ex-start" value="${
+    yr - 1}-01-01"></label><label>To<input type="date" id="ex-end" value="${todayIso()}"></label></div><div style="display:flex;flex-wrap:wrap;gap:8px">${
+    htmlList(EXPORTS.map(([k, l]) => html`<button class="btn small" data-onclick="App.exportData('${k}', this)">${l}</button>`))}</div>`;
+  const hookBody = hooks === null ? ''
+    : html`<p class="sub-s" style="margin:0 0 12px">Firefly calls these web addresses when transactions change, for automations like Home Assistant or n8n.</p>${
+      hooks.length ? html`<div class="list">${htmlList(hooks.map(x => { const a = x.attributes, tr = a.trigger || (a.triggers || [])[0];
+      return html`<div class="row"><span class="name"><label class="check" style="margin:0;display:inline-flex"><input type="checkbox"${
+        a.active ? ' checked' : ''} data-onchange="App.toggleHook('${x.id}',this.checked)"> ${a.title}</label><br><span class="sub-s">${
+        (TRIG.find(t => t[0] === tr) || [0, tr])[1]} → ${a.url}</span></span><button class="link" data-onclick="App.deleteHook('${
+        x.id}')">Delete</button></div>`;
+    }))
+      }</div>` : ''
+      }<form data-onsubmit="event.preventDefault();App.addHook(this)" style="margin-top:16px"><div class="grid2"><label>Name<input type="text" name="t" required></label><label>When<select name="w">${
+      htmlList(TRIG.map(([v, l]) => opt(v, l, '')))
+      }</select></label></div><label>URL<input type="text" name="u" placeholder="https://…" required></label><div class="grid2"><label>Send<select name="r">${
+      opt('TRANSACTIONS', 'The transaction', '')}${opt('ACCOUNTS', 'The accounts involved', '')}${
+      opt('NONE', 'Nothing (just ping)', '')}</select></label><span></span></div><button class="btn small">Add webhook</button></form>`;
   const data = group('data', 'Data', html`
     ${more('export', 'Export to CSV', '', html`<p class="sub-s" style="margin:0 0 12px">Files you can open in Excel or Numbers.</p>${exp}`)}
-    ${hooks === null ? '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
+    ${hooks === null ? got.hooks === undefined ? row('Webhooks', '', waitNum()) : '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
     ${row('Clean up', 'Payees, categories, tags and budgets that nothing uses', html`<a class="btn small" href="#/cleanup">Review</a>`)}
     ${row('Recalculate everything', 'If a total looks wrong: fetch every number fresh from Firefly III. Your data there isn’t changed.', html`<button class="btn small" type="button" data-onclick="App.recalcAll(this)">Recalculate</button>`)}`);
 
-  const ab = (about && about.data) || {};
+  const ab: Partial<FFAbout['data']> = (about && about.data) || {};
   const aboutHtml = group('about', 'About', html`
     ${row('Money', '', moneyVersion() || 'Local build')}
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
-    ${row('Firefly III', '', ab.version || '—')}
-    ${row('API', '', ab.api_version || '—')}
+    ${row('Firefly III', '', about ? ab.version || '—' : waitNum())}
+    ${row('API', '', about ? ab.api_version || '—' : waitNum())}
     ${PROBLEMS.length ? row('Unexpected errors', 'Errors in the app itself since it opened. Copy the details to report them.', html`<button class="btn small" type="button" data-onclick="App.copyProblems()">Copy</button>`) : ''}
     ${report ? more('problems', 'Recent problems', report.problems.length || 'None', html`${problemRows(report)}${report.problems.length ? html`<button class="btn small" type="button" style="margin-top:12px" data-onclick="App.copyReport()">Copy details</button>` : ''}`) : ''}
     ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
     'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
 
-  const devs = devices ? group('devices', 'Devices', deviceRows(devices), 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
+  const feedback = group('feedback', 'Feedback', feedbackBody(ab),
+    'Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.');
+
+  const devs = devices ? group('devices', 'Devices',
+    html`${
+      S.shortPassword ? row(html`Dashboard password <span class="chip warn">Short</span>`,
+        'It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.', '') : ''
+      }${
+      deviceRows(devices)}`,
+    'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
-  const groups: Record<string, unknown> = { months, look, sync, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
+  const groups: Record<string, unknown> = { months, look, sync, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml, feedback };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
   const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === r.q.s) || (wide ? cats[0] : null);
   const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
-  const menu = html`<div class="panel set-panel set-menu">${htmlList(cats.map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${hint}</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`))}</div>`;
+  const menu = html`<div class="panel set-panel set-menu">${
+    htmlList(cats.map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${
+      hint
+      }</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`))
+    }</div>`;
   const back = html`<a class="set-back" href="#/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Settings</a>`;
   // The title is the page's top-level head like every other page; the back link (phones) and the category list sit under it
-  const title = at && !wide ? html`${head(at[1], String(at[2] || ''), '')}${back}` : head('Settings', 'Preferences, data and your Firefly link', '');
-  paint(html`${title}<div class="set-layout"><div class="set-side"><nav class="set-nav" id="setNav" aria-label="Settings categories">${nav}</nav></div><div class="settings">${at ? groups[at[0]] : menu}</div></div>`);
+  const title = at && !wide ? html`${head(at[1], String(at[2] || ''), '')}${back}` : head('Settings', html`<span class="fm-stay">Preferences, data and your Firefly link</span>`, '');
+  // One switch for the whole app, so it stays in reach: over every category on a wide screen, on the first screen on a phone
+  const focus = at && !wide ? '' : html`<div class="panel set-panel set-focus">${row('Focus mode', 'Every page pared down to its key numbers and trends', html`<input ${SWITCH} aria-label="Focus mode" data-focus${focusOn() ? ' checked' : ''} data-onchange="App.focusMode(this.checked)">`)}</div>`;
+  paint(html`${title}<div class="set-layout"><div class="set-side"><nav class="set-nav" id="setNav" aria-label="Settings categories">${nav}</nav></div><div class="settings">${focus}${at ? groups[at[0]] : menu}</div></div>`);
+  });
 };
 /* ---------- The categories, with what's in each (the phone's list shows it under the name) ---------- */
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)
 export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & budgets', 'Month start, budget warning'], ['look', 'Appearance', 'Theme, colors, logos, haptics'],
   ['sync', 'Sync', 'Settings on all your devices'], ['devices', 'Devices', 'Where you’re signed in'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
-  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems']];
+  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems'], ['feedback', 'Feedback', 'Report a problem or share an idea']];
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
 const themeName = () => { const t = THEMES.find(x => x[0] === currentTheme()); return t ? t[1] : ''; };
 // The colour the theme shows right now (yours, or its own), as #rrggbb for a colour well
@@ -181,7 +293,11 @@ function scenePicker(c: Custom) {
   const cur = c.scene || 'room';
   const btns = htmlList(SCENES.map(([k, label]) => html`<button type="button" title="${label}" aria-label="${label} scene" class="${k === cur ? 'on' : ''}" style="background:${SCENE_SW[k]};background-origin:border-box" data-s="${k}" data-onclick="App.themeScene(this.dataset.s)"></button>`));
   const photo = LS.get(PHOTO_KEY, '');
-  return html`<div class="themes scenes">${btns}${photo ? html`<button type="button" title="Your photo" aria-label="Your photo" class="${cur === 'photo' ? 'on' : ''}" style="background:center/cover url('${photo}')" data-onclick="App.themeScene('photo')"></button>` : ''}<label class="btn small">${photo ? 'New photo…' : 'Your photo…'}<input type="file" accept="image/*" hidden data-onchange="App.themePhoto(this)"></label></div>`;
+  return html`<div class="themes scenes">${btns}${
+    photo ? html`<button type="button" title="Your photo" aria-label="Your photo" class="${cur === 'photo' ? 'on' : ''}" style="background:center/cover url('${
+      photo}')" data-onclick="App.themeScene('photo')"></button>` : ''
+    }<label class="btn small">${
+    photo ? 'New photo…' : 'Your photo…'}<input type="file" accept="image/*" hidden data-onchange="App.themePhoto(this)"></label></div>`;
 }
 // Interstellar: the place the sun and the weather follow, and the weather in the sky. Both stay on this device.
 const SKY_WX: [string, string][] = [['off', 'Off'], ['live', 'Live (needs a place)'], ['clear', 'Preview: clear'], ['cloudy', 'Preview: cloudy'], ['fog', 'Preview: fog'], ['rain', 'Preview: rain'], ['snow', 'Preview: snow'], ['storm', 'Preview: storm']];
@@ -206,7 +322,7 @@ function skySearch(q: string) {
   skyTimer = window.setTimeout(async () => {
     skyRes(skyMsg('Searching…'));
     try {
-      const r = await fetch('/geo?q=' + encodeURIComponent(q) + '&l=' + (['es', 'de', 'zh-CN', 'zh-TW'].find(l => l === LS.get('lang', '')) || 'en'), { credentials: 'same-origin' });
+      const r = await fetch('/api/geo?q=' + encodeURIComponent(q) + '&l=' + (['es', 'de', 'zh-CN', 'zh-TW'].find(l => l === LS.get('lang', '')) || 'en'), { credentials: 'same-origin' });
       const j = r.ok ? await r.json() as { results?: { name: string, admin1?: string, country?: string, latitude: number, longitude: number }[] } : null;
       if (seq !== skySeq) return;
       if (!j) { skyFound = []; skyRes(skyMsg('Place search isn’t available right now.')); return; }
@@ -244,7 +360,12 @@ function customizer() {
     ${t === 'interstellar' ? skyRows() : ''}
     ${t === 'frosted' ? row('Scene', 'What’s behind the glass', scenePicker(c)) : ''}
     ${t === 'glass' || t === 'frosted' || t === 'spatial' || t === 'matte' || t === 'polar' ? html`
-    ${row(t === 'glass' ? 'Light' : 'Room', t === 'glass' ? 'The three colors glowing behind the glass' : 'The three colors of the room behind the glass', html`<input type="color" aria-label="First light color" value="${shown('--glow1')}" data-oninput="App.themeVar('glow1', this.value)"><input type="color" aria-label="Second light color" value="${shown('--glow2')}" data-oninput="App.themeVar('glow2', this.value)"><input type="color" aria-label="Third light color" value="${shown('--glow3')}" data-oninput="App.themeVar('glow3', this.value)">`)}
+    ${row(t === 'glass' ? 'Light' : 'Room', t === 'glass' ? 'The three colors glowing behind the glass' : 'The three colors of the room behind the glass',
+      html`<input type="color" aria-label="First light color" value="${
+        shown('--glow1')}" data-oninput="App.themeVar('glow1', this.value)"><input type="color" aria-label="Second light color" value="${
+        shown('--glow2')}" data-oninput="App.themeVar('glow2', this.value)"><input type="color" aria-label="Third light color" value="${
+        shown('--glow3')}" data-oninput="App.themeVar('glow3', this.value)">`)
+    }
     ${row('Glass tint', 'The color of the cards', html`<input type="color" aria-label="Glass tint" value="${shown('--glass-base')}" data-oninput="App.themeVar('tint', this.value)">`)}
     ${row('Frost', 'Clear to solid', html`<input type="range" min="0" max="90" step="1" aria-label="Frost" value="${frost}" data-oninput="App.themeRange('frost', this)"><output>${frost}%</output>`)}
     ${row('Blur', 'How much the light softens behind the cards', html`<input type="range" min="0" max="60" step="1" aria-label="Blur" value="${blur}" data-oninput="App.themeRange('blur', this)"><output>${blur}px</output>`)}
@@ -264,7 +385,7 @@ function saveCustom(k: keyof Custom, v: string | number | boolean) {
 }
 function themeVar(k: keyof Custom, v: string | boolean) {
   saveCustom(k, v);
-  if (k === 'bg' || k === 'accent') document.querySelectorAll<HTMLElement>('.tc-warn').forEach(e => { e.hidden = !lowContrast(); });
+  if (k === 'bg' || k === 'accent') document.querySelectorAll<HTMLElement>('.tc-warn').forEach(e => reveal(e, lowContrast()));
 }
 function themeRange(k: 'frost' | 'blur', input: HTMLInputElement) {
   const v = +input.value, out = input.nextElementSibling;
@@ -307,7 +428,13 @@ function menuRows() {
   return htmlList(NAV_GROUPS.map(([title, rs]) => {
     const sorted = [...rs].filter(r => r).sort((a, b) => (ord.indexOf(a) + 1 || 99) - (ord.indexOf(b) + 1 || 99));
     return html`${title && sorted.length ? html`<div class="eyebrow menu-h">${title}</div>` : ''}${htmlList(sorted.map((r, i) => { const n = navItem(r);
-      return html`<div class="set-row"><span class="set-label">${n[1]}</span><span class="set-ctl"><button type="button" class="btn small" aria-label="Move ${n[1]} up" data-r="${r}" data-onclick="App.moveNavPage(this.dataset.r, -1)"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" aria-label="Move ${n[1]} down" data-r="${r}" data-onclick="App.moveNavPage(this.dataset.r, 1)"${i === sorted.length - 1 ? ' disabled' : ''}>↓</button><input ${SWITCH} aria-label="${n[1]}"${hid.includes(r) ? '' : ' checked'} data-r="${r}" data-onchange="App.toggleNavPage(this.dataset.r, this.checked)"></span></div>`; }))}`;
+      return html`<div class="set-row"><span class="set-label">${n[1]}</span><span class="set-ctl"><button type="button" class="btn small" aria-label="Move ${
+        n[1]} up" data-r="${r}" data-onclick="App.moveNavPage(this.dataset.r, -1)"${
+        i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="btn small" aria-label="Move ${n[1]} down" data-r="${
+        r}" data-onclick="App.moveNavPage(this.dataset.r, 1)"${i === sorted.length - 1 ? ' disabled' : ''}>↓</button><input ${SWITCH} aria-label="${n[1]}"${
+        hid.includes(r) ? '' : ' checked'} data-r="${r}" data-onchange="App.toggleNavPage(this.dataset.r, this.checked)"></span></div>`;
+    }))
+      }`;
   }));
 }
 const curRoute = () => location.hash.replace(/^#\//, '').split(/[?/]/)[0];
@@ -322,7 +449,13 @@ function moveNavPage(r: string, d: number) {
 function setTab(i: string, r: string) {
   const t = [...tabPages()], k = +i; if (!(k >= 0 && k < 3)) return;
   const o = t.indexOf(r); if (o >= 0 && o !== k) t[o] = t[k];       // picking a page that's already a tab swaps the two
-  t[k] = r; LS.set('tabs', t); document.querySelectorAll('.tab-pick').forEach(e => { e.innerHTML = String(htmlList([0, 1, 2].map(n => html`<select aria-label="Tab ${n + 1}" data-i="${n}" data-onchange="App.setTab(this.dataset.i, this.value)">${htmlList(tabChoices().map(p => opt(p, tabLabel(p), tabPages()[n])))}</select>`))); });
+  t[k] = r; LS.set('tabs', t);
+  document.querySelectorAll('.tab-pick')
+    .forEach(e => {
+      e.innerHTML = String(htmlList([0, 1,
+        2].map(n => html`<select aria-label="Tab ${n + 1}" data-i="${n}" data-onchange="App.setTab(this.dataset.i, this.value)">${
+          htmlList(tabChoices().map(p => opt(p, navItem(p)[1], tabPages()[n])))}</select>`)));
+    });
   if (App.drawTabbar) App.drawTabbar(curRoute()); buzz(8);
 }
 const autoOn = (): AutoTheme => LS.get('autoTheme', {}) || {};
@@ -361,7 +494,9 @@ function toggleNavPage(r: string, on: boolean) {
   LS.set('navHidden', hid); drawNav(curRoute()); buzz(8);
 }
 function resetLook() {
-  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); LS.set('sidePos', 'left'); LS.set('navHidden', []); LS.set('navOrder', []); LS.set('tabs', TAB_DEFAULT); if (App.drawTabbar) App.drawTabbar(curRoute()); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]); document.documentElement.classList.remove('compact'); applyLook();
+  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); LS.set('sidePos', 'left'); LS.set('navHidden', []); LS.set('navOrder', []);
+  LS.set('tabs', TAB_DEFAULT); if (App.drawTabbar) App.drawTabbar(curRoute()); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]);
+  document.documentElement.classList.remove('compact'); applyLook();
   const all = readCustom(), t = currentTheme(); if (all[t]) { delete all[t].accent; delete all[t].bg; LS.set(KEY, all); applyCustom(t); }
   route({ quiet: true }); buzz(8); toast('Appearance reset');
 }
@@ -411,13 +546,16 @@ async function addRate(f: HTMLFormElement) {
   if (f.f.value === f.t.value) return toast('Pick two different currencies.');
   await withAuth(async () => { await api('/exchange-rates', { method: 'POST', body: { from: f.f.value, to: f.t.value, rate: String(num(f.r.value)), date: f.d.value } }); toast('Rate added'); route(); });
 }
-async function deleteRate(id: string) { await withAuth(async () => { await api('/exchange-rates/' + id, { method: 'DELETE' }); toast('Rate removed'); route(); }); }
+async function deleteRate(id: string) {
+  if (!await confirmBox('Remove this exchange rate?', 'Amounts it converted will use another rate you have, or show as not converted.', 'Remove')) return;
+  await withAuth(async () => { await api('/exchange-rates/' + id, { method: 'DELETE' }); toast('Rate removed'); route(); });
+}
 async function exportData(kind: string, btn: HTMLButtonElement) {
   btn.disabled = true;
   await withAuth(async () => {
-    const params: any = { type: 'csv' };
+    const params: Record<string, string> = { type: 'csv' };
     if (kind === 'transactions') { params.start = el<HTMLInputElement>('ex-start').value; params.end = el<HTMLInputElement>('ex-end').value; }
-    const blob = await api('/data/export/' + kind, { params, as: 'blob' });
+    const blob = await api<Blob>('/data/export/' + kind, { params, as: 'blob' });
     saveBlob(blob, 'firefly-' + kind + '-' + todayIso() + '.csv');
   });
   btn.disabled = false;
@@ -440,8 +578,8 @@ async function deleteHook(id: string) {
   await withAuth(async () => { await api('/webhooks/' + id, { method: 'DELETE' }); toast('Webhook deleted'); route(); });
 }
 
-// Apple Pay auto-logging (app/ingest.js): the address and key the iPhone Shortcut sends each payment to.
-// Null when this server doesn't have it (an older image, or the plain-files setup without nginx).
+// Apple Pay auto-logging (gateway/ingest.ts): the address and key the iPhone Shortcut sends each payment to.
+// Null when this server doesn't have it (an older image, or the app's files on some other web server).
 // The key doesn't change while the server runs, so it's asked for once.
 let ingestKeyMemo: string | null = null;
 async function ingestKey(): Promise<string | null> {
@@ -451,7 +589,7 @@ async function ingestKey(): Promise<string | null> {
     return ingestKeyMemo = r.ok ? (await r.json()).key || null : null;
   } catch (e) { return null; }
 }
-// Which account each Wallet card goes to, when its name doesn't say (app/ingest.js reads the same preference).
+// Which account each Wallet card goes to, when its name doesn't say (gateway/ingest.ts reads the same preference).
 // unmatched: cards the server couldn't place, so you can pick their account here.
 type Cards = { exists: boolean, cards: Record<string, string>, unmatched: string[], applePayTag: boolean, failed?: boolean };
 const CARD_PREF = 'money_cards';
@@ -464,8 +602,8 @@ async function loadCards(): Promise<Cards> {
 }
 async function fetchCards(): Promise<Cards> {
   try {
-    const r = await api('/preferences/' + CARD_PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data : null;
-    const v = typeof d === 'string' ? JSON.parse(d) : d;
+    const r = await api<One<FFPreference>>('/preferences/' + CARD_PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data as string | Partial<Cards> : null;
+    const v: Partial<Cards> | null = typeof d === 'string' ? JSON.parse(d) : d;
     return { exists: true, cards: (v && v.cards) || {}, unmatched: (v && v.unmatched) || [], applePayTag: !v || v.applePayTag !== false };
   } catch (e) { return { exists: false, cards: {}, unmatched: [], applePayTag: true, failed: (e as ApiError).status !== 404 }; }   // only a 404 means none saved yet
 }
@@ -508,17 +646,37 @@ function cardsHtml(cards: Cards | null, accounts: Account[]) {
   cardNames = Object.keys(cards.cards).concat(cards.unmatched.filter(u => !Object.keys(cards.cards).some(k => sameCard(k, u))));
   const options = (sel: string, none: string) => html`${opt('', none, sel)}${htmlList(accounts.map(a => opt(a.id, a.name, sel)))}`;
   const needs = cardNames.filter(n => !cards.cards[n]).length;
-  return more('cards', 'Cards', needs ? html`<span class="chip warn">${needs} need${needs === 1 ? 's' : ''} an account</span>` : cardNames.length || '', html`<p class="sub-s" style="margin:0 0 8px">Money finds the account by the card’s name in Wallet. When the names differ, pick the account here. Cards Money couldn’t place show up here after their first payment.</p>${cardNames.length ? html`<div class="list">${htmlList(cardNames.map((n, i) => { const id = cards.cards[n] || ''; return html`<div class="row" style="flex-wrap:wrap;gap:8px"><span class="name" style="min-width:0">${n}${id ? '' : html` <span class="chip warn">Needs an account</span>`}</span><span style="display:flex;gap:8px;align-items:center;min-width:0;flex:1 1 200px"><select aria-label="Account for this card" data-onchange="App.setCardAccount(${i}, this.value)" style="flex:1;min-width:0">${options(id, 'Pick an account')}</select><button class="link" type="button" data-onclick="App.removeCard(${i})">Remove</button></span></div>`; }))}</div>` : ''}<form style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" data-onsubmit="event.preventDefault();App.addCard(this)"><input name="n" type="text" placeholder="Card name in Wallet" aria-label="Card name in Wallet" style="flex:1;min-width:140px"><select name="a" aria-label="Account" style="flex:1;min-width:140px">${options('', 'Pick an account')}</select><button class="btn small">Add</button></form>`, needs > 0);
+  return more('cards', 'Cards', needs ? html`<span class="chip warn">${needs} need${needs === 1 ? 's' : ''} an account</span>` : cardNames.length || '',
+    html`<p class="sub-s" style="margin:0 0 8px">Money finds the account by the card’s name in Wallet. When the names differ, pick the account here. Cards Money couldn’t place show up here after their first payment.</p>${
+      cardNames.length ? html`<div class="list">${
+        htmlList(cardNames.map((n, i) => {
+          const id = cards.cards[n] || '';
+          return html`<div class="row" style="flex-wrap:wrap;gap:8px"><span class="name" style="min-width:0">${
+            n}${
+            id ? '' : html` <span class="chip warn">Needs an account</span>`
+            }</span><span style="display:flex;gap:8px;align-items:center;min-width:0;flex:1 1 200px"><select aria-label="Account for this card" data-onchange="App.setCardAccount(${
+            i}, this.value)" style="flex:1;min-width:0">${
+            options(id, 'Pick an account')}</select><button class="link" type="button" data-onclick="App.removeCard(${i})">Remove</button></span></div>`;
+        }))
+        }</div>` : ''
+      }<form style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" data-onsubmit="event.preventDefault();App.addCard(this)"><input name="n" type="text" placeholder="Card name in Wallet" aria-label="Card name in Wallet" style="flex:1;min-width:140px"><select name="a" aria-label="Account" style="flex:1;min-width:140px">${
+      options('', 'Pick an account')}</select><button class="btn small">Add</button></form>`,
+    needs > 0);
 }
 function applePayHtml(key: string | null, cards: Cards | null, accounts: Account[]) {
   if (!key) return '';
   const url = location.origin + '/api/money-ingest';
   return group('applepay', 'Apple Pay', html`
     ${row('Address', html`<code class="set-code">${url}</code>`, html`<button class="link" type="button" data-onclick="App.copyText('${url}', 'Address copied')">Copy</button>`)}
-    <div class="set-row"><div class="set-label"><div>Key</div><div class="sub-s">Treat it like a password: anyone with it can add expenses.</div></div><div class="set-ctl set-key"><input id="applePayKey" type="password" readonly value="${key}" aria-label="Apple Pay key" autocomplete="off" spellcheck="false" data-onclick="App.selectKey()"><button class="link" type="button" data-onclick="App.showKey(this)">Show</button><button class="link" type="button" data-onclick="App.copyText('${key}', 'Key copied')">Copy</button></div></div>
+    <div class="set-row"><div class="set-label"><div>Key</div><div class="sub-s">Treat it like a password: anyone with it can add expenses.</div></div><div class="set-ctl set-key"><input id="applePayKey" type="password" readonly value="${
+    key
+    }" aria-label="Apple Pay key" autocomplete="off" spellcheck="false" data-onclick="App.selectKey()"><button class="link" type="button" data-onclick="App.showKey(this)">Show</button><button class="link" type="button" data-onclick="App.copyText('${
+    key}', 'Key copied')">Copy</button></div></div>
     ${row('Add Apple Pay tag', 'Keep a searchable “Apple Pay” tag on these payments.', html`<input ${SWITCH} aria-label="Add Apple Pay tag"${cards?.applePayTag !== false ? ' checked' : ''} data-onchange="App.setApplePayTag(this.checked)">`)}
     ${cardsHtml(cards, accounts)}
-    ${more('applepay-how', 'How it works', '', html`<p class="sub-s">An iPhone Shortcut sends the amount, merchant, card and (optionally) location here when you pay. Money adds the expense to the card’s account, reuses the category, budget and tags from the merchant’s recent movements, and stores location in Firefly’s location fields. The Apple Pay tag is optional above. Your iPhone must be able to reach this address when you pay, so outside your home network it needs a VPN (like Tailscale) or a reverse proxy. Changing the dashboard password or Firefly token gives a new key.</p>`)}`,
+    ${more('applepay-how', 'How it works', '',
+      html`<p class="sub-s">An iPhone Shortcut sends the amount, merchant, card and (optionally) location here when you pay. Money adds the expense to the card’s account, reuses the category, budget and tags from the merchant’s recent movements, and stores location in Firefly’s location fields. The Apple Pay tag is optional above. Your iPhone must be able to reach this address when you pay, so outside your home network it needs a VPN (like Tailscale) or a reverse proxy. Changing the dashboard password or Firefly token gives a new key.</p>`)
+    }`,
     html`Log purchases the moment you pay. <a class="link" href="https://www.icloud.com/shortcuts/0438843e50e74fb89c7fa20e4eda6ca0" target="_blank" rel="noopener">Add the shortcut ↗</a> (it asks for the address and key) · <a class="link" href="https://github.com/Muffy0906/firefly-money/blob/main/docs/apple-pay.md" target="_blank" rel="noopener">Setup guide ↗</a>`);
 }
 // The Clipboard API only works over HTTPS (or localhost), and most installs are plain HTTP on a home network,

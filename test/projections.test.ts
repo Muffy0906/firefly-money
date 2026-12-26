@@ -22,6 +22,12 @@ describe('projections: variable monthly outflows', () => {
     expect(run([h('2026-10-10', 500), h('2026-11-02', 480)], '2026-11-04', '2026-12-31')).toEqual([['2026-12-10', 480, 'Nov']]);
     expect(run([h('2026-10-10', 500)], '2026-11-04', '2026-12-31', { '2026-11': 650 })).toEqual([['2026-12-10', 650, 'Nov']]);
   });
+  it('keeps a payment that is the same every month at its latest amount, whatever it was last year', () => {
+    const rent = [['2025-11', 900], ['2025-12', 900], ['2026-07', 950], ['2026-08', 950], ['2026-09', 950], ['2026-10', 950]].map(([m, a]) => h(m + '-01', a as number));
+    expect(run(rent, '2026-11-04', '2027-01-31').map(r => r.slice(1))).toEqual([[950, 'Oct'], [950, 'Oct']]);
+    expect(run([...rent, h('2026-11-01', 990.5)], '2026-11-04', '2026-12-31').map(r => r[1])).toEqual([990.5]);      // a raise counts in full
+    expect(run([...rent.flatMap(x => [h(x.date, x.amount / 2), h(x.date.slice(0, 8) + '03', x.amount / 2)]), h('2026-11-01', 475)], '2026-11-02', '2026-12-31').map(r => r[1])).toEqual([950]);      // half of this month's is still to come
+  });
   it('drops dates already past, clamps the day to short months, and projects nothing without history', () => {
     expect(run([h('2026-10-31', 100)], '2026-11-04', '2027-02-28').map(r => r[0])).toEqual(['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28']);
     expect(run([h('2026-10-02', 100)], '2026-11-04', '2026-11-30')).toEqual([]);

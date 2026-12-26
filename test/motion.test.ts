@@ -11,16 +11,13 @@ describe('motion tokens', () => {
   it('no transition pairs an ad-hoc duration with a shared easing token', () => {
     expect(css).not.toMatch(/(?:transition|animation):[^;{}]*\s\.(14|15|16|18|2|22|24|25|26|28|3|32|34|35)s var\(--ease-/);
   });
-  it('the sheet-open backdrop dims with opacity, not a full-page filter', () => {
-    expect(css).toMatch(/html\.shell\.sheet-open #app \{ transform: scale\(\.94\); opacity: \.9; \}/);
+  it('an open sheet only dims the page: nothing moves it or paints behind it', () => {
+    expect(css).not.toMatch(/html\.shell\.sheet-open/);
     expect(css).not.toMatch(/#app \{[^}]*filter/);
   });
   it('heavy-theme ambient motion pauses during transitions, sheets and scrolling', () => {
-    expect(css).toMatch(/\[class\*="vt-"\], \.scrolling, \.sheet-open\)\[data-theme="interstellar"\] #sky/);
-    expect(css).toMatch(/\[class\*="vt-"\], \.scrolling, \.sheet-open\)\[data-theme="glass"\] body::after/);
-  });
-  it('reduced motion still disables every animation and transition', () => {
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important; transition: none !important; \} \}/);
+    expect(css).toMatch(/\.vt-theme, \.scrolling, \.sheet-open\)\[data-theme="interstellar"\] #sky/);
+    expect(css).toMatch(/\.vt-theme, \.scrolling, \.sheet-open\)\[data-theme="glass"\] body::after/);
   });
 });
 

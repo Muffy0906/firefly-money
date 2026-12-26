@@ -18,7 +18,7 @@ describe('Spanish catalog', () => {
   it('leaves nothing in English that was translated before (strings seen in the demo, every page)', async () => {
     const m = await load();
     const lines = [
-      'Budget for Food', 'Pay Rewards Card now', 'Monthly payment for Car loan', 'Zoom in',
+      'Budget for Food', 'Record a payment to Rewards Card', 'Monthly payment for Car loan', 'Zoom in',
       '$102.56 left · 86% used · 86% used with 9 days to go', '$647.44 spent ·', '$131 over with 9 days to go.',
       'Day 3\nNov $117\nUsual $31', 'Sun, Nov 1\n$2,214.47 spent · 4 purchases', 'Fri, Nov 6: nothing spent',
       'Dec 11\nBalance  -$230.72\nChance below zero  72%', 'Dec 1, In  +$2,850.00, Out  -$2,118.00, Balance  $1,174.58, Chance below zero  under 1%',
@@ -31,6 +31,12 @@ describe('Spanish catalog', () => {
     ];
     const missing = lines.filter(l => !m.hasSpanish(l));
     expect(missing).toEqual([]);
+  });
+  it('translates our own text inside a name’s box, and never the name', async () => {
+    const m = await load();
+    expect(m.t('Transport is over budget')).toBe('Transport ha superado su presupuesto');
+    expect(m.hasSpanish('What you planned against what you spent')).toBe(true);
+    expect(m.hasSpanish('Last week: $120 · mostly Travel · 1 no-spend day · 17% more than the week before')).toBe(true);
   });
   it('does not turn a name into text: "Everyday Checking" is not "Everyday {amount}"', async () => {
     const m = await load();
@@ -46,7 +52,7 @@ describe('Spanish catalog', () => {
   });
   it('takes an amount with letters in its currency sign for an amount ("US$5" in Chinese, "5 CA$" in German)', async () => {
     const m = await load();
-    expect(m.t('US$420 at a merchant you haven’t used before')).toBe('US$420 en un comercio que no habías usado antes');
+    expect(m.t('US$420 at a payee you haven’t paid before')).toBe('US$420 a un beneficiario al que no habías pagado antes');
     expect(m.t('−US$12 · net worth 5 CA$')).toBe('−US$12 · patrimonio neto 5 CA$');
   });
   it('says one sentence of the month’s report whole, so the number sits where Spanish puts it', async () => {

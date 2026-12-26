@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createMockApi } from '../app/src/demo/mockapi';
 import { normGroup } from '../app/src/core/feed';
-import { type Charge, type Flag, chargesOf, findUnusual, setFine, stillOdd, trends } from '../app/src/features/unusual';
+import { type Charge, type Flag, chargesOf, findUnusual, lessRefundCharges, setFine, stillOdd, trends } from '../app/src/features/unusual';
 import { SYNCED } from '../app/src/features/sync';
 
 let n = 0;
@@ -67,6 +67,10 @@ describe('merchant trends', () => {
     expect(t.risers.map(x => x.key)).toEqual(['rise']);
     expect(t.fallers.map(x => x.key)).toEqual(['fall']);
     expect(Math.round(t.risers[0].delta)).toBe(50);
+  });
+  it('takes a refund off the merchant it came from, so the card agrees with Top payees', () => {
+    const c = [...hist('shop', [100, 100, 100]), ch('shop', '2026-10-03', 500)], back = [{ jid: '9', date: '2026-10-05', payee: 'Shop ', category: '', amount: 80 }, { jid: '10', date: '2026-10-05', payee: 'elsewhere', category: '', amount: 5 }];
+    expect(trends(lessRefundCharges(c, back), TODAY).risers[0].now).toBe(420);
   });
   it('sets a month that is over against the whole months before it, also when they are longer', () => {
     const c = [...['2025-11', '2025-12', '2026-01'].map(m => ch('gym', m + '-30', 90)), ch('gym', '2026-02-28', 90)];

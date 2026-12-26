@@ -9,7 +9,7 @@ export const SCENES: [string, string][] = [['room', 'Warm room'], ['dunes', 'Des
 export const PHOTO_KEY = 'bgPhoto';
 function readPhoto() { try { const v = JSON.parse(localStorage.getItem('money.' + PHOTO_KEY) || 'null'); return typeof v === 'string' && v.startsWith('data:image/') ? v : ''; } catch (e) { return ''; } }
 export const KEY = 'themeCustom';
-const VARS = ['--text', '--ink', '--muted', '--line', '--faint', '--panel', '--good-t', '--spend-t', '--warn-t', 'color-scheme', '--bg', '--accent', '--on-accent', '--glow1', '--glow2', '--glow3', '--glass-base', '--glass-tint', '--glass-blur', '--glass-motion', '--photo'];
+const VARS = ['--text', '--ink', '--muted', '--line', '--faint', '--panel', '--good-t', '--alarm-t', '--warn-t', 'color-scheme', '--bg', '--accent', '--on-accent', '--focus', '--glow1', '--glow2', '--glow3', '--glass-base', '--glass-tint', '--glass-blur', '--glass-motion', '--photo'];
 export const isHex = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 export function readCustom(): Record<string, Custom> {
   try { const v = JSON.parse(localStorage.getItem('money.' + KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
@@ -29,10 +29,12 @@ export const THEME_INK: Record<string, [string, string, string]> = {
   sunrise: ['#221a14', '#725d4c', '#d33a22'], forest: ['#e7f0e9', '#8aa596', '#6fcf97'], nord: ['#eceff4', '#a3acbd', '#88c0d0'], rose: ['#2a1b20', '#72525b', '#c93e64'], carbon: ['#f3f3f5', '#9b9ba6', '#39ff9f'],
   glass: ['#f5f3ff', '#c4bee3', '#37f5ff'], frosted: ['#1d1915', '#4b4037', '#c9431d'], spatial: ['#f1f4f9', '#d0d8e3', '#9ac6ff'], matte: ['#eceef1', '#b4bac4', '#ff5f00'], sakura: ['#4A2030', '#7A5565', '#A04B67'],
   mint: ['#1D3F2F', '#4F6F5F', '#2F7A57'], lavender: ['#2E2650', '#675F85', '#6A55B5'], peach: ['#4D2A18', '#7D5A47', '#A44E27'], sky: ['#1B3550', '#4F6A85', '#2F6DA6'], butter: ['#33402B', '#5F6B52', '#4E7044'],
-  polar: ['#1c2733', '#4a5a6b', '#e4002b'], neumorph: ['#f5f6f8', '#9aa1b2', '#f4694a'],
+  polar: ['#1c2733', '#4a5a6b', '#e4002b'], neumorph: ['#f5f6f8', '#9aa1b2', '#f4694a'], soft: ['#141c27', '#364253', '#364f6a'],
 };
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const hexOf = (c: number[]) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+// A red (or red-orange) accent: the ring round a focused field takes the text's colour then, since a red ring reads as an error
+export const isRed = (hex: string) => { const [r, g, b] = rgb(hex), span = r - Math.min(g, b); return r >= Math.max(g, b) && span > .4 * r && Math.abs(g - b) < .42 * span; };
 export const mixHex = (a: string, b: string, t: number) => { const x = rgb(a), y = rgb(b); return hexOf(x.map((v, i) => v + (y[i] - v) * t)); };
 export const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 // The colour nearest `from` (a theme's own ink, or a status colour) that still reaches `min` contrast on `bg`, moving towards black or white
@@ -54,7 +56,7 @@ export function inkFor(theme: string, bg: string) {
     flip, darkInk, text, muted, line: mixHex(bg, E, .2), faint: mixHex(bg, E, .08),
     panel: darkInk ? mixHex(bg, '#ffffff', .55) : mixHex(bg, '#000000', .35),
     accent: reach(own[2] || text, bg, E, 4.5),
-    good: reach(darkInk ? '#177a4d' : '#4fd49a', bg, E, 7), spend: reach(darkInk ? '#b3261e' : '#ff8f80', bg, E, 7), warn: reach(darkInk ? '#8a5a00' : '#f0c96b', bg, E, 7),
+    good: reach(darkInk ? '#177a4d' : '#4fd49a', bg, E, 7), alarm: reach(darkInk ? '#b3261e' : '#ff8f80', bg, E, 7), warn: reach(darkInk ? '#8a5a00' : '#f0c96b', bg, E, 7),
   };
 }
 export function applyCustom(theme?: string) {
@@ -70,7 +72,7 @@ export function applyCustom(theme?: string) {
     const k = inkFor(t, c.bg), P = (n: string, v: string) => d.style.setProperty(n, v);
     if (k) {
       if (ratio(THEME_INK[t][2] || k.text, c.bg) < 4.5 || !THEME_INK[t][2]) { P('--accent', k.accent); P('--on-accent', onAccent(k.accent)); }
-      P('--text', k.text); P('--muted', k.muted); P('--good-t', k.good); P('--spend-t', k.spend); P('--warn-t', k.warn);
+      P('--text', k.text); P('--muted', k.muted); P('--good-t', k.good); P('--alarm-t', k.alarm); P('--warn-t', k.warn);
       if (k.flip) {
         P('--ink', k.text); P('--line', k.line); P('--faint', k.faint); P('--panel', k.panel); P('color-scheme', k.darkInk ? 'light' : 'dark');
         P('--glass-base', isHex(c.tint) ? c.tint : k.panel); d.setAttribute('data-ink', k.darkInk ? 'dark' : 'light');
@@ -79,7 +81,7 @@ export function applyCustom(theme?: string) {
       }
     }
   }
-  if (isHex(c.accent)) { d.style.setProperty('--accent', c.accent); d.style.setProperty('--on-accent', onAccent(c.accent)); }
+  if (isHex(c.accent)) { d.style.setProperty('--accent', c.accent); d.style.setProperty('--on-accent', onAccent(c.accent)); d.style.setProperty('--focus', isRed(c.accent) ? 'var(--text)' : 'var(--accent)'); }
   if (t !== 'glass' && t !== 'frosted' && t !== 'spatial' && t !== 'matte' && t !== 'polar') return;
   (['glow1', 'glow2', 'glow3'] as const).forEach(k => { if (isHex(c[k])) d.style.setProperty('--' + k, c[k]); });
   if (isHex(c.tint)) d.style.setProperty('--glass-base', c.tint);

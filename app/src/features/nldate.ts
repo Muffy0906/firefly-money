@@ -14,6 +14,9 @@ export function nlDate(ws: string[], i: number): [string, number] | null {
   if (w === 'tomorrow') { t.setDate(t.getDate() + 1); return [iso(t), 1]; }
   if (/^\d{1,2}$/.test(w) && /^days?$/i.test(ws[i + 1] || '') && /^ago$/i.test(ws[i + 2] || '')) { t.setDate(t.getDate() - +w); return [iso(t), 3]; }
   const wd = WDAYS.findIndex(d => w.length >= 3 && d.startsWith(w) && (w.length >= 3 && (w === d || w === d.slice(0, 3) || w === d.slice(0, 4))));
+  // "next friday" is the one in next week, "this friday" the one in this week (Monday to Sunday); a day on its own is the last one that was
+  const rel = wd >= 0 ? /^(this|next)$/i.exec(ws[i - 1] || '') : null;
+  if (rel) { t.setDate(t.getDate() - (t.getDay() + 6) % 7 + (wd + 6) % 7 + (rel[1].toLowerCase() === 'next' ? 7 : 0)); return [iso(t), 1]; }
   if (wd >= 0) { let back = (t.getDay() - wd + 7) % 7; if (back === 0 && /^last$/i.test(ws[i - 1] || '')) back = 7; t.setDate(t.getDate() - back); return [iso(t), 1]; }
   let m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(w);
   if (m) {

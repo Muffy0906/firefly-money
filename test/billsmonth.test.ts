@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { billScope } from '../app/src/pages/bills';
+import { billScope, nextPart } from '../app/src/pages/bills';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
-const bill = (id: string, pay: string[], more: Record<string, unknown> = {}, paid: string[] = []) => ({
+const bill = (id: string, pay: string[], more: Record<string, unknown> = {}, paid: string[] = []) => raw<FFBill>({
   id, attributes: { name: id, amount_min: '10', amount_max: '10', repeat_freq: 'monthly', pay_dates: pay.map(d => d + 'T00:00:00-05:00'), paid_dates: paid.map(d => ({ transaction_group_id: 'g' + d, date: d + 'T00:00:00-05:00' })), ...more } });
 const DEC = { start: '2026-12-01', end: '2026-12-31' }, T = '2026-12-10';
 const ids = (l: { id: string }[]) => l.map(b => b.id).sort();
@@ -26,5 +28,15 @@ describe('bills in a month', () => {
   });
   it('respects a date range: a bill that ended has no dates left', () => {
     expect(billScope([bill('Ended', [], { end_date: '2026-06-01' })], DEC, T).due).toEqual([]);
+  });
+});
+
+describe('the next part of a split bill', () => {
+  const part = (n: number, date: string) => bill('p' + n, [], { date, end_date: date.slice(0, 8) + '06', repeat_freq: 'yearly', skip: 31 });
+  it('passes over the parts that are over', () => {
+    expect(nextPart([part(1, '2026-11-05'), part(2, '2027-02-05'), part(3, '2027-01-05')], T)).toMatchObject({ part: { id: 'p3' }, date: '2027-01-05' });
+  });
+  it('is nothing once every part is over', () => {
+    expect(nextPart([part(1, '2026-10-05'), part(2, '2026-11-05')], T)).toBeNull();
   });
 });

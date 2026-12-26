@@ -1,9 +1,12 @@
 import { type Html, html, htmlList } from '../core/html';
-import { type ApiData, App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
-import { ICON_X, vt, vtName } from '../core/dom';
+import { App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
+import { ICON_X } from '../core/dom';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, ordinal } from '../core/lists';
+import { rearrange } from '../core/motion';
 import { insight, refundsIn } from './refunds';
+import type { FFBudget } from '../core/firefly';
+import type { BudgetLimit } from '../pages/budgets';
 
 // A card's next payment day on or after today: its day this month, or next month's, each clamped to the month's length
 export function cardDue(now: Date, day: number) {
@@ -24,7 +27,7 @@ const INS_ICON: Record<string, Html> = {
   spark: html`<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>`,
   check: html`<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>`,
 };
-type InsightArgs = { cur: Period, future: boolean, budgets: ApiData[], limits: Record<string, ApiData>, cards: Account[], trend: { label: string, income: number, spend: number }[], max?: number };
+type InsightArgs = { cur: Period, future: boolean, budgets: FFBudget[], limits: Record<string, BudgetLimit>, cards: Account[], trend: { label: string, income: number, spend: number }[], max?: number };
 async function insightCards({ cur: period, future, budgets, limits, cards, trend, max }: InsightArgs) {
   if (future) return '';
   const cur = period as Period & { y: number, m: number };     // always one month here: not shown for all time or the future
@@ -33,7 +36,7 @@ async function insightCards({ cur: period, future, budgets, limits, cards, trend
   const dim = daysBetween(cur.start, cur.end) + 1, N = isCur ? daysBetween(cur.start, todayIso()) + 1 : dim;
   const win = (mr: Period & { y: number, m: number }) => { const e = addDays(mr.start, N - 1); return { start: mr.start, end: e < mr.end ? e : mr.end }; };
   const pull = async (w: { start: string, end: string }) => {
-    const [c, u] = await Promise.all([insight('/insight/expense/category', w, rs), insight('/insight/expense/no-category', w, rs).catch(() => [])]);
+    const [c, u] = await Promise.all([insight('/insight/expense/category', w, rs), insight('/insight/expense/no-category', w, rs)]);
     const m = new Map<string, { id: string, amt: number }>(); arr(c).forEach(x => m.set(x.name, { id: x.id, amt: (m.get(x.name) || { amt: 0 }).amt + absDiff(x) }));
     return { cats: m, total: sumDiff(c) + sumDiff(u) };
   };
@@ -120,15 +123,22 @@ async function insightCards({ cur: period, future, budgets, limits, cards, trend
   const shown = out.filter(x => !hidden[x.id]).sort((a, b) => b.score - a.score).slice(0, max || 4);
   if (!shown.length) return '';
   return html`<div class="insights" id="insights" aria-label="Insights">${htmlList(shown.map(x =>
-    html`<div class="insight t-${x.tone}" role="link" tabindex="0" data-ins="${x.id}" data-onclick="App.go('${x.href}')" data-onkeydown="App.enterClick(event,this)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${INS_ICON[x.ic]}</svg></span><span><div class="t">${x.title}</div><div class="d">${x.detail}</div></span><button class="x" type="button" aria-label="Dismiss" title="Hide this" data-onclick="event.stopPropagation();App.hideInsight(this)">${ICON_X}</button></div>`))}</div>`;
+    html`<div class="insight t-${x.tone}" data-ins="${x.id}" data-onclick="App.go('${
+      x.href
+      }')"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${
+      INS_ICON[x.ic]}</svg></span><span><a class="t open-row" href="${x.href}" data-onclick="event.stopPropagation()">${x.title}</a><div class="d">${
+      x.detail
+      }</div></span><button class="x" type="button" aria-label="Dismiss" title="Hide this" data-onclick="event.stopPropagation();App.hideInsight(this)">${
+      ICON_X}</button></div>`))
+    }</div>`;
 }
 function hideInsight(btn: HTMLElement) {
   const card = btn.closest<HTMLElement>('.insight')!, id = card.dataset.ins!, box = el('insights');
   const hidden = LS.get('insightsHidden', {}); hidden[id] = Date.now();
   Object.keys(hidden).forEach(k => { if (Date.now() - hidden[k] > 100 * 864e5) delete hidden[k]; });
   LS.set('insightsHidden', hidden);
-  const rest = [...box.children].filter(c => c !== card);
-  vt('ins', () => { card.remove(); if (!rest.length) (box.closest('#dash > .w') || box).remove(); }, () => rest.forEach((c, i) => vtName(c, 'ins' + i)));
+  // (the other insights take its place, and the cards under them its height; the last one takes the whole strip along)
+  rearrange(document.querySelectorAll<HTMLElement>('#dash .w[data-w], #insights > .insight'), () => { card.remove(); if (!box.children.length) (box.closest('#dash > .w') || box).remove(); });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

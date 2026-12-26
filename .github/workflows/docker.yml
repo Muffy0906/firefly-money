@@ -1,13 +1,18 @@
 # Builds the Docker image and publishes it to GitHub Container Registry (ghcr.io)
-# on every push to main (tag latest) and next (tag next) and for version tags like v1.2.0. Pull requests build it
+# on every push to main (tag latest), dev (tag dev, for testing) and next (tag next), and for version tags like v1.2.0. Pull requests build it
 # too, without publishing, so a broken Dockerfile shows up before merging.
 name: Docker image
 on:
   push:
-    branches: [main, next]
+    branches: [main, dev, next]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+# One build at a time for each branch: two pushes close together must not let the older build take the tag
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -35,6 +40,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
             type=raw,value=next,enable=${{ github.ref == 'refs/heads/next' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

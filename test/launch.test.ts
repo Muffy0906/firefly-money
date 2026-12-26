@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const index = readFileSync('app/index.html', 'utf8');
-const conf = readFileSync('app/default.conf.template', 'utf8');
-const docker = readFileSync('Dockerfile.nginx', 'utf8');
+const manifest = JSON.parse(readFileSync('gateway/static/manifest.webmanifest', 'utf8'));
+const docker = readFileSync('Dockerfile', 'utf8');
 const dockerignore = readFileSync('.dockerignore', 'utf8');
 const build = readFileSync('build.mjs', 'utf8');
 const imgs = [...(readFileSync('app/src/core/logo.ts', 'utf8') + readFileSync('app/src/core/dom.ts', 'utf8')).matchAll(/<img\b[^>]*>/g)].map(m => m[0]).filter(t => t.includes('src='));
@@ -16,15 +16,12 @@ describe('launch checklist', () => {
     expect(index).toContain('href="/privacy.html"');
   });
   it('manifest lists PNG icons', () => {
-    expect(conf).toContain('/assets/icons/icon-192.png');
-    expect(conf).toContain('/assets/icons/icon-512.png');
+    const icons = manifest.icons.map((i: { src: string }) => i.src);
+    for (const size of [192, 512]) expect(icons).toContain(`/assets/icons/icon-${size}.png`);
   });
-  it('nginx serves a custom 404, robots.txt and the privacy page; the image ships them', () => {
-    expect(conf).toContain('error_page 404 /404.html');
-    expect(conf).toContain('location = /robots.txt');
-    expect(conf).toContain('location = /privacy.html');
-    for (const f of ['404.html', 'privacy.html']) {
-      expect(docker).toContain(`app/${f} /etc/nginx/templates/${f}.template`);
+  it('the image ships the page, its 404 and the privacy page (the server gives them out: gateway/gateway.test.ts)', () => {
+    for (const f of ['index.html', '404.html', 'privacy.html']) {
+      expect(docker).toContain(`app/${f}`);
       expect(dockerignore).toContain(`!app/${f}`);
     }
   });
@@ -34,8 +31,5 @@ describe('launch checklist', () => {
   it('every <img> has alt text', () => {
     expect(imgs.length).toBeGreaterThan(0);
     for (const i of imgs) expect(i).toContain('alt=');
-  });
-  it('static pages hold no $ (nginx would treat it as a variable)', () => {
-    for (const f of ['404.html', 'privacy.html']) expect(readFileSync(`app/${f}`, 'utf8')).not.toContain('$');
   });
 });

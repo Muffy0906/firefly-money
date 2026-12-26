@@ -89,12 +89,12 @@ function place(): [number, number] | null { const p = pref('skyLoc') as { lat?: 
 // With no place chosen, the sun follows this device's time zone: the middle of it for longitude, and a mid latitude so the seasons still show
 export const zonePlace = (d = new Date()): [number, number] => [38, clamp(Math.round(-d.getTimezoneOffset() / 4 * 10) / 10, -180, 180)];
 let timer = 0, live: Wx | null = null, liveAt = 0, liveFor = '';
-// Real weather comes from this server's relay (/wx), never from the browser; when it can't be had, no weather is shown rather than an old one
+// Real weather comes from this server's relay (/api/wx), never from the browser; when it can't be had, no weather is shown rather than an old one
 async function fetchLive(loc: [number, number]) {
   const key = loc.join(',');
   liveAt = Date.now(); liveFor = key;
   try {
-    const r = await fetch('/wx/' + loc[0].toFixed(1) + '/' + loc[1].toFixed(1), { credentials: 'same-origin' });
+    const r = await fetch('/api/wx/' + loc[0].toFixed(1) + '/' + loc[1].toFixed(1), { credentials: 'same-origin' });
     const j = r.ok ? await r.json() : null, code = j && j.current && j.current.weather_code;
     live = typeof code === 'number' ? wxOf(code) : null;
   } catch (e) { live = null; }

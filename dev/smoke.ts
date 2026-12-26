@@ -1,6 +1,6 @@
-/* TypeScript Playwright smoke test (next branch, stage d). Replaces dev/smoke_test.py in pieces: this covers sign-in,
-   every data-on* handler, every page, every "new …" form, donut centring, and the search palette.
-     npm run smoke            (with python3 dev/mock_server.py running; BASE=… to point elsewhere) */
+/* Smoke test in a real browser: sign-in, every data-on* handler, every page, every "new …" form, donut centring, the search
+   palette, Focus mode, Customize and more. It fails on any JavaScript error.
+     npm run smoke            (with npm run demo running; BASE=… to point elsewhere) */
 import { chromium, type Page } from 'playwright';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,10 +16,10 @@ const QUESTIONS = ['why did I spend more this month', 'which bills are due befor
 const root = join(import.meta.dirname, '..', 'app');
 const walk = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(p) ? [p] : []; });
 const src = readFileSync(join(root, 'index.html'), 'utf8') + walk(join(root, 'src')).map(f => readFileSync(f, 'utf8')).join('');
-const HANDLERS = [...new Set([...src.matchAll(/data-on[a-z]+=(?:"(.*?)"|\{`(.*?)`\})/g)].map(m => (m[1] ?? m[2])
+const HANDLERS = [...new Set([...src.matchAll(/data-on[a-z]+=(?:"(.*?)"|\{`(.*?)`\})/gs)].map(m => (m[1] ?? m[2])
   .replace(/' \+ .*? \+ '/g, '1').replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, '1').replaceAll("\\'", "'")))].sort();
-// the page for the current hash has painted and no animation is running
-const PAINTED = `() => { const r = parseHash(); return !S.vtRun && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
+// the page for the current hash has painted, the one before it is gone and no animation is running
+const PAINTED = `() => { const r = parseHash(); return !S.vtRun && !document.querySelector('#view > .leaving') && S.pageKey && S.pageKey.startsWith(r.name + '/' + r.id + '?')
   && document.querySelector('#view .head .actions, #view .error, #story'); }`;
 const DRAWER_READY = `() => el('drawer').classList.contains('open') && el('drawer').getAttribute('aria-label') !== 'Loading…'`;
 const DRAWER_SHUT = `() => !el('drawer').classList.contains('open') && !el('app').inert`;
@@ -49,10 +49,10 @@ async function check(mobile: boolean): Promise<string[]> {
   await page.waitForFunction(fn(PAINTED), null, { timeout: 15000 });
   if (await page.evaluate("localStorage.getItem('moneyKey')")) errors.push('the password saved by an older version was not deleted');
   if (!mobile) {      // someone updating from an older version sees What's new once
-    try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .btn.primary'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
+    try { await page.waitForSelector('#whatsNew[open]', { timeout: 5000 }); await page.click('#whatsNew .wn-done'); await page.waitForSelector('#whatsNew:not([open])', { state: 'attached' }); }
     catch { errors.push("What's new did not open and close after an update"); }
     await goto(page, '');
-    await page.evaluate('loadLazy()');      // the rarely used pages add their handlers to App when they load
+    await page.evaluate('Promise.all([loadLazy(), loadFocus()])');      // the rarely used pages and Focus mode's add their handlers to App when they load
     for (const h of HANDLERS) {
       const bad = await page.evaluate((h: string) => {
         try { const miss = parseHandler(h).filter((x: { fn?: string }) => x.fn && typeof App[x.fn] !== 'function'); return miss.length ? 'no App.' + miss[0].fn : ''; } catch (e) { return (e as Error).message; }
@@ -89,6 +89,29 @@ async function check(mobile: boolean): Promise<string[]> {
       return Math.max(Math.abs(t.left + t.width / 2 - s.left - s.width / 2), Math.abs(t.top + t.height / 2 - s.top - s.height / 2)); }).reduce((a, b) => Math.max(a, b), 0)`) as number;
     if (off > 1) errors.push(`#${route}: the text in a donut or ring is ${off.toFixed(1)}px off its centre`);
   }
+  // Focus mode: one switch in Settings pares every page down to its key numbers, and brings the usual layout back as it was
+  const layout = () => page.evaluate(`['dash', 'pageOpts', 'sideMini', 'navHidden', 'navOrder', 'tabs'].map(k => localStorage.getItem('money.' + k)).join('|')`), was = await layout();
+  const flip = async (on: boolean) => {
+    await goto(page, 'settings'); await page.waitForTimeout(600); const top = async () => (await page.locator('#view .set-focus input').boundingBox())!.y, at = await top();
+    await page.locator('#view .set-focus input').click();
+    try { await page.waitForFunction(fn(`() => document.documentElement.classList.contains('focus-mode') === ${on}`), null, { timeout: 15000 }); } catch { errors.push(`the switch did not turn Focus mode ${on ? 'on' : 'off'}`); }
+    if (Math.abs(await top() - at) > 1) errors.push('the Focus mode switch moved away from under the finger that pressed it');
+  };
+  await flip(true);
+  for (const p of PAGES) {
+    await goto(page, p); await page.waitForTimeout(200);
+    if (await page.locator('#view .error').count()) errors.push(`#${p} (Focus mode): page showed an error: ${await page.innerText('#view .error')}`);
+    const off = await page.evaluate(`(() => { const all = s => [...document.querySelectorAll('#view ' + s)], out = [];
+      if (all('.head h1').length !== 1) out.push(all('.head h1').length + ' titles');
+      if (all('.fm-num').length > 3) out.push(all('.fm-num').length + ' numbers at the top');
+      if (all('.fm-chart:not([hidden])').length > 1) out.push('more than one chart at a time');
+      if (all('svg').some(s => /NaN|Infinity|undefined/.test(s.outerHTML))) out.push('a chart drawn from a broken number');
+      if (document.documentElement.scrollWidth > innerWidth + 1) out.push('wider than the screen');
+      return out.join(', '); })()`);
+    if (off) errors.push(`#${p} (Focus mode): ${off}`);
+  }
+  await flip(false); await goto(page, '');
+  if (!await page.locator('#dash').count() || await layout() !== was) errors.push('turning Focus mode off did not bring the usual layout back');
   await goto(page, '');
   if (mobile) await page.click('#searchBtn'); else await page.keyboard.press('Control+k');
   await page.waitForSelector('#palette:not([hidden])');
@@ -172,10 +195,10 @@ async function check(mobile: boolean): Promise<string[]> {
     for (const k of ['safe', 'spending', 'budgets', 'cashflow']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`overview card '${k}' is missing`);
     if (await page.locator('#dash [data-w="payees"]').count()) errors.push('a new overview shows every card instead of the starting few');
     await ev('App.dashEdit(true)'); await page.waitForSelector('#dashCols');
-    for (const name of ['Top payees', 'Income sources', 'Savings goals', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends', 'Money personality']) {
+    for (const name of ['Top payees', 'Income sources', 'Piggy banks', 'Recent transactions', 'Spending pace', 'Savings rate', 'Category trends', 'Money personality']) {
       await page.locator('.add-card', { hasText: name }).click(); await painted(); await page.waitForSelector('#dashCols');
     }
-    for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) if (!await page.locator(`#dash [data-w="${k}"]`).count()) errors.push(`adding the '${k}' card from Customize did not show it`);
+    for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) await page.waitForSelector(`#dash [data-w="${k}"]`, { timeout: 5000 }).catch(() => errors.push(`adding the '${k}' card from Customize did not show it`));
     if (await page.locator('.add-card', { hasText: 'Top payees' }).count()) errors.push('an added card is still offered under Add cards');
     await page.locator('#dashCols button', { hasText: '2' }).click(); await page.waitForTimeout(600);
     if (await ev("el('dash').dataset.cols + '/' + JSON.parse(localStorage.getItem('money.dash')).cols") !== '2/2') errors.push('picking 2 columns did not apply or save');

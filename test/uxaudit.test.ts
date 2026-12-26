@@ -23,7 +23,7 @@ describe('UI UX Pro Max audit fixes', () => {
 describe('Motion fluidity', () => {
   it('uses shared decelerating easing for page, card, drawer and press motion', () => {
     expect(css).toContain('--ease-out: cubic-bezier(.2, .8, .2, 1)');
-    expect(css).toContain('#view.enter > .pg > :not(.tabs) { animation: fadeUp var(--dur-base) var(--ease-out) both; }');
+    expect(css).toContain('#view > .pg.enter > :not(.tabs) { animation: fadeUp var(--dur-base) var(--ease-out) var(--turn) both; }');
     expect(css).toContain('transform var(--dur-slow) var(--ease-glide)');
     expect(css).toMatch(/\.btn, \.round[^}]*transform var\(--dur-fast\) var\(--ease-out\)/);
     expect(css).not.toMatch(/\.drawer \{[^}]*transition: transform \.2\d?s ease;/);
@@ -69,16 +69,6 @@ describe('Pre-release audit: contrast and labels', () => {
     for (const f of ['name="label"', 'name="sign"', 'name="amount"', 'name="date"', 'name="repeat"', "fcSet('account'", "fcSet('days'", 'App.fcBuffer']) {
       const tag = src.slice(src.lastIndexOf('<', src.indexOf(f)), src.indexOf('>', src.indexOf(f)));
       expect(tag, f).toContain('aria-label=');
-    }
-  });
-});
-
-describe('Pre-release audit: gateway', () => {
-  it('rate-limits the unauthenticated logo and map-tile proxies', () => {
-    const conf = readFileSync('app/default.conf.template', 'utf8');
-    for (const loc of ['location ~ "^/logo/', 'location ~ "^/tile/']) {
-      const at = conf.indexOf(loc);
-      expect(conf.slice(at, conf.indexOf('\n    }', at))).toContain('limit_req zone=relay');
     }
   });
 });

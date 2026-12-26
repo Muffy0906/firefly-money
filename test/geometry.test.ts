@@ -46,3 +46,11 @@ describe('card padding and gap tokens', () => {
     expect(rule('.dash-bar')).toContain('margin-bottom: var(--card-gap)');
   });
 });
+
+describe('right-click menu corners', () => {
+  it('keeps the menu and its highlight concentric', () => {
+    expect(rule('.ctxmenu')).toContain('--ctx-r: min(var(--r-sm), 4px * 4); padding: 4px');
+    expect(rule('.ctxmenu')).toContain('border-radius: calc(var(--ctx-r) + 4px + 1px)');
+    expect(rule('.ctxmenu button')).toContain('border-radius: var(--ctx-r)');
+  });
+});

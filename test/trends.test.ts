@@ -3,6 +3,7 @@ import { monthRange } from '../app/src/core/base';
 import { normGroup } from '../app/src/core/feed';
 import { createMockApi } from '../app/src/demo/mockapi';
 import { creep, creepCard, creepChart, creepRows, fixedPayees, rhythm, rhythmCards, toTx, yoy, yoyRanges, yoyCard, trendsHtml, type TMonth, type TTx } from '../app/src/features/trends';
+import { raw } from './support/raw';
 
 const clean = (h: unknown) => { const s = String(h); expect(s).not.toMatch(/NaN|Infinity|undefined/); return s; };
 const months = (n: number, endMonth = 9, y = 2026): TMonth[] => Array.from({ length: n }, (_, i) => { const r = monthRange(y, endMonth - n + 1 + i); return { start: r.start, end: r.end, label: r.label, short: r.short }; });
@@ -58,7 +59,7 @@ describe('lifestyle creep', () => {
     clean(creepChart(creepRows([], months(12)), 'x'));
   });
   it('treats refunds as less spending, not income', () => {
-    const g = normGroup({ id: '1', attributes: { transactions: [{ transaction_journal_id: '1', type: 'deposit', date: '2026-05-04T12:00:00-05:00', amount: '30', tags: ['Refund'], category_name: 'Fun', source_name: 'Shop' }] } });
+    const g = normGroup(raw({ id: '1', attributes: { transactions: [{ transaction_journal_id: '1', type: 'deposit', date: '2026-05-04T12:00:00-05:00', amount: '30', tags: ['Refund'], category_name: 'Fun', source_name: 'Shop' }] } }));
     expect(toTx([g])).toEqual([{ date: '2026-05-04', amount: -30, kind: 'out', category: 'Fun', payee: 'Shop', bill: false }]);
   });
 });

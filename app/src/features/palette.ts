@@ -1,10 +1,11 @@
 import { amountQuery } from './amountquery';
+import { score } from './namesearch';
 import { savedSearches } from './savedsearch';
 import { type Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { App, S, arr, el, fmtDay, money, money0, moneyIn } from '../core/base';
 import { NAV, closeDrawer, errText } from '../core/dom';
-import { normGroup, payeeOf, signed } from '../core/feed';
+import { keepTx, normGroup, payeeOf, signed } from '../core/feed';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
 import { THEMES, setTheme } from '../core/login';
@@ -16,14 +17,15 @@ import { drafts, draftLabel } from './txform';
    One box for pages, settings, actions, accounts, budgets, categories, tags, bills, payees, piggy banks,
    recurring transactions, rules, drafts, and, as you type, matching transactions from Firefly. A question
    ("why did I spend more this month?") is answered right in it. */
-type PalItem = { label: string, kind: string, sub?: string, keys?: string, go?: string, focus?: string, run?: () => void, low?: boolean, tx?: boolean, amt?: number };
+type PalItem = { label: string, kind: string, sub?: string, keys?: string, go?: string, focus?: string, run?: () => void, low?: boolean, tx?: string, amt?: number };      // tx: a transaction's id
 let palItems: PalItem[] = [], palShown: PalItem[] = [], palIdx = 0;
 
 // Extra words each page answers to, so "debt" finds the Loan planner and "savings" finds Piggy banks
 const PAGE_KEYS: Record<string, string> = {
   '': 'home dashboard summary net worth', forecast: 'future cash flow safe to spend what if scenarios', transactions: 'activity spending history expenses income transfers',
-  review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations unusual anomalies duplicate double charged odd spike', accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
-  budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar recurring repeating scheduled automatic',
+  review: 'new imported check review uncategorized categorize inbox sort filed file by habit automatic undo transfers match stores pin places locations unusual anomalies duplicate double charged odd spike',
+  accounts: 'banks balances checking savings credit cards', loans: 'debt payoff mortgage interest',
+  budgets: 'limits spending plan', categories: 'tags labels', bills: 'subscriptions due calendar recurring repeating charges audit scheduled automatic',
   piggy: 'savings goals', rules: 'automation auto categorize', scorecard: 'grades ratings personality habits score share report card', year: 'wrapped year review annual story recap', timeline: 'history past months net worth over time story milestones scroll back',
   reports: 'charts compare year csv sankey month monthly summary recap highlights merchants payees trends rising falling new pay', settings: 'preferences options',
 };
@@ -32,7 +34,7 @@ const SETTINGS: [string, string, string][] = [
   ['Month start day (payday)', 'cycle pay period month starts budget period', '#set-months'],
   ['Budget warning', 'alert warn threshold 80% percent budget full', '#set-months'],
   ['Appearance', 'theme dark light color look', '#set-look'],
-  ['Language', 'language idioma sprache spanish español german deutsch english interface translation', '#set-look'],
+  ['Language', 'language idioma sprache spanish español german deutsch italian italiano english interface translation', '#set-look'],
   ['Number & date format', 'locale region language format currency decimal comma date week monday sunday euro', '#set-look'],
   ['Customize theme colors', 'theme color colour background accent liquid glass frosted blur tint frost glow light custom scene background wallpaper photo', 'theme-custom'],
   ['Payee and bank logos', 'logos icons images duckduckgo merchant', '#set-look'],
@@ -51,6 +53,7 @@ const SETTINGS: [string, string, string][] = [
   ['Recalculate everything', 'refresh reload cache wrong totals', '#set-data'],
   ['About and versions', 'version firefly api about', '#set-about'],
   ['What’s new', 'whats new release notes changelog update version highlights', '#set-about'],
+  ['Feedback', 'report bug problem idea feature request contact github support help', '#set-feedback'],
 ];
 // The Settings category each folded section lives in (a #set-… target names its own), since Settings shows one at a time
 const FOLDED_IN: Record<string, string> = { 'theme-custom': 'look', logos: 'look', cards: 'applepay', 'applepay-how': 'applepay', 'cur-add': 'currencies', rates: 'currencies', export: 'data', hooks: 'data' };
@@ -79,11 +82,12 @@ function baseItems(): PalItem[] {
   items.push({ label: 'Hide amounts (privacy)', kind: 'Setting', keys: 'settings privacy blur hide numbers', run: () => App.togglePrivacy() },
     { label: 'Hours of work: show what purchases cost in hours', kind: 'Setting', keys: 'settings lens wage hourly time', run: () => App.toggleWorkLens(!LS.get('workLens', false)) },
     { label: 'Compact view', kind: 'Setting', keys: 'settings density compact spacing', run: () => App.toggleDensity() },
+    { label: 'Focus mode', kind: 'Setting', keys: 'settings minimal simple clean declutter layout key numbers trends', run: () => App.focusMode() },
     { label: 'Sign out', kind: 'Setting', keys: 'log out', run: () => App.signOut() });
   THEMES.forEach(([k, label]) => items.push({ label: 'Theme: ' + label, kind: 'Setting', keys: 'settings appearance dark light color', run: () => setTheme(k) }));
   savedSearches().forEach(s => items.push({ label: s.name, kind: 'Saved search', go: '#/transactions?' + s.q }));
   drafts().forEach(d => items.push({ label: draftLabel(d), kind: 'Draft', keys: 'draft unfinished', run: () => App.openDraft(d.id) }));
-  if (S.rules) Object.entries<any>(S.rules).forEach(([id, r]) => items.push({ label: r.title, kind: 'Rule', run: () => { location.hash = '#/rules'; setTimeout(() => App.ruleForm(id), 500); }, low: true }));
+  if (S.rules) Object.entries(S.rules).forEach(([id, r]) => items.push({ label: r.title, kind: 'Rule', run: () => { location.hash = '#/rules'; setTimeout(() => App.ruleForm(id), 500); }, low: true }));
   return items;
 }
 let palOpener: HTMLElement | null = null;
@@ -101,7 +105,10 @@ export async function openPalette(question?: string) {
   if (el('palette').hidden) return;
   const items = baseItems();
   if (L) {
-    L.accounts.filter(a => a.active && (isAsset(a) || isLiab(a))).forEach(a => items.push({ label: a.name, kind: isCard(a) ? 'Credit card' : isLiab(a) ? 'Loan' : 'Account', sub: isLiab(a) ? moneyIn((a.nat || a).debt, a.currency) + ' owed' : moneyIn((a.nat || a).balance, a.currency), keys: a.number, go: '#/account/' + a.id }));
+    L.accounts.filter(a => a.active && (isAsset(a) || isLiab(a)))
+      .forEach(a => items.push({ label: a.name, kind: isCard(a) ? 'Credit card' : isLiab(a) ? 'Loan' : 'Account',
+        sub: isLiab(a) ? moneyIn((a.nat || a).debt, a.currency) + ' owed' : moneyIn((a.nat || a).balance, a.currency), keys: a.number,
+        go: '#/account/' + a.id }));
     L.budgets.filter(b => b.active).forEach(b => items.push({ label: b.name, kind: 'Budget', keys: b.notes, go: '#/transactions?budget=' + b.id }));
     L.categories.forEach(c => items.push({ label: c.name, kind: 'Category', keys: c.notes, go: '#/transactions?category=' + c.id }));
     L.tags.forEach(t => items.push({ label: t.name, kind: 'Tag', go: '#/transactions?tag=' + t.id }));
@@ -110,15 +117,6 @@ export async function openPalette(question?: string) {
     L.revenue.forEach(a => items.push({ label: a.name, kind: 'Income source', go: '#/account/' + a.id, low: true }));
   }
   palItems = items.concat(more); palFilter(true);
-}
-function score(label: string, q: string) {
-  const l = label.toLowerCase();
-  if (!q) return 1;
-  if (l.startsWith(q)) return 100 - l.length / 100;
-  if (l.includes(' ' + q)) return 80 - l.indexOf(q) / 10;          // start of a later word
-  const i = l.indexOf(q); if (i >= 0) return 60 - i;
-  let j = 0; for (const w of l.split(/[\s&/(-]+/)) if (w[0] === q[j]) j++;   // first letters of words, e.g. "cc" → "Capital one Credit card"
-  return j === q.length && q.length > 1 && !q.includes(' ') ? 20 : 0;
 }
 // Every word typed must match the label or the item's extra words; "export csv" → Export data
 function itemScore(it: PalItem, q: string) {
@@ -140,9 +138,9 @@ function txSearch(typed: string) {
     let hits: PalItem[] = [];
     try {
       const res = await api('/search/transactions', { params: { query: amountQuery(typed), page: 1, limit: 8 } });
-      hits = arr(res).map(normGroup).map((g): PalItem => {
+      hits = arr(res).map(g => keepTx(normGroup(g))).map((g): PalItem => {
         const s = g.splits[0] || {} as Partial<typeof g.splits[0]>, name = String(payeeOf(g).name || g.title || '');
-        return { label: name, kind: 'Transaction', tx: true, amt: g.type === 'transfer' ? g.total : signed(g),
+        return { label: name, kind: 'Transaction', tx: g.id, amt: g.type === 'transfer' ? g.total : signed(g),
           sub: fmtDay(g.date) + (s.category ? ' · ' + s.category : '') + (g.splits.length === 1 && s.description && s.description !== name ? ' · ' + s.description : ''),
           run: () => { App.editTx(g.id); } };
       });
@@ -185,7 +183,9 @@ function palFilter(keepIdx?: boolean) {
 }
 function itemHtml(it: PalItem, i: number): Html {
   const right = it.tx ? html`<span class="num ${it.amt! < 0 ? 'neg' : it.amt! > 0 ? 'pos' : 'neutral'}">${it.amt! > 0 ? '+' : ''}${money(it.amt!)}</span>` : html`<span class="k">${it.kind}</span>`;
-  return html`<div class="pal-item${i === palIdx ? ' on' : ''}" role="option" id="palopt${i}" aria-selected="${i === palIdx ? 'true' : 'false'}" data-i="${i}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${it.sub ? html`<span class="pal-sub">${it.sub}</span>` : ''}</span>${right}</div>`;
+  return html`<div class="pal-item${i === palIdx ? ' on' : ''}" role="option" id="palopt${i}" aria-selected="${i === palIdx ? 'true' : 'false'}" data-i="${
+    i}" data-ctx="${it.tx ? 'tx:' + it.tx : it.go || ''}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${
+    it.sub ? html`<span class="pal-sub">${it.sub}</span>` : ''}</span>${right}</div>`;
 }
 function drawPal() {
   const q = el<HTMLInputElement>('palQ').value.trim();
@@ -210,8 +210,8 @@ function palKey(e: KeyboardEvent) {
   else if (e.key === 'Enter') { e.preventDefault(); palRun(palIdx); }
 }
 // Escape closes it from anywhere in it: an answer has links to step through, and on a touch screen the box gave up the keyboard.
-// Once it is on its way out, the next Escape is for what opened under it.
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('pal-open')) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
+// Once it is on its way out, the next Escape is for what opened under it, and one with a right-click menu open is the menu's.
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('pal-open') && !document.querySelector('.ctx:not(.out)')) { e.preventDefault(); e.stopPropagation(); closePalette(); } }, true);
 function palRun(i: number) {
   const it = palShown[i]; if (!it) return;
   if (it.kind === 'Ask') { remember(it); palAsk(new URLSearchParams((it.go || '').split('?')[1] || '').get('q') || ''); return; }
@@ -255,7 +255,7 @@ function jumpTo(target: string, wait: number) {
   };
   setTimeout(look, wait ? 150 : 0);
 }
-// Closing plays the short out-motion first (desktop, motion allowed: the phone's full-screen search has none, see money.css)
+// Closing plays the short out-motion first (money.css), if motion is allowed
 let palOut: ReturnType<typeof setTimeout> | undefined;
 function closePalette() {
   const p = el('palette'); if (p.hidden) return;

@@ -1,13 +1,15 @@
 import { App, S, el, fmtD } from '../core/base';
 import { showLogin } from '../core/auth';
 import { FF, type FfState, api, ffSeen, ffSeenResponse, sleep } from '../core/api';
+import { growFrom } from '../core/motion';
 import { refreshAll } from '../core/router';
 import { html, htmlList, raw } from '../core/html';
+import type { FFAbout } from '../core/firefly';
 
 /* ================= Firefly III connection pill =================
    Shows whether Firefly III answers. Every request the app makes already tells (core/api.ts ffSeen), and while the
-   page is on screen a background ping asks Firefly every 5 seconds (every 3 while it’s down), and at once when the
-   app comes back to the screen or the network returns. The ping is a HEAD of /api/v1/about: no body, no retries,
+   page is on screen a background ping asks Firefly every 5 seconds (every 3 while it’s down; once a minute when nobody
+   has touched the page for a while), and at once when the app comes back to the screen or the network returns. The ping is a HEAD of /api/v1/about: no body, no retries,
    given up on after 4 seconds (a switched-off Firefly host can leave the proxy waiting a minute), and the service
    worker leaves HEAD alone, so it can't answer from its saved copy and make a dead server look alive.
    Desktop: a pill under "Money" in the sidebar (just its dot when the sidebar is folded).
@@ -43,7 +45,10 @@ function paintOut() {
   if (!o) { o = document.createElement('section'); o.id = 'ffOut'; o.className = 'ff-out'; o.setAttribute('role', 'alert'); el('app').appendChild(o); }
   const [title, text] = outText(), open = !!o.querySelector('details[open]');     // it repaints every few seconds: keep the fold as it was
   o.dataset.ff = FF.state;
-  o.innerHTML = String(html`<div class="ff-out-card"><span class="ff-out-ic">${OUT_ICON}</span><h2>${title}</h2><p>${text}</p><button type="button" class="btn primary" data-onclick="App.ffCheck()">Try again</button><p class="ff-out-note">Checking again every few seconds</p><details class="ff-details"${open ? raw(' open') : ''}><summary>Details</summary>${chainHtml()}</details></div>`);
+  o.innerHTML = String(html`<div class="ff-out-card"><span class="ff-out-ic">${OUT_ICON}</span><h2>${title}</h2><p>${
+    text
+    }</p><button type="button" class="btn primary" data-onclick="App.ffCheck()">Try again</button><p class="ff-out-note">Checking again every few seconds</p><details class="ff-details"${
+    open ? raw(' open') : ''}><summary>Details</summary>${chainHtml()}</details></div>`);
 }
 /* ---------- Which part is down: this device → the Money server → Firefly III (and its token) ---------- */
 type Link = 'ok' | 'bad' | 'unknown';
@@ -86,7 +91,7 @@ function placePop() {
   const folded = document.documentElement.classList.contains('side-mini') && !!popFor.closest('.side');
   let x = folded ? r.right + 10 : r.left, y = folded ? r.top - 14 : r.bottom + 8;
   x = Math.max(m, Math.min(x, innerWidth - w - m)); y = Math.max(m, Math.min(y, innerHeight - h - m));
-  p.style.left = x + 'px'; p.style.top = y + 'px';
+  p.style.left = x + 'px'; p.style.top = y + 'px'; growFrom(p, r);
 }
 function paintPop() {
   const p = document.getElementById('ffPop');
@@ -152,7 +157,7 @@ function paint() {
 }
 addEventListener('money-ff', paint);
 
-const PING_OK = 5e3, PING_DOWN = 3e3, PING_WAIT = 4e3;
+const PING_OK = 5e3, PING_IDLE = 6e4, PING_DOWN = 3e3, PING_WAIT = 4e3;
 let pingTimer: ReturnType<typeof setTimeout> | undefined;
 // One HEAD of /about: 'ok' | 'auth' from a Firefly answer, a failed Response, 'hang' (no answer in PING_WAIT),
 // 'gone' (this server can't be reached at all) or 'out' (signed out: says nothing about Firefly)
@@ -167,8 +172,8 @@ async function pingOnce(): Promise<Response | 'hang' | 'gone' | 'out'> {
   finally { clearTimeout(give); }
 }
 // Is Money's own server there? A failed ping doesn't say: a reverse proxy in front of a stopped Money answers 502/504
-// (with a Date) or hangs, exactly like Money's nginx does for a stopped Firefly. Only Money answers /api/money-alive
-// with its X-Money-Server header (app/default.conf.template), so anything else, or nothing, means Money is down.
+// (with a Date) or hangs, exactly like Money's server does for a stopped Firefly. Only Money answers /api/money-alive
+// with its X-Money-Server header (gateway/gateway.ts), so anything else, or nothing, means Money is down.
 // HEAD with no-store: the service worker leaves it alone and no cache can answer for a stopped server.
 async function moneyAlive(): Promise<boolean> {
   const ctl = new AbortController(), give = setTimeout(() => ctl.abort(), PING_WAIT);
@@ -197,7 +202,7 @@ async function ping() {
   }
 }
 function loadVersion() {
-  return api('/about').then(j => { const d = (j && j.data) || {}; version = d.version || ''; apiVersion = d.api_version || ''; }).catch(() => {});
+  return api<FFAbout>('/about').then(j => { const d: Partial<FFAbout['data']> = (j && j.data) || {}; version = d.version || ''; apiVersion = d.api_version || ''; }).catch(() => {});
 }
 async function check() {
   clearTimeout(pingTimer);
@@ -210,8 +215,12 @@ async function check() {
     }
   }
   // the next one; a hidden page waits until it's shown again (visibilitychange below)
-  if (document.visibilityState === 'visible') pingTimer = setTimeout(check, FF.state === 'ok' || FF.state === 'checking' ? PING_OK : PING_DOWN);
+  if (document.visibilityState === 'visible') pingTimer = setTimeout(check, FF.state !== 'ok' && FF.state !== 'checking' ? PING_DOWN : idle() ? PING_IDLE : PING_OK);
 }
+// A page left open asks only once a minute; the first touch after that checks at once
+let used = Date.now();
+const idle = () => Date.now() - used > PING_IDLE;
+for (const k of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(k, () => { const back = idle(); used = Date.now(); if (back) check(); }, { passive: true, capture: true });
 setInterval(() => { if (!document.hidden) paint(); }, 15e3);      // keeps "checked 20s ago" honest
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); else clearTimeout(pingTimer); });
 addEventListener('focus', () => { if (Date.now() - FF.at > 3e3) check(); });

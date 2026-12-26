@@ -1,6 +1,8 @@
-/* Most-used pages (port of app/pages.js): page names and counts only, kept in MONEY_DATA/pages.json. */
+/* Most-used pages: the app reports each page you spend time on and asks which you use most, so it can load their data ahead on
+   any device you sign in from. Page names and counts only, never Firefly data, kept in MONEY_DATA/pages.json. */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
+// The pages the app can load ahead (app/src/features/mostused.ts keeps the same list; a test checks they match)
 export const PAGES = ['overview', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline'];
 const TOP = 3, SAVE_EVERY = 15, MAX_TOTAL = 5000;
 

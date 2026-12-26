@@ -1,52 +1,106 @@
 import { html, htmlList } from '../core/html';
 import { AuthError, api } from '../core/api';
-import { busy, showLogin } from '../core/auth';
-import { App, S, absDiff, arr, el, money, money0, monthRange, type ApiData, type Period, viewPeriod, viewYM, txHref } from '../core/base';
+import { arrive, waitBox, waitNum } from '../core/arrive';
+import { busy, showLogin, withAuth } from '../core/auth';
+import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type Period, viewPeriod, viewYM, txHref } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, ICON_X, monthNav, openDrawer, toast, emptyState } from '../core/dom';
+import { daysBetween } from '../core/helpers';
+import { catColor } from '../core/feed';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
+import { catColors, renameCat } from '../features/catcolors';
 import { insight } from '../features/refunds';
 import { categoryTagBreakdown, changeBars, shareChart } from '../features/charts';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote } from '../core/ui';
+import { samePoint } from './overview';
+import type { FFInsight, Listed } from '../core/firefly';
 
 /* ================= Categories & tags ================= */
 VIEWS.categories = async (r, paint) => {
   const L = await lists(true);
   const [vy, vm] = viewYM(r), cur = viewPeriod(r), all = !!cur.all, prev = monthRange(vy, vm - 1), p = (x: Period) => ({ start: x.start, end: x.end });
-  const [spNow, spPrev, inNow] = await Promise.all([
-    insight('/insight/expense/category', p(cur)), all ? [] : insight('/insight/expense/category', p(prev)),
-    insight('/insight/income/category', p(cur)).catch(() => []),
-  ]);
-  if (r.at) return;     // loading a month ahead
-  const by = (res: ApiData) => Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)]));
+  // While this month is under way, it is compared with last month up to the same day
+  const t0 = todayIso(), part = !all && cur.start <= t0 && t0 <= cur.end;
+  const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: FFInsight[]) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
+  const parts = {
+    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<FFInsight[]>,
+    inNow: insight('/insight/income/category', p(cur)).catch(() => null), colors: kind === 'donut' || kind === 'bars' ? catColors() : Promise.resolve(),
+    // (the donut's outer ring: loading a month ahead leaves it out)
+    tags: (kind === 'donut' && !r.at ? spNowP.then(x => categoryTagBreakdown(cur.start, cur.end, named(x))).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
+  };
+  await arrive(r, paint, parts, ['spNow', 'colors'], ({ spNow, spPrev, inNow, tags: tagsIn }) => {
+  const by = (res: Listed<FFInsight>) => Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)]));
   const a = by(spNow), b = by(spPrev), c = by(inNow);
   const cats = L.categories.map(x => ({ ...x, now: a[x.id] || 0, prev: b[x.id] || 0, inc: c[x.id] || 0 })).sort((x, y) => y.now - x.now || x.name.localeCompare(y.name));
   // Customize: the order, whether empty ones are listed, which columns, and a chart above the table
-  const sort = pageOpt('categories', 'sort'), cmp = !all && pageCard('categories', 'cmp'), earned = pageCard('categories', 'earned');
+  const sort = pageOpt('categories', 'sort'), cmp = !all && pageCard('categories', 'cmp'), earned = pageCard('categories', 'earned') && inNow !== null;
   const listed = cats.filter(x => pageOpt('categories', 'empty') || x.now || x.inc);
   if (sort === 'name') listed.sort((x, y) => x.name.localeCompare(y.name));
-  if (sort === 'change' && !all) listed.sort((x, y) => Math.abs(y.now - y.prev) - Math.abs(x.now - x.prev) || y.now - x.now);
-  const kind = pageOpt('categories', 'chart'), href = (x: { id: string }) => '#/transactions?category=' + x.id;
-  const tagTotals = kind === 'donut' ? await categoryTagBreakdown(cur.start, cur.end, cats.map(x => ({ name: x.name, v: x.now }))).catch(() => new Map<string, Map<string, number>>()) : new Map<string, Map<string, number>>();
+  if (sort === 'change' && !all && spPrev) listed.sort((x, y) => Math.abs(y.now - y.prev) - Math.abs(x.now - x.prev) || y.now - x.now);
+  const href = (x: { id: string }) => '#/transactions?category=' + x.id;
+  const tagTotals = tagsIn || new Map<string, Map<string, number>>();
   const spentAll = cats.reduce((t, x) => t + x.now, 0);
-  const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : changeBars(cats.map(x => ({ name: x.name, now: x.now, prev: x.prev, href: href(x) }))))
-    : shareChart(cats.map(x => ({ name: x.name, v: x.now, href: href(x), sub: money0(x.now), children: [...(tagTotals.get(x.name) || new Map())].map(([name, v]) => ({ name, v })) })), html`<span class="eyebrow">Spent</span><strong class="num">${money0(spentAll)}</strong>`, 'Spending by category', { limit: 8, ring: kind === 'donut', go: txHref({ type: 'withdrawal' }) });
-  const chart = kind === 'none' ? '' : html`<section class="panel cat-chart" style="margin-bottom:20px"><h2>${kind === 'change' ? 'What changed' : 'Where it went'}</h2><p class="lead">${kind === 'change' ? (all ? 'Pick a month to compare it with the one before' : 'Each category in ' + cur.short + ' against ' + prev.short + ', biggest moves first') : 'Spending by category ' + (all ? 'of all time' : 'in ' + cur.short)}</p>${pic || html`${emptyNote(html`${kind === 'change' ? 'Nothing changed.' : 'Nothing spent.'}`)}`}</section>`;
+  const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : !spPrev ? waitBox(220) : changeBars(cats.map(x => ({ name: x.name, now: x.now, prev: x.prev, href: href(x) }))))
+    : shareChart(cats.map(x => ({ name: x.name, v: x.now, color: catColor(x.name), href: href(x), sub: money0(x.now),
+        children: [...(tagTotals.get(x.name) || new Map())].map(([name, v]) => ({ name, v })) })),
+      html`<span class="eyebrow">Spent</span><strong class="num">${money0(spentAll)}</strong>`, 'Spending by category',
+      { limit: 8, ring: kind === 'donut', go: txHref({ type: 'withdrawal' }) });
+  const chart = kind === 'none' ? ''
+    : html`<section class="panel cat-chart" style="margin-bottom:var(--card-gap)"><h2>${
+      kind === 'change' ? 'What changed' : 'Where it went'}</h2><p class="lead">${
+      kind === 'change' ? (all ? 'Pick a month to compare it with the one before'
+          : 'Each category in ' + cur.short + ' against ' + prev.short + (part ? ' up to the same day' : '') + ', biggest moves first')
+        : 'Spending by category ' + (all ? 'of all time' : 'in ' + cur.short)
+      }</p>${
+      pic || html`${emptyNote(html`${kind === 'change' ? 'Nothing changed.' : 'Nothing spent.'}`)}`}</section>`;
   const rows = htmlList(listed.map(x => {
     const d = x.now - x.prev;
-    return html`<tr><td><a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${x.now ? money(x.now) : html`<span class="neutral">—</span>`}</td>${!cmp ? '' : html`<td class="r hide-s sub-s">${x.prev ? html`${Math.abs(d) < 1 ? 'Same' : html`<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${money0(Math.abs(d))}</span>`} vs ${money0(x.prev)}` : ''}</td>`}${earned ? html`<td class="amt hide-s">${x.inc ? html`<span class="pos">${money(x.inc)}</span>` : html`<span class="neutral">—</span>`}</td>` : ''}<td class="act"><button class="btn small" data-onclick="App.categoryForm('${x.id}')">Edit</button></td></tr>`;
+    return html`<tr><td><a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${
+      x.now ? money(x.now) : html`<span class="neutral">—</span>`}</td>${
+      !cmp ? '' : html`<td class="r hide-s sub-s">${
+        !spPrev ? waitNum(80)
+          : x.prev ? html`${Math.abs(d) < 1 ? 'Same' : html`<span class="${d > 0 ? 'ink' : 'down'}">${d > 0 ? '+' : '−'}${money0(Math.abs(d))}</span>`} vs ${
+            money0(x.prev)}`
+          : ''
+        }</td>`
+      }${
+      earned ? html`<td class="amt hide-s">${
+        !inNow ? waitNum() : x.inc ? html`<span class="pos">${money(x.inc)}</span>` : html`<span class="neutral">—</span>`}</td>` : ''
+      }<td class="act"><button class="btn small" data-onclick="App.categoryForm('${
+      x.id}')">Edit</button></td></tr>`;
   }));
   const tags = htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${t.name}</a><button title="Delete tag" data-onclick="App.deleteTag('${t.id}')">${ICON_X}</button></span>`));
-  paint(html`${head('Categories & tags', 'How your spending is grouped', html`${monthNav()}${customizeButton('categories')}<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>`)}${chart}<section class="panel flush" style="margin-bottom:20px">${rows ? html`<table class="tbl"><thead><tr><th>Category</th><th class="r">Spent ${all ? 'all time' : 'in ' + cur.short}</th>${!cmp ? '' : html`<th class="r hide-s">vs ${prev.short}</th>`}${earned ? html`<th class="r hide-s">Earned</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
-      : (cats.length ? html`<div class="center-empty">Nothing spent or earned in any category.</div>` : emptyState('categories', 'No categories yet', 'Categories show where your money goes. Create a few, or let rules fill them in as transactions arrive.', html`<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>`))}</section>${pageCard('categories', 'tags') ? html`<section class="panel"><div class="panel-head"><div><h2>Tags</h2><p class="lead">Pick a tag to see its transactions</p></div></div><form data-onsubmit="event.preventDefault();App.addTag(this.t)" style="display:flex;gap:12px;margin-bottom:20px;max-width:420px"><input type="text" name="t" placeholder="New tag name" style="flex:1" required><button class="btn">Add tag</button></form>${tags ? html`<div class="tagcloud">${tags}</div>` : html`${emptyNote('No tags yet.')}`}</section>` : ''}`);
+  paint(html`${
+    head('Categories', 'How your spending is grouped',
+      html`${monthNav(true, undefined, true)}${
+        customizeButton('categories', true)}<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>`)
+    }${
+    chart}<section class="panel flush" style="margin-bottom:var(--card-gap)">${
+    rows ? html`<table class="tbl"><thead><tr><th>Category</th><th class="r">Spent ${all ? 'all time' : 'in ' + cur.short}</th>${
+      !cmp ? '' : html`<th class="r hide-s">vs ${prev.short}${part ? ' by day ' + (daysBetween(cur.start, t0) + 1) : ''}</th>`}${
+      earned ? html`<th class="r hide-s">Earned</th>` : ''}<th></th></tr></thead><tbody>${rows}</tbody></table>`
+      : (cats.length ? html`<div class="center-empty">Nothing spent or earned in any category.</div>`
+        : emptyState('categories', 'No categories yet',
+          'Categories show where your money goes. Create a few, or let rules fill them in as transactions arrive.',
+          html`<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>`))
+      }</section>${
+      pageCard('categories', 'tags') ? html`<section class="panel"><div class="panel-head"><div><h2>Tags</h2><p class="lead">Pick a tag to see its transactions</p></div></div><form data-onsubmit="event.preventDefault();App.addTag(this.t)" style="display:flex;gap:12px;margin-bottom:20px;max-width:420px"><input type="text" name="t" placeholder="New tag name" style="flex:1" required><button class="btn">Add tag</button></form>${
+        tags ? html`<div class="tagcloud">${tags}</div>` : html`${emptyNote('No tags yet.')}`}</section>` : ''
+      }`);
+  });
 };
 async function categoryForm(id?: string) {
   const L = await lists(), c = id ? L.categories.find(x => x.id === id) : null;
   S.form = { id };
   openDrawer(id ? 'Edit category' : 'New category',
-    html`<form id="catForm" data-onsubmit="event.preventDefault();App.saveCategory()"><label>Name<input type="text" id="c-name" value="${c ? c.name : ''}" required></label><label>Notes<textarea id="c-notes" rows="3">${c ? c.notes : ''}</textarea></label><button type="submit" hidden></button></form>`,
-    html`${id ? html`<button class="btn danger" data-onclick="App.deleteThing('categories','${id}','category')">Delete</button>` : ''}<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="catSave" data-onclick="App.submit('catForm')">${id ? 'Save' : 'Create category'}</button>`);
+    html`<form id="catForm" data-onsubmit="event.preventDefault();App.saveCategory()"><label>Name<input type="text" id="c-name" value="${
+      c ? c.name : ''}" required></label><label>Notes<textarea id="c-notes" rows="3">${
+      c ? c.notes : ''}</textarea></label><button type="submit" hidden></button></form>`,
+    html`${
+      id ? html`<button class="btn danger" data-onclick="App.deleteThing('categories','${id}','category')">Delete</button>` : ''
+      }<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="catSave" data-onclick="App.submit('catForm')">${
+      id ? 'Save' : 'Create category'}</button>`);
 }
 async function saveCategory() {
   const id = S.form.id, name = el<HTMLInputElement>('c-name').value.trim();
@@ -54,6 +108,7 @@ async function saveCategory() {
   await busy(el('catSave'), async () => {
     const body = { name, notes: el<HTMLTextAreaElement>('c-notes').value };
     await api(id ? '/categories/' + id : '/categories', { method: id ? 'PUT' : 'POST', body });
+    const was = id && S.lists?.categories.find(x => x.id === id)?.name; if (was) renameCat(was, name);
     invalidate(); closeDrawer(); toast(id ? 'Category saved' : 'Category created'); route();
   });
 }
@@ -65,15 +120,13 @@ async function addTag(input: HTMLInputElement) {
 async function deleteTag(id: string) {
   const t = (S.lists!.tags.find(x => x.id === id) || {}).name || 'this tag';
   if (!await confirmBox('Delete tag “' + t + '”?', 'The tag is removed from all transactions. The transactions themselves stay.')) return;
-  try { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); toast('Tag deleted'); route(); }
-  catch (e) { toast((e as Error).message); }
+  await withAuth(async () => { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); toast('Tag deleted'); route(); });
 }
 async function deleteThing(path: string, id: string, noun: string) {
   const extra = ({ budget: 'Transactions in this budget are kept but will no longer have a budget.', category: 'Transactions keep existing but lose this category.',
     bill: 'Linked transactions are kept.', 'piggy bank': 'The money saved stays in your account; only the goal is removed.' } as Record<string, string>)[noun] || '';
   if (!await confirmBox('Delete this ' + noun + '?', extra)) return;
-  try { await api('/' + path + '/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast(noun[0].toUpperCase() + noun.slice(1) + ' deleted'); route(); }
-  catch (e) { formError((e as Error).message); }
+  await busy(null, async () => { await api('/' + path + '/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast(noun[0].toUpperCase() + noun.slice(1) + ' deleted'); route(); });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type

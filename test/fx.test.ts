@@ -4,6 +4,7 @@ import { FX, FX_TTL, type FxFetch, convertFromPrimary, convertMinor, convertToPr
 import { S, absDiff, moneyIn, spentSum, sumDiff } from '../app/src/core/base';
 import { normAccount, withPlan } from '../app/src/core/lists';
 import { nativeFor, normGroup, openingRepairs, signed, signedNative } from '../app/src/core/feed';
+import { raw } from './support/raw';
 
 const T0 = 1_800_000_000_000;
 const frank = (rates: Record<string, number>) => ({ amount: 1, base: 'USD', date: '2026-11-13', rates });
@@ -93,7 +94,7 @@ describe('fetching rates', () => {
   it('asks the first service for only the currencies in use', async () => {
     const urls: string[] = [];
     await fxEnsure(['INR', 'USD', 'jpy', 'INR', ''], false, async u => { urls.push(u); return frank({ INR: 83.9, JPY: 150.25 }); }, T0);
-    expect(urls).toEqual(['/fx/a/USD/INR,JPY']);
+    expect(urls).toEqual(['/api/fx/a/USD/INR,JPY']);
     expect(FX.rates.INR).toMatchObject({ r: '83.9', at: T0 });
     expect(convertToPrimary('125000.00', 'INR')).toBe(1489.87);
     expect(fxStatus(T0 + 1000)).toMatchObject({ foreign: ['INR', 'JPY'], stale: false, missing: [] });
@@ -102,6 +103,15 @@ describe('fetching rates', () => {
     let n = 0;
     await fxEnsure(['USD', 'USD'], false, async () => { n++; return frank({}); }, T0);
     expect(n).toBe(0);
+  });
+  // /api/fx/ is for a signed-in browser only, so the request has to carry the session cookie
+  it('sends the sign-in cookie with the request', async () => {
+    let sent: RequestCredentials | undefined;
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (_u: unknown, init?: RequestInit) => { sent = init?.credentials; return new Response(JSON.stringify(frank({ INR: 83.9 }))); }) as typeof fetch;
+    try { await fxEnsure(['INR'], true); } finally { globalThis.fetch = real; }
+    expect(sent).toBe('same-origin');
+    expect(FX.rates.INR.r).toBe('83.9');
   });
   it('keeps a rate for an hour, then fetches again', async () => {
     let n = 0; const get: FxFetch = async () => { n++; return frank({ INR: 83.9 + n }); };
@@ -115,11 +125,11 @@ describe('fetching rates', () => {
   });
   it('falls back to the second service when the first fails or lacks a currency', async () => {
     const urls: string[] = [];
-    await fxEnsure(['INR'], false, async u => { urls.push(u); if (u.startsWith('/fx/a/')) throw new Error('502'); return erapi({ INR: 84.1, EUR: 0.92 }); }, T0);
-    expect(urls).toEqual(['/fx/a/USD/INR', '/fx/b/USD']);
+    await fxEnsure(['INR'], false, async u => { urls.push(u); if (u.startsWith('/api/fx/a/')) throw new Error('502'); return erapi({ INR: 84.1, EUR: 0.92 }); }, T0);
+    expect(urls).toEqual(['/api/fx/a/USD/INR', '/api/fx/b/USD']);
     expect(FX.rates.INR.r).toBe('84.1');
     expect(FX.rates.EUR).toBeUndefined();           // not on any account: not kept
-    await fxEnsure(['INR', 'PKR'], true, async u => u.startsWith('/fx/a/') ? frank({ INR: 83.9 }) : erapi({ INR: 84.1, PKR: 278.5 }), T0);
+    await fxEnsure(['INR', 'PKR'], true, async u => u.startsWith('/api/fx/a/') ? frank({ INR: 83.9 }) : erapi({ INR: 84.1, PKR: 278.5 }), T0);
     expect(FX.rates.INR.r).toBe('83.9');
     expect(FX.rates.PKR).toMatchObject({ r: '278.5', src: 'open.er-api.com' });
   });
@@ -143,7 +153,7 @@ describe('fetching rates', () => {
     await fxEnsure(['INR'], false, down, T0);
     expect(convertToPrimary('125000.00', 'INR')).toBeNull();
     expect(fxStatus(T0)).toMatchObject({ missing: ['INR'], stale: false });
-    const a = normAccount({ id: 7, attributes: { name: 'SBI', type: 'asset', currency_code: 'INR', current_balance: '125000.00' } });
+    const a = normAccount(raw({ id: 7, attributes: { name: 'SBI', type: 'asset', currency_code: 'INR', current_balance: '125000.00' } }));
     expect(a).toMatchObject({ balance: 0, unconv: true, nat: { balance: 125000 } });
   });
   it('survives a reload: rates are kept on the device, and only for the same main currency', async () => {
@@ -165,11 +175,11 @@ describe('fetching rates', () => {
 describe('where amounts enter the app', () => {
   beforeEach(() => seed({ INR: '83.9' }));
   it('an account keeps its own currency and joins totals in the main one', () => {
-    const rupees = normAccount({ id: 7, attributes: { name: 'Rupee savings', type: 'asset', currency_code: 'INR', current_balance: '125000.00', opening_balance: '1000.00' } });
+    const rupees = normAccount(raw({ id: 7, attributes: { name: 'Rupee savings', type: 'asset', currency_code: 'INR', current_balance: '125000.00', opening_balance: '1000.00' } }));
     expect(rupees).toMatchObject({ balance: 1489.87, opening: 11.92, currency: 'INR', unconv: false, nat: { balance: 125000, opening: 1000 } });
-    const card = normAccount({ id: 8, attributes: { name: 'Card', type: 'asset', account_role: 'ccAsset', currency_code: 'INR', current_balance: '-2500.00' } });
+    const card = normAccount(raw({ id: 8, attributes: { name: 'Card', type: 'asset', account_role: 'ccAsset', currency_code: 'INR', current_balance: '-2500.00' } }));
     expect(card).toMatchObject({ balance: -29.8, debt: 29.8, nat: { balance: -2500, debt: 2500 } });
-    const usd = normAccount({ id: 9, attributes: { name: 'Checking', type: 'asset', currency_code: 'USD', current_balance: '1000.00' } });
+    const usd = normAccount(raw({ id: 9, attributes: { name: 'Checking', type: 'asset', currency_code: 'USD', current_balance: '1000.00' } }));
     expect(usd.balance).toBe(1000);
     expect(usd.nat).toBeUndefined();
     expect(moneyIn(125000, 'INR').replace(/\s/g, '')).toBe('₹1,25,000.00');
@@ -179,15 +189,15 @@ describe('where amounts enter the app', () => {
     const rows = [{ difference: '-100.00', difference_float: -100, currency_code: 'USD' }, { difference: '-8390.00', difference_float: -8390, currency_code: 'INR' }];
     expect(absDiff(rows[1])).toBe(100);
     expect(sumDiff(rows)).toBe(200);
-    expect(spentSum({ attributes: { spent: [{ sum: '-50.00', currency_code: 'USD' }, { sum: '-839.00', currency_code: 'INR' }] } })).toBe(60);
+    expect(spentSum(raw({ attributes: { spent: [{ sum: '-50.00', currency_code: 'USD' }, { sum: '-839.00', currency_code: 'INR' }] } }))).toBe(60);
   });
   it('a transaction is added in the main currency and edited in its own', () => {
-    const g = normGroup({ id: 1, attributes: { transactions: [{ transaction_journal_id: 5, type: 'withdrawal', date: '2026-11-01', amount: '8390.00', currency_code: 'INR', source_id: 7, destination_id: 50 }] } });
+    const g = normGroup(raw({ id: 1, attributes: { transactions: [{ transaction_journal_id: 5, type: 'withdrawal', date: '2026-11-01', amount: '8390.00', currency_code: 'INR', source_id: 7, destination_id: 50 }] } }));
     expect(g).toMatchObject({ total: 100, cur: 'INR', nativeTotal: 8390 });
     expect(g.splits[0]).toMatchObject({ amount: 100, native: 8390, cur: 'INR' });
     expect(signed(g, '7')).toBe(-100);
     expect(signedNative(g, '7')).toBe(-8390);
-    const usd = normGroup({ id: 2, attributes: { transactions: [{ transaction_journal_id: 6, type: 'transfer', date: '2026-11-01', amount: '100.00', currency_code: 'USD', foreign_amount: '8390.00', foreign_currency_code: 'INR', source_id: 9, destination_id: 7 }] } });
+    const usd = normGroup(raw({ id: 2, attributes: { transactions: [{ transaction_journal_id: 6, type: 'transfer', date: '2026-11-01', amount: '100.00', currency_code: 'USD', foreign_amount: '8390.00', foreign_currency_code: 'INR', source_id: 9, destination_id: 7 }] } }));
     expect(usd.cur).toBe('');
     expect(usd.splits[0]).toMatchObject({ amount: 100, native: 100 });
     expect(nativeFor(usd.splits[0], 'INR')).toBe(8390);      // the INR account's side of a USD transfer
@@ -195,21 +205,7 @@ describe('where amounts enter the app', () => {
   });
 });
 
-describe('the server', () => {
-  const conf = readFileSync('app/default.conf.template', 'utf8');
-  it('fetches rates itself, so the page still talks to nobody else', () => {
-    expect(conf).toContain("connect-src 'self'");
-    for (const loc of ['location ~ "^/fx/a/', 'location ~ "^/fx/b/']) {
-      const at = conf.indexOf(loc), block = conf.slice(at, conf.indexOf('\n    }', at));
-      expect(at).toBeGreaterThan(-1);
-      expect(block).toContain('limit_except GET { deny all; }');
-      expect(block).toContain('limit_req zone=relay');
-      expect(block).toContain('proxy_set_header Cookie ""');
-      expect(block).toContain('proxy_set_header Authorization ""');
-    }
-    expect(conf).toContain('api.frankfurter.dev');
-    expect(conf).toContain('open.er-api.com');
-  });
+describe('converted amounts', () => {
   it('never writes a converted amount back: forms read the amount as Firefly has it', () => {
     expect(readFileSync('app/src/features/txform.ts', 'utf8')).toContain('amount: String(s.native)');
     expect(readFileSync('app/src/core/fx.ts', 'utf8')).not.toMatch(/method:|\bapi\(/);
@@ -227,7 +223,7 @@ describe('loans and card payments in another currency', () => {
     expect(convertFromPrimary('1', 'EUR')).toBeNull();
   });
   it('a foreign loan’s planned payment joins the plan in the main currency and is kept as written', () => {
-    const loan = normAccount({ id: 3, attributes: { name: 'Home loan', type: 'liabilities', currency_code: 'INR', current_balance: '-839000.00', notes: 'Monthly payment: 8390.00 on day 5' } });
+    const loan = normAccount(raw({ id: 3, attributes: { name: 'Home loan', type: 'liabilities', currency_code: 'INR', current_balance: '-839000.00', notes: 'Monthly payment: 8390.00 on day 5' } }));
     expect(loan).toMatchObject({ debt: 10000, plan: { amount: 100, day: 5 }, nat: { debt: 839000, plan: { amount: 8390, day: 5 } } });
     expect(withPlan('', { amount: 8390, day: 5 }, 'INR')).toBe('Monthly payment: 8390.00 on day 5');
     expect(withPlan('', { amount: 500 }, 'USD')).toBe('Monthly payment: $500.00');
@@ -236,7 +232,7 @@ describe('loans and card payments in another currency', () => {
 });
 
 describe('opening balance in the wrong currency', () => {
-  const ob = (cur: string) => normGroup({ id: '9', attributes: { group_title: null, transactions: [{ transaction_journal_id: '5', type: 'opening balance', date: '2026-11-01', amount: '55000', currency_code: cur, description: 'Initial balance', source_id: '1', destination_id: '7' }] } });
+  const ob = (cur: string) => normGroup(raw({ id: '9', attributes: { group_title: null, transactions: [{ transaction_journal_id: '5', type: 'opening balance', date: '2026-11-01', amount: '55000', currency_code: cur, description: 'Initial balance', source_id: '1', destination_id: '7' }] } }));
   it('moves a USD opening balance to the account currency, keeping the amount', () => {
     const r = openingRepairs([ob('USD')], 'INR');
     expect(r.length).toBe(1);

@@ -41,6 +41,19 @@ describe('patching the page on screen', () => {
     expect(ids('tr')).toEqual([r3, r1]);
     expect(r1.textContent).toBe('A'); expect(r2.isConnected).toBe(false);
   });
+  it('a day’s card goes with its day, so the ones after it stay the same when a day above them comes or goes', () => {
+    const day = (d: string, t: string) => `<tbody class="day"><tr class="dayhead" data-day="${d}"><td>${d}</td></tr><tr data-gid="${t}"><td>x</td></tr></tbody>`, list = (...d: string[]) => '<table class="tbl feed">' + d.join('') + '</table>';
+    view.innerHTML = list(day('2026-10-19', '5'), day('2026-10-18', '4')); const [a, b] = ids('tbody'), hint = document.createElement('p'); hint.className = 'swipe-hint'; view.prepend(hint); const table = view.querySelector('table');
+    patchChildren(view, frag(list(day('2026-10-20', '6'), day('2026-10-19', '5'), day('2026-10-18', '4')))); expect(ids('tbody').slice(1)).toEqual([a, b]);
+    patchChildren(view, frag(list(day('2026-10-18', '4')))); expect(ids('tbody')).toEqual([b]); expect(view.firstChild).toBe(hint); expect(view.querySelector('table')).toBe(table);
+  });
+  it('a part that only one of the two drawings has doesn’t cost the ones after it their place', () => {
+    view.innerHTML = '<div class="w" data-w="a"><div class="wctl">↑ ↓</div><section class="panel">A</section></div>'; const panel = view.querySelector('.panel');
+    patchChildren(view, frag('<div class="w" data-w="a"><section class="panel">A</section></div>')); expect(view.querySelector('.wctl')).toBeNull(); expect(view.querySelector('.panel')).toBe(panel);
+  });
+  it('a placeholder is replaced by what it stood for, never turned into it', () => {
+    view.innerHTML = '<div class="sk" style="height:20px"></div>'; const sk = view.firstChild; patchChildren(view, frag('<div class="row">Rent</div>')); expect(view.firstChild).not.toBe(sk); expect((view.firstChild as HTMLElement).className).toBe('row');
+  });
   it('keeps what the person is doing: a field they are in, an opened details, a swipe already bound', () => {
     view.innerHTML = '<input id="q" value=""><details><summary>More</summary>x</details><table><tr data-gid="9" data-sw="1"></tr></table>';
     const q = view.querySelector<HTMLInputElement>('#q')!, d = view.querySelector('details')!, tr = view.querySelector('tr')!;
@@ -109,6 +122,6 @@ describe('the router redraws in place', () => {
     expect(router).toMatch(/if \(!opts\.quiet && !month && !hold\) S\.skelT/);
   });
   it('only the page below the title row and tab strip enters', () => {
-    expect(css).toContain('#view.enter > :not(.head, .pg), #view.enter > .pg > :not(.tabs)');
+    expect(css).toContain('#view > .pg.enter > :not(.tabs) { animation: fadeUp');
   });
 });

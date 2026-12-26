@@ -1,6 +1,21 @@
 <div class="head">
 <div class="head-text">
-<h1>Categories &amp; tags</h1>
+<div class="head-row">
+<h1>Categories</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="New category">New</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">How your spending is grouped</p>
 </div>
@@ -24,9 +39,9 @@
 </svg>
 </button>
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
-<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+<button class="btn small go-all" style="margin-left:8px" data-fold="" data-onclick="App.allTime()">All time</button>
 </div>
-<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('categories')" title="Charts and cards on this page" aria-label="Customize">
+<button class="btn dash-edit page-cust" data-fold="" data-onclick="App.pageCustomize('categories')" title="Charts and cards on this page" aria-label="Customize">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
 <path d="M4 7h10M18 7h2M4 17h4M12 17h8">
 </path>
@@ -37,20 +52,20 @@
 </svg>
 <span>Customize</span>
 </button>
-<button class="btn primary" data-onclick="App.categoryForm()">+ New category</button>
+<button class="btn primary" data-add="New category" data-onclick="App.categoryForm()">+ New category</button>
 </div>
 </div>
-<div class="tabs" role="tablist" aria-label="Categories &amp; rules">
-<a href="#/categories" role="tab" class="on" aria-selected="true">Categories &amp; tags</a>
+<div class="tabs" role="tablist" aria-label="Categories">
+<a href="#/categories" role="tab" class="on" aria-selected="true">Categories</a>
 <a href="#/rules" role="tab" class="" aria-selected="false">Rules</a>
 </div>
-<section class="panel flush" style="margin-bottom:20px">
+<section class="panel flush" style="margin-bottom:var(--card-gap)">
 <table class="tbl">
 <thead>
 <tr>
 <th>Category</th>
 <th class="r">Spent in Oct</th>
-<th class="r hide-s">vs Sep</th>
+<th class="r hide-s">vs Sep by day 20</th>
 <th class="r hide-s">Earned</th>
 <th>
 </th>
@@ -76,7 +91,7 @@
 </td>
 <td class="amt">$609.00</td>
 <td class="r hide-s sub-s">
-<span class="up">+$560</span> vs $49</td>
+<span class="ink">+$580</span> vs $29</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>
@@ -90,7 +105,7 @@
 </td>
 <td class="amt">$379.50</td>
 <td class="r hide-s sub-s">
-<span class="up">+$163</span> vs $217</td>
+<span class="ink">+$269</span> vs $111</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>
@@ -104,7 +119,7 @@
 </td>
 <td class="amt">$289.49</td>
 <td class="r hide-s sub-s">
-<span class="down">−$121</span> vs $410</td>
+<span class="ink">+$172</span> vs $118</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>
@@ -146,7 +161,7 @@
 </td>
 <td class="amt">$200.92</td>
 <td class="r hide-s sub-s">
-<span class="down">−$249</span> vs $450</td>
+<span class="down">−$108</span> vs $309</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>
@@ -160,7 +175,7 @@
 </td>
 <td class="amt">$100.65</td>
 <td class="r hide-s sub-s">
-<span class="down">−$142</span> vs $243</td>
+<span class="down">−$96</span> vs $196</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>
@@ -202,7 +217,7 @@
 </td>
 <td class="amt">$29.98</td>
 <td class="r hide-s sub-s">
-<span class="up">+$3</span> vs $27</td>
+<span class="ink">+$3</span> vs $27</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>
@@ -232,7 +247,7 @@
 <span class="neutral">—</span>
 </td>
 <td class="r hide-s sub-s">
-<span class="down">−$255</span> vs $255</td>
+<span class="down">−$29</span> vs $29</td>
 <td class="amt hide-s">
 <span class="neutral">—</span>
 </td>

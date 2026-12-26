@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SYNCED, changedKeys, syncDecision } from '../app/src/features/sync';
+import { SYNCED, changedKeys, mergeSettings, syncDecision } from '../app/src/features/sync';
 
 const remote = (t: number, keys: Record<string, unknown> = { dash: 1 }) => ({ t, keys });
 
@@ -36,5 +36,36 @@ describe('settings sync: what changes', () => {
   it('only looks at settings that follow you between devices', () => {
     expect(changedKeys(k => local[k], { theme: 'glass', secret: 1 })).toEqual(['dash', 'fcDays', 'logos']);
     expect(SYNCED).not.toContain('theme');
+  });
+});
+
+describe('settings sync: merging two devices', () => {
+  const draft = (id: string, t = 1) => ({ id, t });
+  it('takes each setting from the device that changed it', () => {
+    const base = { drafts: [], budgetAlert: 85, fcDays: 60 };
+    expect(mergeSettings(base, { ...base, budgetAlert: 90 }, { ...base, drafts: [draft('phone')] }, true)).toEqual({ drafts: [draft('phone')], budgetAlert: 90, fcDays: 60 });
+  });
+  it('keeps the new drafts of both, and the deletions of both', () => {
+    const base = { drafts: [draft('a'), draft('b'), draft('c')] };
+    const merged = mergeSettings(base, { drafts: [draft('b'), draft('c'), draft('laptop')] }, { drafts: [draft('a'), draft('b'), draft('phone')] }, true);
+    expect((merged.drafts as { id: string }[]).map(d => d.id)).toEqual(['b', 'phone', 'laptop']);
+  });
+  it('keeps a draft changed on one device and deleted on the other', () => {
+    expect(mergeSettings({ drafts: [draft('a')] }, { drafts: [draft('a', 2)] }, { drafts: [] }, false)).toEqual({ drafts: [draft('a', 2)] });
+    expect(mergeSettings({ drafts: [draft('a')] }, { drafts: [] }, { drafts: [draft('a', 2)] }, true)).toEqual({ drafts: [draft('a', 2)] });
+  });
+  it('merges groups of settings and lists of marks piece by piece', () => {
+    const base = { loanPlan: { extra: 0, pays: { 12: 100 } }, reviewed: ['1', '2'] };
+    expect(mergeSettings(base, { loanPlan: { extra: 50, pays: { 12: 100 } }, reviewed: ['2', '3'] }, { loanPlan: { extra: 0, pays: { 12: 100, 13: 20 } }, reviewed: ['1', '2', '4'] }, true))
+      .toEqual({ loanPlan: { extra: 50, pays: { 12: 100, 13: 20 } }, reviewed: ['2', '4', '3'] });
+  });
+  it('lets the later change win when both changed the same setting', () => {
+    const merge = (later: boolean) => mergeSettings({ fcDays: 60, tabs: ['', 'bills', 'budgets'] }, { fcDays: 30, tabs: ['', 'bills', 'review'] }, { fcDays: 90, tabs: ['', 'bills', 'reports'] }, later);
+    expect(merge(true)).toEqual({ fcDays: 30, tabs: ['', 'bills', 'review'] });
+    expect(merge(false)).toEqual({ fcDays: 90, tabs: ['', 'bills', 'reports'] });
+  });
+  it('never drops a setting that one side doesn’t have', () => {
+    expect(mergeSettings({}, { lang: 'es' }, { drafts: [draft('phone')] }, true)).toEqual({ lang: 'es', drafts: [draft('phone')] });
+    expect(mergeSettings({ habits: true }, { habits: true }, { fcDays: 30 }, false)).toEqual({ habits: true, fcDays: 30 });
   });
 });

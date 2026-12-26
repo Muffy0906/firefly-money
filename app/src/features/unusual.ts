@@ -1,6 +1,6 @@
 import { anomaly, quantile } from './predict';
 import { DATA, PAGES, getAll } from '../core/api';
-import { type ApiData, money0, monthOf, monthRange, nowMonth, parseIso, S, todayIso } from '../core/base';
+import { money0, monthOf, monthRange, nowMonth, parseIso, S, todayIso } from '../core/base';
 import { type Group, normGroup, payeeOf } from '../core/feed';
 import { LS, addDays, daysBetween } from '../core/helpers';
 
@@ -25,6 +25,12 @@ export function chargesOf(groups: Group[]): Charge[] {
     return { id: g.id, date: String(g.date).slice(0, 10), key: id ? 'a' + id : 'n' + String(p.name).trim().toLowerCase(), payee: String(p.name), payeeId: id,
       cat: g.splits.find(s => s.category)?.category || '', amount: g.total };
   });
+}
+
+// The same charges with refunds (and one-offs, when they're left out) taken off the payee they came from, for adding up by merchant
+export function lessRefundCharges(cs: Charge[], rs: { jid: string, date: string, payee: string, category: string, amount: number }[]): Charge[] {
+  const keys = new Map(cs.map(c => [c.payee.trim().toLowerCase(), c]));
+  return [...cs, ...rs.flatMap(r => { const c = keys.get(r.payee.trim().toLowerCase()); return c ? [{ ...c, id: 'refund-' + r.jid, date: r.date, cat: r.category, amount: -r.amount }] : []; })];
 }
 
 const cents = (x: number) => Math.round(x * 100);
@@ -54,7 +60,7 @@ export function findUnusual(charges: Charge[], today: string): Flag[] {
       const a = anomaly(mine, c.amount);
       if (a.flag === 'high' && c.amount >= a.median * SPIKE_RATIO && c.amount - a.median >= SPIKE_MIN_GAP) add('spike', c, a.median, usd(c.amount) + ' at ' + c.payee + ', usually about ' + usd(a.median));
     } else if (!mine.length) {
-      if (hasHistory && c.amount >= NEW_LARGE && c.amount >= p95) add('new-large', c, 0, usd(c.amount) + ' at a merchant you haven’t used before');
+      if (hasHistory && c.amount >= NEW_LARGE && c.amount >= p95) add('new-large', c, 0, usd(c.amount) + ' at a payee you haven’t paid before');
     }
     if (mine.length < 4 && c.cat) {
       const cat = (oldByCat.get(c.cat) || []).map(o => o.amount), a = anomaly(cat, c.amount, { min: 8 });
@@ -97,7 +103,7 @@ export function loadUnusual(): Promise<Flag[]> {
   const today = todayIso(), key = today + ':' + S.dirtyAt + ':' + DATA.rev;
   if (memo && memo.key === key) return memo.p;
   const [y, m] = nowMonth(), start = monthRange(y, m - 5).start;
-  const p = getAll('/transactions', { type: 'withdrawal', start, end: today }).then((raw: ApiData[]) => findUnusual(chargesOf(raw.map(normGroup)), today));
+  const p = getAll('/transactions', { type: 'withdrawal', start, end: today }).then(raw => findUnusual(chargesOf(raw.map(normGroup)), today));
   memo = { key, p };
   p.catch(() => { if (memo && memo.p === p) memo = null; });
   return p;

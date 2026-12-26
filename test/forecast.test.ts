@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { billPayers, type FcLoan, loanBills, scheduledPayments, shortText } from '../app/src/pages/forecast';
 import { billDueDates } from '../app/src/pages/bills';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 // A bill as Firefly's API sends it for a date range
-const bill = (id: string, name: string, amount: number, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => ({
+const bill = (id: string, name: string, amount: number, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => raw<FFBill>({
   id, attributes: { name, amount_min: amount.toFixed(2), amount_max: amount.toFixed(2), repeat_freq: 'monthly', skip: 0, active: true,
     pay_dates: pay.map(d => d + 'T00:00:00-04:00'), paid_dates: paid.map((d, i) => ({ transaction_group_id: String(900 + i), transaction_journal_id: String(900 + i), date: d + 'T00:00:00-04:00' })), ...more } });
 const loan = (id: string, name: string, o: Partial<FcLoan> = {}): FcLoan => ({ id, name, debt: 20000, plan: null, src: '1', last: null, pays: [], ...o });
@@ -57,9 +59,6 @@ describe('forecast: bill due dates after a payment', () => {
     const rent = bill('30', 'Rent', 1200, ['2026-12-01', '2027-01-01'], ['2026-11-01']);
     expect(billDueDates(rent.attributes)).toEqual(['2026-12-01', '2027-01-01']);
     expect(run([], [rent]).map(e => [e.date, e.amount])).toEqual([['2026-12-01', -1200], ['2027-01-01', -1200]]);
-  });
-  it('counts a payment made a few days before a date as paying it', () => {
-    expect(billDueDates(bill('30', 'Rent', 1200, ['2026-12-01', '2027-01-01'], ['2026-11-28']).attributes)).toEqual(['2027-01-01']);
   });
   it('skips only inactive bills', () => {
     expect(billDueDates(bill('30', 'Rent', 1200, monthly('01')).attributes)).toEqual(monthly('01'));

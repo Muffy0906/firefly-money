@@ -220,7 +220,7 @@ describe('placement', () => {
     expect(page + tile).not.toMatch(/\p{Extended_Pictographic}|\b[A-F][+-]?\b grade/u);
   });
   it('lays out at every width and theme with tokens only', () => {
-    const block = css.slice(css.indexOf('/* Money scorecard'), css.indexOf('/* The "Looks like a bill" rows'));
+    const block = css.slice(css.indexOf('/* Money scorecard'), css.indexOf('/* Repeating charges on Bills'));
     expect(block.length).toBeGreaterThan(500);
     expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     expect(block).toContain('overflow-wrap: anywhere');
@@ -230,6 +230,8 @@ describe('placement', () => {
     const phrases = [...all.grades.flatMap(g => [g.name, g.rating, g.action, g.reason.replace(/\d+/g, '{n}')]), all.person.label, all.person.line, all.person.nudge];
     const keys = Object.keys(cat);
     for (const p of phrases) expect(keys.some(k => k === p || new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.*') + '$').test(p)), p).toBe(true);
-    for (const k of ['Money scorecard', 'Money scorecard card', 'Money scorecard page', 'Your money personality', 'Dipping', 'Improving', 'Holding', 'Strong', 'Steady', 'Building', 'Needs attention', 'Share your scorecard', 'Save image', '{pct}% of dining happens Fri–Sun']) expect(cat[k], k).toBeTruthy();
+    for (const k of ['Money scorecard', 'Money scorecard card', 'Money scorecard page', 'Your money personality', 'Dipping', 'Improving', 'Holding', 'Strong',
+        'Steady', 'Building', 'Needs attention', 'Share your scorecard', 'Save image', '{pct}% of dining happens Fri–Sun'])
+      expect(cat[k], k).toBeTruthy();
   });
 });

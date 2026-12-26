@@ -1,6 +1,7 @@
 import { App, absDiff, arr, fmtNum, monthRange, nowMonth } from './base';
 import { LS } from './helpers';
 import { api } from './api';
+import type { FFInsight } from './firefly';
 
 /* ---------- Hours of work: prices as the time you worked for them ----------
    Settings → Appearance → Hours of work. Your hourly take-home is the one you set, or else what came in over the last
@@ -40,7 +41,7 @@ export function learnRate(force = false) {
   if (!force && a && a.src && Date.now() - a.at < 7 * 864e5) return Promise.resolve(a.v);
   if (learning) return learning;
   const [y, m] = nowMonth(), from = monthRange(y, m - 6), to = monthRange(y, m - 1);
-  learning = api('/insight/income/revenue', { params: { start: from.start, end: to.end } }).then(r => {
+  learning = api<FFInsight[]>('/insight/income/revenue', { params: { start: from.start, end: to.end } }).then(r => {
     const by: Record<string, number> = {};
     for (const x of arr(r)) by[x.name || 'Other'] = (by[x.name || 'Other'] || 0) + absDiff(x);
     const src = Object.keys(by).map(n => ({ n, s: by[n] })), v = rateOf(src, workHours());

@@ -18,24 +18,24 @@ curl -o .env https://raw.githubusercontent.com/muffy0906/firefly-money/main/.env
 docker compose up -d   # then open http://<your-server>:8090
 ```
 
-**Highlights:** many themes, including a live-sky one · English, Spanish, German and Chinese (Simplified and Traditional) · installable on iPhone and Android · [Apple Pay auto-logging](docs/apple-pay.md) · plain-words quick add · forecast and what-ifs · monthly reports and Year in Money · no database, no AI, no cloud. It doesn't change or replace Firefly; stop using it any time.
+**Highlights:** many themes, including a live-sky one · English, Spanish, German, Italian and Chinese (Simplified and Traditional) · installable on iPhone and Android · [Apple Pay auto-logging](docs/apple-pay.md) · plain-words quick add · forecast and what-ifs · monthly reports and Year in Money · no database, no AI, no cloud. It doesn't change or replace Firefly; stop using it any time.
 
 It's a small static web app (TypeScript bundled into one script) served by a small Node gateway in one container (`gateway/`, no dependencies). The gateway only signs you in and passes calls to Firefly III; the data stays in Firefly.
 
-![Overview as the demo opens, in Polar glass](docs/screenshots/overview.png)
+![Overview as the demo opens](docs/screenshots/overview.png)
 
 <p>
-  <img src="docs/screenshots/overview-charts.png" width="49%" alt="Savings goals, spending pace, money flow and cash flow on the Overview">
+  <img src="docs/screenshots/overview-charts.png" width="49%" alt="Budgets, upcoming bills, insights and cash flow on the Overview">
   <img src="docs/screenshots/quick-add.png" width="49%" alt="Natural-language quick add">
 </p>
 <p>
   <img src="docs/screenshots/phone-overview.png" width="24%" alt="Phone overview">
-  <img src="docs/screenshots/phone-overview-charts.png" width="24%" alt="Phone overview: activity, money personality and net worth">
+  <img src="docs/screenshots/phone-overview-charts.png" width="24%" alt="Phone overview: spending by category, budgets and upcoming bills">
   <img src="docs/screenshots/phone-transactions.png" width="24%" alt="Phone transactions">
   <img src="docs/screenshots/phone-edit-sheet.png" width="24%" alt="Phone edit sheet">
 </p>
 
-*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout the [live demo](https://muffy0906.github.io/firefly-money/) opens in: Polar glass in black with a crimson accent. The demo holds thirty years of history.*
+*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout a fresh install and the [live demo](https://muffy0906.github.io/firefly-money/) open in. The demo holds thirty years of history.*
 
 ### One page in each theme
 
@@ -46,7 +46,7 @@ Pick a mode (Auto, Light, Dark or a glass look) plus an accent in Settings → A
 | <img src="docs/screenshots/theme-glass-transactions.png" alt="Transactions in the Liquid glass neon theme"><br>Transactions · Liquid glass neon | <img src="docs/screenshots/theme-light-reports.png" alt="Reports in the Calm light theme"><br>Reports · Calm light | <img src="docs/screenshots/theme-dark-forecast.png" alt="Forecast in the Calm dark theme"><br>Forecast · Calm dark |
 | <img src="docs/screenshots/theme-carbon-budgets.png" alt="Budgets in the Carbon neon theme"><br>Budgets · Carbon neon | <img src="docs/screenshots/theme-midnight-bills.png" alt="Bills in the Midnight theme"><br>Bills · Midnight | <img src="docs/screenshots/theme-neon-ask.png" alt="A question answered in the search, in the Neon theme"><br>Ask in the search · Neon |
 | <img src="docs/screenshots/theme-ocean-piggy.png" alt="Piggy banks in the Ocean theme"><br>Piggy banks · Ocean | <img src="docs/screenshots/theme-sunrise-scorecard.png" alt="Money scorecard in the Sunrise theme"><br>Money scorecard · Sunrise | <img src="docs/screenshots/theme-forest-year.png" alt="Year in Money in the Forest theme"><br>Year in Money · Forest |
-| <img src="docs/screenshots/theme-nord-todo.png" alt="To do in the Nord theme"><br>To do · Nord | <img src="docs/screenshots/theme-rose-categories.png" alt="Categories & tags in the Rosé theme"><br>Categories & tags · Rosé | <img src="docs/screenshots/theme-frosted-accounts.png" alt="Accounts in the Frosted glass theme"><br>Accounts · Frosted glass |
+| <img src="docs/screenshots/theme-nord-todo.png" alt="To do in the Nord theme"><br>To do · Nord | <img src="docs/screenshots/theme-rose-categories.png" alt="Categories in the Rosé theme"><br>Categories · Rosé | <img src="docs/screenshots/theme-frosted-accounts.png" alt="Accounts in the Frosted glass theme"><br>Accounts · Frosted glass |
 
 ## Why Money?
 
@@ -61,14 +61,16 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 ## Features
 
 **Everyday use**
-- **Overview:** net worth, spending by category against last month, budgets, balances with 30-day sparklines, loans, upcoming bills, top payees, income sources, savings goals, cash flow, a daily-spending calendar and a money-flow chart.
+- **Focus mode:** one switch at the top of Settings (or `Focus mode` in the search) pares every page down to its key numbers, their trend and one or two short lists. It works with every theme, stays on this device, and switching it off brings your own layout back as it was.
+- **Right-click menus:** right-click (on a phone, touch and hold) a transaction, account, budget, bill, goal or card for its actions. Text fields keep the browser's menu, and Shift + right-click always shows it.
+- **Overview:** net worth, spending by category against last month, budgets, balances with 30-day sparklines, loans, upcoming bills, top payees, income sources, piggy banks, cash flow, a daily-spending calendar and a money-flow chart.
 - **Money scorecard and Habits:** a personality card and six rating cards for how you handle money, plus a Habits page. Add them from Customize; the scorecard can be shared as an image.
 - **Activity in 3D:** tap the activity grid to open it in 3D in a slide-in drawer.
-- **Languages:** English by default, plus Spanish, German, and Simplified and Traditional Chinese, picked in Settings → Appearance → Language. Catalogs load only when chosen. Translations are community-contributed (see Contributing).
+- **Languages:** English by default, plus Spanish, German, Italian, and Simplified and Traditional Chinese, picked in Settings → Appearance → Language. Catalogs load only when chosen. Translations are community-contributed (see Contributing).
 - **Insight cards:** short notes like "Dining is 46% above usual", "Groceries budget may run out around the 24th" or "Card payment due in 4 days". They compare this month with the same point in each of the last three months.
 - **Customizable dashboard:** place cards anywhere as freeform tiles that snap to a fine grid (24 columns) and resize them by the corner, make them full width, or hide them. Start from 1 to 4 columns (or Auto), turn the net-worth summary and insight strip on or off. A new Overview starts with six cards (Safe to spend, Needs attention, Where it went, Budgets, Coming up, Cash flow); the rest wait under Customize → Add cards: Net worth, balances, loans, Daily spending, Money flow, Top payees, Income sources, Savings goals, Recent transactions, and the charts **Spending pace** (this month's running total against last month, day by day, and where it's heading), **Savings rate** (the share of each month's income you kept) and **Category trends** (your biggest categories month by month, against their usual). Cards that are off aren't fetched, so a calmer Overview also loads faster. Each card has its own settings (⚙): how many recent transactions, categories or payees to show, whether to list closed accounts, paid-off loans or reached goals, how far ahead to look for bills, and how many months the cash-flow chart covers. The layout and settings are saved in Firefly, so it follows you to every device (see **Sync between devices** below).
 - **Payees and income sources:** the Accounts tabs show how much went to each payee, or came from each income source, in the month picked at the top (or all time), busiest first. Each payee's page sums up its last twelve months: total, per month, typical charge, how often, a bar per month, its categories and the bill it pays.
-- **Logos:** payees, banks and cards show their logo (Walmart, Chase, Netflix…) instead of initials. The website is guessed from the name and can be changed in the account’s settings; your Money server fetches the logo from DuckDuckGo’s icon service and caches it for a month (`/logo/`), so the browser never contacts another site. Turn it off in Settings → Logos.
+- **Logos:** well-known shops, banks and services show their logo (Walmart, Chase, Netflix…) instead of initials. Money has their websites built in, and you can type the website of any other payee in its settings; a payee it doesn’t know is never looked up. Your Money server fetches the logo from DuckDuckGo’s icon service and caches it for a month (`/api/logo/`), so the browser never contacts another site. Turn it off in Settings → Logos.
 - **Safe-to-spend forecast:** detects your paydays and subtracts upcoming bills, recurring transactions, card payoffs and loan payments.
 - **What-ifs:** try a purchase, a raise or a new subscription (once, monthly or every two weeks) on the Forecast page and see the balance with and without it.
 - **Forecast range and accuracy:** look 30 days to a year ahead, with a careful-to-hopeful band (careful: only steady paychecks arrive and bills run 10% higher). Each day the forecast notes the balance it expects 30 days out and later shows how close it came.
@@ -76,8 +78,8 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Budget pace:** each budget shows where today falls in the month, whether spending is on pace, and when it may run out. The warning level (85% by default) is in Settings.
 - **Ask:** type a plain question into the search, like "why did I spend more this month?", "which bills are due before payday?" or "how much did I spend on groceries this year?". It is answered right there from your data, with how it was worked out and links to the transactions. It uses no AI; questions it doesn't know become a search.
 - **Bills calendar:** the Bills page can show the month as a calendar, with each bill on the day it was paid or is due, and totals for paid, still due and overdue.
-- **Monthly reports:** Reports opens on this month and steps back through the others: a few sentences on what stood out, what came in and went out against a usual month, where the money went, the biggest purchases, new payees, merchants you spent more or less at, bills, and the change in net worth. Longer periods work too.
-- **Year in Money:** your year as a story of full-screen cards (Insights → Year in Money): what came in and went out, how much of each workday paid for your spending, your top category and places, your biggest month and purchase, days you bought nothing, and your net worth's change. Tap or swipe to move, hold to pause, share a summary at the end. The Overview offers it in December.
+- **Monthly reports:** Reports opens on this month and steps back through the others: a few sentences on what stood out, what came in and went out against a usual month, where the money went (by category, budget, tag or payee) and where it came from, the biggest purchases, new payees, payees you spent more or less at, bills, and the change in net worth. Longer periods work too.
+- **Year in Money:** your year as a story of full-screen cards (Reports → Year in Money): what came in and went out, how much of each workday paid for your spending, your top category and places, your biggest month and purchase, days you bought nothing, and your net worth's change. Tap or swipe to move, hold to pause, share a summary at the end. The Overview offers it in December.
 - **Time scrubber:** drag along the Net worth card's line and the card goes back to that month: the total, assets, debts and the accounts that moved most since then. Let go and it offers that month's Overview.
 - **Hours of work:** Settings → Appearance → Hours of work shows under each purchase how long you worked for it ("1.5 h", "3 d"), from your take-home over the last six months and the hours you work a week, or an hourly rate you set.
 - **To do:** everything that needs you in one list. It starts with charges worth a second look: the same amount twice within a day, far more than a merchant usually takes, or a large one at a merchant you haven't used before. Then it asks once per payee instead of once per transaction, with the likeliest categories as buttons (keys `1` to `3`, or a swipe on a phone), and can make a Firefly rule from your answer. It also finds transfers between your accounts that were imported as an expense and an income, and makes each pair one transfer in a tap.
@@ -87,9 +89,9 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Refunds:** open an expense and tap Refund. Money fills in an income into the account you paid from, with the same payee and category, tagged `Refund` and linked to the purchase (change the amount if only part came back). Reports, Budgets and the Overview take refunds off spending instead of counting them as income, and the budget comes from the linked purchase. Quick add works too: `amazon refund 42.10 amex`.
 - **Quick add in plain words:** type `coffee 5.40 amex yesterday`, `paycheck 2850 chase` or `transfer 400 from checking to savings last friday` and the form fills itself in. Payee memory then fills in the category and budget from the last time.
 - **Apple Pay auto-logging:** an iPhone Shortcut sends each Apple Pay tap to Money, which adds it to the card's account with the merchant's recent category, budget and tags. The "Apple Pay" tag is optional in Settings → Apple Pay; location is saved in Firefly's location fields. See [docs/apple-pay.md](docs/apple-pay.md).
-- **Map:** Transactions can show the month as a map: purchases that have a place (the Apple Pay shortcut can send your location) as pins, one per merchant and sized by what you spent there. Tap a pin to see its purchases. Your Money server fetches the map pictures from OpenStreetMap and keeps them for a month (`/tile/`), so the browser never contacts another site. Purchases whose payee names a chain and store number (`WAL-MART #2460`) get the real store suggested, from stores you confirmed before, the offline lists in `app/assets/stores/` (refreshed weekly by a GitHub Action from [AllThePlaces](https://www.alltheplaces.xyz), plus a public Walmart store-number list geocoded by the US Census), or, if you turn it on, OpenStreetMap through your server (only the chain and store number are sent). Nothing is saved to a purchase until you tap, and **Correct location** on any pin moves its purchases and remembers the fix.
+- **Map:** Transactions can show the month as a map: purchases that have a place (the Apple Pay shortcut can send your location) as pins, one per merchant and sized by what you spent there. Tap a pin to see its purchases. Your Money server fetches the map pictures from OpenStreetMap and keeps them for a month (`/api/tile/`), so the browser never contacts another site. Purchases whose payee names a chain and store number (`WAL-MART #2460`) get the real store suggested, from stores you confirmed before, the offline lists in `app/assets/stores/` (refreshed weekly by a GitHub Action from [AllThePlaces](https://www.alltheplaces.xyz), plus a public Walmart store-number list geocoded by the US Census), or, if you turn it on, OpenStreetMap through your server (only the chain and store number are sent). Nothing is saved to a purchase until you tap, and **Correct location** on any pin moves its purchases and remembers the fix.
 - **Net worth over time:** a card with month-end net worth for the last year (or each quarter for three years), with assets and debts.
-- **Find subscriptions:** the Bills page spots charges that repeat every week, month, quarter or year but aren't bills yet, and adds one as a bill in a tap, with a rule that links its past and future charges. It also flags subscriptions and bills whose price went up.
+- **Repeating charges:** the Bills page lists what repeats every week, month, quarter or year in your past year of spending, what it comes to a month, and what went up, is late or went quiet. Add one as a bill in a tap, with a rule that links its past and future charges, or dismiss the ones you don't want counted (they can be brought back).
 - **Savings goal pace:** each piggy bank with a target date shows what to save per month to reach it on time, and whether it's on track or behind an even pace.
 - **Auto-budgets:** set a budget to the same amount every week, month, quarter or year, roll over what's left, or adjust for overspending. The budgets page shows what carried over.
 - **Sync between devices:** the Overview layout, month start day, drafts, saved reports, dismissed insights, forecast choices and what-ifs, loan plans and what you've reviewed are saved as a Firefly user preference, so every device sees them. Theme, hidden amounts and density stay per device, and sync can be turned off per device in Settings.
@@ -98,7 +100,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
 - **Covers most of Firefly:** accounts and reconciliation, budgets and available budget, categories, tags, bills, recurring transactions, piggy banks, the rules editor (with test and run), reports (compare with the period before or last year, save a report, download it as CSV), currencies and exchange rates, CSV exports and webhooks.
 
 **Feel**
-- Animated page and edit-panel transitions (View Transitions API), with instant fallback in other browsers and when reduced motion is on.
+- Pages, sheets, menus and lists open, close and make room for each other smoothly in every browser, and simply appear when reduced motion is on.
 - Changes show right away and roll back if Firefly refuses them. Deleting has an undo option.
 - **Phone:** bottom tab bar, bottom sheets you can drag down to close, swipe a transaction left to categorize or delete it, pull to refresh, and light vibration on supported devices.
 - **Keyboard:**
@@ -106,7 +108,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
   - `C` and `B` change the category or budget, and `X` selects.
   - `N` adds a transaction, `/` searches, `⌘/Ctrl-K` opens the command palette, and `P` hides amounts.
   - `?` lists all the shortcuts.
-- Themes: Auto, Light and Dark with pastel and bold accents (Butter, Lavender, Mint, Peach, Sakura, Sky, Carbon, Midnight, Neon, Ocean, Sunrise, Forest, Nord, Rosé), glass looks (Frosted, Liquid, Matte, Polar, Spatial) and Interstellar, a **hide amounts** privacy mode and a **compact** density option.
+- Themes: Auto, Light and Dark with pastel and bold accents (Butter, Lavender, Mint, Peach, Sakura, Sky, Carbon, Midnight, Neon, Ocean, Sunrise, Forest, Nord, Rosé), a Soft look (light, rounded neumorphism), glass looks (Frosted, Liquid, Matte, Polar, Spatial) and Interstellar, a **hide amounts** privacy mode and a **compact** density option.
 - Installable as an app (PWA). It keeps no copy of your Firefly data on the device: when Firefly III (or the network) can't be reached, it says so instead of showing old numbers, and comes back by itself. A pill in the sidebar (and the phone's More menu) shows whether Firefly is connected.
 
 ## How it works
@@ -156,7 +158,7 @@ Open `http://<your-server>:8090` and sign in with your `DASH_PASSWORD`.
 
 **Updating:** `docker compose pull && docker compose up -d`. To stay on a fixed version instead of `latest`, use a release tag such as `:1.2.0`. Those images are built when you push a tag like `v1.2.0`.
 
-**Prefer plain files?** Build the scripts with `npm install && npm run build`, then run `FIREFLY_URL=… FIREFLY_TOKEN=… DASH_PASSWORD=… STATIC_ROOT=app node gateway/gateway.ts` (port 8080, or set `LISTEN_PORT`). The comments at the bottom of `docker-compose.yml` show the same with Docker. The previous nginx image is still built from `Dockerfile.nginx`.
+**Prefer plain files?** Build the scripts with `npm install && npm run build`, then run `FIREFLY_URL=… FIREFLY_TOKEN=… DASH_PASSWORD=… STATIC_ROOT=app node gateway/gateway.ts` (port 8080, or set `LISTEN_PORT`). The comments at the bottom of `docker-compose.yml` show the same with Docker.
 
 ### TrueNAS SCALE
 
@@ -226,8 +228,10 @@ Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at 
 ## Security notes
 
 - Money has **one shared password** and no user accounts. Treat it like the key to your finances. The safest setup is on your LAN or behind a VPN (Tailscale, WireGuard), or behind a reverse proxy that adds its own sign-in (Authelia, Cloudflare Access…).
-- Sign-in attempts are limited to 10 a minute (after a first 5) per address, and API calls to 50 a second with large bursts allowed, which only stops floods. Behind a reverse proxy all visitors share the proxy's address, so someone guessing passwords can briefly lock you out of signing in too (an already signed-in device keeps working). Set `TRUSTED_PROXIES` to avoid that.
+- Use a long password: 12 characters or more. Settings → Devices and the container's log say so when it's shorter.
+- Sign-in attempts are limited to 6 a minute per address, and API calls to 50 a second with large bursts allowed, which only stops floods. Behind a reverse proxy all visitors share the proxy's address, so someone guessing passwords can briefly lock you out of signing in too (an already signed-in device keeps working). Set `TRUSTED_PROXIES` to avoid that.
 - Uploads over 50 MB are refused, and so are more than 256 connections from one address.
+- Without signing in, the server gives out only the app's own files. Firefly's address, logos, map pictures, weather and exchange rates need a session too.
 - The Firefly token isn't exposed to the browser, but anyone with the dashboard password can do anything the token can (read, edit, delete).
 - If you tick *Keep me signed in*, the session lasts 30 days and is renewed while you use the app. Without it, the session ends when the browser closes (or after 12 hours unused). Either way, no Firefly data is kept on the device: it lives only in the open tab. **Sign out** (or any trip back to the sign-in screen) ends the session. Don't tick it on shared computers.
 - Sessions are signed with a key made from `DASH_PASSWORD` and `FIREFLY_TOKEN`, so changing either one signs out every device. To sign out just one, such as a lost phone, use **Settings → Devices**. The list (a browser and device name, when it signed in and was last used; no addresses) is kept in `/data/devices.json`. Keep `/data` on a volume: without that file, a device you signed out could get back in until its session expires.
@@ -236,44 +240,45 @@ Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at 
 
 ## Try it without Firefly (demo mode)
 
-The quickest way is the [online demo](https://muffy0906.github.io/firefly-money/). To run the same demo locally, a small Python server with made-up data is included:
+The quickest way is the [online demo](https://muffy0906.github.io/firefly-money/). To run it on your own computer, there is a demo server with the same made-up data:
 
 ```bash
 npm install && npm run build      # once, and again after changing app/src (or keep npm run watch running)
-python3 dev/mock_server.py
+npm run demo
 # open http://127.0.0.1:8765 and sign in with: demo
 ```
 
-It implements only the endpoints the UI needs. Writes are accepted but not saved (deletes are the exception).
+It is Money's real server in front of a pretend Firefly (`dev/mock_server.ts`), and needs Node 22.18 or newer. Only the parts of Firefly's API the app uses are there. What you change is kept until you stop it.
 
-The online demo is the same data ported to TypeScript (`app/src/demo/mockapi.ts`), answered in the browser by `demo.ts`, so it's plain files on GitHub Pages. `npm run build:demo` builds it into `site/`, and `.github/workflows/pages.yml` publishes it on every push to `main` (one-time setup: **Settings → Pages → Source: GitHub Actions**). If you change the demo data, change both copies. To see how many people visit the demo, set a repository variable `GOATCOUNTER` (**Settings → Secrets and variables → Actions → Variables**) to your [GoatCounter](https://www.goatcounter.com) site code: it counts page views without cookies or personal data, and only the demo has it, never the app you host.
+The online demo has the same data (`app/src/demo/mockapi.ts`), answered in the browser by `demo.ts`, so it's plain files on GitHub Pages. `npm run build:demo` builds it into `site/`, and `.github/workflows/pages.yml` publishes it on every push to `main` (one-time setup: **Settings → Pages → Source: GitHub Actions**). If you change the demo data, change both copies. To see how many people visit the demo, set a repository variable `GOATCOUNTER` (**Settings → Secrets and variables → Actions → Variables**) to your [GoatCounter](https://www.goatcounter.com) site code: it counts page views without cookies or personal data, and only the demo has it, never the app you host.
 
 ## Development
 
 - The app is HTML, CSS and TypeScript with no framework. [esbuild](https://esbuild.github.io/) bundles the TypeScript into `app/assets/js/`, which isn't kept in git (the Docker build runs it for you):
-  - **`app/index.html`**: the page itself (the gateway fills in `FIREFLY_URL` and the version stamp at startup).
+  - **`app/index.html`**: the page itself (the gateway fills in the version stamp at startup).
   - **`app/assets/money.css`**: all styles and themes.
   - **`app/src/`**: the TypeScript, as ES modules. `boot.ts` runs in `<head>` (shell and theme before first paint) and becomes `boot.js`. `main.ts` imports everything else, in the order it runs, and becomes `app.js`:
-    - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts, view transitions), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).
+    - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts), `motion` (the moves everything shares: opening, closing, making room), `turn` (from one page to the next), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).
     - `pages/`: one module per page (overview, transactions, accounts, budgets, rules, forecast, review, …).
     - `features/`: things used across pages (transaction form, bulk edit, dashboard, charts, quick add, palette, gestures, the iPhone app shell, …).
-    - `locales/`: Spanish, German and Chinese translation catalogs, loaded on demand.
+    - `locales/`: Spanish, German, Italian and Chinese translation catalogs, loaded on demand.
     - `demo/`: the online demo only (`npm run build:demo`), not part of the app itself.
   - A module only imports from modules listed above it in `main.ts`, so modules run in a fixed order. Code that needs something from further down calls it through `App` instead.
   - Markup is built with the `html` template tag from `core/html.ts`: ``html`<b>${name}</b>` `` escapes `name`, while nested `html` results (and arrays of them, or `htmlList(…)`) go in as markup. Don't join `html` results with `+`, which turns them back into plain text that gets escaped; put them side by side in a template instead. The smoke test turns on a check that reports both mistakes.
   - Markup handlers are written as `data-onclick="App.name('arg', this.value)"` (also `data-onchange`, `data-onsubmit`, …), never `onclick=`: the Content-Security-Policy blocks inline script, and `events.ts` only runs calls to methods of the global `App` object. Each module adds the methods its markup needs with `Object.assign(App, { … })`.
-- **Commands:** `npm run build` builds once, `npm run watch` rebuilds on every save, `npm run check` type-checks with `tsc`, `npm run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter), and `npm test` runs the unit tests in `test/` (Vitest). The types are loose for now (the code came from plain JavaScript) and get stricter over time.
+- **Commands:** `npm run build` builds once, `npm run watch` rebuilds on every save, `npm run check` type-checks with `tsc`, `npm run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter), and `npm test` runs the unit tests in `test/` (Vitest). What Firefly answers is typed in `app/src/core/firefly.ts`, so a misspelled field or an amount used as a number stops the check.
 - Preferences are stored in `localStorage` under `money.*` / `moneyTheme`. The ones listed in `SYNCED` in `features/sync.ts` (dashboard layout, dismissed insights, forecast, loan plan…) are also saved to the Firefly user preference `money_settings` and pulled in at sign-in and when the app comes back to the foreground; the latest change wins. Theme, privacy and density stay on the device. Everything else lives in Firefly.
 - **Publishing a new version:** push to `main`, and GitHub Actions builds a new `latest` image in a few minutes (see the repo's **Actions** tab). For a numbered release, push a tag: `git tag v1.2.0 && git push --tags`.
 - **Unit tests** (`test/*.test.ts`) cover the logic that doesn't need a server: the `data-on*` handler parser, the `html` template tag, date helpers, quick-add date words, the Overview's snap grid, loan payment plans, payee names, subscription detection and savings-goal pace. Pure logic like that lives in modules without side effects (for example `features/grid.ts`, `features/nldate.ts`, `features/subs.ts`, `features/pace.ts`) so it can be tested on its own.
 - **Smoke test:** opens every page and every "new …" form on desktop and phone sizes against the demo server, and fails on any JavaScript error:
 
   ```bash
-  pip install playwright && playwright install chromium
+  npx playwright install chromium
   npm run build
-  python3 dev/mock_server.py &
-  python3 dev/smoke_test.py
+  npm run demo &
+  npm run smoke
   # to refresh the README pictures, take them from the online demo:
+  pip install playwright && playwright install chromium
   npm run build:demo && python3 -m http.server 8777 -d site &
   BASE=http://127.0.0.1:8777/ python3 dev/smoke_test.py --shots docs/screenshots
   ```

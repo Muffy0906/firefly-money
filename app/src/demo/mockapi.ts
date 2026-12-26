@@ -1,9 +1,9 @@
-/* A fake Firefly III API with made-up data, for the online demo (demo.ts). It's a port of dev/mock_server.py:
-   only the endpoints the UI uses are implemented, what you change about transactions is kept until the page is
-   reloaded (most other writes are accepted but not stored), and all names and amounts are invented. Keep the two in step when the demo data changes. */
+/* A fake Firefly III API with made-up data, for the online demo (demo.ts), the demo server (dev/mock_server.ts) and the tests.
+   Only the endpoints the UI uses are implemented. What you change about transactions, bills and piggy banks is kept until the page
+   is reloaded or the server stops (most other writes are accepted but not stored). All names and amounts are invented. */
 
 // A small seeded random number generator (mulberry32), so the demo data is the same on every visit
-function seeded(seed: number) {
+export function seeded(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -19,6 +19,11 @@ const ymd = (t: number) => { const d = new Date(t); return [d.getUTCFullYear(), 
 const utc = (y: number, m: number, d: number) => Date.UTC(y, m, d);
 
 export class NotFound extends Error {}
+// A refusal in Firefly's own words (a 422), by field
+export class Invalid extends Error {
+  errors: Record<string, string[]>;
+  constructor(errors: Record<string, string[]>) { super('The given data was invalid.'); this.errors = errors; }
+}
 
 type MockAccount = { id: string, type: 'accounts', attributes: { name: string, type: string, current_balance: string, account_role: string | null, [k: string]: unknown } };
 type MockSplit = {
@@ -95,9 +100,23 @@ export function createMockApi(now = new Date()) {
       accounts: links.map(([a, c]) => ({ account_id: a, name: ACC_BY[a] ? ACC_BY[a].attributes.name : '', current_amount: String(c) })) } };
   };
   const PIGGIES = [piggy('1', 'Emergency fund', 10000, [['2', 6200]], null), piggy('2', 'Summer trip', 2400, [['2', 600], ['1', 350]], iso(TODAY + 200 * DAY)), piggy('3', 'College fund', 5000, [['1', 3]], null)];
+  // What was put into each of them on the 3rd of every month up to now, the latest first, as Firefly lists its history
+  const PIGGY_ADDS: Record<string, number[]> = { '1': [250, 250, 400, 250, 250, 250, 150, 250, 250, 300, 250, 250], '2': [200, 200, 150, 200, 200], '3': [3] };
+  const piggyEvents = (id: string) => (PIGGY_ADDS[id]
+      || []).map((amt, i) => ({ id: id + '0' + i,
+        attributes: { created_at: iso(utc(now.getFullYear(), now.getMonth() - i, 3)), currency_code: 'USD', amount: String(amt),
+          transaction_journal_id: null } }))
+    .filter(e => e.attributes.created_at <= iso(TODAY));
   const savePiggy = (id: string, b: any) => {
     const at = (PIGGIES.find(p => p.id === id) || { attributes: {} as any }).attributes;
     const links: [string, number][] = (b.accounts || at.accounts || []).map((a: any) => [String(a.account_id), +a.current_amount]);
+    // Like Firefly: an account can't be asked for more than its balance minus what the other piggy banks hold on it
+    const errs: Record<string, string[]> = {};
+    links.forEach(([a, amount], i) => {
+      const others = PIGGIES.filter(p => p.id !== id).flatMap(p => p.attributes.accounts).filter(x => x.account_id === a).reduce((s, x) => s + +x.current_amount, 0);
+      if (amount > +(ACC_BY[a]?.attributes.current_balance ?? 0) - others + .004) errs[`accounts.${i}.current_amount`] = ['This amount cannot be added to the piggy bank.'];
+    });
+    if (b.accounts && Object.keys(errs).length) throw new Invalid(errs);
     const row = piggy(id || String(Math.max(0, ...PIGGIES.map(p => +p.id)) + 1), b.name ?? at.name, +(b.target_amount ?? at.target_amount), links, (b.target_date ?? at.target_date) || null, b.object_group_title ?? at.object_group_title);
     const k = PIGGIES.findIndex(p => p.id === row.id);
     if (k >= 0) PIGGIES[k] = row; else PIGGIES.push(row);
@@ -113,6 +132,7 @@ export function createMockApi(now = new Date()) {
     ['5', 'School Fees', 100000, 100000, 'monthly', TODAY + 7 * DAY - 30 * DAY, 'Family', null],       // an INR bill, paid early in two parts, in Firefly's shape: amounts in the bill's currency, the USD figure in foreign_*
   ];
   const BILL_OF = Object.fromEntries(BILLS.filter(b => b[7]).map(b => [b[7], b]));
+  const BILL_X: Record<string, Record<string, unknown>> = {};      // what the form sets that the rows above have no place for, by id
 
   // Where the in-store payees are (a few blocks of one town), for the map; three in four purchases there have a place
   const SPOTS: Record<string, [number, number]> = { 'Green Grocer': [40.7290, -73.9890], 'Corner Market': [40.7265, -73.9815], 'SQ *BEAN THERE COFFEE': [40.7308, -73.9973],
@@ -130,7 +150,9 @@ export function createMockApi(now = new Date()) {
     TX.push({ id: gid, type: 'transactions', attributes: { group_title: null, created_at: iso(d) + 'T18:00:00-05:00', transactions: [{
       transaction_journal_id: gid, type, date: iso(d) + 'T12:00:00-05:00', amount: amt.toFixed(2), description,
       source_id: src, source_name: s.name, source_type: s.type, destination_id: dst, destination_name: t.name, destination_type: t.type,
-      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null, bill_name: bill ? bill[1] : null, tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
+      category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null,
+      bill_name: bill ? bill[1] : null,
+      tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
       foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: spot ? spot[0] : null, longitude: spot ? spot[1] : null,
       source_balance_after: src in BAL ? BAL[src].toFixed(2) : null, destination_balance_after: dst in BAL ? BAL[dst].toFixed(2) : null }] } });
   };
@@ -151,7 +173,9 @@ export function createMockApi(now = new Date()) {
   const rent = (d: number) => Math.round(2150 / stepped(d, 7, RENT_UPS) / 5) * 5;
   // Subscriptions went up in steps, and some didn't exist yet: [years ago from, price]
   const SUBS: Record<string, [number, number][]> = { StreamFlix: [[5, 9.99], [2.5, 12.99], [1, 15.49]], 'Tunes Plus': [[6, 9.99], [3, 10.99], [1.5, 11.99]] };
-  const STARTS: Record<string, number> = { 'Online Store': 22, FiberNet: 24, 'FitLife Gym': 16, 'Photo Vault': 9, 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7, 'Cinema Club': 4, 'Ticket Hub': 4, 'Pet Supply Co': 3, 'Hardware Hub': 5, 'Salon & Spa': 4, 'Gift Shop': 5, 'Ride Share': 4 };   // opened this many years ago
+  // opened this many years ago
+  const STARTS: Record<string, number> = { 'Online Store': 22, FiberNet: 24, 'FitLife Gym': 16, 'Photo Vault': 9, 'Taco Stand': 2.5, 'SQ *BEAN THERE COFFEE': 7,
+    'Cinema Club': 4, 'Ticket Hub': 4, 'Pet Supply Co': 3, 'Hardware Hub': 5, 'Salon & Spa': 4, 'Gift Shop': 5, 'Ride Share': 4 };
   // More shopping before the holidays, more driving and eating out in summer, bigger power bills in winter and August
   const season = (cat: string, m: number) => cat === 'Shopping' ? [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.4, 2.2][m]
     : cat === 'Gas' ? (m >= 5 && m <= 7 ? 1.25 : 1) : cat === 'Dining' ? (m >= 5 && m <= 7 ? 1.15 : m === 11 ? 1.3 : 1)
@@ -290,6 +314,8 @@ export function createMockApi(now = new Date()) {
   function jd(g: MockGroup) { return g.attributes.transactions[0]; }
   type Query = Record<string, string>;
   const inRange = (g: MockGroup, q: Query) => { const dd = jd(g).date.slice(0, 10); return (!q.start || dd >= q.start) && (!q.end || dd <= q.end); };
+  // Like in Firefly, an adjustment made while reconciling is listed only when every kind is asked for
+  const ofType = (g: MockGroup, type: string) => type === 'all' || (type === 'default' ? jd(g).type !== 'reconciliation' : jd(g).type === type);
   // A few rule groups and rules, so the Rules page has something to show in the demo
   const RULE_GROUPS = [['1', 'Transfers & income', 'Card payments, own-account moves, income.'], ['2', 'Merchants', 'Clean merchant names and categories.'], ['3', 'Budgets', 'Runs after category rules; assigns budgets.']];
   const RULES = [['1', '1', 'Paycheck', 'Salary', 'ACME PAYROLL'], ['2', '2', 'Coffee shops', 'Dining out', 'COFFEE'], ['3', '2', 'Groceries', 'Groceries', 'MARKET'], ['4', '2', 'Rideshare', 'Transport', 'RIDE'], ['5', '3', 'Food budget', 'Groceries', 'MARKET']];
@@ -342,18 +368,24 @@ export function createMockApi(now = new Date()) {
     return [...sums].map(([tag, v]) => ({ id: tag, name: tag, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
   };
 
-  // An account as it stood at the end of a past day: today's balance minus everything that moved it since
-  const balanceOn = (a: MockAccount, day: string) => {
-    const t = a.attributes;
-    if (t.type !== 'asset' && t.type !== 'liability') return a;
-    let moved = 0;
+  // What moved each account after a day, in one pass over the history
+  const movedSince = (day: string) => {
+    const moved: Record<string, number> = {};
     for (const g of TX) {      // newest first, so stop at the day
       const j = jd(g);
       if (j.date.slice(0, 10) <= day) break;
-      if (j.destination_id === a.id) moved += +j.amount;
-      if (j.source_id === a.id) moved -= +j.amount;
+      moved[j.destination_id] = (moved[j.destination_id] || 0) + +j.amount;
+      moved[j.source_id] = (moved[j.source_id] || 0) - +j.amount;
     }
-    return { ...a, attributes: { ...t, current_balance: (+t.current_balance - moved).toFixed(2) } };
+    return moved;
+  };
+  // Accounts as they stood at the end of a past day: today's balance minus everything that moved it since
+  const balancesOn = (list: MockAccount[], day: string) => {
+    const moved = movedSince(day);
+    return list.map(a => {
+      const t = a.attributes;
+      return t.type !== 'asset' && t.type !== 'liability' ? a : { ...a, attributes: { ...t, current_balance: (+t.current_balance - (moved[a.id] || 0)).toFixed(2) } };
+    });
   };
   // One part of a transaction with what a request says about it on top. New payees and categories are made as they're named, like in Firefly.
   const saved = (old: Partial<MockSplit>, s: any, id: string): MockSplit => {
@@ -363,6 +395,8 @@ export function createMockApi(now = new Date()) {
       const a = to || (name ? (ACC_BY[String(Math.max(...ACC.map(x => +x.id)) + 1)] = acc(Math.max(...ACC.map(x => +x.id)) + 1, name, kind)) : null);
       Object.assign(t, { [k + '_id']: a?.id ?? null, [k + '_name']: a?.attributes.name ?? 'Cash', [k + '_type']: a?.attributes.type ?? kind });
     }
+    // An adjustment names the account alone: Firefly puts one of its own on the other side
+    if (t.type === 'reconciliation' && !old.type) { const [own, other] = t.source_id ? ['source', 'destination'] : ['destination', 'source']; Object.assign(t, { [other + '_id']: '0', [other + '_name']: t[own + '_name'] + ' reconciliation (USD)', [other + '_type']: 'reconciliation' }); }
     if (t.category_name && !(t.category_name in CAT_ID)) { CATS.push(t.category_name); CAT_ID[t.category_name] = String(Math.max(...Object.values(CAT_ID).map(Number)) + 1); }
     const bud = t.budget_id && t.budget_id !== '0' ? String(t.budget_id) : null;
     return { ...t, category_name: t.category_name || null, category_id: CAT_ID[t.category_name ?? ''] ?? null, budget_id: bud, budget_name: Object.keys(BUDGETS).find(n => BUDGETS[n] === bud) ?? null };
@@ -371,8 +405,9 @@ export function createMockApi(now = new Date()) {
   type MockBill = (typeof BILLS)[number];
   const billDue = (b: MockBill, start: string, end: string) => {
     const [fy, fm, fd] = ymd(b[5]), out: string[] = [];
-    for (let k = 0; ; k += b[4] === 'monthly' ? 1 : 12) {
-      const d = iso(utc(fy, fm + k, Math.min(fd, ymd(utc(fy, fm + k + 1, 0))[2])));
+    const months: Record<string, number> = { quarterly: 3, 'half-year': 6, yearly: 12 }, step = months[b[4]] || 1;
+    for (let k = 0; ; k += b[4] === 'weekly' ? 7 : step) {
+      const d = iso(b[4] === 'weekly' ? b[5] + k * DAY : utc(fy, fm + k, Math.min(fd, ymd(utc(fy, fm + k + 1, 0))[2])));
       if (d > end) return out;
       if (d >= start) out.push(d);
     }
@@ -388,7 +423,30 @@ export function createMockApi(now = new Date()) {
     return { id, attributes: { name, amount_min: lo.toFixed(2), amount_max: hi.toFixed(2), date: iso(first), repeat_freq: freq, skip: 0,
       active: true, object_group_title: grp, currency_code: inr ? 'INR' : 'USD', notes: '', next_expected_match: next[0] ?? null,
       // like Firefly: only the due dates still to pay, none on or before the latest charge linked to the bill in the range
-      pay_dates: ranged ? billDue(b, q.start, q.end).filter(d => !paid.length || d > paid.map(p => String(p.date).slice(0, 10)).sort().pop()!) : [], paid_dates: paid } };
+      pay_dates: ranged ? billDue(b, q.start, q.end).filter(d => !paid.length || d > paid.map(p => String(p.date).slice(0, 10)).sort().pop()!) : [], paid_dates: paid, ...BILL_X[id] } };
+  };
+  // What Firefly refuses about a bill. had: the fields it already has, which can be cleared with null
+  const billErrors = (b: any, had: Record<string, unknown> = {}): Record<string, string[]> | null => {
+    if (!(+b.amount_min >= 0) || b.amount_min === '') return { amount_min: ['The amount min field is required.'] };
+    if (+b.amount_min > +b.amount_max) return { amount_max: ['The maximum amount cannot be less than the minimum amount.'] };
+    if (b.currency_code && !['USD', 'INR', 'EUR'].includes(b.currency_code)) return { currency_code: ['The selected currency is invalid.'] };
+    const errs: Record<string, string[]> = {};
+    for (const [k, label] of [['end_date', 'end date'], ['extension_date', 'extension date']]) {      // when sent, a real date after the first due date
+      if (!(k in b) || (b[k] === null && had[k])) continue;
+      const day = String(b[k] || '').slice(0, 10), after = `The ${label} must be a date after date.`;
+      if (isNaN(Date.parse(day))) errs[k] = [`The ${label} is not a valid date.`, after]; else if (day <= String(b.date).slice(0, 10)) errs[k] = [after];
+    }
+    return Object.keys(errs).length ? errs : null;
+  };
+  const saveBill = (id: string, b: any, q: Query) => {
+    const at = BILLS.findIndex(x => x[0] === id), old = BILLS[at];
+    if (id && !old) throw new NotFound();
+    const x = old ? { name: old[1], amount_min: old[2], amount_max: old[3], repeat_freq: old[4], date: iso(old[5]), object_group_title: old[6], ...b } : b;
+    const errs = billErrors(x, BILL_X[id]); if (errs) throw new Invalid(errs);
+    const row: MockBill = [id || String(Math.max(100, ...BILLS.map(r => +r[0])) + 1), x.name, +x.amount_min, +x.amount_max, x.repeat_freq, Date.parse(String(x.date).slice(0, 10)), x.object_group_title || '', old?.[7] ?? null];
+    if (old) BILLS[at] = row; else BILLS.push(row);
+    BILL_X[row[0]] = { ...BILL_X[row[0]], ...Object.fromEntries(['skip', 'active', 'notes', 'end_date', 'extension_date', 'currency_code'].filter(k => k in b).map(k => [k, b[k]])) };
+    return { data: billJson(row, q) };
   };
   const PREFS: Record<string, unknown> = {};       // Firefly user preferences (Money keeps its synced settings in one), kept until the page reloads
 
@@ -407,7 +465,7 @@ export function createMockApi(now = new Date()) {
     if (path === '/about') return { data: { version: '6.2.0' } };
     if (path === '/accounts') {
       const kind = q.type === 'liabilities' ? 'liability' : q.type, list = !kind || kind === 'all' ? ACC : ACC.filter(a => a.attributes.type === kind);
-      return page(q.date ? list.map(a => balanceOn(a, q.date)) : list, q);
+      return page(q.date ? balancesOn(list, q.date) : list, q);
     }
     if ((m = path.match(/^\/preferences\/([\w.-]+)$/))) {
       if (method === 'PUT' || method === 'POST') PREFS[m[1]] = body.data;
@@ -417,7 +475,7 @@ export function createMockApi(now = new Date()) {
     if (path === '/preferences' && method === 'POST') {
       PREFS[body.name] = body.data; return { data: { id: '1', attributes: { name: body.name, data: body.data } } };
     }
-    if ((m = path.match(/^\/accounts\/(\d+)\/transactions$/))) return page(TX.filter(g => [jd(g).source_id, jd(g).destination_id].includes(m![1]) && inRange(g, q)), q);
+    if ((m = path.match(/^\/accounts\/(\d+)\/transactions$/))) return page(TX.filter(g => [jd(g).source_id, jd(g).destination_id].includes(m![1]) && inRange(g, q) && ofType(g, q.type || 'default')), q);
     if ((m = path.match(/^\/accounts\/(\d+)$/))) { if (!ACC_BY[m[1]]) throw new NotFound(); return { data: ACC_BY[m[1]] }; }
     if (path === '/categories') return page(CATS.map(c => ({ id: CAT_ID[c], attributes: { name: c } })), q);
     if (path === '/budgets') {
@@ -430,11 +488,20 @@ export function createMockApi(now = new Date()) {
     if (path === '/piggy-banks' && method === 'POST') return savePiggy('', body);
     if ((m = path.match(/^\/piggy-banks\/(\d+)$/)) && method === 'PUT') return savePiggy(m[1], body);
     if ((m = path.match(/^\/piggy-banks\/(\d+)$/)) && method === 'DELETE') { const k = PIGGIES.findIndex(p => p.id === m![1]); if (k >= 0) PIGGIES.splice(k, 1); return null; }
-    if (/^\/piggy-banks\/\d+\/events$/.test(path)) return page([], q);
+    if ((m = path.match(/^\/piggy-banks\/(\d+)\/events$/))) return page(piggyEvents(m[1]), q);
     if (path === '/piggy-banks') return page(PIGGIES, q);
+    if (path === '/bills' && method === 'POST') return saveBill('', body, q);
     if (path === '/bills') return page(BILLS.map(b => billJson(b, q)), q);
+    if ((m = path.match(/^\/bills\/(\d+)$/))) {
+      const at = BILLS.findIndex(b => b[0] === m![1]);
+      if (at < 0) throw new NotFound();
+      if (method === 'DELETE') { BILLS.splice(at, 1); return null; }
+      return method === 'PUT' ? saveBill(m[1], body, q) : { data: billJson(BILLS[at], q) };
+    }
     if ((m = path.match(/^\/bills\/(\d+)\/transactions$/))) return page(TX.filter(g => jd(g).bill_id === m![1] && inRange(g, q)), q);
-    if (path === '/link-types') return page([['1', 'Related', 'relates to', 'relates to'], ['2', 'Refund', 'is (partially) refunded by', '(partially) refunds'], ['3', 'Paid', 'is (partially) paid for by', '(partially) pays for'], ['4', 'Reimbursement', 'is (partially) reimbursed by', '(partially) reimburses']]
+    if (path === '/link-types')
+      return page([['1', 'Related', 'relates to', 'relates to'], ['2', 'Refund', 'is (partially) refunded by', '(partially) refunds'],
+        ['3', 'Paid', 'is (partially) paid for by', '(partially) pays for'], ['4', 'Reimbursement', 'is (partially) reimbursed by', '(partially) reimburses']]
       .map(([id, name, inward, outward]) => ({ id, type: 'link_types', attributes: { name, inward, outward, editable: false } })), q);
     if ((m = path.match(/^\/tags\/([^/]+)\/transactions$/))) { const tag = decodeURIComponent(m[1]).toLowerCase(); return page(TX.filter(g => jd(g).tags.some(t => t.toLowerCase() === tag) && inRange(g, q) && (!q.type || jd(g).type === q.type)), q); }
     if ((m = path.match(/^\/transaction-journals\/(\d+)\/links$/))) return page(LINKS.filter(l => [l.attributes.inward_id, l.attributes.outward_id].includes(m![1])), q);
@@ -478,8 +545,7 @@ export function createMockApi(now = new Date()) {
       return { data: g };
     }
     if (path === '/transactions') {
-      const type = q.type || 'all';
-      return page(TX.filter(g => inRange(g, q) && (type === 'all' || type === 'default' || jd(g).type === type)), q);
+      return page(TX.filter(g => inRange(g, q) && ofType(g, q.type || 'default')), q);
     }
     if ((m = path.match(/^\/transactions\/(\d+)$/))) {
       const g = TX.find(x => x.id === m![1]);
@@ -493,12 +559,14 @@ export function createMockApi(now = new Date()) {
       return { data: g };
     }
     if (path === '/search/transactions') {
-      const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':([^ ]+)'))?.[1], num = (k: string) => op(k) == null ? null : +op(k)!;
+      const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':("[^"]*"|[^ ]+)'))?.[1].replace(/"/g, ''), num = (k: string) => op(k) == null ? null : +op(k)!;
       const more = num('more'), less = num('less'), is = num('amount'), type = op('transaction_type'), not = op('-transaction_type'), after = op('date_after'), before = op('date_before'), added = op('created_at_after'), bare = op('has_no_category') === 'true';
-      const text = s.split(' ').find(w => w && !/^-?[a-z_]+:/.test(w)) || '';
+      const words = s.replace(/(^| )-?[a-z_]+:("[^"]*"|[^ ]+)/g, ' ').replace(/"/g, '').split(' ').filter(Boolean), named = (['category', 'budget', 'bill'] as const).map(k => [k, op(k) ?? op(k + '_is')] as const).filter(x => x[1] != null), tag = op('tag') ?? op('tag_is');
       return page(TX.filter(g => {
         const t = jd(g), v = +t.amount, d = t.date.slice(0, 10);
-        return t.description.toLowerCase().includes(text) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is) && (!type || t.type === type) && t.type !== not
+        return words.every(w => t.description.toLowerCase().includes(w)) && named.every(([k, name]) => (t[`${k}_name`] || '').toLowerCase() === name)
+          && (tag == null || t.tags.some(x => x.toLowerCase() === tag)) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is)
+          && (!type || t.type === type) && t.type !== not
           && (!bare || !t.category_name) && (!after || d >= after) && (!before || d <= before) && (!added || g.attributes.created_at.slice(0, 10) >= added);
       }), q);
     }

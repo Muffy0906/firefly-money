@@ -1,5 +1,6 @@
 /* Projects recurring outflows that have no fixed amount (credit card payments, utilities) from what they were before:
-   the month before and the same month last year (averaged when both exist). A month already in the history is real,
+   the month before and the same month last year (averaged when both exist). One that is the same most months (rent) stays
+   at its latest amount. A month already in the history is real,
    so only the months after it are projected, each one building on the one before. Pure logic, tested in test/projections.test.ts. */
 export type Hist = { date: string, amount: number }
 export type Series = { key: string, name: string, day: number, hist: Hist[], known?: Record<string, number>, months?: string[] }
@@ -14,6 +15,16 @@ export const usualDay = (hist: Hist[]) => {
   return ds.length ? ds[ds.length >> 1] : 0;
 };
 
+// The latest amount of a payment that is the same most months, and its month. null when it varies (a card, electricity)
+export function fixedAmount(hist: Hist[]): { amount: number, month: string } | null {
+  const by: Record<string, number[]> = {};
+  hist.forEach(h => { (by[h.date.slice(0, 7)] ??= []).push(h.amount); });
+  const ks = Object.keys(by).sort().slice(-6), last = ks[ks.length - 1], before = ks[ks.length - 2];
+  if (ks.length > 2 && by[last].length < by[before].length) ks.pop();      // paid in parts, and not all of them are in yet
+  const v = ks.map(k => by[k].reduce((t, x) => t + x, 0)), same = v.filter((x, i) => i > 0 && Math.abs(x - v[i - 1]) <= v[i - 1] * .02).length;
+  return same && same >= (v.length - 1) / 2 ? { amount: Math.round(v[v.length - 1] * 100) / 100, month: ks[ks.length - 1] } : null;
+}
+
 export function projectMonthly(s: Series, from: string, to: string): Projected[] {
   const out: Projected[] = [], tot: Record<string, number> = Object.assign({}, s.known);
   s.hist.forEach(h => { const k = h.date.slice(0, 7); if (!(s.known && k in s.known)) tot[k] = (tot[k] || 0) + h.amount; });
@@ -21,6 +32,7 @@ export function projectMonthly(s: Series, from: string, to: string): Projected[]
   // Months picked by hand: every projected month is the middle one of those that had this payment
   const picked = (s.months || []).map(k => s.hist.reduce((t, h) => t + (h.date.slice(0, 7) === k ? h.amount : 0), 0)).filter(v => v > 0).sort((a, b) => a - b);
   if (s.months && s.months.length && !picked.length) return out;
+  const fixed = picked.length ? null : fixedAmount(s.hist);
   const y0 = +from.slice(0, 4), m0 = +from.slice(5, 7) - 1, y1 = +to.slice(0, 4), m1 = +to.slice(5, 7) - 1;
   for (let i = 0, n = (y1 - y0) * 12 + m1 - m0; i <= n; i++) {
     const k = ym(y0, m0 + i);
@@ -28,9 +40,9 @@ export function projectMonthly(s: Series, from: string, to: string): Projected[]
     const lastK = ym(y0, m0 + i - 1), yearK = ym(y0, m0 + i - 12), a = tot[lastK], b = tot[yearK];
     const parts = (picked.length ? [(picked[(picked.length - 1) >> 1] + picked[picked.length >> 1]) / 2] : [a, b].filter(x => x > 0)) as number[];
     if (!parts.length) break;
-    const amount = Math.round(parts.reduce((t, x) => t + x, 0) / parts.length);
+    const amount = fixed ? fixed.amount : Math.round(parts.reduce((t, x) => t + x, 0) / parts.length);
     tot[k] = amount;
-    const basis = picked.length ? 'chosen months' : (a > 0 ? monthName(lastK, false) : '') + (a > 0 && b > 0 ? ' & ' : '') + (b > 0 ? monthName(yearK, true) : '');
+    const basis = picked.length ? 'chosen months' : fixed ? monthName(fixed.month, false) : (a > 0 ? monthName(lastK, false) : '') + (a > 0 && b > 0 ? ' & ' : '') + (b > 0 ? monthName(yearK, true) : '');
     const last = new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0)).getUTCDate();
     const date = k + '-' + String(Math.min(s.day, last)).padStart(2, '0');
     if (date >= from && date <= to) out.push({ date, key: s.key, name: s.name, amount, basis });

@@ -8,8 +8,10 @@
    Used for redraws of the page you're on (after an edit, a refresh) and for a month change on pages whose layout
    doesn't depend on the month (Overview, Budgets, Reports…), which redraw in place instead of sliding.
    A month change redraws everything at once (see Another month below).
-   Text that moves (odometer strips, rows) is placed in whole device pixels by JS, never by a CSS transition or
-   between pixels: Chrome on Windows draws text that is mid-transition blurred until it settles. */
+   Text that moves (odometer strips, and on an ordinary monitor rows and cards: carry in motion.ts) is placed in whole
+   device pixels by JS, never by a CSS transition or between pixels: Chrome on Windows draws text that is mid-transition
+   blurred until it settles. */
+import { type Places, letGo, moveFrom, places, resettle } from './motion';
 
 const RM = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const morphOk = () => !RM;
@@ -69,7 +71,7 @@ type SvgSnap = { n: number, kids: [string, Record<string, string>][], keyed?: Ma
 const attrsOf = (k: Element) => Object.fromEntries(ATTRS.filter(a => k.hasAttribute(a)).map(a => [a, k.getAttribute(a)!]));
 export type Snap = {
   nums: Map<string, string>, fills: Map<string, number>, svgs: Map<string, SvgSnap>, tints: Map<string, string>,
-  texts: Map<string, string>, held: Map<string, Said>, cards: Set<string>, shapes: Map<string, number>, rows: Map<string, number>, layout: Set<string>, feed: boolean
+  texts: Map<string, string>, held: Map<string, Said>, cards: Set<string>, shapes: Map<string, number>, rows: Map<string, number>, blocks: Places, layout: Set<string>, feed: boolean
 };
 // A part that changes itself into place when its own data comes (the Transactions month strip: transactions.ts
 // fillStrip) is left alone here, or it would change twice
@@ -117,7 +119,7 @@ function layoutKeys(root: Element | DocumentFragment) {
 }
 
 export function snapshot(root: HTMLElement): Snap {
-  const s: Snap = { nums: new Map(), fills: new Map(), svgs: new Map(), tints: new Map(), texts: new Map(), held: new Map(), cards: new Set(), shapes: new Map(), rows: new Map(), layout: layoutKeys(root), feed: !!root.querySelector('.tbl.feed tr[data-gid]') };
+  const s: Snap = { nums: new Map(), fills: new Map(), svgs: new Map(), tints: new Map(), texts: new Map(), held: new Map(), cards: new Set(), shapes: new Map(), rows: new Map(), blocks: new Map(), layout: layoutKeys(root), feed: !!root.querySelector('.tbl.feed tr[data-gid]') };
   if (RM) return s;
   let c = 0;
   root.querySelectorAll<HTMLElement>(NUM).forEach(e => { if (c < 80 && (!e.children.length || e.dataset.odo) && ours(e, root) && near(e.getBoundingClientRect())) { s.nums.set(keyOf(e, root), textOf(e)); c++; } });
@@ -142,7 +144,7 @@ export function snapshot(root: HTMLElement): Snap {
   });
   c = 0;
   root.querySelectorAll<HTMLElement>(TINT).forEach(e => { if (c < 200 && near(e.getBoundingClientRect())) { s.tints.set(keyOf(e, root), getComputedStyle(e).backgroundColor); c++; } });
-  s.rows = rowTops(root);
+  s.rows = rowTops(root); s.blocks = places(blocksOf(root.querySelector('.pg')));
   return s;
 }
 // Cells whose colour is the number (the Daily spending heatmap): they fade from the old shade to the new one
@@ -350,30 +352,37 @@ function morphSvg(v: SVGSVGElement, old: SvgSnap, delay = 0, dur = 560) {
 }
 
 /* ---------- Rows ---------- */
-// Rows move from where they were (tops from snapshot) to where they are now, in whole pixels; new ones fade in
-// (another month's rows, with at: each as the wave reaches it, day headings too)
+// Rows move from where they were (tops from snapshot) to where they are now; new ones fade in
+// (another month's rows, with at: day headings too)
 export function glideRows(root: HTMLElement, old: Map<string, number>, at?: (e: Element) => number) {
   if (RM || (!old.size && !at)) return;
-  const moves: [HTMLElement, number][] = [];
-  root.querySelectorAll<HTMLElement>(ROWS).forEach(r => {
+  const rows = [...root.querySelectorAll<HTMLElement>(ROWS)], moves: [HTMLElement, number][] = [];
+  rows.forEach(letGo);
+  rows.forEach(r => {
     const b = r.getBoundingClientRect(); if (!near(b, 300)) return;
     const was = old.get(rowKey(r));
     if (was == null) {
       if (at) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: at(r), easing: 'ease', fill: 'backwards' });
-      else if (r.dataset.gid) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 120, easing: 'ease', fill: 'backwards' });
+      else if (r.dataset.gid && !r.closest('.pin')) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 120, easing: 'ease', fill: 'backwards' });       // (.pin: its whole day is new and comes in as one)
       return;
     }
     const dy = was - b.top; if (Math.abs(dy) >= 1 && Math.abs(dy) < innerHeight * 1.5) moves.push([r, dy]);
   });
-  if (!moves.length) return;
-  moves.forEach(([r, dy]) => { r.style.translate = '0 ' + px(dy) + 'px'; });
-  const t0 = performance.now(), dur = 360;
-  moves.forEach(([r, dy]) => own(r, 'row', now => {
-    const p = Math.min(1, Math.max(0, now - t0) / dur);
-    if (p >= 1 || !r.isConnected) { r.style.removeProperty('translate'); return false; }
-    r.style.translate = '0 ' + px(dy * (1 - ease(p))) + 'px'; return true;
-  }));
+  moves.forEach(([r, dy]) => moveFrom(r, [0, dy], 320));
 }
+
+/* ---------- Blocks ---------- */
+// What a page is built of: its cards and what stands between them. When the same page is drawn again with more in it (an answer
+// that took longer, a card that wasn't there), the ones under it move to make room instead of jumping.
+function blocksOf(p: Element | null, out: HTMLElement[] = []) {
+  for (const n of p?.children || []) if (n instanceof HTMLElement) {
+    out.push(n);
+    if (n.matches('.daycards, .dash-bar')) out.push(...n.querySelectorAll<HTMLElement>('tbody.day, .add-card')); else if (!n.matches(CARD) && n.querySelector(CARD)) blocksOf(n, out);
+  }
+  return out;
+}
+// (before glideRows: a row in a card that moves only moves by what is left)
+export const moveBlocks = (root: Element, was: Places) => resettle(was, blocksOf(root.querySelector('.pg')));
 
 /* ---------- Another month, redrawn in place ---------- */
 // Everything changes at once (no ripple from the arrow, no stagger between cards, nothing nudged): each card's numbers,
@@ -417,6 +426,7 @@ export function morph(root: HTMLElement, s: Snap, dir = '') {
   const vis = (e: Element) => seen.get(e) ?? false;
   const measured = [...topCards(root), ...root.querySelectorAll(NUM), ...root.querySelectorAll(TEXT), ...root.querySelectorAll('svg')];
   measured.forEach(e => seen.set(e, near(e.getBoundingClientRect())));
+  if (!wave) moveBlocks(root, s.blocks);       // (another month nudges nothing)
   glideRows(root, s.rows, wave || undefined);
   if (wave) {
     // a card this month has that the last one didn't (a budget, a line in the month’s report) grows in when the wave reaches it

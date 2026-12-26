@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCustom, inkFor, onAccent, ratio, readCustom, THEME_INK } from '../app/src/core/themevars';
+import { applyCustom, inkFor, isRed, onAccent, ratio, readCustom, THEME_INK } from '../app/src/core/themevars';
 
 const d = document.documentElement, v = (k: string) => d.style.getPropertyValue(k);
 beforeEach(() => { localStorage.clear(); d.removeAttribute('style'); d.removeAttribute('data-theme'); });
@@ -49,6 +49,14 @@ describe('applyCustom', () => {
     expect(v('--bg')).toBe('');
     expect(v('--accent')).toBe('');
   });
+  it('gives a focused field the text’s colour when the accent is red, since a red ring reads as an error', () => {
+    ['#e8173c', '#d33a22', '#ff5f00', '#c9431d', '#f4694a'].forEach(c => expect(isRed(c), c).toBe(true));
+    ['#2f6da6', '#6fcf97', '#ff2e97', '#e8a23c', '#22221f', '#ffffff'].forEach(c => expect(isRed(c), c).toBe(false));
+    localStorage.setItem('money.themeCustom', JSON.stringify({ dark: { accent: '#e8173c' }, polar: { accent: '#2f6da6' }, nord: { bg: '#000000' } }));
+    applyCustom('dark'); expect(v('--focus')).toBe('var(--text)');
+    applyCustom('polar'); expect(v('--focus')).toBe('var(--accent)');
+    applyCustom('nord'); expect(v('--focus')).toBe('');
+  });
   it('survives a broken saved value', () => {
     localStorage.setItem('money.themeCustom', '{oops');
     expect(readCustom()).toEqual({});
@@ -70,7 +78,7 @@ describe('a background you pick keeps text readable', () => {
     for (const t of Object.keys(THEME_INK)) for (const bg of shades) {
       const k = inkFor(t, bg);
       if (!k) { expect(ratio(THEME_INK[t][0], bg), t + bg).toBeGreaterThanOrEqual(4.5); expect(ratio(THEME_INK[t][1], bg), t + bg).toBeGreaterThanOrEqual(4.5); continue; }
-      for (const c of [k.text, k.muted, k.good, k.spend, k.warn, k.accent]) expect(ratio(c, bg), t + bg + c).toBeGreaterThanOrEqual(4.5);
+      for (const c of [k.text, k.muted, k.good, k.alarm, k.warn, k.accent]) expect(ratio(c, bg), t + bg + c).toBeGreaterThanOrEqual(4.5);
       for (const c of [k.text, k.muted]) expect(ratio(c, k.panel), t + bg + c + ' on cards').toBeGreaterThanOrEqual(4.5);
     }
   });

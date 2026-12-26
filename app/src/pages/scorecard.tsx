@@ -59,7 +59,9 @@ const TrendMark = ({ g }: { g: Grade }) => g.trend ? <span class="sc-tr" title={
 export const SC_TILES: Record<string, GradeKey> = { scSavings: 'savings', scConsistency: 'consistency', scBills: 'bills', scCushion: 'cushion', scTidiness: 'tidiness', scDebt: 'debt' };
 export const SC_KEYS = ['scorecard', ...Object.keys(SC_TILES)];
 const SC_NAME: Record<GradeKey, string> = { savings: 'Savings rate', consistency: 'Consistency', bills: 'Bills on time', cushion: 'Cushion', tidiness: 'Tidiness', debt: 'Debt' };
-const SC_EMPTY: Record<GradeKey, string> = { savings: 'Needs a few months of income and spending.', consistency: 'Needs a few months with spending.', bills: 'Needs a few bills to look at.', cushion: 'Needs an account with a balance.', tidiness: 'Needs a few more purchases.', debt: 'Nothing owed, so nothing to rate.' };
+const SC_EMPTY: Record<GradeKey, string> = { savings: 'Needs a few months of income and spending.', consistency: 'Needs a few months with spending.',
+  bills: 'Needs a few bills to look at.', cushion: 'Needs an account with a balance.', tidiness: 'Needs a few more purchases.',
+  debt: 'Nothing owed, so nothing to rate.' };
 const Quiet = ({ name, why }: { name: string, why: string }) => <section class="panel quiet"><h2>{name}</h2><p class="lead">{why}</p></section>;
 const GoLink = ({ g }: { g: Grade }) => <a class="sc-go" href={g.href}>{g.action}<span aria-hidden="true"> →</span></a>;
 
@@ -113,7 +115,7 @@ VIEWS.scorecard = async (r, paint) => {
   const s = await loadScore();
   if (!s) return paint(html`${head('Money scorecard', 'Where your habits stand')}<section class="panel"><div class="center-empty">Firefly isn’t answering, so nothing is shown.</div></section>`);
   scoreForShare(s);
-  const share = s.fresh ? '' : html`<button type="button" class="btn primary" data-onclick="App.scorePreview()">Share</button>`;
+  const share = s.fresh ? '' : html`<button type="button" class="btn primary" data-fold data-onclick="App.scorePreview()">Share</button>`;
   paint(html`${head('Money scorecard', s.fresh ? 'Where your habits stand' : 'Six ratings from the last 6 months', share)}${scorecardPage(s)}`);
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { amountOwed, isCard, isLiab, normAccount, parsePlan, planText, stripPlan, withPlan } from '../app/src/core/lists';
+import { raw } from './support/raw';
 
 describe('loan payment plan in account notes', () => {
   it('reads the plan line', () => {
@@ -23,7 +24,7 @@ describe('loan payment plan in account notes', () => {
 
 describe('accounts', () => {
   it('normalizes the API shape', () => {
-    const a = normAccount({ id: 7, attributes: { name: 'Visa', type: 'asset', account_role: 'ccAsset', current_balance: '-120.5', notes: 'Monthly payment: 50' } });
+    const a = normAccount(raw({ id: 7, attributes: { name: 'Visa', type: 'asset', account_role: 'ccAsset', current_balance: '-120.5', notes: 'Monthly payment: 50' } }));
     expect(a).toMatchObject({ id: '7', name: 'Visa', balance: -120.5, debt: 120.5, active: true, plan: { amount: 50 } });
     expect(isCard(a)).toBe(true);
   });
@@ -34,7 +35,7 @@ describe('accounts', () => {
 });
 
 describe('amount owed on a loan', () => {
-  const loan = (extra: Record<string, unknown>) => normAccount({ id: 1, attributes: { name: 'Family loan', type: 'loan', current_balance: '-800000.00', currency_code: 'USD', ...extra } });
+  const loan = (extra: Record<string, unknown>) => normAccount(raw({ id: 1, attributes: { name: 'Family loan', type: 'loan', current_balance: '-800000.00', currency_code: 'USD', ...extra } }));
   it('prefers debt_amount over a different current_balance', () => {
     expect(loan({ debt_amount: '900000.00' })).toMatchObject({ debt: 900000, balance: -800000 });
   });

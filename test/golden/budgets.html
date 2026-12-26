@@ -1,6 +1,21 @@
 <div class="head">
 <div class="head-text">
+<div class="head-row">
 <h1>Budgets</h1>
+<div class="head-tools">
+<button type="button" class="btn" data-onclick="App.headMore()" aria-label="More actions" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="5" cy="12" r="1.4">
+</circle>
+<circle cx="12" cy="12" r="1.4">
+</circle>
+<circle cx="19" cy="12" r="1.4">
+</circle>
+</svg>
+</button>
+<button type="button" class="btn add" data-onclick="App.headAdd()" aria-label="New budget">New</button>
+</div>
+</div>
 <div class="sub-slot">
 <p class="sub">What you planned against what you spent</p>
 </div>
@@ -24,9 +39,9 @@
 </svg>
 </button>
 <button class="btn small today-gap" style="margin-left:8px" aria-hidden="true" tabindex="-1" disabled="">Today</button>
-<button class="btn small" style="margin-left:8px" data-onclick="App.allTime()">All time</button>
+<button class="btn small go-all" style="margin-left:8px" data-fold="" data-onclick="App.allTime()">All time</button>
 </div>
-<button class="btn dash-edit page-cust" data-onclick="App.pageCustomize('budgets')" title="Charts and cards on this page" aria-label="Customize">
+<button class="btn dash-edit page-cust" data-fold="" data-onclick="App.pageCustomize('budgets')" title="Charts and cards on this page" aria-label="Customize">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
 <path d="M4 7h10M18 7h2M4 17h4M12 17h8">
 </path>
@@ -37,7 +52,7 @@
 </svg>
 <span>Customize</span>
 </button>
-<button class="btn primary" data-onclick="App.budgetForm()">+ New budget</button>
+<button class="btn primary" data-add="New budget" data-onclick="App.budgetForm()">+ New budget</button>
 </div>
 </div>
 <div class="tabs" role="tablist" aria-label="Budgets">
@@ -165,6 +180,7 @@
 </tbody>
 </table>
 </section>
+<p class="sub-s" style="margin:12px 0 0">Type an amount in the right column and press Enter to set that month’s budget. Clear it to remove it.</p>
 <section class="bi-wrap">
 <div class="panel-head">
 <h2>Budget insights</h2>
@@ -196,7 +212,7 @@
 </div>
 <div>
 <dt>vs. last month</dt>
-<dd class="num up">+$161</dd>
+<dd class="num ink">+$161</dd>
 </div>
 <div>
 <dt>Expected month-end</dt>
@@ -216,7 +232,7 @@
 </div>
 <div>
 <dt>Worst month</dt>
-<dd class="num up">June 2026 · $636 over</dd>
+<dd class="num up">Jun · $636 over</dd>
 </div>
 </dl>
 <div class="bi-chart">
@@ -243,7 +259,7 @@ Spent $948
 Budget $750" data-go="#/transactions?budget=1&amp;start=2026-05-01&amp;end=2026-05-31">
 <rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:0" x="54.3" y="53.4" width="24.0" height="74.6" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:0" x="54.3" y="53.4" width="24.0" height="74.6" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="51.3" x2="81.3" y1="69.0" y2="69.0">
 </line>
@@ -254,7 +270,7 @@ Spent $1,386
 Budget $750" data-go="#/transactions?budget=1&amp;start=2026-06-01&amp;end=2026-06-30">
 <rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:1" x="107.0" y="19.0" width="24.0" height="109.0" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:1" x="107.0" y="19.0" width="24.0" height="109.0" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="104.0" x2="134.0" y1="69.0" y2="69.0">
 </line>
@@ -265,7 +281,7 @@ Spent $1,065
 Budget $750" data-go="#/transactions?budget=1&amp;start=2026-07-01&amp;end=2026-07-31">
 <rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:2" x="159.7" y="44.2" width="24.0" height="83.8" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:2" x="159.7" y="44.2" width="24.0" height="83.8" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="156.7" x2="186.7" y1="69.0" y2="69.0">
 </line>
@@ -276,7 +292,7 @@ Spent $1,078
 Budget $750" data-go="#/transactions?budget=1&amp;start=2026-08-01&amp;end=2026-08-31">
 <rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:3" x="212.3" y="43.2" width="24.0" height="84.8" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:3" x="212.3" y="43.2" width="24.0" height="84.8" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="209.3" x2="239.3" y1="69.0" y2="69.0">
 </line>
@@ -287,7 +303,7 @@ Spent $666
 Budget $750" data-go="#/transactions?budget=1&amp;start=2026-09-01&amp;end=2026-09-30">
 <rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:4" x="265.0" y="75.6" width="24.0" height="52.4" rx="5.0" fill="var(--warn)" opacity=".72">
+<rect class="bar" style="--j:4" x="265.0" y="75.6" width="24.0" height="52.4" rx="10.0" fill="var(--warn)" opacity=".72">
 </rect>
 <line class="lim" x1="262.0" x2="292.0" y1="69.0" y2="69.0">
 </line>
@@ -298,7 +314,7 @@ Spent $580
 Budget $750" data-go="#/transactions?budget=1&amp;start=2026-10-01&amp;end=2026-10-31">
 <rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:5" x="317.7" y="82.3" width="24.0" height="45.7" rx="5.0" fill="var(--good)">
+<rect class="bar" style="--j:5" x="317.7" y="82.3" width="24.0" height="45.7" rx="10.0" fill="var(--good)">
 </rect>
 <line class="lim" x1="314.7" x2="344.7" y1="69.0" y2="69.0">
 </line>
@@ -313,7 +329,7 @@ Budget $750" data-go="#/transactions?budget=1&amp;start=2026-10-01&amp;end=2026-
 <i style="background:var(--warn)">
 </i>Near the limit</span>
 <span>
-<i style="background:var(--spend)">
+<i style="background:var(--alarm)">
 </i>Over</span>
 <span>
 <i class="lg-lim">
@@ -546,7 +562,7 @@ Spent $0
 Budget $200" data-go="#/transactions?budget=2&amp;start=2026-05-01&amp;end=2026-05-31">
 <rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:0" x="54.3" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+<rect class="bar" style="--j:0" x="54.3" y="128.0" width="24.0" height="0.0" rx="10.0" fill="var(--good)" opacity=".72">
 </rect>
 <line class="lim" x1="51.3" x2="81.3" y1="49.3" y2="49.3">
 </line>
@@ -557,7 +573,7 @@ Spent $0
 Budget $200" data-go="#/transactions?budget=2&amp;start=2026-06-01&amp;end=2026-06-30">
 <rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:1" x="107.0" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+<rect class="bar" style="--j:1" x="107.0" y="128.0" width="24.0" height="0.0" rx="10.0" fill="var(--good)" opacity=".72">
 </rect>
 <line class="lim" x1="104.0" x2="134.0" y1="49.3" y2="49.3">
 </line>
@@ -568,7 +584,7 @@ Spent $0
 Budget $200" data-go="#/transactions?budget=2&amp;start=2026-07-01&amp;end=2026-07-31">
 <rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:2" x="159.7" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+<rect class="bar" style="--j:2" x="159.7" y="128.0" width="24.0" height="0.0" rx="10.0" fill="var(--good)" opacity=".72">
 </rect>
 <line class="lim" x1="156.7" x2="186.7" y1="49.3" y2="49.3">
 </line>
@@ -579,7 +595,7 @@ Spent $0
 Budget $200" data-go="#/transactions?budget=2&amp;start=2026-08-01&amp;end=2026-08-31">
 <rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:3" x="212.3" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+<rect class="bar" style="--j:3" x="212.3" y="128.0" width="24.0" height="0.0" rx="10.0" fill="var(--good)" opacity=".72">
 </rect>
 <line class="lim" x1="209.3" x2="239.3" y1="49.3" y2="49.3">
 </line>
@@ -590,7 +606,7 @@ Spent $0
 Budget $200" data-go="#/transactions?budget=2&amp;start=2026-09-01&amp;end=2026-09-30">
 <rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:4" x="265.0" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)" opacity=".72">
+<rect class="bar" style="--j:4" x="265.0" y="128.0" width="24.0" height="0.0" rx="10.0" fill="var(--good)" opacity=".72">
 </rect>
 <line class="lim" x1="262.0" x2="292.0" y1="49.3" y2="49.3">
 </line>
@@ -601,7 +617,7 @@ Spent $0
 Budget $200" data-go="#/transactions?budget=2&amp;start=2026-10-01&amp;end=2026-10-31">
 <rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:5" x="317.7" y="128.0" width="24.0" height="0.0" rx="5.0" fill="var(--good)">
+<rect class="bar" style="--j:5" x="317.7" y="128.0" width="24.0" height="0.0" rx="10.0" fill="var(--good)">
 </rect>
 <line class="lim" x1="314.7" x2="344.7" y1="49.3" y2="49.3">
 </line>
@@ -616,7 +632,7 @@ Budget $200" data-go="#/transactions?budget=2&amp;start=2026-10-01&amp;end=2026-
 <i style="background:var(--warn)">
 </i>Near the limit</span>
 <span>
-<i style="background:var(--spend)">
+<i style="background:var(--alarm)">
 </i>Over</span>
 <span>
 <i class="lg-lim">
@@ -817,7 +833,7 @@ Usual $0">
 </div>
 <div>
 <dt>Worst month</dt>
-<dd class="num up">June 2026 · $148 over</dd>
+<dd class="num up">Jun · $148 over</dd>
 </div>
 </dl>
 <div class="bi-chart">
@@ -844,7 +860,7 @@ Spent $241
 Budget $160" data-go="#/transactions?budget=3&amp;start=2026-05-01&amp;end=2026-05-31">
 <rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:0" x="54.3" y="80.7" width="24.0" height="47.3" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:0" x="54.3" y="80.7" width="24.0" height="47.3" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="51.3" x2="81.3" y1="96.5" y2="96.5">
 </line>
@@ -855,7 +871,7 @@ Spent $308
 Budget $160" data-go="#/transactions?budget=3&amp;start=2026-06-01&amp;end=2026-06-30">
 <rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:1" x="107.0" y="67.5" width="24.0" height="60.5" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:1" x="107.0" y="67.5" width="24.0" height="60.5" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="104.0" x2="134.0" y1="96.5" y2="96.5">
 </line>
@@ -866,7 +882,7 @@ Spent $147
 Budget $160" data-go="#/transactions?budget=3&amp;start=2026-07-01&amp;end=2026-07-31">
 <rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:2" x="159.7" y="99.0" width="24.0" height="29.0" rx="5.0" fill="var(--warn)" opacity=".72">
+<rect class="bar" style="--j:2" x="159.7" y="99.0" width="24.0" height="29.0" rx="10.0" fill="var(--warn)" opacity=".72">
 </rect>
 <line class="lim" x1="156.7" x2="186.7" y1="96.5" y2="96.5">
 </line>
@@ -877,7 +893,7 @@ Spent $150
 Budget $160" data-go="#/transactions?budget=3&amp;start=2026-08-01&amp;end=2026-08-31">
 <rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:3" x="212.3" y="98.6" width="24.0" height="29.4" rx="5.0" fill="var(--warn)" opacity=".72">
+<rect class="bar" style="--j:3" x="212.3" y="98.6" width="24.0" height="29.4" rx="10.0" fill="var(--warn)" opacity=".72">
 </rect>
 <line class="lim" x1="209.3" x2="239.3" y1="96.5" y2="96.5">
 </line>
@@ -888,7 +904,7 @@ Spent $287
 Budget $160" data-go="#/transactions?budget=3&amp;start=2026-09-01&amp;end=2026-09-30">
 <rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:4" x="265.0" y="71.6" width="24.0" height="56.4" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:4" x="265.0" y="71.6" width="24.0" height="56.4" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="262.0" x2="292.0" y1="96.5" y2="96.5">
 </line>
@@ -899,7 +915,7 @@ Spent $119
 Budget $160" data-go="#/transactions?budget=3&amp;start=2026-10-01&amp;end=2026-10-31">
 <rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:5" x="317.7" y="104.6" width="24.0" height="23.4" rx="5.0" fill="var(--good)">
+<rect class="bar" style="--j:5" x="317.7" y="104.6" width="24.0" height="23.4" rx="10.0" fill="var(--good)">
 </rect>
 <line class="lim" x1="314.7" x2="344.7" y1="96.5" y2="96.5">
 </line>
@@ -914,7 +930,7 @@ Budget $160" data-go="#/transactions?budget=3&amp;start=2026-10-01&amp;end=2026-
 <i style="background:var(--warn)">
 </i>Near the limit</span>
 <span>
-<i style="background:var(--spend)">
+<i style="background:var(--alarm)">
 </i>Over</span>
 <span>
 <i class="lg-lim">
@@ -1096,11 +1112,11 @@ Usual $227">
 </div>
 <div>
 <dt>vs. usual pace</dt>
-<dd class="num up">+$18</dd>
+<dd class="num ink">+$18</dd>
 </div>
 <div>
 <dt>vs. last month</dt>
-<dd class="num up">+$172</dd>
+<dd class="num ink">+$172</dd>
 </div>
 <div>
 <dt>Expected month-end</dt>
@@ -1120,7 +1136,7 @@ Usual $227">
 </div>
 <div>
 <dt>Worst month</dt>
-<dd class="num up">June 2026 · $332 over</dd>
+<dd class="num up">Jun · $332 over</dd>
 </div>
 </dl>
 <div class="bi-chart">
@@ -1147,7 +1163,7 @@ Spent $311
 Budget $240" data-go="#/transactions?budget=4&amp;start=2026-05-01&amp;end=2026-05-31">
 <rect x="40.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:0" x="54.3" y="66.8" width="24.0" height="61.2" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:0" x="54.3" y="66.8" width="24.0" height="61.2" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="51.3" x2="81.3" y1="80.8" y2="80.8">
 </line>
@@ -1158,7 +1174,7 @@ Spent $572
 Budget $240" data-go="#/transactions?budget=4&amp;start=2026-06-01&amp;end=2026-06-30">
 <rect x="92.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:1" x="107.0" y="15.5" width="24.0" height="112.5" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:1" x="107.0" y="15.5" width="24.0" height="112.5" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="104.0" x2="134.0" y1="80.8" y2="80.8">
 </line>
@@ -1169,7 +1185,7 @@ Spent $558
 Budget $240" data-go="#/transactions?budget=4&amp;start=2026-07-01&amp;end=2026-07-31">
 <rect x="145.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:2" x="159.7" y="18.2" width="24.0" height="109.8" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:2" x="159.7" y="18.2" width="24.0" height="109.8" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="156.7" x2="186.7" y1="80.8" y2="80.8">
 </line>
@@ -1180,7 +1196,7 @@ Spent $554
 Budget $240" data-go="#/transactions?budget=4&amp;start=2026-08-01&amp;end=2026-08-31">
 <rect x="198.0" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:3" x="212.3" y="19.1" width="24.0" height="108.9" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:3" x="212.3" y="19.1" width="24.0" height="108.9" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="209.3" x2="239.3" y1="80.8" y2="80.8">
 </line>
@@ -1191,7 +1207,7 @@ Spent $410
 Budget $240" data-go="#/transactions?budget=4&amp;start=2026-09-01&amp;end=2026-09-30">
 <rect x="250.7" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:4" x="265.0" y="47.3" width="24.0" height="80.7" rx="5.0" fill="var(--spend)" opacity=".72">
+<rect class="bar" style="--j:4" x="265.0" y="47.3" width="24.0" height="80.7" rx="10.0" fill="var(--alarm)" opacity=".72">
 </rect>
 <line class="lim" x1="262.0" x2="292.0" y1="80.8" y2="80.8">
 </line>
@@ -1202,7 +1218,7 @@ Spent $289
 Budget $240" data-go="#/transactions?budget=4&amp;start=2026-10-01&amp;end=2026-10-31">
 <rect x="303.3" y="0" width="52.7" height="128" fill="transparent">
 </rect>
-<rect class="bar" style="--j:5" x="317.7" y="71.1" width="24.0" height="56.9" rx="5.0" fill="var(--spend)">
+<rect class="bar" style="--j:5" x="317.7" y="71.1" width="24.0" height="56.9" rx="10.0" fill="var(--alarm)">
 </rect>
 <line class="lim" x1="314.7" x2="344.7" y1="80.8" y2="80.8">
 </line>
@@ -1217,7 +1233,7 @@ Budget $240" data-go="#/transactions?budget=4&amp;start=2026-10-01&amp;end=2026-
 <i style="background:var(--warn)">
 </i>Near the limit</span>
 <span>
-<i style="background:var(--spend)">
+<i style="background:var(--alarm)">
 </i>Over</span>
 <span>
 <i class="lg-lim">
@@ -1388,4 +1404,3 @@ Usual $481">
 </article>
 </div>
 </section>
-<p class="sub-s" style="margin-top:16px">Type an amount in the right column and press Enter to set that month’s budget. Clear it to remove it.</p>

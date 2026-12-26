@@ -1,9 +1,9 @@
 import { AuthError, CACHE, PAGES, dropSavedCopies } from './api';
-import { S, el } from './base';
+import { App, S, el } from './base';
 import { closeDrawer, errText, formError, toast } from './dom';
 
 /* Signing in and out, and what happens when Firefly or the session check says no.
-   The server keeps the session in an HttpOnly cookie that scripts can't read (see app/session.js), so the page
+   The server keeps the session in an HttpOnly cookie that scripts can't read (see gateway/session.ts), so the page
    only remembers whether you ticked "Keep me signed in", which decides how long the session lasts. */
 
 const SESSION = '/api/money-session', FLAG = 'moneySignedIn';
@@ -41,9 +41,10 @@ function forgetDeviceData() {
   CACHE.clear(); PAGES.clear(); dropSavedCopies(); S.signedIn = false; setRemembered(false);
 }
 export function showLogin(msg?: string) {
+  const kept = !!App.keepTyped && App.keepTyped();
   closeDrawer(); S.lists = null; forgetDeviceData();
   el('app').hidden = true; el('login').hidden = false;
-  const e = el('loginErr'); e.hidden = !msg; e.textContent = msg || '';
+  const e = el('loginErr'); e.hidden = !msg; e.textContent = msg ? msg + (kept ? ' The transaction you were typing is kept.' : '') : '';
   el<HTMLInputElement>('loginPw').value = ''; el<HTMLInputElement>('loginPw').focus();
 }
 export async function withAuth<T>(fn: () => Promise<T>) { try { return await fn(); } catch (e) { if (e instanceof AuthError) return showLogin(e.message); toast(errText(e), true); } }

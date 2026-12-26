@@ -6,6 +6,7 @@ import { type Account, isAsset, isLiab, lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
 import { insight, refundsIn } from '../features/refunds';
 import { type NetWorthPoint, netWorthOn } from '../features/networth';
+import type { FFInsight } from '../core/firefly';
 
 /* ================= Timeline =================
    Your money as a story, one month at a time down a line: the newest month on top, and older ones load as you
@@ -13,7 +14,8 @@ import { type NetWorthPoint, netWorthOn } from '../features/networth';
    in and went out, where most of it went, and the moments worth remembering (a round number passed, an account
    opened, a loan paid off). */
 const BATCH = 6;
-type Month = { k: number, y: number, m: number, label: string, soFar: boolean, earned: number, spent: number, top: [string, number] | null, nw: NetWorthPoint, before: NetWorthPoint, moments: Html[] };
+type Month = { k: number, y: number, m: number, label: string, soFar: boolean, earned: number, spent: number, top: [string, number] | null, nw: NetWorthPoint, before: NetWorthPoint, moments: Moment[] };
+type Moment = { cls: string, text: string };
 // How many months are on the page (kept, so coming back or a quiet refresh draws as many again), how far back the
 // history goes, and whether more is on its way
 let startAcc: Account | undefined, shown = BATCH, floor = '', loading = false, done = false, quiet = 0, lastY: number | null = null;
@@ -27,7 +29,7 @@ export function crossed(before: number, now: number) {
 }
 // What made the month stand out, best news first
 function momentsOf(o: { start: string, end: string, earned: number, spent: number, nw: NetWorthPoint, before: NetWorthPoint, accounts: Account[] }) {
-  const out: Html[] = [], chip = (cls: string, text: string) => html`<li class="${cls}">${text}</li>`;
+  const out: Moment[] = [], chip = (cls: string, text: string): Moment => ({ cls, text });
   const c = crossed(o.before.net, o.nw.net); if (c) out.push(chip(c.startsWith('Dipped') ? 'neg' : 'pos', c));
   o.accounts.filter(a => isLiab(a) && (o.before.by?.[a.id] ?? 0) <= -1 && (o.nw.by?.[a.id] ?? -1) > -1).forEach(a => out.push(chip('pos', 'Paid off ' + a.name)));
   o.accounts.filter(a => a.openingDate && a.openingDate.slice(0, 10) >= o.start && a.openingDate.slice(0, 10) <= o.end).forEach(a => out.push(chip('', 'Opened ' + a.name)));
@@ -47,7 +49,7 @@ async function load(k: number, n: number): Promise<Month[]> {
   const rs = refundsIn(oldest.start, ranges[0].end);
   const [pts, flows] = await Promise.all([
     netWorthOn([...ends, prevEnd]),
-    Promise.all(ranges.map(r => Promise.all([insight('/insight/income/total', r, rs), insight('/insight/expense/total', r, rs), insight('/insight/expense/category', r, rs).catch(() => [])]))),
+    Promise.all(ranges.map(r => Promise.all([insight('/insight/income/total', r, rs), insight('/insight/expense/total', r, rs), insight('/insight/expense/category', r, rs).catch((): FFInsight[] => [])]))),
   ]);
   return ranges.map((r, i) => {
     const [inc, exp, cats] = flows[i], earned = sumDiff(inc), spent = sumDiff(exp), nw = pts[i], before = pts[i + 1];
@@ -64,17 +66,20 @@ function card(mo: Month, fresh: boolean) {
   const still = !mo.earned && !mo.spent && Math.abs(d) < 1 && !mo.moments.length;
   const side = mo.k % 2 ? 'r' : 'l', short = fmtD(new Date(mo.y, mo.m, 1), { month: 'short' });
   const dot = html`<span class="tl-dot ${d >= 1 ? 'pos' : d <= -1 ? 'neg' : ''}" aria-hidden="true"></span><span class="tl-date" aria-hidden="true"><strong>${short}</strong>${mo.y}</span>`;
-  if (still) return html`<li class="tl-item quiet ${side}${fresh ? ' tl-new' : ''}">${dot}<article class="tl-card panel"><h2>${mo.label}</h2><p class="sub-s">A quiet month: nothing came in or went out.</p></article></li>`;
-  return html`<li class="tl-item ${side}${fresh ? ' tl-new' : ''}">${dot}<article class="tl-card panel">
+  if (still) return html`<li class="tl-item quiet ${side}${fresh ? ' tl-new' : ''}" data-ctx="month:${mo.y}:${mo.m}">${dot}<article class="tl-card panel"><h2>${mo.label}</h2><p class="sub-s">A quiet month: nothing came in or went out.</p></article></li>`;
+  return html`<li class="tl-item ${side}${fresh ? ' tl-new' : ''}" data-ctx="month:${mo.y}:${mo.m}">${dot}<article class="tl-card panel">
     <div class="tl-head"><h2>${mo.label}</h2>${mo.soFar ? html`<span class="tl-tag">So far</span>` : ''}</div>
-    <div class="tl-nw"><span class="eyebrow">Net worth</span><strong class="num${mo.nw.net < 0 ? ' neg' : ''}">${money0(mo.nw.net)}</strong>${Math.abs(d) >= 1 ? html`<span class="num ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span>` : html`<span class="neutral">no change</span>`}</div>
+    <div class="tl-nw"><span class="eyebrow">Net worth</span><strong class="num${mo.nw.net < 0 ? ' neg' : ''}">${money0(mo.nw.net)}</strong>${
+    Math.abs(d) >= 1 ? html`<span class="num ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span>`
+      : html`<span class="neutral">no change</span>`
+    }</div>
     <div class="tl-flow">
       <div><span class="eyebrow">Earned</span><span class="num">${money0(mo.earned)}</span><i style="--w:${(mo.earned / top * 100).toFixed(1)}%;background:var(--income)"></i></div>
       <div><span class="eyebrow">Spent</span><span class="num">${money0(mo.spent)}</span><i style="--w:${(mo.spent / top * 100).toFixed(1)}%;background:var(--spend)"></i></div>
       <div><span class="eyebrow">Kept</span><span class="num ${kept < 0 ? 'neg' : ''}">${money0(kept)}</span>${mo.earned > 0 ? html`<span class="sub-s">${Math.round(kept / mo.earned * 100)}%<span class="tl-of"> of income</span></span>` : ''}</div>
     </div>
-    ${mo.top ? html`<p class="tl-top">Most went to <strong>${mo.top[0]}</strong> · <span class="num">${money0(mo.top[1])}</span></p>` : ''}
-    ${mo.moments.length ? html`<ul class="tl-moments">${htmlList(mo.moments)}</ul>` : ''}
+    ${mo.top ? html`<p class="tl-top" data-ctx="category:${mo.top[0]}">Most went to <strong>${mo.top[0]}</strong> · <span class="num">${money0(mo.top[1])}</span></p>` : ''}
+    ${mo.moments.length ? html`<ul class="tl-moments">${htmlList(mo.moments.map(x => html`<li class="${x.cls}">${x.text}</li>`))}</ul>` : ''}
     <div class="tl-links"><button type="button" class="tl-go" data-onclick="App.nwOpen(${mo.y},${mo.m})">Overview${chevron}</button><button type="button" class="tl-go" data-onclick="App.reportMonth(${mo.y},${mo.m})">Report${chevron}</button></div>
   </article></li>`;
 }
@@ -96,18 +101,24 @@ async function oldestTx() {
   const q = { start: ALL_START, end: todayIso(), limit: 1 }, one = await api('/transactions', { params: { ...q, page: 1 } });
   const pages = (one && one.meta && one.meta.pagination && one.meta.pagination.total_pages) || 1;
   const last = pages > 1 ? await api('/transactions', { params: { ...q, page: pages } }) : one, g = arr(last)[0];
-  return g ? String(g.attributes.transactions[0].date).slice(0, 10) : '';
+  return g ? String(g.attributes.transactions![0].date).slice(0, 10) : '';
 }
 const firstAccount = (accts: Account[]) => accts.filter(a => (isAsset(a) || isLiab(a)) && a.openingDate).sort((a, b) => a.openingDate.localeCompare(b.openingDate))[0];
 
-VIEWS.timeline = async (r, paint) => {
+// The newest n months, and whether that is as far back as the history goes
+export async function timelineMonths(n: number) {
   const [L, tx] = await Promise.all([lists(), oldestTx().catch(() => '')]), first = firstAccount(L.accounts);
   // History starts at the first account opened or the first transaction, whichever is earlier. With neither, it goes
   // back up to 20 years, stopping after a year of nothing.
   const opened = first ? first.openingDate.slice(0, 10) : '';
-  floor = [opened, tx].filter(Boolean).sort()[0] || ''; startAcc = opened && opened === floor ? first : undefined; loading = false; quiet = 0;
-  const ms = await load(0, shown);
-  done = ms.length < shown || ms.length === 0;
+  floor = [opened, tx].filter(Boolean).sort()[0] || ''; startAcc = opened && opened === floor ? first : undefined;
+  const ms = await load(0, n);
+  return { ms, all: ms.length < n || ms.length === 0 };
+}
+VIEWS.timeline = async (r, paint) => {
+  loading = false; quiet = 0;
+  const { ms, all } = await timelineMonths(shown);
+  done = all;
   paint(html`${head('Timeline', 'Your money, month by month')}<ol class="tl" id="tl">${items(ms, false, null)}${done ? endCap() : more()}</ol>`);
   requestAnimationFrame(check);
 };

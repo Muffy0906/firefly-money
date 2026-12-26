@@ -4,6 +4,8 @@ import { duplicateOf } from '../app/src/features/txform';
 import { INVEST_RE } from '../app/src/features/moneyhealth';
 import { lessRefundTx, netted, type Refund } from '../app/src/features/refunds';
 import { normGroup } from '../app/src/core/feed';
+import { raw } from './support/raw';
+import type { FFGroup } from '../app/src/core/firefly';
 
 const refund = (x: Partial<Refund> = {}): Refund => ({ jid: '9', date: '2026-10-10', amount: 30, category: 'Shopping', payee: 'Amazon', budgetId: '2', budget: 'Fun', known: true, ...x });
 const entry = (v: number) => ({ name: 'USD', difference: v.toFixed(2), difference_float: v });
@@ -48,7 +50,7 @@ describe('investments stay out of bank balances', () => {
 });
 
 describe('duplicate warning', () => {
-  const have = [{ attributes: { transactions: [{ type: 'withdrawal', description: 'Coffee', amount: '4.50', date: '2026-10-10T08:00:00+00:00' }] } }];
+  const have = raw<FFGroup[]>([{ attributes: { transactions: [{ type: 'withdrawal', description: 'Coffee', amount: '4.50', date: '2026-10-10T08:00:00+00:00' }] } }]);
   const body = (d: string, a: string) => ({ transactions: [{ type: 'withdrawal', description: d, amount: a, date: '2026-10-10' }] });
   it('spots the same description, amount and day', () => {
     expect(duplicateOf(have, body(' coffee ', '4.5'))).toBe(true);

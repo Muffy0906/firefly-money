@@ -1,6 +1,12 @@
 import type { Html } from './html';
 import type { Group, TxMeta } from './feed';
 import type { Lists } from './lists';
+import type { At, FFBill, FFBudget, FFLinkType, FFRate, FFRecurrence, FFRule, FFRuleGroup, FFTotal, Listed } from './firefly';
+import type { BudgetLimit, BudgetRow } from '../pages/budgets';
+import type { LoanModel } from '../pages/loans';
+import type { Piggy } from '../pages/piggy';
+import type { Rec } from '../pages/reconcile';
+import type { Recurring, billRises } from '../features/subs';
 import { decimalsOf, inPrimary } from './fx';
 import { langPref } from './spanish';
 
@@ -14,15 +20,13 @@ export interface AppApi {}
 export const App = window.App = {} as AppApi;
 export let today = new Date();
 export const setToday = (d: Date) => { today = d; };
-// Firefly's JSON as the API returns it. Not typed yet: each use reads the fields it needs.
-export type ApiData = any;
-// The open form in the drawer. Each form keeps its own fields here (txform.ts has the biggest).
-export type FormState = ApiData;
+// The open form in the drawer. Each form keeps its own fields here and only reads its own, so it has no one type (txform.ts, the biggest, reads it as TxForm).
+export type FormState = any;
 export type Feed = { next: number, pages: number, opts: { accountId?: string, select?: boolean }, more: (n: number) => Promise<Group[]>, busy?: Promise<boolean> | null };
 // The app's state: what's on screen, what's open, and data kept between pages
 export interface State {
   y: number, m: number, all?: boolean,                 // the month in view, or all time
-  signedIn: boolean, remember?: boolean,                 // signed in (the session cookie itself is HttpOnly), and whether data is kept on this device
+  signedIn: boolean, shortPassword?: boolean, remember?: boolean,                 // signed in (the session cookie itself is HttpOnly), and whether data is kept on this device
   currency: string,
   lists: Lists | null, listsAt?: number,
   freshAfter: number, dirtyAt: number,                   // cached responses older than freshAfter are fetched again; older than dirtyAt are out of date (api.ts)
@@ -36,16 +40,17 @@ export interface State {
   // Cache freshness (api.ts)
   swr?: boolean, swrOff?: number, lastRefresh?: number, refreshing?: Promise<void> | null, recalcing?: boolean,
   // Transaction lists
-  feed?: Feed | null, txMeta: Record<string, TxMeta>, txPage?: Group[], sel?: Set<string>, pendingDel: Set<string>, catRank?: string[],
+  feed?: Feed | null, txMeta: Record<string, TxMeta>, txPage?: Group[], sel?: Set<string>, pendingDel: Set<string>,
   undoCommit?: ((leaving?: boolean) => void) | null, undoT?: ReturnType<typeof setTimeout>, chartData?: { label: string, income: number, spend: number, go?: string }[],
   // The drawer
-  drawerHero?: { id: string, av: Html, name: string | undefined, date: string, kicker: string, amount: string } | null, drawerReturn?: HTMLElement | null, drawerTok?: number,
-  extrasCtx?: { gid: string, jids: string[] }, linkTypes?: ApiData[] | null,
+  drawerHero?: { id: string, av: Html, name: string | undefined, date: string, kicker: string, amount: string } | null, drawerReturn?: HTMLElement | null,
+  extrasCtx?: { gid: string, jids: string[] }, linkTypes?: FFLinkType[] | null,
   // Data kept by pages
-  billCache?: Record<string, ApiData>, billRises?: Record<string, ApiData>, subs?: ApiData[], budgetCache?: Record<string, ApiData>, budgetLimits?: Record<string, ApiData>,
-  piggyCache?: Record<string, ApiData>, recCache?: Record<string, ApiData>, rules?: Record<string, ApiData>, ruleGroups?: ApiData[], rates?: ApiData[],
-  formBase?: string, rec?: ApiData, loanModel?: ApiData,
+  billCache?: Record<string, At<FFBill>>, billRises?: ReturnType<typeof billRises>, subs?: Recurring[], budgetCache?: Record<string, BudgetRow>, budgetLimits?: Record<string, BudgetLimit>,
+  piggyCache?: Record<string, Piggy>, recCache?: Record<string, At<FFRecurrence>>, rules?: Record<string, At<FFRule>>, ruleGroups?: FFRuleGroup[], rates?: FFRate[],
+  formBase?: string, rec?: Rec, loanModel?: LoanModel[],
   dashEdit?: boolean, dashOptsOpen?: string | null, dashMore?: boolean, syncError?: string,
+  hold?: HTMLElement | 'top' | null,       // what stays where it is on screen when the page is next drawn again (or its top is shown)
 }
 export const S: State = { y: 0, m: 0, signedIn: false, lists: null, tok: 0, form: null, currency: 'USD',
   freshAfter: 0, dirtyAt: 0, txMeta: {}, pendingDel: new Set() };
@@ -95,13 +100,13 @@ export const viewPeriod = (r: { at?: [number, number] }): Period => r.at ? month
 // A number from Firefly's strings ("12.50"); anything that isn't one counts as 0
 export const num = (v: unknown) => { const n = parseFloat(v as string); return isNaN(n) ? 0 : n; };
 // The list in a response: either the response itself or its data
-export const arr = (r: ApiData): ApiData[] => Array.isArray(r) ? r : (r && Array.isArray(r.data)) ? r.data : [];
+export const arr = <T>(r: Listed<T>): T[] => Array.isArray(r) ? r : (r && Array.isArray(r.data)) ? r.data : [];
 // One row of an insight total, in the main currency. Firefly answers with a row per currency, so a row in another
 // currency is converted (core/fx.ts); the exact text is used for that, not the float.
-export const absDiff = (x: ApiData) => Math.abs(inPrimary(x.difference ?? x.difference_float, x.currency_code));
+export const absDiff = (x: FFTotal) => Math.abs(inPrimary(x.difference ?? x.difference_float, x.currency_code));
 // What a budget spent (Firefly lists it per currency), in the main currency
-export const spentSum = (b: ApiData): number => Math.abs((((b && b.attributes) || {}).spent || []).reduce((s: number, x: ApiData) => s + inPrimary(x.sum, x.currency_code), 0));
-export const sumDiff = (r: ApiData): number => arr(r).reduce((s, x) => s + absDiff(x), 0);
+export const spentSum = (b: FFBudget | null | undefined): number => Math.abs((((b && b.attributes) || {} as Partial<FFBudget['attributes']>).spent || []).reduce((s, x) => s + inPrimary(x.sum, x.currency_code), 0));
+export const sumDiff = (r: Listed<FFTotal>): number => arr(r).reduce((s, x) => s + absDiff(x), 0);
 /* ---------- Regional formats ----------
    Every amount and date goes through these, in the locale picked in Settings → Appearance → Number & date format
    ("Automatic" follows the browser). Interface text stays English; only how numbers and dates are written changes. */
@@ -115,8 +120,11 @@ export function locale() {
   if (locCache && locCache[0] === stamp) return locCache[1];
   let pick = '';
   try { pick = raw ? String(JSON.parse(raw) || '') : ''; } catch (e) { /* not JSON */ }
-  // With Spanish or German picked and no format chosen, dates and months follow that language too (es-US keeps $1,234.50 and month/day order)
-  const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang.slice(0, 2) ? navigator.language : lang === 'es' ? 'es-US' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE') : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
+  // With Spanish, German or Italian picked and no format chosen, dates and months follow that language too (es-US keeps $1,234.50 and month/day order)
+  const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang.slice(0, 2)
+      ? navigator.language
+      : lang === 'es' ? 'es-US' : lang === 'it' ? 'it-IT' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE')
+    : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
   let ok = 'en-US';
   try { ok = Intl.NumberFormat.supportedLocalesOf([want])[0] || 'en-US'; } catch (e) { /* not a locale tag */ }
   locCache = [stamp, ok];
@@ -129,7 +137,10 @@ function fmtFor<T extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, 
   if (!f) { f = make(loc); FMT.set(k, f); }
   return f;
 }
-export const money = (n: number, dec = decimalsOf(S.currency)) => fmtFor('$' + S.currency + dec, loc => new Intl.NumberFormat(loc, { style: 'currency', currency: S.currency, minimumFractionDigits: dec, maximumFractionDigits: dec })).format(!n || Math.abs(n) < 0.5 * 10 ** -dec ? 0 : n);   // a sum that rounds to nothing prints $0.00, never -$0.00
+// a sum that rounds to nothing prints $0.00, never -$0.00
+export const money = (n: number, dec = decimalsOf(S.currency)) => fmtFor('$' + S.currency + dec,
+  loc => new Intl.NumberFormat(loc, { style: 'currency', currency: S.currency, minimumFractionDigits: dec, maximumFractionDigits: dec }))
+    .format(!n || Math.abs(n) < 0.5 * 10 ** -dec ? 0 : n);
 export const money0 = (n: number) => money(n, 0);
 // A short amount for chart axes and notes in the app's currency symbol: $950, $1.2k, $3.4m (millions get mDec decimals)
 export function shortMoney(v: number, mDec = 1) {
@@ -139,7 +150,7 @@ export function shortMoney(v: number, mDec = 1) {
 // An amount in its own currency, with that currency's symbol and decimals: ₹1,25,000.00, ¥12,000. Currencies that
 // group digits the Indian way are written that way when the app's format is an English one.
 const LAKH = /^(INR|PKR|BDT|NPR)$/;
-export function moneyIn(n: number, code: string) {
+export function moneyIn(n: number, code: string | null | undefined) {
   const c = String(code || '').toUpperCase();
   if (!c || c === S.currency) return money(n);
   const dec = decimalsOf(c);

@@ -1,6 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { money0 } from '../core/base';
 import { type Share, barChart, shareChart, twoLines } from './charts';
+import { foldOnPhone } from '../core/ui';
 import type { Tone } from './budgetinsight';
 
 /* ================= Money health: runway, debt payoff, fees and interest =================
@@ -39,12 +40,13 @@ export function runway(accts: Acct[], monthly: number[], targetMonths: number): 
     pct: target > 0 ? Math.min(100, fund / target * 100) : 0, gap: Math.max(0, target - fund), tone, head, text };
 }
 export function runwayPanel(r: Runway): Html {
-  const stat = (label: string, val: string, cls = '') => html`<div><dt>${label}</dt><dd class="num ${cls}">${val}</dd></div>`;
+  const stat = (label: string, val: string, note: string | Html = '') => html`<div><dt>${label}${note}</dt><dd class="num">${val}</dd></div>`;
   const done = r.gap <= 0;
   return html`<section class="panel mh" aria-label="Savings runway"><header class="mh-head"><div><h2>Savings runway</h2><p class="lead">How long your cash and savings would last</p></div><span class="chip ${r.tone === 'over' ? 'bad' : r.tone}">${r.head}</span></header>
 <div class="mh-big"><strong class="num">${monthsText(r.months)}</strong><span class="sub-s">of spending covered · ${money0(r.total)}</span></div>
-<dl class="bi-stats">${stat('Usual month', money0(r.avg) + ' · avg of ' + r.monthsUsed)}${stat('Cash alone lasts', monthsText(r.cashMonths))}${stat('In cash', money0(r.cash))}${stat('In savings', money0(r.savings))}</dl>
-<div class="mh-fund"><div class="mh-line"><span>Emergency fund</span><label class="sub-s">Goal<select class="mh-sel" data-onchange="App.fundMonths(this.value)" aria-label="Emergency fund goal in months of spending">${htmlList(TARGETS.map(m => html`<option value="${m}"${m === r.targetMonths ? ' selected' : ''}>${m} months</option>`))}</select></label></div>
+<dl class="bi-stats rw-stats">${stat('Usual month', money0(r.avg), html`<small>${'avg of ' + r.monthsUsed}</small>`)}${stat('Cash alone lasts', monthsText(r.cashMonths))}${stat('In cash', money0(r.cash))}${stat('In savings', money0(r.savings))}</dl>
+<div class="mh-fund"><div class="mh-line"><span>Emergency fund</span><label class="sub-s">Goal<select class="mh-sel" data-onchange="App.fundMonths(this.value)" aria-label="Emergency fund goal in months of spending">${
+htmlList(TARGETS.map(m => html`<option value="${m}"${m === r.targetMonths ? ' selected' : ''}>${m} months</option>`))}</select></label></div>
 <div class="track" role="img" aria-label="${Math.round(r.pct)}% of the emergency fund goal"><div class="fill ${done ? 'good' : ''}" style="width:${r.pct.toFixed(1)}%"></div></div>
 <div class="sub-s">${money0(r.fund)} of ${money0(r.target)} (${r.fundName})${done ? ' · goal reached' : ' · ' + money0(r.gap) + ' to go'}</div></div></section>`;
 }
@@ -81,7 +83,13 @@ export function debtPanel(d: DebtInsight, plan: number[], now: number[], label: 
   const chart = pts.length > 2 ? html`<div class="bi-chart"><h3>Owed over time</h3>${twoLines(pts, ['Your plan', 'Payments as they are'], ['var(--good)', 'var(--spend)'], 'What is owed month by month, with your plan and paying as now')}</div>` : '';
   const sooner = (m: number) => m + ' month' + (m === 1 ? '' : 's') + ' sooner';
   return html`<section class="panel mh" aria-label="Interest and payoff"><header class="mh-head"><div><h2>Interest and payoff</h2><p class="lead">What the loans have cost, and what finishing sooner saves</p></div></header>
-<dl class="bi-stats">${stat('Interest paid so far', money0(d.paid))}${stat('Interest still to pay', money0(d.left))}${stat('Debt-free', d.months === null ? 'Not yet' : date, d.months === null ? 'up' : '')}${d.saved ? stat('Your plan saves', money0(d.saved.interest) + (d.saved.months ? ' · ' + sooner(d.saved.months) : ''), 'down') : ''}${d.more ? stat('Another ' + money0(d.more.extra) + ' a month', 'saves ' + money0(d.more.interest) + (d.more.months ? ' · ' + sooner(d.more.months) : ''), 'down') : ''}</dl>${chart}</section>`;
+<dl class="bi-stats">${stat('Interest paid so far', money0(d.paid))}${stat('Interest still to pay', money0(d.left))}${
+stat('Debt-free', d.months === null ? 'Not yet' : date, d.months === null ? 'up' : '')}${
+d.saved ? stat('Your plan saves', money0(d.saved.interest) + (d.saved.months ? ' · ' + sooner(d.saved.months) : ''), 'down') : ''}${
+d.more ? stat('Another ' + money0(d.more.extra) + ' a month', 'saves ' + money0(d.more.interest) + (d.more.months ? ' · ' + sooner(d.more.months) : ''),
+  'down') : ''
+}</dl>${
+chart}</section>`;
 }
 
 /* ---------- Fees and interest paid ---------- */
@@ -123,7 +131,7 @@ export function feesPanel(f: Fees): Html | string {
   const rows = f.sources.map(s => ({ ...s, sub: money0(s.v) }));
   const chart = shareChart(rows, '', 'Fees and interest by payee', { limit: 5, ring: false });
   return html`<section class="panel mh" aria-label="Fees and interest"><header class="mh-head"><div><h2>Fees and interest</h2><p class="lead">Last 12 months · ${f.count} charge${f.count === 1 ? '' : 's'}</p></div><strong class="num mh-total">${money0(f.total)}</strong></header>
-<dl class="bi-stats">${stat('Per month', money0(f.avg))}${stat('Interest', money0(f.interest))}${stat('Fees', money0(f.fees))}${f.biggest ? stat('Biggest', money0(f.biggest.amount) + ' · ' + f.biggest.what) : ''}</dl>
+${foldOnPhone('trFees', html`<dl class="bi-stats">${stat('Per month', money0(f.avg))}${stat('Interest', money0(f.interest))}${stat('Fees', money0(f.fees))}${f.biggest ? stat('Biggest', money0(f.biggest.amount) + ' · ' + f.biggest.what) : ''}</dl>
 <div class="bi-chart"><h3>Month by month</h3>${barChart(f.months.map(m => ({ label: m.label, v: m.v })), v => money0(v), 'Fees and interest paid in each of the last 12 months')}</div>
-<div class="bi-chart"><h3>Biggest sources</h3>${chart}</div></section>`;
+<div class="bi-chart"><h3>Biggest sources</h3>${chart}</div>`)}</section>`;
 }

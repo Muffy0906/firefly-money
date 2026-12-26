@@ -57,6 +57,11 @@ import { bindSwipe } from './phone';
     const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
     return (y1 - y0) / Math.max(1, t1 - t0);
   };
+  // Caught on its way up (or back), it stays under the finger where it is
+  const take = (y: number) => {
+    const t = getComputedStyle(d).transform; sd = t && t !== 'none' ? Math.max(0, new DOMMatrixReadOnly(t).m42) : 0; sy = y - sd;
+    d.classList.add('dragging'); d.style.transition = ''; if (sd) draw();
+  };
   d.addEventListener('touchstart', e => {
     const t = e.target as HTMLElement;
     if (innerWidth > 900 || !d.classList.contains('open') || t.closest('header button, input[type=range], [data-noswipe]')) return;
@@ -64,7 +69,7 @@ import { bindSwipe } from './phone';
     if (!t.closest('.grab, header') && !(body && body.scrollTop <= 0)) return;
     fromBody = !!body; armed = !fromBody; sy = e.touches[0].clientY; sd = 0; h = d.offsetHeight; crossed = false;
     pts = [[performance.now(), sy]];
-    if (armed) d.classList.add('dragging');
+    if (armed) take(sy);
   }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (sy === null) return;
@@ -72,7 +77,7 @@ import { bindSwipe } from './phone';
     if (!armed) {                        // from the body: only a pull down at the top drags the sheet; anything else scrolls
       if (Math.abs(dy) < 6) return;
       if (dy < 0) { sy = null; return; }
-      armed = true; sy = y; d.classList.add('dragging');
+      armed = true; take(y);
     }
     if (e.cancelable) e.preventDefault();
     sd = y - sy; pts.push([performance.now(), y]); if (pts.length > 12) pts.shift();
@@ -85,7 +90,7 @@ import { bindSwipe } from './phone';
     sy = null; cancelAnimationFrame(frame); frame = 0;
     if (!armed) return;
     armed = false;
-    const v = speed(), reach = sd + Math.max(0, v) * 160;            // where a flick would carry it
+    const v = speed(), reach = sd + v * 160;            // where a flick would carry it (up as well: that opens it again)
     d.classList.remove('dragging'); el('scrim').style.opacity = '';
     if (sd > 10 && (reach > h * .35 || (v > .5 && sd > 30))) {
       // close at the speed of the flick: the time the rest of the way would take at that speed, within reason
@@ -122,7 +127,7 @@ function nextPage(f: Feed, m: HTMLElement): Promise<boolean> {
     try {
       const gs = await f.more(f.next);
       if (S.feed !== f || !m.isConnected) return false;
-      f.next++; appendRows(gs, f.opts);
+      f.next++; appendRows(gs, { ...f.opts, cut: f.next <= f.pages });
       if (f.next > f.pages || !gs.length) { m.remove(); return false; }
       return true;
     } catch (e) {
@@ -149,9 +154,12 @@ function appendRows(gs: Group[], opts: TxRowsOpts) {
   const bodies = [...t.content.querySelectorAll('tbody.day')], last = table.querySelector('tbody.day:last-of-type');
   if (bodies.length && last && bodies[0].querySelector<HTMLElement>('.dayhead')!.dataset.day === last.querySelector<HTMLElement>('.dayhead')!.dataset.day) {
     bodies.shift()!.querySelectorAll('tr[data-gid]').forEach(r => last.appendChild(r));
+  }
+  // The day the list stopped at is whole now, so it gets its total (unless this page is all that day too, and more follow)
+  if (last && (bodies.length || !opts.cut)) {
     const net = dayNet(last), span = last.querySelector('.dayhead .num') || document.createElement('span');
     span.className = 'num ' + (net < 0 ? '' : 'pos'); span.textContent = (net > 0 ? '+' : '') + money(net);
-    if (!span.isConnected) last.querySelector('.dayhead div')!.appendChild(span);
+    if (Math.abs(net) < .005) span.remove(); else if (!span.isConnected) last.querySelector('.dayhead div')!.appendChild(span);
   }
   bodies.forEach(b => table.appendChild(b));
   bindSwipe();

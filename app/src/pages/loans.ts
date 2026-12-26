@@ -6,18 +6,22 @@ import { convertFromPrimary } from '../core/fx';
 import { head, toast } from '../core/dom';
 import { acctAmt, normGroup } from '../core/feed';
 import { LS, daysBetween } from '../core/helpers';
-import { type Account, isCard, isLiab, lists, withPlan } from '../core/lists';
+import { type Account, type Lists, isCard, isLiab, lists, withPlan } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { INTEREST_RE, debtInsight, debtPanel, interestPaid } from '../features/moneyhealth';
 import { kpi } from '../core/ui';
 import { t } from '../core/spanish';
+import type { FFGroup } from '../core/firefly';
 
 /* ---------- Loan history (payments into each loan) ---------- */
-export async function loanHistory(loans: Account[]) {
-  const out: any = {};
+// strict: a loan whose payments can't be read is an error, not a loan nothing is paid on
+type Pay = { d: string, a: number, from: string, bill: string };
+export type LoanHistory = { borrowed: number, paid: number, pays: Pay[], last: Pay | null, monthly: number, interest: number, pct: number | null };
+export async function loanHistory(loans: Account[], strict = false) {
+  const out: Record<string, LoanHistory> = {};
   await Promise.all(loans.map(async l => {
-    const groups = (await getAll('/accounts/' + l.id + '/transactions').catch(() => [])).map(normGroup);
-    const pays: { d: string, a: number, from: string, bill: string }[] = [];
+    const groups = (await getAll<FFGroup>('/accounts/' + l.id + '/transactions').catch((e): FFGroup[] => { if (strict) throw e; return []; })).map(normGroup);
+    const pays: Pay[] = [];
     let borrowed = Math.abs(l.opening), repaid = 0, charged = 0;
     groups.forEach(g => g.splits.forEach(s => {
       if (s.type === 'opening balance') return;
@@ -32,8 +36,10 @@ export async function loanHistory(loans: Account[]) {
     // Typical monthly payment: the latest payment if it was recent, otherwise the 3-month average.
     const detected = last && daysBetween(last.d, todayIso()) <= 45 ? Math.round(last.a) : Math.round(recent / 3);
     const monthly = l.plan && l.plan.amount > 0 ? l.plan.amount : detected;   // the loan's own monthly payment, if set
-    out[l.id] = { borrowed, repaid, pays, last, monthly, interest: interestPaid(borrowed + charged, repaid, l.debt, charged),
-      pct: borrowed > 0 ? Math.min(100, Math.max(0, repaid / borrowed * 100)) : null };
+    // How far along it is comes from what is still owed: part of what was paid went on interest, not on the loan
+    const paid = Math.max(0, borrowed - l.debt);
+    out[l.id] = { borrowed, paid, pays, last, monthly, interest: interestPaid(borrowed + charged, repaid, l.debt, charged),
+      pct: borrowed > 0 ? paid / borrowed * 100 : null };
   }));
   return out;
 }
@@ -85,15 +91,19 @@ export const rollsOnly = (l: { pay: number, rolled: number, paidOff: number | nu
 export const isFixed = (l: Account, h: { last?: { from: string } | null } | undefined, over: Record<string, boolean>, L: { byId: Record<string, Account> }) =>
   l.id in over ? over[l.id] : !!(h && h.last && L.byId[h.last.from] && isCard(L.byId[h.last.from]));
 const shortMonth = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2); };
-const monthLabel = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return fmtD(d, { month: 'short', year: 'numeric' }); };
-VIEWS.loans = async (r, paint) => {
-  const L = await lists();
-  const loans = L.own.filter(a => isLiab(a) && a.debt > 0);
-  const hist = await loanHistory(L.own.filter(isLiab));
+export const monthLabel = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return fmtD(d, { month: 'short', year: 'numeric' }); };
+// The loans still owed as the planner sees them, and what the plan kept on this device (extra money, whose turn is next) makes of them
+export async function loanPlan(L: Lists) {
+  const all = L.own.filter(isLiab), hist = await loanHistory(all);
   const plan = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', fixed: {} });
-  const model: LoanModel[] = loans.map(l => ({ id: l.id, name: l.name, debt: l.debt, rate: monthlyRate(l), interest: l.interest, period: l.interestPeriod, planned: !!(l.plan && l.plan.amount), pay: (hist[l.id] || {}).monthly || 0, fixed: isFixed(l, hist[l.id], plan.fixed || {}, L) }));
+  const model: LoanModel[] = all.filter(a => a.debt > 0).map(l => ({ id: l.id, name: l.name, debt: l.debt, rate: monthlyRate(l), interest: l.interest,
+    period: l.interestPeriod, planned: !!(l.plan && l.plan.amount), pay: (hist[l.id] || {}).monthly || 0,
+    fixed: isFixed(l, hist[l.id], plan.fixed || {}, L) }));
   S.loanModel = model;
-  const base = simulate(model, 0, 'now'), sim = simulate(model, +plan.extra || 0, plan.strategy, plan.target);
+  return { hist, plan, model, base: simulate(model, 0, 'now'), sim: simulate(model, +plan.extra || 0, plan.strategy, plan.target) };
+}
+VIEWS.loans = async (r, paint) => {
+  const L = await lists(), { hist, plan, model, base, sim } = await loanPlan(L);
   // Interest paid so far on every loan (paid-off ones too), and what a little more each month would do
   const paid = L.own.filter(isLiab).reduce((t, a) => t + ((hist[a.id] || {}).interest || 0), 0);
   const plus = simulate(model, (plan.strategy === 'now' ? 0 : +plan.extra || 0) + 100, plan.strategy === 'now' ? 'snowball' : plan.strategy, plan.target);
@@ -108,11 +118,57 @@ VIEWS.loans = async (r, paint) => {
     const owes = acc ? acctAmt(acc, (acc.nat || acc).debt, l.debt, money0) : money0(l.debt);
     const payIn = fc ? (acc.nat!.plan && acc.nat!.plan.amount > 0 ? acc.nat!.plan.amount : convertFromPrimary(l.pay, fc) || 0) : l.pay;
     const saved = b0.paidOff !== null && l.paidOff !== null ? b0.paidOff - l.paidOff : null;
-    return html`<tr><td><a class="desc" href="#/account/${l.id}" style="text-decoration:none">${l.name}</a><div class="sub-s">${h.last ? 'Last paid ' + money0(h.last.a) + ' on ' + fmtDay(h.last.d) : 'No payments yet'}${num(l.interest) ? ' · ' + num(l.interest) + '% ' + (l.period || 'interest') : ''}</div><div class="sub-s show-s">Owes ${fc ? moneyIn(acc.nat!.debt, fc) + ' (≈ ' + money0(l.debt) + ')' : money0(l.debt)}</div></td><td class="amt hide-s">${owes}</td><td class="r"><input class="inline num" type="number" min="0" step="10" value="${payIn}" data-onchange="App.loanPay('${l.id}', this.value)" aria-label="Monthly payment for ${l.name}${fc ? ' in ' + fc : ''}">${fc ? html`<div class="sub-s">${fc} · ≈ ${money0(l.pay)}</div>` : ''}</td><td class="r">${l.paidOff === null ? html`<span class="neg">Not being paid</span>` : html`<strong>${monthLabel(l.paidOff)}</strong><div class="sub-s">${l.paidOff} month${l.paidOff === 1 ? '' : 's'}${saved !== null && saved > 0 ? html` · <span class="down">${saved} sooner</span>` : ''}</div>${rollsOnly(l) ? html`<div class="sub-s">only if other loans’ payments roll onto it</div>` : ''}${l.id === tid && l.steps.length ? html`<div class="sub-s">${l.steps.map((x, i) => t(i ? '{amount} from {month}' : 'Takes {amount} from {month}', { amount: fc ? moneyIn(convertFromPrimary(x.amt, fc) || 0, fc) : money0(x.amt), month: monthLabel(x.m) })).join(', ')}</div>` : ''}`}<div class="sub-s"><button type="button" class="link" data-onclick="App.loanFixed('${l.id}')" title="Instalments of a set size: extra money isn’t put onto this loan">${l.fixed ? 'Fixed instalments: no extra' : 'Can take extra payments'}</button></div></td><td class="hide-s" style="min-width:200px"><div class="track" style="height:10px"><div class="fill good" style="width:${((l.paidOff === null ? maxM : Math.min(l.paidOff, maxM)) / maxM * 100).toFixed(1)}%;${l.paidOff === null ? 'background:var(--spend);opacity:.35' : ''}"></div></div></td></tr>`;
+    return html`<tr><td><a class="desc" href="#/account/${l.id}" style="text-decoration:none">${l.name}</a><div class="sub-s">${
+      h.last ? 'Last paid ' + money0(h.last.a) + ' on ' + fmtDay(h.last.d) : 'No payments yet'}${
+      num(l.interest) ? ' · ' + num(l.interest) + '% ' + (l.period || 'interest') : ''}</div><div class="sub-s show-s">Owes ${
+      fc ? moneyIn(acc.nat!.debt, fc) + ' (≈ ' + money0(l.debt) + ')' : money0(l.debt)}</div></td><td class="amt hide-s">${
+      owes}</td><td class="r"><input class="inline num" type="number" min="0" step="10" value="${payIn}" data-onchange="App.loanPay('${
+      l.id}', this.value)" aria-label="Monthly payment for ${l.name}${fc ? ' in ' + fc : ''}">${
+      fc ? html`<div class="sub-s">${fc} · ≈ ${money0(l.pay)}</div>` : ''}</td><td class="r">${
+      l.paidOff === null ? html`<span class="neg">Not being paid</span>`
+        : html`<strong>${monthLabel(l.paidOff)}</strong><div class="sub-s">${
+          l.paidOff} month${l.paidOff === 1 ? '' : 's'}${saved !== null && saved > 0 ? html` · <span class="down">${saved} sooner</span>` : ''}</div>${
+          rollsOnly(l) ? html`<div class="sub-s">only if other loans’ payments roll onto it</div>` : ''}${
+          l.id === tid && l.steps.length ? html`<div class="sub-s">${
+            l.steps.map((x, i) => t(i ? '{amount} from {month}' : 'Takes {amount} from {month}',
+              { amount: fc ? moneyIn(convertFromPrimary(x.amt, fc) || 0, fc) : money0(x.amt), month: monthLabel(x.m) })).join(', ')
+            }</div>` : ''
+          }`
+      }<div class="sub-s"><button type="button" class="link" data-onclick="App.loanFixed('${
+      l.id}')" title="Instalments of a set size: extra money isn’t put onto this loan">${
+      l.fixed ? 'Fixed instalments: no extra' : 'Can take extra payments'
+      }</button></div></td><td class="hide-s" style="min-width:200px"><div class="track" style="height:10px"><div class="fill good" style="width:${
+      ((l.paidOff === null ? maxM : Math.min(l.paidOff, maxM)) / maxM * 100).toFixed(1)}%;${
+      l.paidOff === null ? 'background:var(--alarm);opacity:.35' : ''}"></div></div></td></tr>`;
   }));
   const totalDebt = model.reduce((s, l) => s + l.debt, 0), totalPay = model.reduce((s, l) => s + l.pay, 0) + (plan.strategy === 'now' ? 0 : +plan.extra || 0);
   const strat = (v: string, label: string, sub: string) => html`<button type="button" class="${plan.strategy === v ? 'on' : ''}" data-onclick="App.loanSet('strategy', '${v}')" title="${sub}">${label}</button>`;
-  paint(html`${head('Loan planner', 'What you owe and how fast it goes away', '')}<div class="kpis">${kpi('Owed', money0(totalDebt), null)}${kpi('Paying per month', money0(totalPay), null)}<div class="kpi"><div class="eyebrow">Debt-free</div><div class="val num ${sim.months === null ? 'neg' : 'pos'}">${sim.months === null ? 'Not yet' : monthLabel(sim.months)}</div><div class="sub-s">${sim.months === null ? 'some loans have no payment' : sim.loans.some(rollsOnly) ? 'depends on payments rolling onto ' + sim.loans.filter(rollsOnly).map(l => l.name).join(', ') + ', which ' + (sim.loans.filter(rollsOnly).length === 1 ? 'has' : 'have') + ' no payment of ' + (sim.loans.filter(rollsOnly).length === 1 ? 'its' : 'their') + ' own' : sim.months + ' months' + (base.months && base.months > sim.months ? ' · ' + (base.months - sim.months) + ' sooner than now' : '')}</div></div>${kpi('Interest to pay', money0(sim.interest), null)}</div>${insight}<section class="panel" style="margin-bottom:20px"><div class="eyebrow">When a loan is paid off, put its payment toward…</div><div class="seg even q4" style="margin:8px 0 16px">${strat('snowball', 'Smallest balance next', 'Snowball: quick wins first')}${strat('avalanche', 'Highest interest next', 'Avalanche: least interest overall')}${strat('chosen', 'A chosen loan', 'Every freed payment goes to the loan you pick')}${strat('now', 'Nothing — keep payments as they are', 'No rollover')}</div><div class="grid2 stack-s even-f">${plan.strategy === 'chosen' ? html`<label style="margin:0">Loan to pay with freed payments<select data-onchange="App.loanSet('target', this.value)">${htmlList(model.map(l => html`<option value="${l.id}"${l.id === tid ? ' selected' : ''}>${l.name}</option>`))}</select></label>` : ''}<label style="margin:0">Extra each month on top<input type="number" min="0" step="25" value="${+plan.extra || 0}" data-onchange="App.loanSet('extra', this.value)"${plan.strategy === 'now' ? ' disabled' : ''}></label></div></section><section class="panel flush"><table class="tbl"><thead><tr><th>Loan</th><th class="r hide-s">Owed</th><th class="r">Pay / month</th><th class="r">Paid off</th><th class="hide-s">Timeline to ${monthLabel(maxM)}</th></tr></thead><tbody>${rows}</tbody></table></section><p class="sub-s" style="margin-top:16px">Changing a “Pay / month” amount saves it as that loan’s monthly payment in Firefly. Loans without one use what you actually paid recently. Strategy, chosen loan and extra amount are only a what-if and aren’t saved. <button class="link" data-onclick="App.loanReset()">Reset strategy &amp; extra</button></p>`);
+  paint(html`${head('Loan planner', 'What you owe and how fast it goes away', '')}<div class="kpis">${
+    kpi('Owed', money0(totalDebt), null)}${
+    kpi('Paying per month', money0(totalPay), null)}<div class="kpi"><div class="eyebrow">Debt-free</div><div class="val num ${
+    sim.months === null ? 'neg' : 'pos'}">${sim.months === null ? 'Not yet' : monthLabel(sim.months)}</div><div class="sub-s">${
+    sim.months === null ? 'some loans have no payment'
+      : sim.loans.some(rollsOnly) ? 'depends on payments rolling onto ' + sim.loans.filter(rollsOnly).map(l => l.name).join(', ') + ', which '
+        + (sim.loans.filter(rollsOnly).length === 1 ? 'has' : 'have') + ' no payment of ' + (sim.loans.filter(rollsOnly).length === 1 ? 'its' : 'their')
+        + ' own'
+      : sim.months + ' months' + (base.months && base.months > sim.months ? ' · ' + (base.months - sim.months) + ' sooner than now' : '')
+    }</div></div>${
+    kpi('Interest to pay', money0(sim.interest), null)}</div>${
+    insight
+    }<section class="panel" style="margin-bottom:var(--card-gap)"><div class="eyebrow">When a loan is paid off, put its payment toward…</div><div class="seg even q4" style="margin:8px 0 16px">${
+    strat('snowball', 'Smallest balance next', 'Snowball: quick wins first')}${
+    strat('avalanche', 'Highest interest next', 'Avalanche: least interest overall')}${
+    strat('chosen', 'A chosen loan', 'Every freed payment goes to the loan you pick')}${
+    strat('now', 'Nothing — keep payments as they are', 'No rollover')}</div><div class="grid2 stack-s even-f">${
+    plan.strategy === 'chosen' ? html`<label style="margin:0">Loan to pay with freed payments<select data-onchange="App.loanSet('target', this.value)">${
+      htmlList(model.map(l => html`<option value="${l.id}"${l.id === tid ? ' selected' : ''}>${l.name}</option>`))}</select></label>` : ''
+    }<label style="margin:0">Extra each month on top<input type="number" min="0" step="25" value="${
+    +plan.extra || 0}" data-onchange="App.loanSet('extra', this.value)"${
+    plan.strategy === 'now' ? ' disabled' : ''
+    }></label></div></section><section class="panel flush"><table class="tbl"><thead><tr><th>Loan</th><th class="r hide-s">Owed</th><th class="r">Pay / month</th><th class="r">Paid off</th><th class="hide-s">Timeline to ${
+    monthLabel(maxM)}</th></tr></thead><tbody>${
+    rows
+    }</tbody></table></section><p class="sub-s" style="margin-top:16px">Changing a “Pay / month” amount saves it as that loan’s monthly payment in Firefly. Loans without one use what you actually paid recently. Strategy, chosen loan and extra amount are only a what-if and aren’t saved. <button class="link" data-onclick="App.loanReset()">Reset strategy &amp; extra</button></p>`);
 };
 async function loanPay(id: string, v: string) {
   const L = await lists(), a = L.byId[id]; if (!a) return;
@@ -123,7 +179,7 @@ async function loanPay(id: string, v: string) {
   });
 }
 function loanFixed(id: string) {
-  const p = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', fixed: {} }), m = (S.loanModel || []).find((x: LoanModel) => x.id === id);
+  const p = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', fixed: {} }), m = (S.loanModel || []).find(x => x.id === id);
   p.fixed = { ...p.fixed, [id]: !(m && m.fixed) }; LS.set('loanPlan', p); route();
 }
 function loanSet(k: string, v: string) { const p = LS.get('loanPlan', { pays: {}, extra: 0, strategy: 'snowball', target: '' }); p[k] = k === 'extra' ? Math.max(0, num(v)) : v; LS.set('loanPlan', p); route(); }

@@ -4,9 +4,11 @@ import { money } from '../app/src/core/base';
 import { billDatesTo, billDays, billDueDates, billPaidIn, billsFrom } from '../app/src/pages/bills';
 import { scheduledPayments } from '../app/src/pages/forecast';
 import { trends } from '../app/src/features/unusual';
+import { raw } from './support/raw';
+import type { FFBill } from '../app/src/core/firefly';
 
 // Firefly's own shapes: paid_dates only inside the range asked, pay_dates every date after the latest payment in it
-const bill = (freq: string, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => ({
+const bill = (freq: string, pay: string[], paid: string[] = [], more: Record<string, unknown> = {}) => raw<FFBill>({
   id: '1', attributes: { name: 'Rent', amount_min: '100', amount_max: '100', repeat_freq: freq, skip: 0, active: true, date: '2026-01-01',
     pay_dates: pay.map(d => d + 'T00:00:00-04:00'), paid_dates: paid.map(d => ({ transaction_group_id: 'g' + d, date: d + 'T00:00:00-04:00' })), ...more } });
 const NOV = { start: '2026-11-01', end: '2026-11-30' };
@@ -78,7 +80,7 @@ describe('small fixes', () => {
     expect(acc).toContain("['assets', 'cards', 'liabilities', 'expense', 'revenue'].includes(r.q.tab)");
     expect(tx).toContain('id(q.budget)');
     expect(tx).toContain('encodeURIComponent(q.tag)');
-    expect(fc).toContain('data-key="${e.key}" data-onchange="App.fcToggle(this.dataset.key, this.checked)"');
+    expect(fc).toMatch(/data-key="\$\{\s*e\.key\}" data-onchange="App\.fcToggle\(this\.dataset\.key, this\.checked\)"/);
   });
   it('M2: the narrowest phones get tighter tables', () => {
     expect(readFileSync('app/assets/money.css', 'utf8')).toMatch(/max-width: 340px\) \{\s*\.tbl th, \.tbl td \{ padding-left: 8px/);
@@ -92,7 +94,6 @@ describe('small fixes', () => {
 
 describe('remaining audit items', () => {
   it('S3/A3/A4/L10/L11 are in place', () => {
-    expect(readFileSync('app/default.conf.template', 'utf8')).toContain('zone=signin:1m rate=6r/m');
     expect(readFileSync('app/index.html', 'utf8').match(/<nav [^>]*aria-label=/g)).toHaveLength(3);
     expect(readFileSync('app/assets/money.css', 'utf8')).toContain('.seg:not(.mini) button { min-height: 44px; }');
     expect(readFileSync('app/src/pages/forecast.ts', 'utf8')).toContain('the same payment is already a bill');

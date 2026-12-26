@@ -1,8 +1,9 @@
-import { el } from '../core/base';
-import { closeDrawer } from '../core/dom';
+import { App, el } from '../core/base';
+import { closeDrawer, drawerDirty } from '../core/dom';
 import { escape } from '../core/html';
+import { closeDialog } from '../core/motion';
 
-/* ---------- Accessibility glue: current page/tab marked for screen readers, keyboard on clickable rows, skip link, Menu sheet ---------- */
+/* ---------- Accessibility glue: current page/tab marked for screen readers, keys on the pills in a row, skip link, Menu sheet ---------- */
 
 // The highlighted nav item / tab / segmented button is also announced: .on becomes aria-current, and a segmented
 // button gets aria-pressed. Done in one place, after the markup changes, so no page has to remember it.
@@ -22,14 +23,6 @@ const queue = () => { if (!queued) { queued = true; requestAnimationFrame(syncCu
 new MutationObserver(queue).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 queue();
 
-// A focused clickable table row (accounts, recurring…) opens with Enter or Space, like a button. (Transaction rows
-// have their own handler in keyboard.ts, because they open the edit drawer.)
-document.addEventListener('keydown', e => {
-  const t = e.target;
-  if (!(t instanceof HTMLElement) || !t.matches('tr.click[tabindex]:not([data-gid])') || (e.key !== 'Enter' && e.key !== ' ') || e.metaKey || e.ctrlKey || e.altKey) return;
-  e.preventDefault(); t.click();
-});
-
 // The category and budget pills in a transaction row are buttons of their own: Enter or Space on one changes it and doesn't open the row
 document.addEventListener('keydown', e => {
   const t = e.target;
@@ -37,10 +30,47 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); e.stopImmediatePropagation(); t.click();
 }, true);
 
+// Days side by side (the strip above Transactions, a month as a calendar) are one Tab stop, so Tab gets past them in one
+// press. The arrow keys go from day to day (up and down by a week in a calendar: data-arrows has the days in a row), and
+// the day reached shows its tip.
+document.addEventListener('keydown', e => {
+  const t = e.target instanceof HTMLElement ? e.target : null, box = t?.closest<HTMLElement>('[data-arrows]');
+  if (!t || !box || e.metaKey || e.ctrlKey || e.altKey) return;
+  const days = [...box.children], row = +box.dataset.arrows!, open = (x?: Element) => x instanceof HTMLButtonElement && !x.disabled;
+  const step = ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row } as Record<string, number>)[e.key];
+  if (!step && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  let to = step ? days.indexOf(t) + step : e.key === 'Home' ? 0 : days.length - 1;
+  while (days[to] && !open(days[to])) to += step || (e.key === 'Home' ? 1 : -1);
+  (days[to] as HTMLElement | undefined)?.focus();
+}, true);
+document.addEventListener('focusin', e => {
+  const t = e.target instanceof HTMLElement ? e.target : null, box = t?.closest<HTMLElement>('[data-arrows]');
+  if (!t || !box) return;
+  box.querySelectorAll<HTMLElement>('[tabindex="0"]').forEach(x => { if (x !== t) x.tabIndex = -1; });
+  t.tabIndex = 0;
+  if (!t.dataset.tip || !t.matches(':focus-visible')) return;
+  const tip = el('tip'), r = t.getBoundingClientRect();
+  tip.textContent = t.dataset.tip; tip.dataset.src = 'pt'; tip.hidden = false;
+  tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
+  tip.style.top = (r.top - tip.offsetHeight - 10 >= 8 ? r.top - tip.offsetHeight - 10 : r.bottom + 10) + 'px';
+});
+document.addEventListener('focusout', e => { if (e.target instanceof Element && e.target.closest('[data-arrows]')) el('tip').hidden = true; });
+
 // Back from a page the Menu sheet linked to must not leave the sheet open on top of the previous page
 addEventListener('hashchange', () => {
   const d = el('drawer');
-  if (d.classList.contains('open') && d.querySelector('.sheet-search')) closeDrawer();
+  if (d.classList.contains('open') && d.querySelector('.toggles.sheet')) closeDrawer();
+});
+
+// Nor may anything else opened over a page stay on top of the one Back or Forward leads to: the search, What's new, a
+// question (answered with its Cancel) or a sheet. Something typed but not saved stays (features/txform.ts sees to its own).
+// Only entries the router has numbered are ones gone back to; a link to a new page has no state yet.
+addEventListener('popstate', e => {
+  if (!e.state?.n) return;
+  App.closePalette?.(); document.querySelector<HTMLElement>('#confirm[open] .btn[value="no"]')?.click();
+  const news = document.querySelector<HTMLDialogElement>('#whatsNew[open]'); if (news) closeDialog(news);
+  if (el('drawer').classList.contains('open') && !document.getElementById('txForm') && !drawerDirty()) closeDrawer();
 });
 
 // Skip link: jump past the sidebar to the page. (A plain #view link would be read as a route by the router.)
