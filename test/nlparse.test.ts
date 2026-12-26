@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The form itself (and the page it draws into) is not under test: only what the typed text turns into
-vi.mock('../app/src/features/txform', () => ({ collectTx: vi.fn(), renderTxForm: vi.fn() }));
+vi.mock('../app/src/features/txform', () => ({ collectTx: vi.fn(), renderTxForm: vi.fn(), lastUsed: () => ({}) }));
 vi.mock('../app/src/features/polish', () => ({ payeeFill: vi.fn() }));
 
-import { S } from '../app/src/core/base';
+import { App, S } from '../app/src/core/base';
 import type { SplitForm, TxForm } from '../app/src/features/txform';
 import { nlParse } from '../app/src/features/nlparse';
 
@@ -119,6 +119,55 @@ describe('quick add text', () => {
   it('moves money to the one account named after “to”', () => {
     nlParse('move 200 to savings');
     expect(S.form.type).toBe('transfer'); expect(S.form.src).toBe('1'); expect(S.form.dst).toBe('2');
+  });
+  // [type, account or from>to, payee]
+  const cards = [acct('1', 'Robin Maple Checking'), acct('2', 'Robin Maple Savings'), acct('3', 'Robin Zephyr Blue Credit Card', 'ccAsset'),
+    acct('4', 'Jamie Maple Megamart Visa Credit Card', 'ccAsset'), acct('5', 'Jamie Harbor Orchard Credit Card', 'ccAsset')];
+  const withCards = () => {
+    S.lists = { ...S.lists!, own: cards, byId: Object.fromEntries(cards.map(a => [a.id, a])),
+      expense: ['Megamart', 'Orchard', 'Corner Cafe', 'Harbor Freight', 'Zephyr Autopay'].map((name, i) => ({ id: '1' + i, name })) } as never;
+  };
+  const got = () => { const f = S.form; return [f.type, f.type === 'transfer' ? f.src + '>' + f.dst : f.main, f.type === 'transfer' ? '' : f.splits[0].counter]; };
+  const read = (text: string) => { S.form = form(); nlParse(text); return got(); };
+  it.each([
+    ['robin zephyr 10 megamart', '3', 'Megamart'], ['megamart 10', '1', 'Megamart'], ['megamart 10 zephyr', '3', 'Megamart'], ['megamart visa 10 orchard', '4', 'Orchard'],
+    ['megamart visa 10 megamart', '4', 'Megamart'], ['10 megamart on megamart visa', '4', 'Megamart'], ['zephyr 10 bought from megamart', '3', 'Megamart'],
+    ['blue bottle 10', '1', 'Blue Bottle'], ['blue 20 lunch', '3', 'Lunch'], ['blue corner cafe 20', '3', 'Corner Cafe'], ['gift card 20', '1', 'Gift Card'],
+    ['zephyr 10 harbor freight', '3', 'Harbor Freight'], ['zephyr 10 orchard bakery', '3', 'Orchard Bakery'], ['pay megamart 20', '1', 'Megamart'], ['pay rent 900', '1', 'Pay Rent'],
+  ])('reads “%s” as a purchase, though a card has the shop\'s name in its own', (text, account, payee) => {
+    withCards(); expect(read(text)).toEqual(['withdrawal', account, payee]);
+  });
+  it.each([
+    ['checking zephyr 200', '1>3'], ['pay zephyr 200', '1>3'], ['pay zephyr 200 from savings', '2>3'], ['200 from checking to orchard', '1>5'], ['transfer 200 savings to megamart visa', '2>4'],
+    ['checking zephyr 200 payment', '1>3'], ['checking savings 200 rainy day', '1>2'],
+  ])('reads “%s” as money between accounts', (text, accounts) => { withCards(); expect(read(text)).toEqual(['transfer', accounts, '']); });
+  it('does not pay a card from the card used last', () => {
+    withCards(); S.form = { ...form(), main: '4', src: '4' }; nlParse('pay zephyr 200');
+    expect(got()).toEqual(['transfer', '>3', '']);
+  });
+  it('lets a chip be put right, and keeps that while typing goes on', () => {
+    withCards();
+    const tap = (chip: string, pick: string) => {
+      document.body.innerHTML = '<div id="nlChips">' + String(S.form.nlChips) + '</div>';
+      const list = document.querySelector<HTMLSelectElement>(`#nlChips select[aria-label="${chip}"]`)!;
+      list.value = [...list.options].find(o => o.text === pick)!.value; App.nlFix(list);
+    };
+    expect(read('zephyr 10 megamart')).toEqual(['withdrawal', '3', 'Megamart']);
+    tap('Payee', 'Jamie Maple Megamart Visa Credit Card');
+    expect(got()).toEqual(['transfer', '3>4', '']);
+    tap('To', 'Megamart');
+    expect(got()).toEqual(['withdrawal', '3', 'Megamart']);
+    tap('Account', 'Jamie Harbor Orchard Credit Card');
+    expect(got()).toEqual(['withdrawal', '5', 'Megamart']);
+    nlParse('zephyr 10 megamart yesterday');
+    expect(got()).toEqual(['withdrawal', '5', 'Megamart']);
+    nlParse(''); nlParse('zephyr 10 megamart');                 // cleared: nothing is left of it
+    expect(got()).toEqual(['withdrawal', '3', 'Megamart']);
+    expect(read('harbor 9')).toEqual(['withdrawal', '1', 'Harbor Freight']);
+    tap('Payee', 'Harbor');                                     // as typed, not the payee it was taken for
+    expect(got()).toEqual(['withdrawal', '1', 'Harbor']);
+    tap('Payee', 'Jamie Harbor Orchard Credit Card');
+    expect(got()).toEqual(['withdrawal', '5', '']);
   });
   it('leaves an existing transaction alone', () => {
     S.form = { ...form(), id: '9' }; nlParse('12 starbucks');
