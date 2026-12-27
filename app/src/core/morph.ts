@@ -11,6 +11,7 @@
    Text that moves (odometer strips, and on an ordinary monitor rows and cards: carry in motion.ts) is placed in whole
    device pixels by JS, never by a CSS transition or between pixels: Chrome on Windows draws text that is mid-transition
    blurred until it settles. */
+import { shapeBar } from './barshape';
 import { type Places, letGo, moveFrom, places, resettle } from './motion';
 
 const RM = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -293,6 +294,12 @@ function tweenAttr(a: string, b: string): ((p: number) => string) | null {
   const x = na.map(Number), y = nb.map(Number);
   return p => parts.reduce((s, part, i) => s + part + (i < y.length ? +(x[i] + (y[i] - x[i]) * p).toFixed(2) : ''), '');
 }
+const isBar = (k: Element) => k.matches('path.bar[width]');
+const attrsFor = (k: Element) => isBar(k) ? ATTRS.filter(a => a !== 'd') : ATTRS;
+function setAll(tw: [Element, string, (p: number) => string][], p: number) {
+  tw.forEach(([k, a, f]) => k.setAttribute(a, f(p)));
+  new Set(tw.map(t => t[0]).filter(isBar)).forEach(shapeBar);
+}
 // Parts paired by name: shared ones move from where they were, new ones fade in when the wave arrives, and the old
 // month's parts that are gone stay (as copies) until then and fade out. A label keeps its old words until then too.
 function morphKeyed(v: SVGSVGElement, old: NonNullable<SvgSnap['keyed']>, delay: number, dur: number) {
@@ -300,7 +307,7 @@ function morphKeyed(v: SVGSVGElement, old: NonNullable<SvgSnap['keyed']>, delay:
   v.querySelectorAll('[data-mk]').forEach(k => {
     const key = k.getAttribute('data-mk')!, o = old.get(key); seen.add(key);
     if (!o) { k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, easing: 'ease', fill: 'backwards' }); return; }
-    ATTRS.forEach(a => { const now = k.getAttribute(a); if (now == null || o.attrs[a] == null) return; const f = tweenAttr(o.attrs[a], now); if (f) tw.push([k, a, f]); });
+    attrsFor(k).forEach(a => { const now = k.getAttribute(a); if (now == null || o.attrs[a] == null) return; const f = tweenAttr(o.attrs[a], now); if (f) tw.push([k, a, f]); });
     if (k.tagName === 'text' && k.textContent !== o.node.textContent && delay > 0) {
       words.push([k, [...k.childNodes]]); k.replaceChildren(...[...o.node.childNodes].map(n => n.cloneNode(true)));
     }
@@ -312,13 +319,13 @@ function morphKeyed(v: SVGSVGElement, old: NonNullable<SvgSnap['keyed']>, delay:
     g.setAttribute('pointer-events', 'none'); v.appendChild(g); gone.push(g);
     g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay, easing: 'ease', fill: 'forwards' }).finished.catch(() => {}).then(() => g.remove());
   });
-  tw.forEach(([k, a, f]) => k.setAttribute(a, f(0)));
+  setAll(tw, 0);
   lift(v);
   own(v, 'svg', now => {
     const p = v.isConnected ? Math.min(1, Math.max(0, now - t0) / dur) : 1, e = glide(p);
     if (p >= 1) drop(v);
     if (words.length && (now >= t0 || !v.isConnected)) { words.forEach(([k, ns]) => { k.replaceChildren(...ns); if (v.isConnected) k.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 220, easing: 'ease' }); }); words.length = 0; }
-    tw.forEach(([k, a, f]) => k.setAttribute(a, f(e)));
+    setAll(tw, e);
     if (p >= 1) gone.forEach(g => g.remove());
     return p < 1;
   });
@@ -336,17 +343,17 @@ function morphSvg(v: SVGSVGElement, old: SvgSnap, delay = 0, dur = 560) {
   kids.forEach(k => {
     const t = k.tagName, j = seen[t] = (seen[t] ?? -1) + 1, from = was[t] && was[t][j];
     if (!from) { fresh.push(k); return; }
-    ATTRS.forEach(a => { const now = k.getAttribute(a); if (now == null || from[a] == null) return; const f = tweenAttr(from[a], now); if (f) tw.push([k, a, f]); });
+    attrsFor(k).forEach(a => { const now = k.getAttribute(a); if (now == null || from[a] == null) return; const f = tweenAttr(from[a], now); if (f) tw.push([k, a, f]); });
   });
   fresh.forEach(k => k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 200 + delay, easing: 'ease', fill: 'backwards' }));
   if (!tw.length) return;
-  tw.forEach(([k, a, f]) => k.setAttribute(a, f(0)));
+  setAll(tw, 0);
   const t0 = performance.now() + delay;
   lift(v);
   own(v, 'svg', now => {
     const p = v.isConnected ? Math.min(1, Math.max(0, now - t0) / dur) : 1, e = glide(p);
     if (p >= 1) drop(v);
-    tw.forEach(([k, a, f]) => k.setAttribute(a, f(e)));
+    setAll(tw, e);
     return p < 1;
   });
 }

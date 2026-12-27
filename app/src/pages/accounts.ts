@@ -1,4 +1,5 @@
 import { Html, html, htmlList } from '../core/html';
+import { barAttrs } from '../core/barshape';
 import { api, getAll } from '../core/api';
 import { arrive, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
@@ -274,8 +275,8 @@ function payeePanel(a: Account, groups: Group[]) {
     const h = (H - pb - 8) * x.v / max;
     return html`<g class="pt" data-tip="${x.label + ' · ' + money(x.v)}"${
       x.v ? html` data-go="${'#/account/' + a.id + '?start=' + x.key + '-01&end=' + x.end}"` : ''}><rect x="${(i * bw).toFixed(1)}" y="0" width="${
-      bw.toFixed(1)}" height="${H - pb}" fill="transparent"/><rect x="${(i * bw + bw * .18).toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${
-      (bw * .64).toFixed(1)}" height="${Math.max(h, x.v ? 2 : 0).toFixed(1)}" rx="3" fill="${inc ? 'var(--good)' : 'var(--spend)'}" opacity="${
+      bw.toFixed(1)}" height="${H - pb}" fill="transparent"/><path class="bar" ${
+      barAttrs(i * bw + bw * .18, H - pb - Math.max(h, x.v ? 2 : 0), bw * .64, Math.max(h, x.v ? 2 : 0))} fill="${inc ? 'var(--good)' : 'var(--spend)'}" opacity="${
       i === 11 ? 1 : .7}"/><text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${W < 960 ? x.label.slice(0, 1) : x.label}</text></g>`;
   }));
   const stat = (label: string, v: unknown) => html`<div><div class="eyebrow">${label}</div><div class="num" style="font-size:18px">${v}</div></div>`;
