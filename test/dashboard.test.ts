@@ -7,7 +7,7 @@ const save = (v: unknown) => localStorage.setItem('money.dash', JSON.stringify(v
 describe('which Overview cards are on', () => {
   beforeEach(() => localStorage.clear());
   it('starts a new Overview with the bento tiles', () => {
-    expect(['networth', 'safe', 'spent', 'earned', 'insights', 'spending', 'budgets', 'bills', 'attention', 'cashflow'].every(tileOn)).toBe(true);
+    expect(['networth', 'safe', 'spent', 'earned', 'insights', 'spending', 'budgets', 'bills', 'cashflow'].every(tileOn)).toBe(true);
     expect(['payees', 'heatmap', 'pace', 'trends'].some(tileOn)).toBe(false);
   });
   it('starts a layout from before the bento over, keeping each tile’s settings', () => {

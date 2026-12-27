@@ -63,7 +63,7 @@ const PREVIEWS: Record<string, () => Html> = {
   spending: () => donut(), payees: () => donut([28, 22, 20, 16, 14]), income: () => donut([62, 26, 12]),
   budgets: () => svg(html`${head()}${ring(50, 66, 22, 72, 'var(--good)')}${ring(110, 66, 22, 96, 'var(--warn)')}${ring(170, 66, 22, 30, 'var(--good)')}`),
   goals: () => list(3, true), loans: () => list(3, true), trends: () => list(4, true),
-  bills: () => list(4), recent: () => list(4), cash: () => list(4), cards: () => list(3), attention: () => list(3),
+  bills: () => list(4), recent: () => list(4), cash: () => list(4), cards: () => list(3),
   cashflow: () => bars(true), savings: () => bars(false), networth: () => line(false), pace: () => line(true),
   heatmap: calendar, flow, insights: () => cards(3),
   spent: () => stat('color-mix(in srgb, var(--text) 50%, transparent)', html`${htmlList([20, 24, 30, 22, 20, 40].map((h, i) => html`<rect x="${120 + i * 12}" y="${100 - h}" width="9" height="${h}" rx="2" fill="${i === 5 ? 'var(--accent)' : faint}"/>`))}`),

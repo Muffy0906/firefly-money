@@ -265,9 +265,18 @@ describe('the rest of the app', () => {
     } finally { delete (view() as any).clientWidth; }
   });
   it('hides an insight for good', async () => {
-    await open(''); await until(() => document.querySelector('.insight')); const c = document.querySelector<HTMLElement>('.insight')!, id = c.dataset.ins!;
+    await open(''); await until(() => document.querySelector('.insight .x')); const c = document.querySelector('.insight .x')!.closest<HTMLElement>('.insight')!, id = c.dataset.ins!;
     App.hideInsight(c.querySelector('button') || c); expect(LSget('insightsHidden')[id]).toBeGreaterThan(0);
     expect(document.querySelector('.insight[data-ins="' + id + '"]')).toBeNull();
+  });
+  it('shows bills, budgets and trends in one Alerts strip, urgent first, the rest behind "more"', async () => {
+    localStorage.removeItem('money.insightsHidden'); await open(''); await until(() => document.querySelector('.alerts .insight .x'));
+    const box = document.querySelector<HTMLElement>('.alerts')!, cards = [...box.querySelectorAll('.insight')], closed = () => box.querySelectorAll('.extra-alert').length;
+    expect(document.querySelector('.w[data-w="attention"]')).toBeNull();
+    expect(cards.length - closed()).toBeLessThanOrEqual(3); expect(closed()).toBeGreaterThan(0);
+    expect(cards[0].querySelector('.x')).toBeNull();      // a to-do comes first, and can't be dismissed
+    const more = box.querySelector<HTMLElement>('.panel-head .link')!; expect(more.textContent).toBe(closed() + ' more');
+    App.alertsMore(more); expect(box.classList.contains('open')).toBe(true); expect(more.textContent).toBe('Show less'); App.alertsMore(more);
   });
   it('adds older months to the Timeline', async () => {
     history.replaceState(null, '', '#/timeline'); S.pageKey = ''; await App.reload(); const n = () => view().querySelectorAll('#tl > li').length; await until(() => n() > 1); const was = n(); App.tlMore(); await until(() => n() > was);
