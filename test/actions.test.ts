@@ -269,14 +269,12 @@ describe('the rest of the app', () => {
     App.hideInsight(c.querySelector('button') || c); expect(LSget('insightsHidden')[id]).toBeGreaterThan(0);
     expect(document.querySelector('.insight[data-ins="' + id + '"]')).toBeNull();
   });
-  it('shows bills, budgets and trends in one Alerts strip, urgent first, the rest behind "more"', async () => {
+  it('shows bills, budgets and trends in one Alerts row, urgent first, all of them to scroll through', async () => {
     localStorage.removeItem('money.insightsHidden'); await open(''); await until(() => document.querySelector('.alerts .insight .x'));
-    const box = document.querySelector<HTMLElement>('.alerts')!, cards = [...box.querySelectorAll('.insight')], closed = () => box.querySelectorAll('.extra-alert').length;
+    const box = document.querySelector<HTMLElement>('.alerts')!, cards = [...box.querySelectorAll('.insight')];
     expect(document.querySelector('.w[data-w="attention"]')).toBeNull();
-    expect(cards.length - closed()).toBeLessThanOrEqual(3); expect(closed()).toBeGreaterThan(0);
+    expect(cards.length).toBeGreaterThan(3); expect(box.querySelector('.panel-head button')).toBeNull();
     expect(cards[0].querySelector('.x')).toBeNull();      // a to-do comes first, and can't be dismissed
-    const more = box.querySelector<HTMLElement>('.panel-head .link')!; expect(more.textContent).toBe(closed() + ' more');
-    App.alertsMore(more); expect(box.classList.contains('open')).toBe(true); expect(more.textContent).toBe('Show less'); App.alertsMore(more);
   });
   it('adds older months to the Timeline', async () => {
     history.replaceState(null, '', '#/timeline'); S.pageKey = ''; await App.reload(); const n = () => view().querySelectorAll('#tl > li').length; await until(() => n() > 1); const was = n(); App.tlMore(); await until(() => n() > was);

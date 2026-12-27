@@ -1068,10 +1068,14 @@
   .dh-txt { min-width: 0; }
   /* ---------- Insight cards ---------- */
   main#view { min-width: 0; }
-  .insights { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap); }
-  .alerts:not(.open) .extra-alert { display: none; }
+  /* one row, scrolled sideways: three to a view (one and a peek at the next when narrow) */
+  .insights { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: var(--card-gap); margin: -8px -48px -72px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 48px;
+    scrollbar-width: none; padding: 8px 48px 72px; pointer-events: none; }       /* side and bottom room so card shadows aren't cut into a dark band at the scroller edge; the margins cancel it out */
+  .insights > .insight { pointer-events: auto; }
+  .insights::-webkit-scrollbar { display: none; }
+  .insights:has(> :only-child) { grid-auto-columns: 100%; }
   .alerts > .panel-head { margin-bottom: 16px; }
-  @container (min-width: 700px) { .insights { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container (min-width: 700px) { .insights, .insights:has(> :only-child) { grid-auto-columns: calc((100% - 2 * var(--card-gap)) / 3); } }
   .insight { --tone: var(--muted); position: relative; scroll-snap-align: start; display: flex; gap: 12px; align-items: flex-start; text-decoration: none;
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 40px 16px 16px; transition: border-color var(--t-hover), transform var(--t-hover); }
   .insight:hover { border-color: color-mix(in srgb, var(--tone) 55%, var(--line)); transform: translateY(-1px); }
@@ -3824,6 +3828,7 @@ html[data-theme="soft"] .track { background: var(--well); border-radius: 999px; 
 html[data-theme="soft"] :is(.ag-c, .hm-cell, .legend i, .panel i) { border-radius: 999px; }
 html[data-theme="soft"] :is(rect.band, rect.sk-node) { rx: 12px; ry: 12px; }
 html[data-theme="soft"] :is(.side, .tabbar, .insight, .side-search) svg rect { rx: 5px; ry: 5px; }
+html[data-theme="soft"] .insights { margin-top: -28px; padding-top: 28px; }    /* room for the soft shadows above the row */
 html[data-theme="soft"] .insight .ic { position: relative; width: 46px; height: 46px; color: var(--accent); background: var(--panel); border: 1px solid var(--rim); border-radius: 50%; box-shadow: var(--up-s); }
 html[data-theme="soft"] .insight .ic::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; box-shadow: var(--in-s); }
 

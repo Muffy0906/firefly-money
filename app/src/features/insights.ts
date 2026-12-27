@@ -1,5 +1,5 @@
 import { type Html, html, htmlList } from '../core/html';
-import { App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
+import { App, type Period, absDiff, arr, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
 import { ICON_X } from '../core/dom';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, ordinal } from '../core/lists';
@@ -128,32 +128,17 @@ async function insightCards({ cur: period, future, budgets, limits, cards, trend
   return out.filter(x => !hidden[x.id]).sort((a, b) => b.score - a.score).slice(0, max || 4)
     .map(x => ({ ...x, hide: true, rank: x.ic === 'card' ? 2 : x.ic === 'budget' ? 3 : 9 }));
 }
-// How many show before "N more": one row of three, or two on a narrow screen
-const shownAtOnce = () => ((el('view') || {}).clientWidth || innerWidth) < 700 ? 2 : 3;
-let open = false;
 export function alertsPanel(alerts: Alert[], gaps: boolean) {
   const note = gaps ? html`<p class="lead sorry">Not everything could be checked. <button type="button" class="link" data-onclick="App.reload()">Try again</button></p>` : '';
   if (!alerts.length) return html`<section class="panel quiet alerts-none"><h2>Alerts</h2>${note || html`<p class="all-clear"><span aria-hidden="true">✓</span> All caught up</p>`}</section>`;
-  const list = [...alerts].sort((a, b) => a.rank - b.rank || (b.score || 0) - (a.score || 0)), n = shownAtOnce(), more = list.length - n;
-  return html`<div class="alerts${open ? ' open' : ''}"><div class="panel-head"><h2>Alerts</h2><button type="button" class="link" data-onclick="App.alertsMore(this)"${
-    more > 0 ? '' : ' hidden'}>${open ? 'Show less' : more + ' more'}</button></div>${note}<div class="insights" id="insights">${htmlList(list.map((x, i) =>
-    html`<div class="insight${x.tone ? ' t-' + x.tone : ''}${i < n ? '' : ' extra-alert'}" data-ins="${x.id}"${
+  const list = [...alerts].sort((a, b) => a.rank - b.rank || (b.score || 0) - (a.score || 0));
+  return html`<div class="alerts"><div class="panel-head"><h2>Alerts</h2></div>${note}<div class="insights" id="insights">${htmlList(list.map(x =>
+    html`<div class="insight${x.tone ? ' t-' + x.tone : ''}" data-ins="${x.id}"${
       x.report ? html` data-onclick="App.reportMonth(${x.report[0]},${x.report[1]})"` : html` data-onclick="App.go('${x.href}')"`}><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${
       INS_ICON[x.ic]}</svg></span><span><a class="t open-row" href="${x.href}"${
       x.report ? html` data-onclick="event.stopPropagation();event.preventDefault();App.reportMonth(${x.report[0]},${x.report[1]})"` : html` data-onclick="event.stopPropagation()"`}>${x.title}</a><div class="d">${x.detail}</div></span>${
       x.hide ? html`<button class="x" type="button" aria-label="Dismiss" title="Hide this" data-onclick="event.stopPropagation();App.hideInsight(this)">${ICON_X}</button>` : ''}</div>`))
     }</div></div>`;
-}
-// Which cards are past the fold, and what the button says, after one is opened or dismissed
-function fold(box: HTMLElement) {
-  const n = shownAtOnce(), cards = [...box.querySelectorAll<HTMLElement>('.insight')], b = box.querySelector<HTMLElement>('.panel-head .link')!;
-  cards.forEach((c, i) => c.classList.toggle('extra-alert', i >= n));
-  box.classList.toggle('open', open);
-  b.hidden = cards.length <= n; b.textContent = open ? 'Show less' : cards.length - n + ' more';
-}
-function alertsMore(b: HTMLElement) {
-  const box = b.closest<HTMLElement>('.alerts')!;
-  rearrange(document.querySelectorAll<HTMLElement>('#dash .w[data-w]'), () => { open = !open; fold(box); });
 }
 function hideInsight(btn: HTMLElement) {
   const card = btn.closest<HTMLElement>('.insight')!, id = card.dataset.ins!, box = card.closest<HTMLElement>('.alerts')!;
@@ -161,13 +146,12 @@ function hideInsight(btn: HTMLElement) {
   Object.keys(hidden).forEach(k => { if (Date.now() - hidden[k] > 100 * 864e5) delete hidden[k]; });
   LS.set('insightsHidden', hidden);
   // (the other alerts take its place, and the cards under them its height; the last one takes the whole strip along)
-  rearrange(document.querySelectorAll<HTMLElement>('#dash .w[data-w], #insights > .insight'), () => { card.remove(); if (box.querySelector('.insight')) fold(box); else (box.closest('#dash > .w') || box).remove(); });
+  rearrange(document.querySelectorAll<HTMLElement>('#dash .w[data-w], #insights > .insight'), () => { card.remove(); if (!box.querySelector('.insight')) (box.closest('#dash > .w') || box).remove(); });
 }
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
   insightCards,
-  alertsMore,
   hideInsight,
 };
 Object.assign(App, methods);

@@ -36,6 +36,13 @@ describe('card spacing scale', () => {
   });
 });
 
+describe('alerts row', () => {
+  it('scrolls sideways, with side and bottom room so card shadows are not clipped', () => {
+    expect(css).toMatch(/\.insights \{[^}]*grid-auto-flow: column;[^}]*margin: -8px -48px -72px; overflow-x: auto;[^}]*scroll-padding-inline: 48px;[^}]*padding: 8px 48px 72px/);
+    expect(css).toMatch(/\.insights > \.insight \{ pointer-events: auto; \}/);
+  });
+});
+
 describe('transaction rows share column tracks', () => {
   it('never sizes a feed column to its own row content', () => {
     for (const sel of ['.tbl.feed', '.tbl.feed.has-sel']) {
