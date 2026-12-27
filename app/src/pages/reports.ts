@@ -30,10 +30,11 @@ async function balancesOn(own: Account[], date: string): Promise<(number | null)
 
 /* ================= Reports =================
    The month picked in the app, with what one month can say (features/monthreport.ts), or a longer range from the address:
-   preset=last-3, this-year, last-year or last-12, or start and end dates */
+   preset=this-quarter, last-quarter, last-3, this-year, last-year or last-12, or start and end dates */
 export function reportRange(q: Record<string, string>): Range & { preset: string, month?: Month } {
-  const [y, m] = nowMonth();
+  const [y, m] = nowMonth(), q1 = m - m % 3;      // the first month of this calendar quarter
   const P: Record<string, string[]> = {
+    'this-quarter': [monthRange(y, q1).start, monthRange(y, q1 + 2).end], 'last-quarter': [monthRange(y, q1 - 3).start, monthRange(y, q1 - 1).end],
     'this-month': [monthRange(y, m).start, monthRange(y, m).end], 'last-month': [monthRange(y, m - 1).start, monthRange(y, m - 1).end],
     'last-3': [monthRange(y, m - 2).start, monthRange(y, m).end], 'this-year': [y + '-01-01', y + '-12-31'],
     'last-year': [(y - 1) + '-01-01', (y - 1) + '-12-31'], 'last-12': [monthRange(y, m - 11).start, monthRange(y, m).end],
@@ -254,7 +255,7 @@ VIEWS.reports = async (r, paint) => {
         }">By month</a><button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-haspopup="dialog"${
         off}>${PRESETS[R.preset] || 'Custom dates'}${ICON_DOWN}</button>`
     }<div class="report-when">${
-    presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${
+    presetBtn('this-quarter', 'This quarter')}${presetBtn('last-quarter', 'Last quarter')}${presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${
     presetBtn('last-12', 'Last 12 months')}<button type="button" class="btn small${
     R.preset || M ? '' : ' primary'}" data-onclick="App.reportCustom()">Custom…</button></div><form class="range" id="reportRange"${
     R.preset || M ? ' hidden' : ''} data-onsubmit="event.preventDefault();App.reportsRange(this)"><input type="date" name="s" value="${
@@ -403,7 +404,7 @@ VIEWS.reports = async (r, paint) => {
   });
   await each.settle();
 };
-const PRESETS: Record<string, string> = { 'last-3': 'Last 3 months', 'this-year': 'This year', 'last-year': 'Last year', 'last-12': 'Last 12 months' };
+const PRESETS: Record<string, string> = { 'this-quarter': 'This quarter', 'last-quarter': 'Last quarter', 'last-3': 'Last 3 months', 'this-year': 'This year', 'last-year': 'Last year', 'last-12': 'Last 12 months' };
 function reportPeriod() {
   const { q } = parseHash(), R = reportRange(q), cmp = q.cmp || '', month = !!R.month && !R.preset;
   const go = (preset: string) => () => { location.hash = hashWith({ preset, start: '', end: '' }); };
