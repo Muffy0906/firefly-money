@@ -2012,6 +2012,11 @@
   .txbar .search input { border-radius: var(--r-pill); }
   .txbar .tabs { margin: 0; flex: none; }
   .txbar .selall { margin-left: auto; }
+  /* beside the side menu the row can be too narrow for both: the search then keeps a usable width and the kinds go under it */
+  @media (min-width: 901px) {
+    .txbar { flex-wrap: wrap; }
+    .txbar .search { flex: 1 1 240px; min-width: 240px; max-width: 340px; }
+  }
   .daycards tbody.day { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: clip; margin-bottom: 12px;
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 14px); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .daycards .tbl.feed tr.dayhead { position: static; }
@@ -2467,6 +2472,26 @@
     .tl-year, .tl-end { text-align: center; }
     .tl-end { padding: 28px 0 8px; --dy: 7px; }
     .tl-end::before { height: 7px; }
+  }
+  /* Sideways, where a window has room for a row of cards above the line and one below. Each month is two columns wide
+     and starts one column after the one before (--col), so the two rows interlock. */
+  @media screen and (min-width: 1000px) and (min-height: 800px) {
+    #tl { display: grid; grid-template-rows: auto 56px auto; grid-auto-columns: 190px; max-width: none; margin: -16px -24px 0; padding: 24px 24px 40px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    #tl > li { grid-row: 1 / 4; grid-column: var(--col) / span 2; display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); width: auto; margin: 0; padding: 0 8px; pointer-events: none; }
+    #tl > li > * { grid-column: 1; pointer-events: auto; }
+    #tl > li::before { grid-area: 2 / 1; position: static; align-self: center; width: auto; height: 2px; margin: 0 -8px; }
+    #tl > li:first-child::before, #tl > .tl-item[style="--col:1"]::before { margin-left: 50%; }
+    #tl > .tl-new { animation: none; }      /* only the card rises: a moving month would put the next one's line over its dot */
+    #tl > .tl-new .tl-card.panel { animation: riseIn .45s var(--ease-out) both; }
+    #tl > .tl-year { display: none; }       /* every month names its year */
+    #tl .tl-card.panel { align-self: end; grid-row: 1; }
+    #tl > .r .tl-card.panel { align-self: start; grid-row: 3; }
+    #tl .tl-dot { position: relative; grid-row: 2; place-self: center; top: auto; left: auto; margin: 0; }
+    #tl .tl-date { position: static; transform: none; grid-row: 2; place-self: end center; white-space: nowrap; }
+    #tl > .r .tl-date { align-self: start; }
+    #tl .tl-date strong { display: inline; margin-right: 4px; font-size: var(--fs-base); line-height: 16px; }
+    #tl > .tl-end::before { margin-right: 50%; }
+    #tl > .tl-end p { grid-row: 3; align-self: start; margin-left: calc(50% - 7px); text-align: left; }      /* clear of the last month */
   }
   /* the Overview's Net worth heading opens the timeline */
   .nw-tl { display: inline-flex; align-items: center; gap: 1px; color: var(--muted); text-decoration: none; }
@@ -3845,12 +3870,14 @@ html[data-theme="soft"] .chip.bad { background: color-mix(in srgb, var(--alarm) 
 
 /* Transactions: the search matches the switcher beside it */
 html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; height: 54px; }
-@media (max-width: 700px) {
-  html[data-theme="soft"] .cards .w[data-w="insights"] .insights { margin-top: -28px; padding-top: 28px; }    /* room for the shadows of the cards above */
+@media (max-width: 900px) {   /* the width the search folds at, above */
   /* round only while folded: in use it takes the row, as in the other themes */
   html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) { flex: 0 0 54px; width: 54px; min-width: 54px; height: 54px; }
   html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) input { width: 54px; min-width: 54px; }
   html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) > svg { left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
+}
+@media (max-width: 700px) {
+  html[data-theme="soft"] .cards .w[data-w="insights"] .insights { margin-top: -28px; padding-top: 28px; }    /* room for the shadows of the cards above */
   html[data-theme="soft"] .txbar .tabs { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0; }
   html[data-theme="soft"] .txbar .tabs a { padding-inline: 12px; font-size: 14px; }
 }
