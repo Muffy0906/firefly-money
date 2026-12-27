@@ -308,6 +308,8 @@
   details.folding::details-content { content-visibility: visible; }
   .set-more > summary > :first-child { flex: 1; }
   .set-body { padding: 0 0 16px; }
+  .set-visits { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 8px 0 0; font-size: var(--fs-sm); }
+  .set-visits dd { margin: 0; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .set-body > p.sub-s { line-height: 1.45; }
   /* Customize: colour wells and sliders in the Appearance group */
   .set-ctl input[type=color] { -webkit-appearance: none; appearance: none; width: 44px; height: 30px; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: none; cursor: pointer; }
@@ -1070,11 +1072,10 @@
   main#view { min-width: 0; }
   /* one row, scrolled sideways: three to a view (one and a peek at the next when narrow) */
   .insights { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: var(--card-gap); margin: -8px -48px -72px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 48px;
-    scrollbar-width: none; padding: 8px 48px 72px; pointer-events: none; }       /* side and bottom room so card shadows aren't cut into a dark band at the scroller edge; the margins cancel it out */
-  .insights > .insight { pointer-events: auto; }
+    scrollbar-width: none; padding: 8px 48px 72px; }       /* side and bottom room so card shadows aren't cut into a dark band at the scroller edge; the margins cancel it out */
   .insights::-webkit-scrollbar { display: none; }
   .insights:has(> :only-child) { grid-auto-columns: 100%; }
-  .alerts > .panel-head { margin-bottom: 16px; }
+  .alerts > .panel-head { margin-bottom: 16px; position: relative; z-index: 1; }     /* above the row's shadow room, so "N more" takes its taps */
   .alerts.open .insights { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
   @container (min-width: 700px) { .insights, .insights:has(> :only-child) { grid-auto-columns: calc((100% - 2 * var(--card-gap)) / 3); } }
   @container (min-width: 700px) { .alerts.open .insights { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-columns: auto; } }
@@ -1097,6 +1098,18 @@
   .editor-row .x { width: 28px; height: 28px; padding: 0; border-radius: 50%; } .editor-row .x svg { width: 13px; height: 13px; }
   .calpop .ch button { width: 32px; height: 28px; padding: 0; } .calpop .ch button svg { width: 14px; height: 14px; }
   .insight .x { padding: 0; } .insight .x svg { width: 11px; height: 11px; }
+  /* Phones: short alerts. In the sideways row one long alert would stretch them all, so a title gets two lines and
+     its detail one; "N more" shows them in full. (.insights in the icon's rule outweighs Soft's larger one.) */
+  @container (max-width: 699px) {
+    .alerts > .panel-head { margin-bottom: 8px; }
+    .insight { gap: 12px; padding: 8px 32px 8px 8px; }
+    .alerts .insights .insight .ic { width: 34px; height: 34px; }
+    .insight > span:not(.ic) { min-width: 0; }
+    .insight .t { font-size: var(--fs-sm); }
+    .insight .x { top: calc(50% - 12px); right: 4px; }
+    .alerts:not(.open) .insight .t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .alerts:not(.open) .insight .d { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  }
   .round svg { width: 14px; height: 14px; } .month .round svg { width: 15px; height: 15px; }
   /* ---------- Part 2: widgets, sheets, pickers, charts ---------- */
   .cards .w { break-inside: avoid; display: inline-block; width: 100%; margin-bottom: var(--card-gap); vertical-align: top; }
@@ -2723,7 +2736,7 @@
 
 /* ---------- Touch targets: small controls get a larger invisible hit area on touch screens (about 44px), with no change to how they look ---------- */
 @media (pointer: coarse) {
-  :is(.ask-examples .chip, .seg.mini button, .insight .x, .dbars .db, .part .name a, #view button.link, #view .panel-head a.link) { position: relative; }
+  :is(.ask-examples .chip, .seg.mini button, .dbars .db, .part .name a, #view button.link, #view .panel-head a.link) { position: relative; }
   :is(.ask-examples .chip, .seg.mini button, .insight .x, .dbars .db, .part .name a, #view button.link, #view .panel-head a.link)::after { content: ""; position: absolute; }
   .ask-examples .chip::after { inset: -7px 0; }
   .seg.mini button::after { inset: -9px -3px; }
@@ -3708,10 +3721,11 @@ html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --ac
   --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
 /* Soft at night: the same light from the same corner, only dimmer. The lit side is a little lighter than the page, never a glow */
 html[data-theme="soft"][data-tone="dark"],
-html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #eef2f7; --muted: #b9c5d6; --accent: #a9c0dc; --on-accent: #141c27;
+html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #f2f5fc; --muted: #bbc8e2; --accent: #7db0ff; --on-accent: #0b1730;
   --panel: #272f3b; --deep: #1a2029; --well: #1a2029;
   --line: #36404f; --faint: #2e3745; --hi: color-mix(in srgb, var(--bg), #ffffff 7%); --lo: #11151c; --rim: rgba(255, 255, 255, .06);
-  --good: #35c281; --spend: #829ab9; --income: #bccbdd; --warn: #f0a030; --alarm: #ff5c66; --good-t: #62dca0; --alarm-t: #ff9d9d; --warn-t: #f6c26a; color-scheme: dark; }
+  --good: #1fd68b; --spend: #5a85d8; --income: #a3c8ff; --warn: #ffab1f; --alarm: #ff4d64; --good-t: #4deaa6; --alarm-t: #ff97a3; --warn-t: #ffc85a;
+  --s2: #5c93ff; --s3: #b274ff; --s4: #ff6b95; --s5: #2ed0ef; color-scheme: dark; }
 /* a background you pick: the other shades are mixed from it */
 html[data-theme="soft"][style*="--bg"] { --panel: color-mix(in srgb, var(--bg) 70%, #ffffff); --deep: color-mix(in srgb, var(--bg), #23324a 4%); --well: color-mix(in srgb, var(--bg), #23324a 5%); --line: color-mix(in srgb, var(--bg), #23324a 11%); --lo: color-mix(in srgb, var(--bg) 61%, #3b557f); }
 /* a dark background of your own: the lit side has to stay dim */
@@ -4225,3 +4239,10 @@ input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 /* Upright bars made of boxes, shaped like the drawn ones (core/barshape.ts). `html` outweighs a theme that rounds every <i> in a card */
 html :is(.dbars .db i, .st-months i, .wn-days i) { border-radius: var(--r-bar) var(--r-bar) 0 0; }
+
+/* iPhone: the see-through label over what can tick (core/haptics.ts). Its switch is never under the finger itself: Safari
+   takes a touch on one for its own, and the page couldn't be scrolled from there */
+:where([data-lid]) { position: relative; isolation: isolate; }
+html .haptic-lid { all: unset; position: absolute; inset: 0; z-index: 9; border-radius: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html .haptic-lid.over { position: absolute; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); z-index: 1; }
+html .haptic-lid > input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }

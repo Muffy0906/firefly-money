@@ -8,7 +8,7 @@
 
 const KEEP_CLASS = ['msliding', 'pin', 'pilled', 'hasamt', 'enter', 'anim', 'calm', 'sizing'];       // (the last three: a page still coming in, core/turn.ts)
 // Attributes the page's own code puts on an element after it is drawn (a swipe bound to a row): never taken off
-const KEEP_ATTR = new Set(['data-sw']);
+const KEEP_ATTR = new Set(['data-sw', 'data-lid']);
 const keyOf = (n: Node) => {
   if (n.nodeType !== 1) return '';
   const e = n as HTMLElement, d = e.dataset || {};
@@ -20,10 +20,11 @@ const waits = (n: Node) => (n as Element).classList?.contains('sk');
 const compatible = (a: Node, b: Node) => a.nodeType === b.nodeType && (a.nodeType !== 1 || ((a as Element).tagName === (b as Element).tagName && waits(a) === waits(b))) && keyOf(a) === keyOf(b);
 const isField = (e: Element): e is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement => /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
 // What the page can be told to leave be
-const FROZEN = '.mghost, .opill, .swipe-hint, .leaflet-container, [data-nopatch]';     // (.opill: the pill behind a tab or segment, put there by features/pill.ts; .swipe-hint: features/phone.ts)
+const FROZEN = '.haptic-lid, .mghost, .opill, .swipe-hint, .leaflet-container, [data-nopatch]';     // (.haptic-lid: core/haptics.ts; .opill: the pill behind a tab or segment, put there by features/pill.ts; .swipe-hint: features/phone.ts)
 
 function patchAttrs(a: Element, b: Element) {
-  const turn = a instanceof HTMLElement && a.hasAttribute('style') ? a.style.getPropertyValue('--i') : '';       // its turn in the page's entrance
+  // its turn in the page's entrance, and the name its iPhone label finds it by (core/haptics.ts)
+  const own = a instanceof HTMLElement && a.hasAttribute('style') ? ['--i', 'anchor-name'].map(k => [k, a.style.getPropertyValue(k)]).filter(([, v]) => v) : [];
   for (const n of a.getAttributeNames()) {
     if (b.hasAttribute(n) || KEEP_ATTR.has(n)) continue;
     if (n === 'class') { const keep = KEEP_CLASS.filter(c => a.classList.contains(c)); a.setAttribute('class', keep.join(' ')); if (!keep.length) a.removeAttribute('class'); continue; }
@@ -38,7 +39,7 @@ function patchAttrs(a: Element, b: Element) {
     if (n === 'open' && a.tagName === 'DETAILS') continue;
     a.setAttribute(n, v);
   }
-  if (turn) (a as HTMLElement).style.setProperty('--i', turn);
+  for (const [k, v] of own) (a as HTMLElement).style.setProperty(k, v);
 }
 // A field the person is in, or has changed, keeps what they typed; an untouched one follows the new drawing
 function patchField(a: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, b: Element) {

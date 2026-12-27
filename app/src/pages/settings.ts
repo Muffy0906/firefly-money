@@ -3,11 +3,11 @@ import { AuthError, CACHE, PAGES, api, clearCache, getAll, type ApiError } from 
 import { arrive, waitNum } from '../core/arrive';
 import { withAuth } from '../core/auth';
 import { PROBLEMS, problemReport } from '../core/errors';
-import { App, cycleDay, el, fmtD, fmtDate, isoDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
+import { App, cycleDay, el, fmtD, fmtDate, money, monthRange, nowMonth, num, S, todayIso, weekStart } from '../core/base';
 import { NAV_GROUPS, TAB_DEFAULT, confirmBox, drawNav, head, navHidden, navItem, navOrder, opt, tabPages, toast } from '../core/dom';
 import { LS, budgetAlert, saveBlob } from '../core/helpers';
 import { skipOneOffs } from '../features/refunds';
-import { buzz, hapticsOn } from '../core/haptics';
+import { buzz, hapticLids, hapticsOn } from '../core/haptics';
 import { logosOn } from '../core/logo';
 import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSources } from '../core/worklens';
 import { THEMES, setTheme, themeButtons } from '../core/login';
@@ -22,6 +22,8 @@ import { scorecardOn, scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
+import { loadVisits, visitRows } from '../features/mostused';
+import '../features/sync';      // this page calls its App methods
 import type { FFAbout, FFPreference, One } from '../core/firefly';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
@@ -45,15 +47,16 @@ const SWITCH = raw('type="checkbox" class="switch" role="switch"');
 const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['budgets', 'Budgets'], ['categories', 'Categories'], ['tags', 'Tags'],
   ['bills', 'Bills'], ['piggy-banks', 'Piggy banks'], ['recurring', 'Recurring transactions'], ['rules', 'Rules']];
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
+let syncLooked = 0;
 VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
   // What this server answers itself is quick; what Firefly answers fills in when it comes
   const keyP = ingestKey(), parts = {
     about: api<FFAbout>('/about').catch((): Partial<FFAbout> => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
-    devices: loadDevices(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
+    devices: loadDevices(), visits: loadVisits(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
   };
-  await arrive(r, paint, parts, ['ingest', 'devices', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
-  const { about, rates = null, hooks = null, ingest, devices, report } = got, cards = got.cards ?? null;
+  await arrive(r, paint, parts, ['ingest', 'devices', 'visits', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
+  const { about, rates = null, hooks = null, ingest, devices, visits, report } = got, cards = got.cards ?? null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
   S.rates = rates || [];
 
@@ -118,7 +121,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
       html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)
     }
-    ${row('Haptics', 'A light tap when you save, delete or flip a switch. iPhone needs iOS 18 or later.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-onchange="App.toggleHaptics(this.checked)">`)}
+    ${row('Haptics', 'A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-haptic-switch data-onchange="App.toggleHaptics(this.checked)">`)}
     ${row('Hours of work', 'Under each purchase, the hours you worked to pay for it', html`<input ${SWITCH} aria-label="Hours of work"${lensOn() ? ' checked' : ''} data-onchange="App.toggleWorkLens(this.checked)">`)}
     ${lensOn() ? html`${row('Hours a week', 'How long you work', html`<input type="number" inputmode="decimal" min="1" max="168" step="0.5" class="set-num" aria-label="Hours a week" value="${workHours()}" data-onchange="App.setWorkHours(this.value)">`)}
     ${row('Hourly take-home',
@@ -142,9 +145,10 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     }`,
     'The theme, hide amounts, compact view and haptics settings are saved on this device only. Number & date format, hours of work and your colors for each theme sync like your other settings.');
 
-  const syncOff = !!LS.get('syncOff', false), syncAt = LS.get('syncAt', 0);
+  const syncOff = !!LS.get('syncOff', false);
+  if (!syncOff && Date.now() - syncLooked > 10000) { syncLooked = Date.now(); App.syncPrefs(); }      // another device may have synced since
   const syncStatus = syncOff ? 'Off: this device keeps its own settings.' : S.syncError ? html`<span class="up">Couldn’t sync: ${S.syncError}</span>`
-    : syncAt ? 'Last synced ' + fmtDate(isoDate(new Date(syncAt))) + ' at ' + fmtD(new Date(syncAt), { hour: 'numeric', minute: '2-digit' }) + '.' : 'Nothing synced yet.';
+    : html`<span id="syncStatus">${App.lastSynced()}</span>`;
   const sync = group('sync', 'Sync', html`
     ${row('Sync between devices', syncStatus, html`<input ${SWITCH} aria-label="Sync this device’s settings"${syncOff ? '' : ' checked'} data-onchange="App.toggleSync(this.checked)">`)}
     ${row('Load my most-used pages ahead',
@@ -153,6 +157,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
         LS.get('mostUsed', true) !== false ? ' checked' : ''} data-onchange="App.toggleMostUsed(this.checked)">`)
     }
     ${row('Most-used history', 'Forget which pages you use most, on every device', html`<button class="btn small" type="button" data-onclick="App.clearMostUsed()">Clear</button>`)}
+    ${visits ? html`<div class="set-body">${visitRows(visits)}</div>` : ''}
     ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}`,
     'Your Overview layout, month start, drafts, saved reports, dismissed insights, forecast, loan plan, subscription choices and theme colors are kept in Firefly III, so they follow you to every device.');
 
@@ -710,7 +715,7 @@ function toggleOneOffs(on: boolean) { LS.set('skipOneOffs', !!on); PAGES.clear()
 function toggleHideClosed(on: boolean) { LS.set('hideInactive', !!on); CACHE.clear(); clearCache(); PAGES.clear(); toast(on ? 'Closed accounts left out' : 'Closed accounts counted again'); }
 function toggleLogos(on: boolean) { LS.set('logos', !!on); toast(on ? 'Logos on' : 'Logos off'); }
 function toggleKeys(on: boolean) { LS.set('keys', !!on); toast(on ? 'Shortcuts on' : 'Shortcuts off'); }
-function toggleHaptics(on: boolean) { LS.set('haptics', !!on); if (on) buzz(); toast(on ? 'Haptics on' : 'Haptics off'); }
+function toggleHaptics(on: boolean) { LS.set('haptics', !!on); hapticLids(); if (on) buzz(); toast(on ? 'Haptics on' : 'Haptics off'); }
 // The month start day: stay on the current month, and redraw every page with the new ranges
 function setCycleDay(v: string) { LS.set('cycleDay', Math.min(28, Math.max(1, Math.floor(num(v)) || 1))); S.all = false; [S.y, S.m] = nowMonth(); PAGES.clear(); toast('Months now start on the ' + ordinal(cycleDay())); route(); }
 // Hours of work (core/worklens.ts): every amount list is drawn again with or without the hours

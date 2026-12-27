@@ -2,20 +2,13 @@
    when it signed in and when it was last used. No addresses. Signing a device out puts its id on a list of refused ones until
    any cookie it could hold has expired. The cookie itself stays self-contained, so losing this file signs nobody out. */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { deviceName } from '../app/src/core/devicename.ts';
 import { KEEP } from './session.ts';
+export { deviceName };
 
 export type Device = { name: string, first: number, seen: number, exp: number };
 // "Seen" times reach the disk at most hourly: the app asks every few seconds while it's open, and a NAS disk should get to sleep
 const SAVE_EVERY = 3600, MAX = 200, ID = /^[\w-]{16}$/;
-
-export function deviceName(ua: string | undefined): string {
-  const u = ua || '';
-  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /CrOS/.test(u) ? 'ChromeOS' : /Windows/.test(u) ? 'Windows' : /Macintosh|Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : '';
-  const br = /Edg(e|A|iOS)?\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /SamsungBrowser\//.test(u) ? 'Samsung Internet'
-    : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome'
-    : /Safari\/|AppleWebKit\//.test(u) ? (/Version\//.test(u) || !/iPhone|iPad/.test(u) ? 'Safari' : 'Home Screen app') : '';
-  return br && os ? br + ' on ' + os : br || os || 'Unknown device';
-}
 
 export class Devices {
   private list = new Map<string, Device>(); private gone = new Map<string, number>(); private saved = 0; private dirty = false;

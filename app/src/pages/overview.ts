@@ -239,6 +239,7 @@ function sameTile(a: HTMLElement, b: HTMLElement) {
       s.removeAttribute('preserveAspectRatio');
       if (s.closest('.sk-box')) { const t = s.textContent || ''; ['viewBox', 'data-w', 'data-h'].forEach(n => s.removeAttribute(n)); s.replaceChildren(document.createTextNode(t)); }
     });
+    c.querySelectorAll('.haptic-lid').forEach(n => { n.parentElement!.removeAttribute('data-lid'); n.remove(); });     // (core/haptics.ts)
     c.querySelectorAll('details.chart-data, .legend, .sk-box').forEach(n => { if (n.classList.contains('sk-box')) n.removeAttribute('style'); else n.remove(); });     // (added or dropped by the page after it is drawn, features/a11y.ts)
     return c.innerHTML;
   };

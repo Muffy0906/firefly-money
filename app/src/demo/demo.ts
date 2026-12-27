@@ -32,6 +32,7 @@ const today = new Date(), day = (back: number) => new Date(today.getFullYear(), 
   .forEach(([name, amount, back]) => handle('/transactions', {}, 'POST', { transactions: [{ type: 'withdrawal', date: day(back) + 'T12:00:00', amount: amount.toFixed(2), description: name, source_id: '3', destination_name: name }] }));
 const realFetch = window.fetch.bind(window);
 const json = { 'Content-Type': 'application/json' }, signedOut: string[] = [];
+let visitsCleared = false;
 
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const u = new URL(input instanceof Request ? input.url : String(input), location.href);
@@ -47,6 +48,11 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
       { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false },
       { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
     return new Response(JSON.stringify({ devices: all.filter(d => !signedOut.includes(d.id)) }), { status: 200, headers: json });
+  }
+  if (u.pathname.endsWith('/api/money-pages')) {      // Settings → Sync: most-used history
+    if (init.method === 'DELETE') { visitsCleared = true; return new Response(null, { status: 204 }); }
+    const list = visitsCleared ? [] : [{ p: 'overview', n: 42 }, { p: 'transactions', n: 31 }, { p: 'budgets', n: 18 }, { p: 'bills', n: 11 }, { p: 'reports', n: 6 }];
+    return new Response(JSON.stringify({ top: list.slice(0, 3), list }), { status: 200, headers: json });
   }
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
     problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],

@@ -1,7 +1,8 @@
 import { App, S, el } from '../core/base';
-import { netBusy, sleep } from '../core/api';
+import { PAGES, netBusy, sleep } from '../core/api';
+import { html, htmlList } from '../core/html';
 import { LS } from '../core/helpers';
-import { parseHash } from '../core/router';
+import { parseHash, route } from '../core/router';
 import { toast } from '../core/dom';
 
 /* ---------- Load your most-used pages ahead of time ----------
@@ -72,12 +73,25 @@ function watch() {
 }
 
 /* ---------- Settings ---------- */
+const NAMES: Record<string, string> = { overview: 'Overview', transactions: 'Transactions', budgets: 'Budgets', accounts: 'Accounts', categories: 'Categories', bills: 'Bills', piggy: 'Piggy banks', forecast: 'Forecast', reports: 'Reports', loans: 'Loans', timeline: 'Timeline' };
+export type Visits = { p: string, n: number }[];
+// null on a server that doesn't send the list (an older one): Settings then shows only the Clear button
+export async function loadVisits(): Promise<Visits | null> {
+  try {
+    const r = await call('GET'), list = r.ok ? (await r.json()).list : null;
+    return Array.isArray(list) ? list.filter((x: { p: string }) => NAMES[x.p]) : null;
+  } catch (e) { return null; }
+}
+export const visitRows = (list: Visits) => list.length
+  ? html`<dl class="set-visits">${htmlList(list.map(x => html`<dt>${NAMES[x.p]}</dt><dd>${x.n === 1 ? '1 visit' : x.n + ' visits'}</dd>`))}</dl>`
+  : html`<p class="sub-s">No visits counted yet.</p>`;
 function toggleMostUsed(on: boolean) {
   LS.set('mostUsed', !!on);
   if (on) { visit(); toast('Most-used pages load ahead'); } else { clearTimeout(dwell); toast('Pages load only when you open them'); }
 }
 async function clearMostUsed() {
-  try { const r = await call('DELETE'); toast(r.ok ? 'Most-used history cleared' : 'Couldn’t clear it. Try again.', !r.ok); }
+  try { const r = await call('DELETE'); toast(r.ok ? 'Most-used history cleared' : 'Couldn’t clear it. Try again.', !r.ok);
+    if (r.ok) { PAGES.clear(); if (S.signedIn) route({ quiet: true }); } }
   catch (e) { toast('Couldn’t reach the server', true); }
 }
 

@@ -1,6 +1,8 @@
 import { AuthError, PAGES, api, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
-import { App, S } from '../core/base';
+import { App, S, fmtD, fmtDate, isoDate } from '../core/base';
+import { deviceName } from '../core/devicename';
+import { toast } from '../core/dom';
 import { LS } from '../core/helpers';
 import { route } from '../core/router';
 import { applyCustom } from '../core/themevars';
@@ -31,7 +33,7 @@ function prefChanged(k: string) {
   clearTimeout(timer); timer = setTimeout(pushPrefs, 1500);
 }
 type Keys = Record<string, unknown>;
-type Saved = { t: number, keys?: Keys };
+type Saved = { t: number, by?: string, keys?: Keys };      // by: the device that saved it
 async function readSaved(): Promise<Saved | null> {
   try {
     const r = await api<One<FFPreference>>('/preferences/' + PREF, { fresh: true }), d = r && r.data && r.data.attributes ? r.data.attributes.data as string | Saved : null;
@@ -39,19 +41,31 @@ async function readSaved(): Promise<Saved | null> {
   } catch (e) { if ((e as ApiError).status === 404) return null; throw e; }      // nothing saved yet
 }
 const syncFailed = (e: unknown) => { if (e instanceof AuthError) return void showLogin(e.message); S.syncError = (e as Error).message || 'Firefly didn’t accept the settings.'; };
-async function pushPrefs() {
-  if (!syncOn()) return;
-  try { await send(await readSaved()); } catch (e) { syncFailed(e); }
+async function pushPrefs(): Promise<boolean> {
+  if (!syncOn()) return false;
+  try { await send(await readSaved()); return true; } catch (e) { syncFailed(e); return false; }
+}
+// When the settings were last saved to Firefly, and by which device: the same on every device
+function noteSync(t: number, by = '') {
+  LS.set('syncLast', { t, by });
+  const line = document.getElementById('syncStatus');
+  if (line && syncOn() && !S.syncError) line.textContent = lastSynced();
+}
+function lastSynced(): string {
+  const last = LS.get('syncLast', null) as { t: number, by: string } | null, t = last ? last.t : LS.get('syncAt', 0);
+  if (!t) return 'Nothing synced yet.';
+  const when = 'Last synced ' + fmtDate(isoDate(new Date(t))) + ' at ' + fmtD(new Date(t), { hour: 'numeric', minute: '2-digit' });
+  return when + (last && last.by ? ' on ' + last.by : '') + '.';
 }
 // Saves this device's settings, with what other devices saved since the last sync merged in first
 async function send(saved: Saved | null) {
   if (saved && saved.keys && +saved.t > +LS.get('syncAt', 0)) applyPrefs(saved);
   const dirty = LS.get('syncDirty', 0), keys = snapshot();
-  const t = Math.max(Date.now(), (saved ? +saved.t || 0 : 0) + 1), data = JSON.stringify({ t, keys });      // always later than the copy it replaces, also when this device's clock is behind
+  const t = Math.max(Date.now(), (saved ? +saved.t || 0 : 0) + 1), by = deviceName(navigator.userAgent), data = JSON.stringify({ t, by, keys });      // always later than the copy it replaces, also when this device's clock is behind
   // keepCache: saving a setting doesn't change any numbers, so the saved responses stay good
   try { await api('/preferences/' + PREF, { method: 'PUT', body: { data }, keepCache: true }); }
   catch (e) { if (e instanceof AuthError || (e as ApiError).status === 401) throw e; await api('/preferences', { method: 'POST', body: { name: PREF, data }, keepCache: true }); }
-  LS.set('syncAt', t); LS.set('syncBase', keys); S.syncError = '';
+  LS.set('syncAt', t); LS.set('syncBase', keys); S.syncError = ''; noteSync(t, by);
   if (LS.get('syncDirty', 0) === dirty) LS.set('syncDirty', 0);      // (something changed while it was saving goes next)
 }
 // Fetch the saved settings: newer than this device's → use them; this device has unsaved changes → send those
@@ -61,6 +75,7 @@ async function syncPrefs() {
   if (!LS.get('syncBase', null) && LS.get('syncAt', 0) && !LS.get('syncDirty', 0)) LS.set('syncBase', snapshot());      // synced by a version that didn't keep it
   try {
     const saved = await readSaved(); S.syncError = '';
+    if (saved) noteSync(+saved.t, saved.by);
     const what = syncDecision(saved, LS.get('syncDirty', 0), LS.get('syncAt', 0), Object.keys(snapshot()).length > 0);
     if (what === 'push' || (what === 'apply' && applyPrefs(saved!))) await send(saved);
   } catch (e) { syncFailed(e); }
@@ -134,7 +149,11 @@ function toggleSync(on: boolean) {
   LS.set('syncOff', !on);
   if (on) syncPrefs().then(() => route());
 }
-async function syncNow() { await pushPrefs(); route(); }
+async function syncNow() {
+  const done = await pushPrefs();
+  if (done) toast('Settings synced'); else if (S.syncError) toast('Couldn’t sync: ' + S.syncError, true);
+  route();
+}
 // Coming back to the app after a while picks up changes made on another device
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - pulledAt > 60000) syncPrefs(); });
 
@@ -144,6 +163,7 @@ const methods = {
   syncPrefs,
   toggleSync,
   syncNow,
+  lastSynced,
 };
 Object.assign(App, methods);
 type Methods = typeof methods;

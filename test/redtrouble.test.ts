@@ -12,7 +12,7 @@ describe('red is only for trouble', () => {
   beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
   it('what you spent takes the theme’s quiet colour, and no theme makes it red again', () => {
     expect(css).toContain(':root { --spend: var(--muted); }');
-    expect([...css.matchAll(/--spend: ([^;]+);/g)].map(m => m[1])).toEqual(['var(--muted)', '#5d7390', '#829ab9']);      // Soft has its own slate, light and dark
+    expect([...css.matchAll(/--spend: ([^;]+);/g)].map(m => m[1])).toEqual(['var(--muted)', '#5d7390', '#5a85d8']);      // Soft has its own slate, light and dark
     for (const sel of ['.fill', '.cc b.out', '.io-t i.out', '.chg-bar i.chg-up', '.barchart.upbad .bar']) { expect(rule(sel), sel).toContain('var(--spend)'); }
   });
   it('trouble is red in every theme', () => {
