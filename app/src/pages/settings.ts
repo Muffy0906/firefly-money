@@ -118,7 +118,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
       html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)
     }
-    ${row('Haptics', 'A light tap when you save, delete or flip a switch. iPhone needs iOS 18 or later.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-onchange="App.toggleHaptics(this.checked)">`)}
+    ${row('Haptics', 'A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-haptic-switch data-onchange="App.toggleHaptics(this.checked)">`)}
     ${row('Hours of work', 'Under each purchase, the hours you worked to pay for it', html`<input ${SWITCH} aria-label="Hours of work"${lensOn() ? ' checked' : ''} data-onchange="App.toggleWorkLens(this.checked)">`)}
     ${lensOn() ? html`${row('Hours a week', 'How long you work', html`<input type="number" inputmode="decimal" min="1" max="168" step="0.5" class="set-num" aria-label="Hours a week" value="${workHours()}" data-onchange="App.setWorkHours(this.value)">`)}
     ${row('Hourly take-home',
