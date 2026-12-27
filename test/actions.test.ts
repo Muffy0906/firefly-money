@@ -239,6 +239,10 @@ describe('signing in, and the connection to Firefly', () => {
     const pill = document.createElement('button'); pill.className = 'ff-pill'; document.body.append(pill); App.ffPop(pill); const pop = $('ffPop'); expect(pop.hidden).toBe(false);
     App.ffSet('auth'); expect(text(pop)).toContain('Token rejected'); App.ffSet('offline'); expect(text(pop)).toContain('Offline'); App.ffSet('ok'); expect(text(pop)).toContain('Connected'); press('Escape'); expect(pop.hidden).toBe(true); pill.remove();
   });
+  it('says when and on which device settings last synced, and confirms Sync now', async () => {
+    on('GET /preferences/money_settings', () => ({ data: { attributes: { data: JSON.stringify({ t: Date.now() - 1000, by: 'Safari on iPad', keys: {} }) } } })); await App.syncPrefs(); expect(App.lastSynced()).toMatch(/^Last synced .+ at .+ on Safari on iPad\.$/);
+    await App.syncNow(); expect(text($('toast'))).toBe('Settings synced'); const sentBy = JSON.parse(writes('/preferences/money_settings').at(-1)!.body.data).by; expect(sentBy).toBeTruthy(); expect(App.lastSynced()).toContain(' on ' + sentBy);
+  });
   it('syncs settings: a newer copy from another device wins, then this one’s is sent', async () => {
     on('GET /preferences/money_settings', () => ({ data: { attributes: { data: JSON.stringify({ t: Date.now() + 1e6, keys: { fcBuffer: 77 } }) } } })); await App.syncPrefs(); expect(LSget('fcBuffer')).toBe(77);
     await App.syncNow(); expect(JSON.parse(writes('/preferences/money_settings').at(-1)!.body.data).keys.fcBuffer).toBe(77); App.toggleSync(false); sent.length = 0; await App.syncPrefs(); expect(sent).toEqual([]);

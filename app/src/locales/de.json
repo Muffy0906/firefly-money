@@ -3146,6 +3146,8 @@
   "Customize {page}": "{page} anpassen",
   "Transaction #{id}": "Buchung #{id}",
   "Show all {count} rates": "Alle {count} Wechselkurse anzeigen",
+  "Last synced {date} at {time} on {device}.": "Zuletzt synchronisiert am {date} um {time} auf {device}.",
+  "Settings synced": "Einstellungen synchronisiert",
   "Last synced {date} at {time}.": "Zuletzt synchronisiert am {date} um {time}.",
   "vs {period}": "vs {period}",
   "Earned so far": "Bisher eingenommen",

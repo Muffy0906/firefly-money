@@ -3146,6 +3146,8 @@
   "Customize {page}": "自定义{page}",
   "Transaction #{id}": "交易 #{id}",
   "Show all {count} rates": "显示全部 {count} 条汇率",
+  "Last synced {date} at {time} on {device}.": "上次同步：{date} {time}，设备：{device}。",
+  "Settings synced": "设置已同步",
   "Last synced {date} at {time}.": "上次同步于 {date} {time}。",
   "vs {period}": "与{period}对比",
   "Earned so far": "目前已赚取",

@@ -3146,6 +3146,8 @@
   "Customize {page}": "Personalizar {page}",
   "Transaction #{id}": "Movimiento n.º {id}",
   "Show all {count} rates": "Mostrar los {count} tipos de cambio",
+  "Last synced {date} at {time} on {device}.": "Última sincronización: {date} a las {time} en {device}.",
+  "Settings synced": "Ajustes sincronizados",
   "Last synced {date} at {time}.": "Última sincronización: {date} a las {time}.",
   "vs {period}": "frente a {period}",
   "Earned so far": "Ingresos hasta ahora",

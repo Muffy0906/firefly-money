@@ -45,6 +45,7 @@ const SWITCH = raw('type="checkbox" class="switch" role="switch"');
 const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['budgets', 'Budgets'], ['categories', 'Categories'], ['tags', 'Tags'],
   ['bills', 'Bills'], ['piggy-banks', 'Piggy banks'], ['recurring', 'Recurring transactions'], ['rules', 'Rules']];
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
+let syncLooked = 0;
 VIEWS.settings = async (r, paint) => {
   const L = await lists(true);
   // What this server answers itself is quick; what Firefly answers fills in when it comes
@@ -142,9 +143,10 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     }`,
     'The theme, hide amounts, compact view and haptics settings are saved on this device only. Number & date format, hours of work and your colors for each theme sync like your other settings.');
 
-  const syncOff = !!LS.get('syncOff', false), syncAt = LS.get('syncAt', 0);
+  const syncOff = !!LS.get('syncOff', false);
+  if (!syncOff && Date.now() - syncLooked > 10000) { syncLooked = Date.now(); App.syncPrefs(); }      // another device may have synced since
   const syncStatus = syncOff ? 'Off: this device keeps its own settings.' : S.syncError ? html`<span class="up">Couldn’t sync: ${S.syncError}</span>`
-    : syncAt ? 'Last synced ' + fmtDate(isoDate(new Date(syncAt))) + ' at ' + fmtD(new Date(syncAt), { hour: 'numeric', minute: '2-digit' }) + '.' : 'Nothing synced yet.';
+    : html`<span id="syncStatus">${App.lastSynced()}</span>`;
   const sync = group('sync', 'Sync', html`
     ${row('Sync between devices', syncStatus, html`<input ${SWITCH} aria-label="Sync this device’s settings"${syncOff ? '' : ' checked'} data-onchange="App.toggleSync(this.checked)">`)}
     ${row('Load my most-used pages ahead',

@@ -3146,6 +3146,8 @@
   "Customize {page}": "自訂{page}",
   "Transaction #{id}": "交易 #{id}",
   "Show all {count} rates": "顯示全部 {count} 筆匯率",
+  "Last synced {date} at {time} on {device}.": "上次同步：{date} {time}，裝置：{device}。",
+  "Settings synced": "設定已同步",
   "Last synced {date} at {time}.": "上次同步於 {date} {time}。",
   "vs {period}": "與{period}比較",
   "Earned so far": "目前已賺取",
