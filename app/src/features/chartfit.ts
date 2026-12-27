@@ -4,6 +4,8 @@
    the drawing is magnified across and down, so money.css can give text and lines their true size back, whatever the
    card, the sidebar fold, the window or Customize make of it. A resize observer keeps it current.
    ===================================================================== */
+import { shapeBars } from '../core/barshape';
+
 const SEL = '#view :is(svg.lines, svg.barchart, svg.flowchart, svg.sbars, .chart > svg):not(.leaving *)';
 const seen = new WeakSet<Element>();
 const ro = 'ResizeObserver' in window ? new ResizeObserver(es => fitAll(es.map(e => e.target as SVGSVGElement))) : null;
@@ -22,6 +24,7 @@ function fit(svg: SVGSVGElement, r: DOMRect) {
   // it grows with the card's height, but not so far that bars and lines turn into slabs
   const nat = r.width * vb.height / vb.width, cap = Math.round(nat * 1.7) + 'px';
   if (st.maxHeight !== cap) st.maxHeight = cap;
+  shapeBars(svg);
 }
 // The observer says how big a new chart is, or one that came back, in the same frame, and one further down only once it is near the screen:
 // asking for them here would make the browser lay out what it had skipped. Only one that was drawn again in place has to be asked for.
@@ -29,6 +32,7 @@ function scan() {
   const all = [...document.querySelectorAll<SVGSVGElement>(SEL)], again = all.filter(s => !ro || (seen.has(s) && !s.style.getPropertyValue('--sx')));
   all.forEach(svg => { if (!seen.has(svg)) { seen.add(svg); ro && ro.observe(svg); } });
   fitAll(again);
+  all.forEach(svg => { if (svg.style.getPropertyValue('--sx')) shapeBars(svg); });      // drawn again in place: new bars, the same size
 }
 let queued = false;
 const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); } };

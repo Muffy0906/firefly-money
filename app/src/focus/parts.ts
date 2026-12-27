@@ -1,4 +1,5 @@
 import { type Html, html, htmlList, raw } from '../core/html';
+import { barAttrs } from '../core/barshape';
 import { App, el, monthRange, money0, shortMoney } from '../core/base';
 import { head as pageHead, icon, monthNav } from '../core/dom';
 import { type Group, txRows } from '../core/feed';
@@ -162,10 +163,9 @@ export function bars(pts: Point[], o: BarOpts): Html | '' {
   const top = o.thin ? ceiling(vals) : 0, s = scale([...vals.map(v => top ? Math.min(v, top) : v), ...lim], true); if (top && s.hi > top) { s.hi = top; s.at = s.at.filter(v => v <= top); }
   const y = (v: number) => PT + (base - PT) * (s.hi - v) / (s.hi - s.lo), zero = y(0), x = (i: number) => slot * i + slot / 2, some = pts.some(p => p.on);
   const body = htmlList(pts.map((p, i) => {
-    const v = p.v || 0, cut = !!top && v > top, h = cut ? zero : Math.max(v ? Math.min(3, bw) : 0, Math.abs(y(v) - zero)), l = o.limit && o.limit[i], r = f1(Math.min(bw, h) / 2), end = x(i) > wide - 60;
-    const bar = !v ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${cut ? ' cut' : ''}" style="--r:${r}px;--j:${
-      o.thin ? (i / 4).toFixed(1) : i};transform-origin:50% ${v < 0 ? 0 : 100}%" x="${f1(x(i) - bw / 2)}" y="${f1(v < 0 ? zero : zero - h)}" width="${
-      f1(bw)}" height="${f1(h)}" rx="${r}" ry="${r}"/>`;
+    const v = p.v || 0, cut = !!top && v > top, h = cut ? zero : Math.max(v ? Math.min(3, bw) : 0, Math.abs(y(v) - zero)), l = o.limit && o.limit[i], end = x(i) > wide - 60;
+    const bar = !v ? '' : html`<path class="bar${v < 0 ? ' neg' : ''}${cut ? ' cut' : ''}" style="--j:${
+      o.thin ? (i / 4).toFixed(1) : i};transform-origin:50% ${v < 0 ? 0 : 100}%" ${barAttrs(x(i) - bw / 2, v < 0 ? zero : zero - h, bw, h, v < 0)}/>`;
     return html`<g class="fm-col${p.on || (!some && o.thin && !o.pick) ? ' on' : ''}">${
       bar}${
       cut ? html`<text class="fm-lowt" x="${f1(x(i) + (end ? -1 : 1) * (bw / 2 + 8))}" y="12" text-anchor="${end ? 'end' : 'start'}">${money0(v)}</text>` : ''

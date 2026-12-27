@@ -18,9 +18,10 @@ const over = (top: RGBA, under: RGBA, alpha = top[3]): RGBA => [0, 1, 2].map(i =
 const lum = (c: RGBA) => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
 const ratio = (a: RGBA, b: RGBA) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 
-// every `html[data-theme="x"]` (optionally `[data-scene="y"]`) block that sets variables
+// every `html[data-theme="x"]` (optionally `[data-scene="y"]`) block that sets variables, and Soft dark, which is `[data-tone="dark"]`
 const blocks: Record<string, Record<string, string>> = {};
-for (const m of css.matchAll(/(?:^|\n)\s*(html\[data-theme="([a-z]+)"\](?:\[data-scene="([a-z]+)"\])?)\s*\{([^}]*)\}/g)) {
+const flat = css.replace(/html\[data-theme="soft"\]\[data-tone="dark"\],\s*[^{]*\{/, 'html[data-theme="softdark"] {');
+for (const m of flat.matchAll(/(?:^|\n)\s*(html\[data-theme="([a-z]+)"\](?:\[data-scene="([a-z]+)"\])?)\s*\{([^}]*)\}/g)) {
   const vars: Record<string, string> = {};
   for (const d of m[4].split(';')) { const i = d.indexOf(':'); if (i > 0 && d.trim().startsWith('--')) vars[d.slice(0, i).trim()] = d.slice(i + 1).trim(); }
   const id = m[2] + (m[3] ? ':' + m[3] : ''); blocks[id] = { ...blocks[id], ...vars };
@@ -51,7 +52,7 @@ function surfaces(k: string): RGBA[] {
 const keys = Object.keys(blocks).filter(k => themes.includes(k.split(':')[0]) && (!k.includes(':') || k.startsWith('frosted:')) && (blocks[k]['--text'] || k.includes(':')));
 
 describe('theme contrast (WCAG AA, 4.5:1)', () => {
-  it('finds all the themes', () => { expect(themes.length).toBeGreaterThanOrEqual(18); expect(themes).toEqual(expect.arrayContaining(['glass', 'frosted', 'light', 'dark'])); });
+  it('finds all the themes', () => { expect(themes.length).toBeGreaterThanOrEqual(18); expect(themes).toEqual(expect.arrayContaining(['glass', 'frosted', 'light', 'dark', 'soft', 'softdark'])); });
   for (const k of keys) {
     it(k + ': text and muted text read on every surface', () => {
       const text = get(k, '--text'), muted = get(k, '--muted'), bad: string[] = [];

@@ -1,4 +1,4 @@
-import { applyCustom, applyLook, autoThemeNow } from './core/themevars';
+import { applyCustom, applyLook, autoThemeNow, wearTheme } from './core/themevars';
 import './core/sky';
 
 /* Runs in <head>, before the stylesheet applies, so the first paint already has the right shell and theme. */
@@ -32,4 +32,4 @@ import './core/sky';
   if (focus) document.documentElement.classList.add('focus-mode');
   if (focus ? localStorage.getItem('money.focusSide') !== 'false' : localStorage.getItem('money.sideMini') === 'true') document.documentElement.classList.add('side-mini');
 } catch (e) {} })();
-(function () { try { var t = autoThemeNow() || localStorage.getItem('moneyTheme'); if (t && t !== 'auto') document.documentElement.setAttribute('data-theme', t); applyCustom(); applyLook(); } catch (e) {} })();
+(function () { try { var t = autoThemeNow() || localStorage.getItem('moneyTheme'); if (t) wearTheme(t); applyCustom(); applyLook(); } catch (e) {} })();

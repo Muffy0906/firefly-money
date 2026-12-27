@@ -1,7 +1,23 @@
 /* Your own colours on top of a theme (Settings → Appearance → Customize). Kept per theme in money.themeCustom,
    e.g. { glass: { bg: '#07060f', glow1: '#ff4fd8', blur: 26 } } (Frosted glass takes the same glass fields, but not motion, which is off unless true), and laid on <html> as CSS variables, which beat the
    theme's own. boot.ts runs applyCustom before the first paint. No imports: boot.js bundles this file too. */
-export const currentTheme = () => document.documentElement.getAttribute('data-theme') || 'auto';
+const sysDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } };
+/* Soft comes light (soft), dark (soft-dark) and as whichever your device is in (soft-auto). All three are data-theme="soft" on <html>;
+   data-tone="dark" is on while the dark one shows, data-follow while the device decides. */
+// The theme you picked
+export const currentTheme = () => {
+  const d = document.documentElement, t = d.getAttribute('data-theme') || 'auto';
+  return t !== 'soft' ? t : d.hasAttribute('data-follow') ? 'soft-auto' : d.getAttribute('data-tone') === 'dark' ? 'soft-dark' : 'soft';
+};
+// The theme on screen: Soft light or Soft dark where the device decides. Your own colours are kept per theme shown
+export const shownAs = (k: string) => k === 'soft-auto' ? sysDark() ? 'soft-dark' : 'soft' : k;
+export const shownTheme = () => { const t = currentTheme(); return t !== 'soft-auto' ? t : document.documentElement.getAttribute('data-tone') === 'dark' ? 'soft-dark' : 'soft'; };
+export function wearTheme(k: string) {
+  const d = document.documentElement;
+  if (k === 'auto') d.removeAttribute('data-theme'); else d.setAttribute('data-theme', k.startsWith('soft') ? 'soft' : k);
+  if (shownAs(k) === 'soft-dark') d.setAttribute('data-tone', 'dark'); else d.removeAttribute('data-tone');
+  d.toggleAttribute('data-follow', k === 'soft-auto');
+}
 export type Custom = { bg?: string, accent?: string, glow1?: string, glow2?: string, glow3?: string, tint?: string, frost?: number, blur?: number, motion?: boolean, scene?: string };
 // What's behind Frosted glass: a soft-focus scene drawn in CSS, or a photo of yours (kept on this device only, in
 // money.bgPhoto, since it's too big to sync)
@@ -29,7 +45,7 @@ export const THEME_INK: Record<string, [string, string, string]> = {
   sunrise: ['#221a14', '#725d4c', '#d33a22'], forest: ['#e7f0e9', '#8aa596', '#6fcf97'], nord: ['#eceff4', '#a3acbd', '#88c0d0'], rose: ['#2a1b20', '#72525b', '#c93e64'], carbon: ['#f3f3f5', '#9b9ba6', '#39ff9f'],
   glass: ['#f5f3ff', '#c4bee3', '#37f5ff'], frosted: ['#1d1915', '#4b4037', '#c9431d'], spatial: ['#f1f4f9', '#d0d8e3', '#9ac6ff'], matte: ['#eceef1', '#b4bac4', '#ff5f00'], sakura: ['#4A2030', '#7A5565', '#A04B67'],
   mint: ['#1D3F2F', '#4F6F5F', '#2F7A57'], lavender: ['#2E2650', '#675F85', '#6A55B5'], peach: ['#4D2A18', '#7D5A47', '#A44E27'], sky: ['#1B3550', '#4F6A85', '#2F6DA6'], butter: ['#33402B', '#5F6B52', '#4E7044'],
-  polar: ['#1c2733', '#4a5a6b', '#e4002b'], neumorph: ['#f5f6f8', '#9aa1b2', '#f4694a'], soft: ['#141c27', '#364253', '#364f6a'],
+  polar: ['#1c2733', '#4a5a6b', '#e4002b'], neumorph: ['#f5f6f8', '#9aa1b2', '#f4694a'], soft: ['#141c27', '#364253', '#364f6a'], 'soft-dark': ['#eef2f7', '#b9c5d6', '#a9c0dc'],
 };
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const hexOf = (c: number[]) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
@@ -60,7 +76,7 @@ export function inkFor(theme: string, bg: string) {
   };
 }
 export function applyCustom(theme?: string) {
-  const d = document.documentElement, t = theme || currentTheme();
+  const d = document.documentElement, t = theme ? shownAs(theme) : shownTheme();
   VARS.forEach(v => d.style.removeProperty(v));
   d.removeAttribute('data-scene'); d.removeAttribute('data-ink');
   const c = t === 'auto' ? null : readCustom()[t];

@@ -161,7 +161,7 @@ function whatsNew(force?: boolean) {
     if (!force && (el('drawer').classList.contains('open') || el<HTMLDialogElement>('confirm').open || document.hidden)) return;
     const show = notes && 'show' in notes ? notes.show : null, name = html`What’s new in Money ${ver}`;
     const close = html`<button type="button" class="round wn-x${show ? ' wn-soft' : ''}" aria-label="Close" data-onclick="App.whatsNewClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
-    const body = show ? html`<div class="wn-scroll">${hero(show, name, close, currentTheme() === 'soft')}${tiles({ ...show, tiles: show.tiles.map(t => t.pic === 'focus' && focusOn() ? { ...t, act: undefined } : t) })}</div>`
+    const body = show ? html`<div class="wn-scroll">${hero(show, name, close, currentTheme().startsWith('soft'))}${tiles({ ...show, tiles: show.tiles.map(t => t.pic === 'focus' && focusOn() ? { ...t, act: undefined } : t) })}</div>`
       : html`<header><div><div class="eyebrow">What’s new</div><h3 id="wnTitle">Money ${ver}</h3></div>${close}</header>
 <p class="wn-lead">${notes && 'lead' in notes ? notes.lead : 'This update brings fixes and smaller improvements. The release notes have the details.'}</p>
 ${notes && 'items' in notes ? html`<ul class="wn-list">${htmlList(notes.items.map(([ic, t, s]) => html`<li><span class="wn-ic">${svg(ic)}</span><div><strong>${t}</strong><span>${s}</span></div></li>`))}</ul>` : ''}`;

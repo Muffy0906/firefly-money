@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCustom, inkFor, isRed, onAccent, ratio, readCustom, THEME_INK } from '../app/src/core/themevars';
+import { applyCustom, currentTheme, inkFor, isRed, onAccent, ratio, readCustom, shownTheme, THEME_INK, wearTheme } from '../app/src/core/themevars';
 
 const d = document.documentElement, v = (k: string) => d.style.getPropertyValue(k);
-beforeEach(() => { localStorage.clear(); d.removeAttribute('style'); d.removeAttribute('data-theme'); });
+beforeEach(() => { localStorage.clear(); d.removeAttribute('style'); wearTheme('auto'); });
 
 describe('onAccent', () => {
   it('puts dark text on light accents and white on dark ones', () => {
@@ -65,7 +65,8 @@ describe('applyCustom', () => {
 
 describe('a background you pick keeps text readable', () => {
   const css = readFileSync('app/assets/money.css', 'utf8');
-  const grab = (theme: string, v: string) => new RegExp('html\\[data-theme="' + theme + '"\\]\\s*\\{[^}]*?' + v + ':\\s*([^;]+);').exec(css)?.[1].trim().toLowerCase();
+  const at = (theme: string) => theme === 'soft-dark' ? 'html\\[data-theme="soft"\\]\\[data-tone="dark"\\] \\.wn-soft' : 'html\\[data-theme="' + theme + '"\\]';
+  const grab = (theme: string, v: string) => new RegExp(at(theme) + '\\s*\\{[^}]*?' + v + ':\\s*([^;]+);').exec(css)?.[1].trim().toLowerCase();
   it('knows each theme’s own text colours', () => {
     for (const [t, [text, muted, accent]] of Object.entries(THEME_INK)) {
       expect(grab(t, '--text'), t).toBe(text.toLowerCase());
@@ -105,3 +106,26 @@ describe('a background you pick keeps text readable', () => {
   });
 });
 const lumOf = (hex: string) => ratio(hex, '#000000');
+
+describe('Soft, light or dark', () => {
+  const device = (dark: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: dark, addEventListener() {}, removeEventListener() {} }));
+  const look = () => [d.dataset.theme, d.dataset.tone, currentTheme(), shownTheme()];
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('keeps the one you pick, whatever the device is in', () => {
+    device(true); wearTheme('soft'); expect(look()).toEqual(['soft', undefined, 'soft', 'soft']);
+    device(false); wearTheme('soft-dark'); expect(look()).toEqual(['soft', 'dark', 'soft-dark', 'soft-dark']);
+  });
+  it('follows the device on Auto', () => {
+    device(true); wearTheme('soft-auto'); expect(look()).toEqual(['soft', 'dark', 'soft-auto', 'soft-dark']);
+    device(false); wearTheme('soft-auto'); expect(look()).toEqual(['soft', undefined, 'soft-auto', 'soft']);
+  });
+  it('leaves nothing behind for the next theme', () => {
+    device(true); wearTheme('soft-auto'); wearTheme('nord');
+    expect(look()).toEqual(['nord', undefined, 'nord', 'nord']); expect(d.hasAttribute('data-follow')).toBe(false);
+  });
+  it('keeps your own colours apart for light and dark', () => {
+    localStorage.setItem('money.themeCustom', JSON.stringify({ soft: { accent: '#2f6da6' }, 'soft-dark': { accent: '#ffd166' } }));
+    device(true); wearTheme('soft-auto'); applyCustom(); expect(v('--accent')).toBe('#ffd166');
+    device(false); wearTheme('soft-auto'); applyCustom(); expect(v('--accent')).toBe('#2f6da6');
+  });
+});

@@ -1,3 +1,4 @@
+import { BAR_R, barD } from '../app/src/core/barshape';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { barChart, paceChart, ring, twoLines, shareChart, sparkBars } from '../app/src/features/charts';
@@ -33,11 +34,10 @@ describe('spent card bars', () => {
     const rules = css.split('\n').filter(l => /\.cards\.bento \.panel\.stat \.sbars \{/.test(l));
     expect(rules.length).toBeGreaterThan(0);
     rules.forEach(l => { expect(l).not.toMatch(/flex:\s*1/); expect(l).toMatch(/clamp\(56px, 26cqi, 130px\)/); });
-    expect(css).toMatch(/\.sbars\[style\*="--sx"\] \.bar \{ rx: calc\(2px \/ var\(--sx, 1\)\)/);
   });
   it('are measured from zero', () => {
     const s = clean(sparkBars([10, 20], 20));
-    expect(s).toContain('height="13.0"'); expect(s).toContain('height="26.0"');
+    expect(s).toContain('height="13"'); expect(s).toContain('height="26"');
   });
 });
 
@@ -120,5 +120,17 @@ describe('labels that would touch', () => {
   it('a budget with nothing spent has an empty ring, without a stray dot', () => {
     expect(clean(ring(0))).not.toMatch(/class="seg/);
     expect(clean(ring(40))).toMatch(/class="seg/);
+  });
+});
+
+const css = () => readFileSync('app/assets/money.css', 'utf8');
+describe('bar shape', () => {
+  it('rounds only the far end, alike on screen however the chart is stretched, and less on a tiny bar', () => {
+    expect(barD(0, 0, 40, 30)).toBe('M0 30v-24a6 6 0 0 1 6 -6h28a6 6 0 0 1 6 6v24z');
+    expect(barD(0, 0, 40, 30, true)).toBe('M0 0h40v24a6 6 0 0 1 -6 6h-28a6 6 0 0 1 -6 -6z');
+    expect(barD(0, 0, 40, 30, false, 2, .5)).toContain('a3 12 0 0 1 3 -12');
+    expect(barD(0, 0, 40, 2)).toContain('a2 2 0 0 1 2 -2');
+    expect(css()).toMatch(/--r-bar: 6px;/);
+    expect(BAR_R).toBe(6);
   });
 });

@@ -4,7 +4,7 @@
     --bg: #f6f5f1; --panel: #ffffff; --line: #e9e7e0; --text: #22221f; --muted: #6a665c;
     --s2: #4a7bd8; --s3: #9b6bdf; --s4: #e0607e; --s5: #3fa7c4;
     --faint: #efede7; --good: #4f7260; --alarm: #a85a38; --income: #9fb8a8; --warn: #b8893a;
-    --field-edge: color-mix(in srgb, var(--muted) 80%, var(--panel)); --radius: calc(20px * var(--rs)); --r-xs: calc(10px * var(--rs)); --r-sm: calc(12px * var(--rs)); --r-md: calc(16px * var(--rs)); --r-lg: calc(20px * var(--rs)); --r-xl: calc(24px * var(--rs)); --r-pill: 999px; --shadow: 0 18px 50px rgba(34, 34, 31, .12);
+    --field-edge: color-mix(in srgb, var(--muted) 80%, var(--panel)); --radius: calc(20px * var(--rs)); --r-xs: calc(10px * var(--rs)); --r-sm: calc(12px * var(--rs)); --r-md: calc(16px * var(--rs)); --r-lg: calc(20px * var(--rs)); --r-xl: calc(24px * var(--rs)); --r-pill: 999px; --r-bar: 6px; --shadow: 0 18px 50px rgba(34, 34, 31, .12);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -567,7 +567,7 @@
   .wn-show .edge { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .wn-show .fill { fill: var(--accent); fill-opacity: .12; }
   .wn-days { flex: 1; min-height: 0; margin-top: 8px; display: flex; align-items: flex-end; gap: 4px; }
-  .wn-days i { flex: 1; border-radius: var(--r-pill); background: var(--accent); opacity: .85; }
+  .wn-days i { flex: 1; background: var(--accent); opacity: .85; }
   .wn-gauge { height: 8px; margin-top: 12px; border-radius: var(--r-pill); background: var(--faint); overflow: hidden; }
   .wn-new .wn-gauge { box-shadow: var(--in-s); }
   .wn-gauge i { display: block; width: 64%; height: 100%; border-radius: inherit; background: var(--accent); }
@@ -2000,7 +2000,7 @@
   .txsum .ts-k strong.pos { text-shadow: none; }
   .dbars { flex: 1 1 280px; display: flex; align-items: flex-end; gap: 2px; height: 48px; min-width: 0; }
   .dbars .db { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; cursor: pointer; }
-  .dbars .db i { display: block; width: 100%; height: max(3px, calc(var(--v) * 100%)); border-radius: var(--r-pill); background: color-mix(in srgb, var(--spend) 50%, var(--faint)); transform-origin: bottom; transition: background var(--t-hover); }
+  .dbars .db i { display: block; width: 100%; height: max(3px, calc(var(--v) * 100%)); background: color-mix(in srgb, var(--spend) 50%, var(--faint)); transform-origin: bottom; transition: background var(--t-hover); }
   .dbars .db:hover i, .dbars .db:active i { background: var(--spend); }
   .dbars .db.now i { background: var(--accent); }
   .dbars .db.cut i { mask: linear-gradient(#000 0 10px, #0000 10px 13px, #000 13px); }     /* past the scale (ceiling): broken near the top */
@@ -2143,7 +2143,7 @@
   .st-row span:not(.av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 170px; margin: 20px 0 8px; }
   .st-months > div { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; padding-bottom: 24px; }      /* the bars share what's left above their letters, so the tallest months still differ */
-  .st-months i { display: block; width: 100%; height: max(3px, var(--v)); transform: scaleY(0); transform-origin: 50% 100%; border-radius: var(--r-xs); background: color-mix(in srgb, var(--text) 22%, transparent); }
+  .st-months i { display: block; width: 100%; height: max(3px, var(--v)); transform: scaleY(0); transform-origin: 50% 100%; background: color-mix(in srgb, var(--text) 22%, transparent); }
   .st-months .hi i { background: var(--accent); }
   .st-months .fut i { background: var(--line); }
   .st-card.on .st-months i { animation: stFill .8s var(--ease-out) both; animation-delay: calc(.7s + var(--j) * .05s); }
@@ -2217,7 +2217,6 @@
   .panel.stat .sbars { width: 100%; height: auto; max-height: 56px; margin-top: auto; }
   .panel.stat .sub-s:has(+ .sbars) { margin-bottom: 16px; }
   /* the drawing is stretched to its card: keep the bars' corners round, not oval */
-  .sbars[style*="--sx"] .bar { rx: calc(2px / var(--sx, 1)); ry: calc(2px / var(--sy, 1)); }
   .panel.stat .ring { width: 64px; margin: auto 0 0 auto; padding-top: 12px; }
   .panel.stat .ring .mid strong { font-size: var(--fs-md); } .panel.stat .ring .mid span { font-size: calc(10px * var(--ts)); }
   .panel.stat.nw .mini-line { display: block; width: 100%; height: 64px; margin-top: auto; padding-top: 12px; overflow: visible; }
@@ -3675,7 +3674,7 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
 
 
-/* ================= Soft: light neumorphism lit from the top corner ================= */
+/* ================= Soft: neumorphism lit from the top corner, light or dark ================= */
 /* One surface colour, raised things cast a shadow down and to the right and catch light up and to the left; chosen and filled-in things are pressed in.
    Everything is round. The shades are mixed from --bg, so a background you pick keeps the look. */
 /* Outfit, Atkinson Hyperlegible and JetBrains Mono (all SIL OFL, latin subsets) are bundled, and only fetched while this theme is on */
@@ -3693,10 +3692,19 @@ html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --ac
   --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
   --ts: 1.08; --card-pad: 28px; --card-gap: 28px; --display: "Outfit", var(--font); --mono: "JetBrains Mono", ui-monospace, monospace;
   --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
+/* Soft at night: the same light from the same corner, only dimmer. The lit side is a little lighter than the page, never a glow */
+html[data-theme="soft"][data-tone="dark"],
+html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #eef2f7; --muted: #b9c5d6; --accent: #a9c0dc; --on-accent: #141c27;
+  --panel: #272f3b; --deep: #1a2029; --well: #1a2029;
+  --line: #36404f; --faint: #2e3745; --hi: color-mix(in srgb, var(--bg), #ffffff 7%); --lo: #11151c; --rim: rgba(255, 255, 255, .06);
+  --good: #35c281; --spend: #829ab9; --income: #bccbdd; --warn: #f0a030; --alarm: #ff5c66; --good-t: #62dca0; --alarm-t: #ff9d9d; --warn-t: #f6c26a; color-scheme: dark; }
 /* a background you pick: the other shades are mixed from it */
 html[data-theme="soft"][style*="--bg"] { --panel: color-mix(in srgb, var(--bg) 70%, #ffffff); --deep: color-mix(in srgb, var(--bg), #23324a 4%); --well: color-mix(in srgb, var(--bg), #23324a 5%); --line: color-mix(in srgb, var(--bg), #23324a 11%); --lo: color-mix(in srgb, var(--bg) 61%, #3b557f); }
 /* a dark background of your own: the lit side has to stay dim */
-html[data-theme="soft"][data-ink="light"] { --hi: color-mix(in srgb, var(--bg), #ffffff 8%); --lo: color-mix(in srgb, var(--bg), #000000 55%); --rim: rgba(255, 255, 255, .08); --deep: color-mix(in srgb, var(--bg), #000000 14%); --well: color-mix(in srgb, var(--bg), #000000 18%); --line: color-mix(in srgb, var(--bg), #ffffff 14%); }
+html[data-theme="soft"][data-tone="dark"][style*="--bg"]:not([data-ink]) { --panel: color-mix(in srgb, var(--bg), #ffffff 5%); }
+html[data-theme="soft"]:is([data-ink="light"], [data-tone="dark"][style*="--bg"]:not([data-ink])) { --hi: color-mix(in srgb, var(--bg), #ffffff 8%); --lo: color-mix(in srgb, var(--bg), #000000 55%); --rim: rgba(255, 255, 255, .08); --deep: color-mix(in srgb, var(--bg), #000000 14%); --well: color-mix(in srgb, var(--bg), #000000 18%); --line: color-mix(in srgb, var(--bg), #ffffff 14%); }
+/* a light background under Soft dark */
+html[data-theme="soft"][data-tone="dark"][data-ink="dark"] { --hi: color-mix(in srgb, var(--bg), #ffffff 55%); --rim: rgba(255, 255, 255, .4); }
 html[data-theme="soft"].compact { --card-pad: 20px; --card-gap: 18px; }
 @media (max-width: 900px) { html[data-theme="soft"] { --card-pad: 20px; --card-gap: 22px; } }
 
@@ -3806,8 +3814,7 @@ html[data-theme="soft"] .chip:not(.inl) { display: inline-flex; align-items: cen
 html[data-theme="soft"] .chip { border-color: transparent; border-radius: 999px; background: var(--deep); box-shadow: var(--in-s); font-family: var(--mono); }
 html[data-theme="soft"] .track { background: var(--well); border-radius: 999px; box-shadow: var(--in-s); }
 html[data-theme="soft"] :is(.ag-c, .hm-cell, .legend i, .panel i) { border-radius: 999px; }
-html[data-theme="soft"] :is(rect.bar, rect.band, rect.sk-node) { rx: 12px; ry: 12px; }
-html[data-theme="soft"] .sbars rect.bar { rx: calc(8px / var(--sx, 1)); ry: calc(8px / var(--sy, 1)); }
+html[data-theme="soft"] :is(rect.band, rect.sk-node) { rx: 12px; ry: 12px; }
 html[data-theme="soft"] :is(.side, .tabbar, .insight, .side-search) svg rect { rx: 5px; ry: 5px; }
 html[data-theme="soft"] .insight .ic { position: relative; width: 46px; height: 46px; color: var(--accent); background: var(--panel); border: 1px solid var(--rim); border-radius: 50%; box-shadow: var(--up-s); }
 html[data-theme="soft"] .insight .ic::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; box-shadow: var(--in-s); }
@@ -3816,7 +3823,7 @@ html[data-theme="soft"] .insight .ic::before { content: ""; position: absolute; 
 html[data-theme="soft"] { --lift: drop-shadow(3px 4px 4px color-mix(in srgb, var(--lo) 85%, transparent)) drop-shadow(-2px -2px 3px var(--hi)); }
 html[data-theme="soft"] #view :is(svg.sbars, svg.mini-line, svg.spark) { filter: var(--lift); overflow: visible; }
 /* charts with labels: only the lines and bars lift, not the words. An SVG filter (index.html), which Safari does apply to shapes */
-html[data-theme="soft"] #view :is(svg.lines > path, svg.lines rect.bar, svg.barchart rect.bar, svg.flowchart :is(path, rect.bar, rect.sk-node)) { filter: url(#soft-lift); }
+html[data-theme="soft"] #view :is(svg.lines > path, svg.lines path.bar, svg.barchart path.bar, svg.flowchart :is(path, rect.sk-node)) { filter: url(#soft-lift); }
 /* donuts and rings are drawn turned a quarter left, so their shadow is given turned a quarter right */
 html[data-theme="soft"] :is(.donut, .ring) > svg { filter: drop-shadow(-4px 3px 4px color-mix(in srgb, var(--lo) 85%, transparent)) drop-shadow(2px -2px 3px var(--hi)); }
 /* the net worth line and the In and Out bars get the same light and shadow as the Spent bars, at their usual thickness */
@@ -3857,6 +3864,20 @@ html[data-theme="soft"] input { text-overflow: ellipsis; }
 @media (max-width: 573px) {
   html[data-theme="soft"] :is(.seg button, .tabs a) { padding-inline: 16px; }
   html[data-theme="soft"] input[type=number] { padding-inline: 12px; }
+}
+
+/* Soft dark: the shadows drawn in a fixed colour go nearly black, and the shine on filled bars is dimmer */
+html[data-theme="soft"][data-tone="dark"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { box-shadow: 0 12px 40px rgba(5, 8, 13, .6); }
+html[data-theme="soft"][data-tone="dark"] #view :is(svg.lines > path, svg.lines path.bar, svg.barchart path.bar, svg.flowchart :is(path, rect.sk-node)) { filter: url(#soft-lift-dark); }
+html[data-theme="soft"][data-tone="dark"] .mini-line path + path { filter: url(#soft-float-dark); }
+html[data-theme="soft"][data-tone="dark"] .track > .fill { background-image: linear-gradient(rgba(255, 255, 255, .2), transparent 50%, rgba(5, 8, 13, .25)); box-shadow: 2px 1px 4px rgba(5, 8, 13, .6); }
+html[data-theme="soft"][data-tone="dark"] .wn-stage { box-shadow: var(--up); }
+/* an empty checkbox is as dark as the page round it: a quiet ring shows where it is */
+html[data-theme="soft"][data-tone="dark"] input[type=checkbox]:not([role=switch], :checked) { box-shadow: var(--in-s), 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent); }
+@media (max-width: 900px) {
+  html[data-theme="soft"][data-tone="dark"] .tabshade { background: radial-gradient(circle closest-side, rgba(5, 8, 13, .7) 55%, transparent); }
+  html[data-theme="soft"][data-tone="dark"] .tabwrap::before, html[data-theme="soft"][data-tone="dark"] .tabwrap::after { box-shadow: 0 10px 28px rgba(5, 8, 13, .7), 0 0 12px rgba(5, 8, 13, .45); }
+  html[data-theme="soft"][data-tone="dark"] .fab.on { box-shadow: 0 8px 20px rgba(5, 8, 13, .6) !important; }
 }
 
 /* more contrast asked for: give every control and card a real edge */
@@ -3953,7 +3974,7 @@ html.focus-mode .fm-tight .fm-num > .stat-v { margin-top: 4px; font-size: clamp(
 .fm-at { opacity: 0; pointer-events: none; }
 .fm-at line { stroke: var(--muted); stroke-width: 1; opacity: .5; } .fm-at circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .fm-bars .bar { fill: var(--accent); opacity: .3; transition: opacity var(--t-hover); } .fm-bars.fm-even .bar { opacity: .6; } .fm-bars .on .bar { opacity: 1; }
-html.focus-mode .fm-bars rect.bar { rx: var(--r); ry: var(--r); } .fm-bars .bar.neg { fill: var(--alarm); } .fm-bars .bar.cut { fill: url(#fm-cut); }
+.fm-bars .bar.neg { fill: var(--alarm); } .fm-bars .bar.cut { fill: url(#fm-cut); }
 .fm-bars text.now { fill: var(--text); font-weight: 600; }
 .fm-hit[data-go] { cursor: pointer; }
 @media (hover: hover) { .fm-hit:hover + .fm-at { opacity: 1; } .fm-bars .fm-col:not(.on):hover .bar { opacity: .55; } }
@@ -4185,3 +4206,6 @@ input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
   html:not(#_) #view .txbar .tabs a { padding-inline: 4px; font-size: var(--fs-sm); }
   .txbar { gap: 4px; }
 }
+
+/* Upright bars made of boxes, shaped like the drawn ones (core/barshape.ts). `html` outweighs a theme that rounds every <i> in a card */
+html :is(.dbars .db i, .st-months i, .wn-days i) { border-radius: var(--r-bar) var(--r-bar) 0 0; }

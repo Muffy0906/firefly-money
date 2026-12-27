@@ -11,7 +11,7 @@ import { buzz, hapticsOn } from '../core/haptics';
 import { logosOn } from '../core/logo';
 import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSources } from '../core/worklens';
 import { THEMES, setTheme, themeButtons } from '../core/login';
-import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
+import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, shownTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
 import { reveal } from '../core/motion';
 import { VIEWS, focusOn, route } from '../core/router';
@@ -83,8 +83,8 @@ VIEWS.settings = async (r, paint) => {
     }
     ${row('Change theme by time of day', autoHint(), html`<input ${SWITCH} aria-label="Change theme by time of day"${autoOn().on ? ' checked' : ''} data-onchange="App.autoSet('on', this.checked)">`)}
     ${autoOn().on ? html`<div class="auto-rows">
-      ${row('Day theme', '', html`<select aria-label="Day theme" data-onchange="App.autoSet('day', this.value)">${htmlList(THEMES.filter(t => t[0] !== 'auto').map(([v, n]) => opt(v, n, autoOn().day || AUTO_DEFAULT.day)))}</select>`)}
-      ${row('Night theme', '', html`<select aria-label="Night theme" data-onchange="App.autoSet('night', this.value)">${htmlList(THEMES.filter(t => t[0] !== 'auto').map(([v, n]) => opt(v, n, autoOn().night || AUTO_DEFAULT.night)))}</select>`)}
+      ${row('Day theme', '', html`<select aria-label="Day theme" data-onchange="App.autoSet('day', this.value)">${htmlList(THEMES.filter(t => !t[0].endsWith('auto')).map(([v, n]) => opt(v, n, autoOn().day || AUTO_DEFAULT.day)))}</select>`)}
+      ${row('Night theme', '', html`<select aria-label="Night theme" data-onchange="App.autoSet('night', this.value)">${htmlList(THEMES.filter(t => !t[0].endsWith('auto')).map(([v, n]) => opt(v, n, autoOn().night || AUTO_DEFAULT.night)))}</select>`)}
       ${row('Night starts', '', html`<input type="time" aria-label="Night starts" value="${autoOn().from || AUTO_DEFAULT.from}" data-onchange="App.autoSet('from', this.value)">`)}
       ${row('Day starts', '', html`<input type="time" aria-label="Day starts" value="${autoOn().to || AUTO_DEFAULT.to}" data-onchange="App.autoSet('to', this.value)">`)}</div>` : ''}
     ${row('Reset appearance', 'Back to the default text size, corners, density and your colors for this theme', html`<button class="btn small" type="button" data-onclick="App.resetLook()">Reset</button>`)}
@@ -273,7 +273,7 @@ export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & bu
   ['sync', 'Sync', 'Settings on all your devices'], ['devices', 'Devices', 'Where you’re signed in'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
   ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems'], ['feedback', 'Feedback', 'Report a problem or share an idea']];
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
-const themeName = () => { const t = THEMES.find(x => x[0] === currentTheme()); return t ? t[1] : ''; };
+const themeName = () => { const t = THEMES.find(x => x[0] === shownTheme()); return t ? t[1] : ''; };
 // The colour the theme shows right now (yours, or its own), as #rrggbb for a colour well
 function shown(v: string) {
   const x = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -349,7 +349,7 @@ function skyWeather(v: string) {
   LS.set('skyWx', v); skyChanged();
 }
 function customizer() {
-  const t = currentTheme();
+  const t = shownTheme();
   if (t === 'auto') return html`<p class="sub-s" style="margin:4px 0 0">Calm switches between light and dark with your system, so it can’t take your own colors. Pick Calm light, Calm dark or another theme to customize it.</p>`;
   const c: Custom = readCustom()[t] || {}, num = (v: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)) || 0;
   const frost = num('--glass-tint'), blur = num('--glass-blur');
@@ -378,7 +378,7 @@ function drawThemeCustom() {
   document.querySelectorAll('.tc-name').forEach(e => { e.textContent = themeName(); });
 }
 function saveCustom(k: keyof Custom, v: string | number | boolean) {
-  const t = currentTheme(), all = readCustom(), had = !!all[t];
+  const t = shownTheme(), all = readCustom(), had = !!all[t];
   all[t] = { ...all[t], [k]: v };
   LS.set(KEY, all); applyCustom(t);
   if (!had) drawThemeCustom();        // shows the Reset button (the colour well being dragged stays: same value)
@@ -395,7 +395,7 @@ function themeRange(k: 'frost' | 'blur', input: HTMLInputElement) {
 // A scene brings its own colors, so picking one drops colors you'd set for the last
 function themeScene(k: string) {
   if (k !== 'photo' && !SCENES.some(x => x[0] === k)) return;
-  const t = currentTheme(), all = readCustom(), c = { ...all[t], scene: k };
+  const t = shownTheme(), all = readCustom(), c = { ...all[t], scene: k };
   delete c.bg; delete c.glow1; delete c.glow2; delete c.glow3; delete c.accent;
   all[t] = c; LS.set(KEY, all); applyCustom(t); drawThemeCustom(); buzz(8);
 }
@@ -497,12 +497,12 @@ function resetLook() {
   LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); LS.set('sidePos', 'left'); LS.set('navHidden', []); LS.set('navOrder', []);
   LS.set('tabs', TAB_DEFAULT); if (App.drawTabbar) App.drawTabbar(curRoute()); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]);
   document.documentElement.classList.remove('compact'); applyLook();
-  const all = readCustom(), t = currentTheme(); if (all[t]) { delete all[t].accent; delete all[t].bg; LS.set(KEY, all); applyCustom(t); }
+  const all = readCustom(), t = shownTheme(); if (all[t]) { delete all[t].accent; delete all[t].bg; LS.set(KEY, all); applyCustom(t); }
   route({ quiet: true }); buzz(8); toast('Appearance reset');
 }
 function resetThemeCustom() {
   const all = readCustom();
-  delete all[currentTheme()];
+  delete all[shownTheme()];
   LS.set(KEY, all); applyCustom(); drawThemeCustom();
 }
 // The build stamped into the Docker image by GitHub, e.g. "c78fd51 · 2026-09-30". Empty for a local build or plain files.

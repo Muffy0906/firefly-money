@@ -1,4 +1,5 @@
 import { type Html, html, htmlList } from '../core/html';
+import { barAttrs } from '../core/barshape';
 import { t } from '../core/spanish';
 import { api, getAll } from '../core/api';
 import { apart, arrive, gone, sorry } from '../core/arrive';
@@ -478,11 +479,9 @@ export function cashFlow(trend: CashMonth[], W = cashWidth(), lead?: string) {
     const cx = slot * i + slot / 2;
     return html`<g class="col"><rect class="hit" x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" data-i="${i}"${
       t.go ? html` data-go="${t.go}" style="cursor:pointer"` : ''}></rect><rect class="band" x="${slot * i + 4}" y="${top - 6}" width="${slot - 8}" height="${
-      H - bottom - top + 6}" rx="10"></rect><rect data-i="${i}" x="${cx - bw - 3}" y="${yy(t.income)}" width="${bw}" height="${
-      H - bottom - yy(t.income)}" rx="6" fill="var(--income)" class="bar" style="--j:${i};color:var(--income)${t.go ? ';cursor:pointer' : ''}"><title>Earned ${
-      money0(t.income)}</title></rect><rect data-i="${i}" x="${cx + 3}" y="${yy(t.spend)}" width="${bw}" height="${
-      H - bottom - yy(t.spend)}" rx="6" fill="var(--spend)" class="bar" style="--j:${i};color:var(--spend)${
-      t.go ? ';cursor:pointer' : ''}" opacity=".85"><title>Spent ${money0(t.spend)}</title></rect><text x="${cx}" y="${H - 7}" text-anchor="middle">${
+      H - bottom - top + 6}" rx="10"></rect><path data-i="${i}" ${barAttrs(cx - bw - 3, yy(t.income), bw, H - bottom - yy(t.income))} fill="var(--income)" class="bar" style="--j:${i};color:var(--income)${t.go ? ';cursor:pointer' : ''}"><title>Earned ${
+      money0(t.income)}</title></path><path data-i="${i}" ${barAttrs(cx + 3, yy(t.spend), bw, H - bottom - yy(t.spend))} fill="var(--spend)" class="bar" style="--j:${i};color:var(--spend)${
+      t.go ? ';cursor:pointer' : ''}" opacity=".85"><title>Spent ${money0(t.spend)}</title></path><text x="${cx}" y="${H - 7}" text-anchor="middle">${
       t.label}</text></g>`;
   }));
   const full = fullMonths(trend), avgS = full.reduce((s, t) => s + t.spend, 0) / full.length, avgK = full.reduce((s, t) => s + t.income - t.spend, 0) / full.length;

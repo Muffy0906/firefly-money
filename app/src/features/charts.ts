@@ -1,4 +1,5 @@
 import { Html, html, htmlList, raw } from '../core/html';
+import { barAttrs } from '../core/barshape';
 import { activityTrends, weekdayTrends } from './agtrends';
 import { getAll } from '../core/api';
 import { absDiff, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
@@ -227,9 +228,8 @@ export function barChart(pts: { label: string, v: number | null, go?: string, pa
     const cx = slot * i + slot / 2, v = p.v, top = v == null ? zero : Math.min(y(v), zero), h = v == null ? 0 : Math.max(2, Math.abs(y(v) - zero));
     return html`<g data-tip="${p.label + ' · ' + (v == null ? 'no income' : fmt(v) + (p.part ? ' so far' : ''))}"${
       p.go ? html` data-go="${p.go}"` : ''}><rect x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent"></rect>${
-      v == null ? '' : html`<rect class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" x="${
-        (cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${
-        Math.min(12, bw / 2).toFixed(1)}"></rect><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${
+      v == null ? '' : html`<path class="bar${v < 0 ? ' neg' : ''}${p.part ? ' part' : ''}" style="--j:${i};transform-origin:50% ${v < 0 ? '0' : '100'}%" ${
+        barAttrs(cx - bw / 2, top, bw, h, v < 0)}></path><text class="bv${p.part ? ' part' : ''}" x="${cx.toFixed(1)}" y="${
         (v < 0 ? top + h + 13 : top - 6).toFixed(1)}" text-anchor="middle">${says(i) ? texts[i] : ''}</text>`
       }<text x="${
       cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.label}</text></g>`;
@@ -246,8 +246,7 @@ export function pairBars(pts: (LinePoint & { tip?: string })[], names: [string, 
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const bars = htmlList(pts.map((p, i) => {
     const cx = pl + slot * i + slot / 2, gap = Math.min(3, bw / 4),
-      bar = (v: number, x: number, c: string, j: number) => html`<rect class="bar" style="--j:${i}" x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${
-        bw.toFixed(1)}" height="${Math.max(v > 0 ? 1.5 : 0, base - y(v)).toFixed(1)}" rx="${Math.min(10, bw / 2).toFixed(1)}" fill="${c}"${
+      bar = (v: number, x: number, c: string, j: number) => html`<path class="bar" style="--j:${i}" ${barAttrs(x, y(v), bw, Math.max(v > 0 ? 1.5 : 0, base - y(v)))} fill="${c}"${
         j ? raw(' opacity=".85"') : ''}/>`;
     const lab = p.label.length > 10 ? p.label.slice(0, 9) + '…' : p.label;
     return html`<g data-tip="${(p.tip || p.label) + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${
@@ -274,8 +273,7 @@ export function budgetMonthsChart(pts: BudgetMonth[], alertPct: number, label: s
     const cx = pl + slot * i + slot / 2, last = i === n - 1, tone = !p.limit ? 'var(--muted)' : p.spent > p.limit ? 'var(--alarm)' : p.spent >= p.limit * alertPct / 100 ? 'var(--warn)' : 'var(--good)';
     const tip = p.label + '\nSpent ' + money0(p.spent) + (p.limit ? '\nBudget ' + money0(p.limit) : '\nNo amount set');
     return html`<g data-tip="${tip}"${p.go ? html` data-go="${p.go}"` : ''}><rect x="${(pl + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${
-      base}" fill="transparent"/><rect class="bar" style="--j:${i}" x="${(cx - bw / 2).toFixed(1)}" y="${y(p.spent).toFixed(1)}" width="${
-      bw.toFixed(1)}" height="${Math.max(p.spent > 0 ? 1.5 : 0, base - y(p.spent)).toFixed(1)}" rx="${Math.min(10, bw / 2).toFixed(1)}" fill="${tone}"${
+      base}" fill="transparent"/><path class="bar" style="--j:${i}" ${barAttrs(cx - bw / 2, y(p.spent), bw, Math.max(p.spent > 0 ? 1.5 : 0, base - y(p.spent)))} fill="${tone}"${
       last ? '' : raw(' opacity=".72"')}/>${
       p.limit ? html`<line class="lim" x1="${(cx - bw / 2 - 3).toFixed(1)}" x2="${(cx + bw / 2 + 3).toFixed(1)}" y1="${y(p.limit).toFixed(1)}" y2="${
         y(p.limit).toFixed(1)}"/>` : ''
@@ -331,7 +329,7 @@ export function sparkBars(vals: number[], max: number, tips?: string[], gos?: st
   const W = 84, H = 26, n = vals.length, gap = 3, bw = (W - gap * (n - 1)) / n;
   return html`<svg class="sbars" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none" aria-hidden="true">${htmlList(vals.map((v, i) => {
     const h = Math.max(v ? 2 : 1, H * v / (max || 1)), x = i * (bw + gap);
-    const bar = html`<rect class="bar${i === n - 1 ? ' now' : ''}" style="--j:${i}" x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${(bw / 2).toFixed(1)}"></rect>`;
+    const bar = html`<path class="bar${i === n - 1 ? ' now' : ''}" style="--j:${i}" ${barAttrs(x, H - h, bw, h)}></path>`;
     // The whole column (gaps included) answers the pointer, so a short bar is as easy to hit as a tall one
     return tips ? html`<g data-tip="${tips[i]}"${gos && gos[i] ? html` data-go="${gos[i]}"` : ''}><rect x="${(x - gap / 2).toFixed(1)}" y="0" width="${(bw + gap).toFixed(1)}" height="${H}" fill="transparent"></rect>${bar}</g>` : bar;
   }))}</svg>`;
