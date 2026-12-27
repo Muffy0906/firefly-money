@@ -110,7 +110,7 @@ VIEWS.year = async (r, paint) => {
           share >= 1 ? 'and more went to what you bought.' : 'went to what you bought.'}</p>`)
         }${
         line(2, html`<div class="st-day" style="--p:${(share * 100).toFixed(1)}%"><i></i></div>`)}${
-        line(3, html`<p class="st-p">That’s about <strong>${fmtNum(paid)} hours</strong> of work, at ${workHours()} a week.</p>`)}`));
+        line(3, html`<p class="st-p">That’s about <strong>${fmtNum(paid)} ${fmtNum(paid) === '1' ? 'hour' : 'hours'}</strong> of work, at ${workHours()} a week.</p>`)}`));
     }
     if (catRows.length) {
       const c0 = catRows[0], max = c0.v;
@@ -154,7 +154,7 @@ VIEWS.year = async (r, paint) => {
           line(1, html`<div class="st-num">${count(st.biggest.amount)}</div><h2 class="st-h" data-ctx="payee:${st.biggest.payee}">${st.biggest.description}</h2><p class="st-p">${
             st.biggest.payee !== st.biggest.description ? st.biggest.payee + ', ' : ''}${fmtDate(st.biggest.date)}</p>`)
           }${
-          line(2, html`<p class="st-p">One of ${fmtNum(st.count)} purchases, ${money((spent - cashOut) / Math.max(1, st.count))} on average.</p>`)}`));
+          st.count > 1 ? line(2, html`<p class="st-p">One of ${fmtNum(st.count)} purchases, ${money((spent - cashOut) / Math.max(1, st.count))} on average.</p>`) : ''}`));
     if (st.count)
       cards.push(card('off', html`${line(0, html`<div class="st-kick">Days off</div>`)}${
         line(1, html`<div class="st-num">${count(st.free, 'int')}</div><p class="st-p">days you didn’t buy a thing</p>`)}${
@@ -172,7 +172,7 @@ VIEWS.year = async (r, paint) => {
     }${
     line(3, nav)}`));
   SHARE = [y + ' in Money' + (done ? '' : ' (so far)'), earned ? 'Earned ' + money0(earned) + ', spent ' + money0(spent) + (earned > 0 ? ', kept ' + Math.round(kept / earned * 100) + '%' : '') : 'Spent ' + money0(spent),
-    catRows[0] ? 'Top category: ' + catRows[0].name : '', st.often ? 'Most visited: ' + st.often.name + ' (' + st.often.n + ' times)' : '', st.count ? st.free + ' no-spend days' : ''].filter(Boolean).join('\n');
+    catRows[0] ? 'Top category: ' + catRows[0].name : '', st.often ? 'Most visited: ' + st.often.name + ' (' + st.often.n + ' times)' : '', st.count ? st.free + (st.free === 1 ? ' no-spend day' : ' no-spend days') : ''].filter(Boolean).join('\n');
   // On desktop it is a page like its neighbours: title row and the Reports tab strip (the phone story covers both)
   paint(html`${
     head('Year in Money', done ? 'Your whole year.' : 'Your year so far, ' + span + '.',

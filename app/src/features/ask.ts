@@ -187,7 +187,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const near = closestTarget(q.unmatched || '', L), what = q.unmatched || q.words;
     return { title: html`I couldn’t find a category, payee, tag or budget called “${what}”, so I can’t say how much you spent on it ${r.label}.`,
       lines: near ? [row(html`Closest match: ${near.name} <span class="sub-s">${near.kind}</span>`, 'See transactions', linkFor(near))] : [],
-      how: 'Money matches the names you use in Firefly. It would not guess, so this is not your total spending.' + (near ? ' Ask again with “' + near.name + '”, or search the transactions below.' : ' Search the transactions for the word instead.'),
+      how: 'Money matches the names you use in Firefly. It doesn’t guess, so this is not your total spending.' + (near ? ' Ask again with “' + near.name + '”, or search the transactions below.' : ' Search the transactions for the word instead.'),
       more: { label: 'Search transactions for “' + what + '”', href: '#/transactions?search=' + encodeURIComponent(what) } };
   }
   if (q.intent === 'spent' || q.intent === 'income') {
@@ -236,7 +236,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
             { amount: money0(m.safe), account: m.name })
           : said('Not safely: only {n} is safe to spend from {account}, {amount} less than that.', money0(m.safe),
             { amount: money0(buy - m.safe), account: m.name })
-        : m.short ? html`Careful: ${m.name} is projected to go <strong>${shortText(m)}</strong>.`
+        : m.short ? 'Careful: ' + shortText(m)
         : html`About <strong>${money0(m.safe)}</strong> is safe to spend from ${m.name}${m.nextPay ? ' until ' + fmtDay(m.nextPay.date) : ''}.`,
       how: 'Balance now (' + money0(m.start) + ') through the lowest point in the next ' + horizonText(m.horizon) + ' (' + money0(m.min) + '), minus your ' + money0(m.buffer) + ' cushion. Bills, recurring payments, card payoffs and loans are counted.',
       more: { label: 'Open the forecast', href: '#/forecast' } };
@@ -246,7 +246,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
         money0(-total)}</strong> ${due.length === 1 ? 'is' : 'are'} due before ${m.nextPay ? 'your next payday on ' + fmtDay(until) : fmtDay(until)}.`
       : html`Nothing is due before ${m.nextPay ? 'your next payday on ' + fmtDay(until) : fmtDay(until)}.`,
       lines: due.map(e => row(html`${e.label} <span class="sub-s">${fmtDay(e.date)} · ${e.kind}</span>`, money(e.amount))),
-      how: m.nextPay ? 'Payday spotted from deposits that repeat (' + m.nextPay.label + '). Bills, recurring payments, card payoffs and loan payments from ' + m.name + ' before then.' : 'No payday spotted, so this shows the next 14 days.',
+      how: m.nextPay ? 'Payday spotted from deposits that repeat (' + m.nextPay.label + '). Bills, recurring payments, card payoffs and loan payments due from ' + m.name + ' before then are counted.' : 'No payday spotted, so this shows the next 14 days.',
       more: { label: 'Open the forecast', href: '#/forecast' } };
   }
   if (q.intent === 'networth') {

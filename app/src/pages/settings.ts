@@ -140,7 +140,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${more('logos', 'About logos', '',
       html`<p class="sub-s">Money knows the websites of well-known shops, banks and services. For any other payee, type its website in the account’s settings; until then it shows initials and nothing is looked up. Your Money server fetches each logo from DuckDuckGo’s icon service by that website and keeps it, so your browser never contacts another site.</p>`)
     }`,
-    'Theme, hide amounts, compact view, haptics are saved on this device only. Number & date format, hours of work and your colors for each theme sync like your other settings.');
+    'The theme, hide amounts, compact view and haptics settings are saved on this device only. Number & date format, hours of work and your colors for each theme sync like your other settings.');
 
   const syncOff = !!LS.get('syncOff', false), syncAt = LS.get('syncAt', 0);
   const syncStatus = syncOff ? 'Off: this device keeps its own settings.' : S.syncError ? html`<span class="up">Couldn’t sync: ${S.syncError}</span>`
@@ -154,7 +154,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     }
     ${row('Most-used history', 'Forget which pages you use most, on every device', html`<button class="btn small" type="button" data-onclick="App.clearMostUsed()">Clear</button>`)}
     ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}`,
-    'Your Overview layout, month start, drafts, saved reports, dismissed insights, forecast, loan plan and subscription choices and theme colors are kept in Firefly III, so they follow you to every device.');
+    'Your Overview layout, month start, drafts, saved reports, dismissed insights, forecast, loan plan, subscription choices and theme colors are kept in Firefly III, so they follow you to every device.');
 
   const showAll = r.q.rates === 'all', fxs = fxStatus();
   const rateBody = html`${

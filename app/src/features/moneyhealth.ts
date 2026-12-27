@@ -22,7 +22,7 @@ export type Runway = {
   fund: number, fundName: string, target: number, targetMonths: number, pct: number, gap: number,
   tone: Tone, head: string, text: string,
 };
-export const monthsText = (m: number) => m < 1 ? 'under a month' : m >= 120 ? '10+ years' : (m >= 10 ? String(Math.round(m)) : String(Math.round(m * 10) / 10)) + ' months';
+export const monthsText = (m: number) => m < 1 ? 'under a month' : m >= 120 ? '10+ years' : ((n: number) => n + (n === 1 ? ' month' : ' months'))(m >= 10 ? Math.round(m) : Math.round(m * 10) / 10);
 // monthly: the spending of each full month, oldest first (months before the first spending don't count)
 export function runway(accts: Acct[], monthly: number[], targetMonths: number): Runway | null {
   const spend = monthly.slice(Math.max(0, monthly.findIndex(v => v > 0)));
