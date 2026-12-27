@@ -1070,11 +1070,10 @@
   main#view { min-width: 0; }
   /* one row, scrolled sideways: three to a view (one and a peek at the next when narrow) */
   .insights { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: var(--card-gap); margin: -8px -48px -72px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 48px;
-    scrollbar-width: none; padding: 8px 48px 72px; pointer-events: none; }       /* side and bottom room so card shadows aren't cut into a dark band at the scroller edge; the margins cancel it out */
-  .insights > .insight { pointer-events: auto; }
+    scrollbar-width: none; padding: 8px 48px 72px; }       /* side and bottom room so card shadows aren't cut into a dark band at the scroller edge; the margins cancel it out */
   .insights::-webkit-scrollbar { display: none; }
   .insights:has(> :only-child) { grid-auto-columns: 100%; }
-  .alerts > .panel-head { margin-bottom: 16px; }
+  .alerts > .panel-head { margin-bottom: 16px; position: relative; z-index: 1; }     /* above the row's shadow room, so "N more" takes its taps */
   .alerts.open .insights { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
   @container (min-width: 700px) { .insights, .insights:has(> :only-child) { grid-auto-columns: calc((100% - 2 * var(--card-gap)) / 3); } }
   @container (min-width: 700px) { .alerts.open .insights { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-columns: auto; } }

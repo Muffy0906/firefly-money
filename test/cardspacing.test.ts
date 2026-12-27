@@ -39,7 +39,9 @@ describe('card spacing scale', () => {
 describe('alerts row', () => {
   it('scrolls sideways, with side and bottom room so card shadows are not clipped', () => {
     expect(css).toMatch(/\.insights \{[^}]*grid-auto-flow: column;[^}]*margin: -8px -48px -72px; overflow-x: auto;[^}]*scroll-padding-inline: 48px;[^}]*padding: 8px 48px 72px/);
-    expect(css).toMatch(/\.insights > \.insight \{ pointer-events: auto; \}/);
+  });
+  it('keeps pointer events, or iOS Safari cannot swipe it', () => {
+    expect(css).not.toMatch(/\.insights[^{]*\{[^}]*pointer-events: none/);
   });
 });
 
