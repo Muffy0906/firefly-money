@@ -1,5 +1,5 @@
 import { type Html, html, htmlList } from '../core/html';
-import { AuthError, api, type ApiError } from '../core/api';
+import { AuthError, api, getAll, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, stampNow, todayIso, type AppApi, type Field } from '../core/base';
 import { LS, fmtSize, lookedAt } from '../core/helpers';
@@ -15,13 +15,13 @@ import { countAdded } from './quirks';
 import { decimalsOf } from '../core/fx';
 import { fromUnits, leftOver, shareTax, toUnits } from './splitmath';
 import { MAX_FILE, sendFile } from './attachments';
-import type { At, FFGroup, FFSplit, One } from '../core/firefly';
+import type { At, FFGroup, FFPiggy, FFSplit, One } from '../core/firefly';
 
 /* ================= Transaction form ================= */
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
 export type SplitForm = { jid: string, description: string, amount: string, counter: string, category: string, budget: string, bill: string,
   tags: string, notes: string, location: string, fa: string, fc: string, orig: Partial<Record<string, string>>,
-  auto?: boolean, taxed?: string };      // auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
+  auto?: boolean, taxed?: string, piggy?: string };      // piggy: a new transfer also counts in this piggy bank; auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
 export type TxForm = { id: string, type: string, date: string, fullDate?: string, title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
   nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
   nlFix?: { words: Record<string, { n: number, acc: string }>, names: Record<string, string> },   // what was put right on them: words that are an account ('' = the shop), and payees by what was typed
@@ -181,7 +181,7 @@ export function renderTxForm() {
   const counterList = f.type === 'withdrawal' ? [...L.expense, ...L.own.filter(isLiab)] : [...L.revenue, ...L.own.filter(isLiab)];
   let accountsHtml;
   if (f.type === 'transfer') {
-    accountsHtml = html`<div class="grid2"><label>From<select id="f-src" required>${accountOptions(f.src, true)}</select></label><label>To<select id="f-dst" required>${accountOptions(f.dst, true)}</select></label></div>`;
+    accountsHtml = html`<div class="grid2"><label>From<select id="f-src" required data-onchange="App.txPiggy()">${accountOptions(f.src, true)}</select></label><label>To<select id="f-dst" required data-onchange="App.txPiggy()">${accountOptions(f.dst, true)}</select></label></div>`;
   } else {
     accountsHtml = html`<label>${f.type === 'withdrawal' ? 'Paid from' : 'Deposited into'}<select id="f-main" required>${accountOptions(f.main, true)}</select></label>`;
   }
@@ -198,7 +198,7 @@ export function renderTxForm() {
           s.counter}" placeholder="Store or person" autocomplete="off" data-onchange="App.payeeFill(${i}, this.value)"></label>`
         : html`<span></span>`
       }</div>${
-      i === 0 && !multi ? dateAcct : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${
+      i === 0 && !multi ? dateAcct : ''}${f.type === 'transfer' && !f.id ? html`<div data-piggy="${i}">${piggyPick(f, i)}</div>` : ''}<div class="grid2"><label>Category<input type="text" data-k="category" list="dl-cat" value="${
       s.category}" placeholder="None"></label>${
       f.type === 'withdrawal' ? html`<label>Budget<select data-k="budget">${
           opt('', 'None', s.budget)}${htmlList(L.budgets.filter(b => b.active || b.id === s.budget).map(b => opt(b.id, b.name, s.budget)))}</select></label>`
@@ -230,7 +230,8 @@ export function renderTxForm() {
       typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${
       multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${
       multi ? totalHtml(f) : ''}${splitHtml}${multi ? taxHtml(f) : ''}${
-      f.id ? html`<button type="button" class="btn small" data-onclick="App.addSplit()" style="margin-bottom:20px">+ Split into another part</button>`
+      f.id ? html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button>${
+          multi ? '' : html`<button type="button" class="btn small" data-onclick="App.repeatTx()" title="A recurring transaction filled in from this one">Make this repeat</button>`}</div>`
         : html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button><label class="btn small">+ Attach a file<input type="file" class="sr-only" multiple data-onchange="App.txFiles(this)"></label></div><div id="txFiles">${
           filesHtml(f)}</div>`
       }<label class="check"><input type="checkbox" id="f-rules"${
@@ -270,11 +271,13 @@ export function renderTxForm() {
     });
     const ft = el('drawer').querySelector(':scope > footer'); if (ft) ft.innerHTML = String(foot);
     el('drawerBody').scrollTop = scroll;
+    loadPiggies(f);
     return;
   }
   openDrawer(f.id ? 'Edit transaction' : f.draft ? 'Draft' : f.refundOf ? 'Refund' : 'New transaction', body, foot);
   if (!wasOpen) { collectTx(); S.formBase = JSON.stringify(S.form); }     // what it looked like when it opened, to tell later whether anything was typed
   if (wasOpen) el('drawerBody').scrollTop = scroll;
+  loadPiggies(f);
   if (f.id && (window.App as Partial<AppApi>).loadTxExtras) App.loadTxExtras(f.id, f.splits.map(s => s.jid).filter(Boolean));
 }
 // Browser back, or a link to another page, closes a form nobody has typed in; a form with changes stays open so nothing typed is lost
@@ -297,6 +300,29 @@ export function collectTx() {
   if (el('f-total')) f.total = v('f-total')!;
   document.querySelectorAll<HTMLInputElement>('#txForm [data-tax]').forEach(inp => { const s = f.splits[Number(inp.dataset.tax)]; if (s) s.taxed = inp.value === '' ? undefined : inp.value; });
 }
+/* ---------- Piggy bank on a new transfer: Firefly takes it only when the transaction is made ---------- */
+let piggies: FFPiggy[] = [];
+// The piggy banks this transfer can count in: linked to one of the two accounts (linked to both, Firefly leaves it alone)
+function piggyPick(f: TxForm, i: number) {
+  const fits = piggies.flatMap(p => {
+    const linked = (p.attributes.accounts || []).map(a => String(a.account_id ?? a.id)), from = linked.includes(f.src), to = linked.includes(f.dst);
+    return from === to ? [] : [{ id: String(p.id), label: p.attributes.name + (to ? ' · adds to it' : ' · takes from it') }];
+  });
+  if (!fits.length) return '';
+  return html`<label>Piggy bank<select data-k="piggy">${opt('', 'None', f.splits[i].piggy || '')}${htmlList(fits.map(p => opt(p.id, p.label, f.splits[i].piggy || '')))}</select></label>`;
+}
+function fillPiggies(f: TxForm) {
+  document.querySelectorAll<HTMLElement>('#txForm [data-piggy]').forEach(box => {
+    const i = Number(box.dataset.piggy), now = String(piggyPick(f, i));
+    if (box.innerHTML !== now) box.innerHTML = now;
+    if (piggies.length && !box.querySelector('option[value="' + f.splits[i].piggy + '"]')) f.splits[i].piggy = undefined;
+  });
+}
+function loadPiggies(f: TxForm) {
+  if (f.id || f.type !== 'transfer') return;
+  getAll('/piggy-banks').then(all => { piggies = all; if (S.form === f) { collectTx(); fillPiggies(f); } }).catch(() => {});      // without them the form still saves
+}
+function txPiggy() { collectTx(); if (S.form) fillPiggies(S.form); }
 /* ---------- Files picked before the transaction exists: kept with the open form, sent once it's saved ---------- */
 const FILES = new WeakMap<TxForm, File[]>();
 const filesHtml = (f: TxForm) => {
@@ -425,6 +451,7 @@ function buildTxPayload() {
       if (s.counter.trim()) { const c = resolveCounter(s.counter, 'deposit'); c.id ? (o.source_id = c.id) : (o.source_name = c.name); }
     } else {
       o.source_id = f.src; o.destination_id = f.dst;
+      if (!edit && s.piggy) o.piggy_bank_id = s.piggy;
     }
     if (changed('category')) o.category_name = s.category.trim();
     if (changed('tags')) o.tags = s.tags.split(',').map(t => t.trim()).filter(Boolean);
@@ -720,6 +747,7 @@ function txMore(summary: HTMLElement) { txMoreOpen = !(summary.parentElement as 
 const methods = {
   txMore,
   duplicateTx,
+  txPiggy,
   refundTx,
   saveDraft,
   openDraft,

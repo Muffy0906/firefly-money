@@ -158,7 +158,7 @@ export function ring(pct: number, cls = '', sub = '', mid = '') {
 
 // Two amounts over time (earned and spent) as smooth lines, the first with a soft fill under it
 export type LinePoint = { label: string, a: number, b: number, go?: string };     // go: what the point opens (see drill in polish.ts)
-function niceMax(v: number) { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+export function niceMax(v: number) { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 // The hover/tap strip around one point, a step wide but kept inside the plot (the first and last would stick out half a step)
 const hitBox = (cx: number, step: number, lo: number, hi: number) => { const a = Math.max(lo, cx - step / 2), b = Math.min(hi, cx + step / 2); return raw(`x="${a.toFixed(1)}" width="${(b - a).toFixed(1)}"`); };
 export function twoLines(pts: LinePoint[], names: [string, string], colors: [string, string], label: string, size?: { w: number, h: number }) {
@@ -173,15 +173,16 @@ export function twoLines(pts: LinePoint[], names: [string, string], colors: [str
     ticks = htmlList(pts.map((p, i) => (i % every || x(n - 1) - x(i) < need) && i !== n - 1 ? ''
       : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p.label}</text>`));
   const hits = htmlList(pts.map((p, i) => html`<rect ${hitBox(x(i), (W - pl - pr) / Math.max(1, n - 1), pl, W - pr)} y="0" height="${
-    base}" fill="transparent" data-tip="${p.label + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${
+    base}" fill="transparent" data-tip="${p.label + '\n' + names[0] + ' ' + money0(p.a) + (names[1] ? '\n' + names[1] + ' ' + money0(p.b) : '')}"${
     p.go ? html` data-go="${p.go}"` : ''}/>`));
   return html`<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${
     label}"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${
     colors[0]}" stop-opacity=".32"/><stop offset="1" stop-color="${colors[0]}" stop-opacity="0"/></linearGradient></defs><g class="grid">${
     grid}</g><path class="area" d="${area}" fill="url(#lg-a)" style="color:${colors[0]}"/><path class="draw" pathLength="1" d="${la}" fill="none" stroke="${
-    colors[0]}" stroke-width="2.6" stroke-linecap="round"/><path class="draw late" pathLength="1" d="${lb}" fill="none" stroke="${
-    colors[1]}" stroke-width="2.2" stroke-linecap="round"/>${ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:${
-    colors[0]};--w:2.6px"></i>${names[0]}</span><span><i class="lg-ln" style="--c:${colors[1]};--w:2.2px"></i>${names[1]}</span></div>`;
+    colors[0]}" stroke-width="2.6" stroke-linecap="round"/>${
+    names[1] ? html`<path class="draw late" pathLength="1" d="${lb}" fill="none" stroke="${colors[1]}" stroke-width="2.2" stroke-linecap="round"/>` : ''}${ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:${
+    colors[0]};--w:2.6px"></i>${names[0]}</span>${
+    names[1] ? html`<span><i class="lg-ln" style="--c:${colors[1]};--w:2.2px"></i>${names[1]}</span>` : ''}</div>`;
 }
 
 /* ---------- Spending pace: this month's running total against last month's, day by day ---------- */

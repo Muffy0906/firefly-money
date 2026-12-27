@@ -97,7 +97,7 @@ type Thing = { kind: Kind, id: string, href?: string, said?: boolean };      // 
 // When a row mentions several, the first of these is what it is about
 const KINDS: Kind[] = ['tx', 'account', 'budget', 'category', 'tag', 'bill', 'piggy', 'recur', 'rule', 'group', 'day', 'month', 'payee', 'list'];
 const CALLS: [RegExp, Kind][] = [
-  [/App\.editTx\('([^']+)'\)/, 'tx'], [/App\.budgetForm\('([^']+)'\)/, 'budget'], [/App\.categoryForm\('([^']+)'\)/, 'category'], [/App\.deleteTag\('([^']+)'\)/, 'tag'],
+  [/App\.editTx\('([^']+)'\)/, 'tx'], [/App\.budgetForm\('([^']+)'\)/, 'budget'], [/App\.categoryForm\('([^']+)'\)/, 'category'], [/App\.tagForm\('([^']+)'\)/, 'tag'],
   [/App\.bill(?:Form|Pay|Raise)\('([^']+)'\)/, 'bill'], [/App\.billPayAll\('([^',]+)/, 'bill'], [/App\.piggy(?:Form|Money)\('([^']+)'/, 'piggy'],
   [/App\.recurForm\('([^']+)'\)/, 'recur'], [/App\.ruleForm\('([^']+)'\)/, 'rule'], [/App\.groupForm\('([^']+)'\)/, 'group'], [/App\.go\('#\/account\/(\d+)/, 'account'],
 ];
@@ -155,6 +155,7 @@ function txItems(gid: string, box: Element): Groups {
   if (!meta) return [first];
   const g = meta.g, sp = g.splits.length === 1 ? g.splits[0] : null;
   if (sp && g.type === 'withdrawal') first.push(item('Again', () => App.againTx(gid)));
+  if (sp && ['withdrawal', 'deposit', 'transfer'].includes(g.type)) first.push(item('Make this repeat', () => App.repeatTx(gid)));
   const cat = row?.querySelector<HTMLElement>('.inl[data-k="category"]'), bud = row?.querySelector<HTMLElement>('.inl[data-k="budget"]');
   if (cat) first.push(item('Change category', () => App.pick(cat)));
   if (bud && g.type === 'withdrawal') first.push(item('Change budget', () => App.pick(bud)));
@@ -199,7 +200,7 @@ function itemsOf({ kind, id, href }: Thing, box: Element): Groups {
     const c = L?.categories.find(x => x.id === id);
     return [[show, ...(c ? [add({ category: c.name })] : []), item('Edit', () => App.categoryForm(id))], ...remove('Delete', () => App.deleteThing('categories', id, 'category'))];
   }
-  if (kind === 'tag') return [[show], ...remove('Delete tag', () => App.deleteTag(id))];
+  if (kind === 'tag') return [[show, item('Edit', () => App.tagForm(id))], ...remove('Delete tag', () => App.deleteTag(id))];
   if (kind === 'bill') return billItems(id, box, show);
   if (kind === 'piggy') return !S.piggyCache?.[id] ? [] : [
     [item('Add money', () => App.piggyMoney(id, 1)), item('Take out', () => App.piggyMoney(id, -1)), item('Edit', () => App.piggyForm(id))],

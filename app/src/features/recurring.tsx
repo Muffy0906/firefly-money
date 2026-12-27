@@ -2,12 +2,12 @@ import { type Html, html, htmlList } from '../core/html';
 import { render } from '../core/view';
 import { api, getAll } from '../core/api';
 import { busy, withAuth } from '../core/auth';
-import { App, el, type Field, fmtDate, fmtDay, moneyIn, num, parseIso, S, sameName, todayIso } from '../core/base';
+import { App, el, type Field, fmtDate, fmtDay, isoDate, moneyIn, num, parseIso, S, sameName, todayIso } from '../core/base';
 import { closeDrawer, confirmBox, formError, openDrawer, opt, toast } from '../core/dom';
 import { invalidate, isLiab, lists } from '../core/lists';
 import { swap } from '../core/motion';
 import { route } from '../core/router';
-import { accountOptions } from './txform';
+import { accountOptions, collectTx, type TxForm } from './txform';
 import type { At, FFRecurrence, FFSplit } from '../core/firefly';
 
 /* ================= Recurring transactions =================
@@ -43,11 +43,11 @@ async function recurringList(): Promise<Html> {
     <table class="tbl"><thead><tr><th>Name</th><th class="hide-s">From → To</th><th class="hide-s">Next</th><th class="r">Amount</th></tr></thead><tbody>{recs.map(x => <Row x={x} />)}</tbody></table>
   </section>);
 }
-function recurForm(id?: string, forceType?: string) {
-  const L = S.lists!, at = id ? S.recCache![id] : null, rep: Partial<Rep> = at ? (at.repetitions || [])[0] || {} : {};
+function recurForm(id?: string, forceType?: string, from?: Repeat) {
+  const L = S.lists!, at: Partial<At<FFRecurrence>> | null = id ? S.recCache![id] : from?.at || null, rep: Partial<Rep> = at ? (at.repetitions || [])[0] || {} : {};
   const type = forceType || (at ? at.type : 'withdrawal');
   const t: Partial<FFSplit> = at && at.type === type ? (at.transactions || [])[0] || {} : at ? { amount: ((at.transactions || [])[0] || {}).amount, description: ((at.transactions || [])[0] || {}).description } : {};
-  S.form = { id, type, origType: type, currency: (at && (at.transactions || [])[0] || {}).currency_code || '' };
+  S.form = { id, from, type, origType: type, currency: (at && (at.transactions || [])[0] || {}).currency_code || '' };
   const main = type === 'deposit' ? t.destination_id : t.source_id;
   const counter = type === 'deposit' ? t.source_name : t.destination_name;
   const firstDate = at ? String(at.first_date).slice(0, 10) : todayIso();
@@ -55,7 +55,9 @@ function recurForm(id?: string, forceType?: string) {
   const typeBtn = (v: string, l: string) => html`<button type="button" class="${type === v ? 'on' : ''}" data-onclick="App.recurType('${v}')">${l}</button>`;
   const counterList = type === 'withdrawal' ? [...L.expense, ...L.own.filter(isLiab)] : [...L.revenue, ...L.own.filter(isLiab)];
   openDrawer(id ? 'Edit recurring transaction' : 'New recurring transaction',
-    html`<form id="recForm" data-onsubmit="event.preventDefault();App.saveRecur()"><div class="seg even">${
+    html`<form id="recForm" data-onsubmit="event.preventDefault();App.saveRecur()">${
+      from ? html`<p class="sub-s">Filled in from your transaction. The first date is the next one still ahead, so nothing is added twice.</p>${
+        from.tags.length ? html`<p class="sub-s">Its tags come along: ${from.tags.join(', ')}</p>` : ''}` : ''}<div class="seg even">${
       typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${
       typeBtn('transfer', 'Transfer')}</div><label>Name<input type="text" id="rc-title" value="${
       at ? at.title : ''
@@ -101,7 +103,7 @@ function recurForm(id?: string, forceType?: string) {
 }
 function recurType(t: string) {
   const keep = ['rc-title', 'rc-amount', 'rc-desc', 'rc-cat', 'rc-first', 'rc-every', 'rc-notes'].map(k => [k, el<Field>(k) ? el<Field>(k).value : '']);
-  recurForm(S.form.id, t);
+  recurForm(S.form.id, t, S.form.from);
   keep.forEach(([k, v]) => { if (el(k)) el<Field>(k).value = v; });
 }
 function recurEnds() {
@@ -140,6 +142,13 @@ async function saveRecur() {
     }
     const cat = await categoryIdFor(v('rc-cat')); if (cat) tx.category_id = cat;
     if (type === 'withdrawal' && v('rc-bud')) tx.budget_id = v('rc-bud');
+    const from: Repeat | undefined = f.from;
+    if (from) {      // what this form has no field for
+      if (from.tags.length) tx.tags = from.tags;
+      if (type === 'withdrawal' && from.bill) tx.bill_id = from.bill;
+      const was = from.at.transactions![0];      // the foreign amount only holds while the amount does
+      if (from.foreign && type === from.at.type && num(v('rc-amount')) === num(was.amount)) Object.assign(tx, from.foreign);
+    }
     const first = v('rc-first'), freq = v('rc-freq'), d = parseIso(first);
     const moment = freq === 'monthly' ? String(d.getDate()) : freq === 'weekly' ? String(d.getDay() || 7) : freq === 'yearly' ? first : '';
     const body: Record<string, unknown> = { type, title: v('rc-title'), first_date: first, apply_rules: el<HTMLInputElement>('rc-rules').checked, active: el<HTMLInputElement>('rc-active').checked, notes: el<HTMLTextAreaElement>('rc-notes').value,
@@ -151,6 +160,34 @@ async function saveRecur() {
     invalidate(); closeDrawer(); toast(f.id ? 'Recurring transaction saved' : 'Recurring transaction created'); route();
   });
 }
+/* ---------- Make this repeat: the form filled in from a transaction ---------- */
+type Repeat = { at: Partial<At<FFRecurrence>>, tags: string[], bill: string, foreign: { foreign_amount: string, foreign_currency_code: string } | null };
+// The same day a month on, and further still until it is ahead of today (the 31st becomes a short month's last day)
+export function nextMonthly(date: string, today: string): string {
+  const d = parseIso(date);
+  for (let n = 1; ; n++) {
+    const y = d.getFullYear(), m = d.getMonth() + n, out = isoDate(new Date(y, m, Math.min(d.getDate(), new Date(y, m + 1, 0).getDate())));
+    if (out > today) return out;
+  }
+}
+// From the transaction open in the form, or from one in a list (by its id)
+async function repeatTx(gid?: string) {
+  const g = gid ? S.txMeta[gid]?.g : null;
+  if (!gid) collectTx();
+  const L = await lists(), f: TxForm | null = gid ? null : S.form, s = f?.splits[0], row = g?.splits[0];
+  if (!row && !s) return;
+  const type = g ? g.type : f!.type, date = String(g ? g.date : f!.date).slice(0, 10), main = f?.main || '';
+  const src = row ? row.source_id : type === 'transfer' ? f!.src : type === 'withdrawal' ? main : '';
+  const dst = row ? row.destination_id : type === 'transfer' ? f!.dst : type === 'deposit' ? main : '';
+  const fa = row ? row.fa : s!.fa, fc = row ? row.fc : s!.fc, description = (row || s!).description;
+  const at = { type, title: g?.title || description, first_date: nextMonthly(date, todayIso()), apply_rules: true, active: true, notes: (row || s!).notes,
+    repetitions: [{ type: 'monthly' }], transactions: [{ description, amount: String(row ? Math.abs(row.native) : num(s!.amount)), source_id: src, destination_id: dst,
+      source_name: row ? row.source_name : type === 'deposit' ? s!.counter : '', destination_name: row ? row.destination_name : type === 'withdrawal' ? s!.counter : '',
+      category_name: row ? row.category : s!.category, budget_id: row ? row.budget_id : s!.budget, currency_code: L.byId[type === 'deposit' ? dst : src]?.currency || '' }] } as Partial<At<FFRecurrence>>;
+  S.drawerHero = null;
+  recurForm(undefined, undefined, { at, tags: row ? row.tags : s!.tags.split(',').map(t => t.trim()).filter(Boolean), bill: row ? row.bill_id : s!.bill,
+    foreign: num(fa) > 0 && fc ? { foreign_amount: String(Math.abs(num(fa))), foreign_currency_code: fc } : null });
+}
 async function deleteRecur(id: string) {
   if (!await confirmBox('Delete this recurring transaction?', 'Transactions it already created stay. It won’t create new ones.')) return;
   await withAuth(async () => { await api('/recurrences/' + id, { method: 'DELETE' }); closeDrawer(); toast('Recurring transaction deleted'); route(); });
@@ -161,6 +198,7 @@ const methods = {
   recurForm,
   recurType,
   recurEnds,
+  repeatTx,
   saveRecur,
   deleteRecur,
 };

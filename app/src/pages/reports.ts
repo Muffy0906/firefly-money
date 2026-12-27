@@ -18,6 +18,7 @@ import { feesIn, feesPanel, lastTwelve, type Fees } from '../features/moneyhealt
 import { trendsHtml } from '../features/trends';
 import { type Month, loadMonth, monthReport, monthSince, paidBy, payLink, paySources } from '../features/monthreport';
 import { panelHead } from '../core/ui';
+import { overData, overMonths, overPanel, reportOverTime, reportOverTimeAdd, reportOverTimeDrop } from '../features/overtime';
 import type { FFInsight, FFTotal } from '../core/firefly';
 
 // Each account's balance on one day, from two list requests (assets, liabilities) rather than one per account.
@@ -30,10 +31,11 @@ async function balancesOn(own: Account[], date: string): Promise<(number | null)
 
 /* ================= Reports =================
    The month picked in the app, with what one month can say (features/monthreport.ts), or a longer range from the address:
-   preset=last-3, this-year, last-year or last-12, or start and end dates */
+   preset=this-quarter, last-quarter, last-3, this-year, last-year or last-12, or start and end dates */
 export function reportRange(q: Record<string, string>): Range & { preset: string, month?: Month } {
-  const [y, m] = nowMonth();
+  const [y, m] = nowMonth(), q1 = m - m % 3;      // the first month of this calendar quarter
   const P: Record<string, string[]> = {
+    'this-quarter': [monthRange(y, q1).start, monthRange(y, q1 + 2).end], 'last-quarter': [monthRange(y, q1 - 3).start, monthRange(y, q1 - 1).end],
     'this-month': [monthRange(y, m).start, monthRange(y, m).end], 'last-month': [monthRange(y, m - 1).start, monthRange(y, m - 1).end],
     'last-3': [monthRange(y, m - 2).start, monthRange(y, m).end], 'this-year': [y + '-01-01', y + '-12-31'],
     'last-year': [(y - 1) + '-01-01', (y - 1) + '-12-31'], 'last-12': [monthRange(y, m - 11).start, monthRange(y, m).end],
@@ -254,7 +256,7 @@ VIEWS.reports = async (r, paint) => {
         }">By month</a><button type="button" class="btn small period-more" data-onclick="App.reportPeriod()" aria-haspopup="dialog"${
         off}>${PRESETS[R.preset] || 'Custom dates'}${ICON_DOWN}</button>`
     }<div class="report-when">${
-    presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${
+    presetBtn('this-quarter', 'This quarter')}${presetBtn('last-quarter', 'Last quarter')}${presetBtn('last-3', 'Last 3 months')}${presetBtn('this-year', 'This year')}${presetBtn('last-year', 'Last year')}${
     presetBtn('last-12', 'Last 12 months')}<button type="button" class="btn small${
     R.preset || M ? '' : ' primary'}" data-onclick="App.reportCustom()">Custom…</button></div><form class="range" id="reportRange"${
     R.preset || M ? ' hidden' : ''} data-onsubmit="event.preventDefault();App.reportsRange(this)"><input type="date" name="s" value="${
@@ -292,12 +294,13 @@ VIEWS.reports = async (r, paint) => {
     bals: read(Promise.all([balancesOn(own, addDays(R.start, -1)), balancesOn(own, R.end > t ? t : R.end)])),
     days: (daily && R.start <= t ? read(dailyRunning(R.start, R.end)) : []) as Promise<LinePoint[]>,
     buys: (wantBuys ? read(buysIn(R.start, R.end, rs)) : []) as Promise<Buy[]>, dayBuys: (pageCard('reports', 'activity') ? read(buysIn(grid.start, grid.end)) : []) as Promise<Buy[]>,
+    over: (pageCard('reports', 'overtime') ? read(overData(overMonths(months))) : null) as Promise<Awaited<ReturnType<typeof overData>> | null>,
     fees: feesGot as Promise<Awaited<ReturnType<typeof feesData>> | null>, colors: catColors(),
     trends: trendsHtml({ creep: pageCard('reports', 'creep'), yoy: pageCard('reports', 'yoy'), rhythm: pageCard('reports', 'rhythm') }, feesGot.then(f => f ? feesPanel(f) : '')),     // the last 12 months, whatever the report's dates (features/trends.ts)
     more: (M ? loadMonth(M, rs, read) : null) as Promise<Awaited<ReturnType<typeof loadMonth>> | null>,
   };
   // Earned, spent and where it went come first; every other card fills in as its numbers arrive (core/arrive.ts)
-  await arrive(r, paint, parts, ['main', 'colors'], ({ main, rest, before, trend, bals, days, buys, dayBuys, fees, trends, more }, done) => {
+  await arrive(r, paint, parts, ['main', 'colors'], ({ main, rest, before, trend, bals, days, buys, dayBuys, over, fees, trends, more }, done) => {
   const [inc, exp, byCat, noCat, bySrc] = main, [xfer, byBud, noBud, byTag, byPayee, byIncCat, noIncCat] = rest || [], [balStart = [], balEnd = []] = bals || [];
   const [cInc, cExp, cCat, cNoCat, cBud, cNoBud, cPayee, cSrc, cIncCat, cNoIncCat, cTag] = before || [];
   // Another period's amounts by name, with what has none (extra: what that is called, and its total)
@@ -369,7 +372,8 @@ VIEWS.reports = async (r, paint) => {
       lost: gone(byIncCat, noIncCat), prev: byName(cIncCat, 'Uncategorized', cNoIncCat), all: into },
   ]);
   paint(html`${top('', done ? '' : ' disabled', !!before && before.includes(null))}${one ? one.notes : ''}${pageCard('reports', 'kpis') ? kpis() : ''}${
-    overviewRow(linePts, daily, went, daily ? gone(days, inc, exp) : gone(trend))}<div class="flow report-cols">${
+    overviewRow(linePts, daily, went, daily ? gone(days, inc, exp) : gone(trend))}${
+    pageCard('reports', 'overtime') ? !over ? waitPanel(240) : gone(over) ? lostCard('Category over time') : overPanel(over) : ''}<div class="flow report-cols">${
     came}${one ? one.cards : oneSoon ? html`${waitPanel(200, '', '')}${waitPanel(200, '', '')}` : ''}${
     pageCard('reports', 'weekday') ? !buys ? waitPanel(180, '', '') : gone(buys) ? lostCard('Spending by weekday') : weekdayPanel(buys, R.start, R.end) : ''}${
     pageCard('reports', 'daily') ? !buys ? waitPanel(180, '', '') : gone(buys, exp) ? lostCard('Average day') : dailyPanel(buys, R.start, R.end, spent) : ''}${
@@ -403,7 +407,7 @@ VIEWS.reports = async (r, paint) => {
   });
   await each.settle();
 };
-const PRESETS: Record<string, string> = { 'last-3': 'Last 3 months', 'this-year': 'This year', 'last-year': 'Last year', 'last-12': 'Last 12 months' };
+const PRESETS: Record<string, string> = { 'this-quarter': 'This quarter', 'last-quarter': 'Last quarter', 'last-3': 'Last 3 months', 'this-year': 'This year', 'last-year': 'Last year', 'last-12': 'Last 12 months' };
 function reportPeriod() {
   const { q } = parseHash(), R = reportRange(q), cmp = q.cmp || '', month = !!R.month && !R.preset;
   const go = (preset: string) => () => { location.hash = hashWith({ preset, start: '', end: '' }); };
@@ -421,6 +425,9 @@ function reportSaveOpen() { const f = el<HTMLFormElement>('saveReport'), box = e
 const methods = {
   reportMonth,
   reportBy,
+  reportOverTime,
+  reportOverTimeAdd,
+  reportOverTimeDrop,
   reportCompare,
   reportPeriod,
   reportCustom,

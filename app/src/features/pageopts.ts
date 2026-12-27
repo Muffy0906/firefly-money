@@ -19,11 +19,13 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
   reports: { title: 'Reports', opts: [
     { id: 'trend', label: 'Earned vs. spent', hint: 'How the top chart draws the period', def: 'lines', choices: [['lines', 'Lines'], ['bars', 'Bars'], ['net', 'What you kept']] },
     { id: 'share', label: 'Breakdowns', hint: 'Where it went and where it came from', def: 'donut', choices: STYLE_SHARE },
+    { id: 'overStyle', label: 'Category over time', hint: 'Bars or a line', def: 'bars', choices: [['bars', 'Bars'], ['line', 'Line']] },
     { id: 'rows', label: 'Rows in each breakdown', hint: 'The others open under Everything else', def: 6, choices: [[6, '6'], [8, '8'], [12, '12'], [20, '20']] },
     { id: 'usual', label: 'A usual month', hint: 'What one month is compared with', def: 3, choices: [[1, 'Last month'], [3, 'The 3 months before'], [6, 'The 6 months before'], [12, 'The 12 months before']] },
     { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
     on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'),
     on('bycat', 'Where it went, by category'), on('bud', 'Where it went, by budget'), on('tag', 'Where it went, by tag'), on('payee', 'Where it went, by payee'),
+    on('overtime', 'Category over time', true, 'Categories and tags, month by month'),
     on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Payees up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
     on('months', 'Cash flow by month', true, 'For periods longer than a month'),
     on('activity', 'Activity grid', true, 'A year of days, stronger colour when you spend more'),
