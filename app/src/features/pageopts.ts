@@ -25,7 +25,7 @@ export const PAGE_OPTS: Record<string, { title: string, opts: PageOpt[] }> = {
     { id: 'top', label: 'Biggest purchases to list', def: 5, choices: [[3, '3'], [5, '5'], [10, '10']] },
     on('notes', 'Highlights', true, ONE), on('kpis', 'Totals'), on('lines', 'Earned vs. spent'),
     on('bycat', 'Where it went, by category'), on('bud', 'Where it went, by budget'), on('tag', 'Where it went, by tag'), on('payee', 'Where it went, by payee'),
-    on('overtime', 'Category over time', true, 'One category or tag, month by month'),
+    on('overtime', 'Category over time', true, 'Categories and tags, month by month'),
     on('buys', 'Biggest purchases', true, ONE), on('merchants', 'Payees up and down', true, ONE), on('fresh', 'New payees', true, ONE), on('bills', 'Bills', true, ONE), on('weeks', 'Week by week', false, ONE),
     on('months', 'Cash flow by month', true, 'For periods longer than a month'),
     on('activity', 'Activity grid', true, 'A year of days, stronger colour when you spend more'),

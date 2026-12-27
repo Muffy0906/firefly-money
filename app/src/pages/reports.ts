@@ -18,7 +18,7 @@ import { feesIn, feesPanel, lastTwelve, type Fees } from '../features/moneyhealt
 import { trendsHtml } from '../features/trends';
 import { type Month, loadMonth, monthReport, monthSince, paidBy, payLink, paySources } from '../features/monthreport';
 import { panelHead } from '../core/ui';
-import { overData, overMonths, overPanel, reportOverTime } from '../features/overtime';
+import { overData, overMonths, overPanel, reportOverTime, reportOverTimeAdd, reportOverTimeDrop } from '../features/overtime';
 import type { FFInsight, FFTotal } from '../core/firefly';
 
 // Each account's balance on one day, from two list requests (assets, liabilities) rather than one per account.
@@ -426,6 +426,8 @@ const methods = {
   reportMonth,
   reportBy,
   reportOverTime,
+  reportOverTimeAdd,
+  reportOverTimeDrop,
   reportCompare,
   reportPeriod,
   reportCustom,

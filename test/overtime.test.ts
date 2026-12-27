@@ -27,6 +27,19 @@ describe('category over time', () => {
     expect(card()!.querySelector('select')!.value).toBe(next.value);
     expect(text(card()!.querySelector('.lead'))).toContain('a month on average');
   });
+  it('puts several side by side, and back to one', async () => {
+    await open('#/reports?preset=last-3');
+    const add = () => card()!.querySelector<HTMLSelectElement>('select[aria-label="Compare with…"]')!;
+    App.reportOverTimeAdd(add().options[1].value);
+    App.reportOverTimeAdd(add().options[1].value);
+    expect(card()!.querySelectorAll('.ot-picks .chip')).toHaveLength(3);
+    expect(card()!.querySelectorAll('svg.pairbars path.bar').length).toBeGreaterThan(3);
+    App.reportOverTimeDrop(card()!.querySelector<HTMLButtonElement>('.ot-picks .chip button')!.dataset.key!);
+    expect(card()!.querySelectorAll('.ot-picks .chip')).toHaveLength(2);
+    App.reportOverTimeDrop(card()!.querySelector<HTMLButtonElement>('.ot-picks .chip button')!.dataset.key!);
+    expect(card()!.querySelector('select[aria-label="Category or tag"]')).toBeTruthy();
+    expect(card()!.querySelectorAll('.barchart path.bar')).toHaveLength(3);
+  });
   it('draws one line when Customize asks for it', async () => {
     localStorage.setItem('money.pageOpts', JSON.stringify({ reports: { overStyle: 'line' } }));
     await open('#/reports?preset=last-3');

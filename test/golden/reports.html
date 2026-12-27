@@ -1052,7 +1052,8 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <h2>Category over time</h2>
 <p class="lead">Month by month</p>
 <div id="overTime">
-<select data-onchange="App.reportOverTime(this.value)" style="width:auto;max-width:100%;margin-bottom:8px" aria-label="Category or tag">
+<div class="ot-picks">
+<select data-onchange="App.reportOverTime(this.value)" style="width:auto;max-width:100%" aria-label="Category or tag">
 <optgroup label="Categories">
 <option value="c:10" selected="">Rent</option>
 <option value="c:5">Groceries</option>
@@ -1079,6 +1080,34 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <option value="t:Phone">Phone</option>
 </optgroup>
 </select>
+<select data-onchange="App.reportOverTimeAdd(this.value)" style="width:auto;max-width:100%" aria-label="Compare with…">
+<option value="">Compare with…</option>
+<optgroup label="Categories">
+<option value="c:5">Groceries</option>
+<option value="c:12">Shopping</option>
+<option value="c:1">Dining</option>
+<option value="c:16">Utilities</option>
+<option value="c:2">Entertainment</option>
+<option value="c:3">Gas</option>
+<option value="c:6">Health</option>
+<option value="c:0">Uncategorized</option>
+<option value="c:18">Car</option>
+<option value="c:7">Home</option>
+<option value="c:13">Subscriptions</option>
+<option value="c:9">Pets</option>
+<option value="c:14">Transport</option>
+<option value="c:4">Gifts</option>
+<option value="c:15">Travel</option>
+<option value="c:20">Fees</option>
+<option value="c:8">Personal care</option>
+</optgroup>
+<optgroup label="Tags">
+<option value="t:Electricity">Electricity</option>
+<option value="t:Internet">Internet</option>
+<option value="t:Phone">Phone</option>
+</optgroup>
+</select>
+</div>
 <p class="lead">$25,215 · $2,097 a month on average</p>
 <svg class="barchart" viewBox="0 0 640 200" role="img" aria-label="Category over time">
 <line x1="0" x2="640" y1="174.0" y2="174.0" stroke="var(--line)">

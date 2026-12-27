@@ -158,7 +158,7 @@ export function ring(pct: number, cls = '', sub = '', mid = '') {
 
 // Two amounts over time (earned and spent) as smooth lines, the first with a soft fill under it
 export type LinePoint = { label: string, a: number, b: number, go?: string };     // go: what the point opens (see drill in polish.ts)
-function niceMax(v: number) { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+export function niceMax(v: number) { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 // The hover/tap strip around one point, a step wide but kept inside the plot (the first and last would stick out half a step)
 const hitBox = (cx: number, step: number, lo: number, hi: number) => { const a = Math.max(lo, cx - step / 2), b = Math.min(hi, cx + step / 2); return raw(`x="${a.toFixed(1)}" width="${(b - a).toFixed(1)}"`); };
 export function twoLines(pts: LinePoint[], names: [string, string], colors: [string, string], label: string, size?: { w: number, h: number }) {
