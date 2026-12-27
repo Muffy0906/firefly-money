@@ -2012,6 +2012,11 @@
   .txbar .search input { border-radius: var(--r-pill); }
   .txbar .tabs { margin: 0; flex: none; }
   .txbar .selall { margin-left: auto; }
+  /* beside the side menu the row can be too narrow for both: the search then keeps a usable width and the kinds go under it */
+  @media (min-width: 901px) {
+    .txbar { flex-wrap: wrap; }
+    .txbar .search { flex: 1 1 240px; min-width: 240px; max-width: 340px; }
+  }
   .daycards tbody.day { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: clip; margin-bottom: 12px;
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 14px); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .daycards .tbl.feed tr.dayhead { position: static; }
