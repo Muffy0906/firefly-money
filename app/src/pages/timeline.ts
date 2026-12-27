@@ -12,7 +12,8 @@ import type { FFInsight } from '../core/firefly';
    Your money as a story, one month at a time down a line: the newest month on top, and older ones load as you
    scroll, back to the month your first account was opened. Each month shows net worth and how it moved, what came
    in and went out, where most of it went, and the moments worth remembering (a round number passed, an account
-   opened, a loan paid off). */
+   opened, a loan paid off). In a window wide and tall enough, the line runs sideways instead (money.css): months
+   alternate above and below it, newest on the left, and older ones load toward the right. */
 const BATCH = 6;
 type Month = { k: number, y: number, m: number, label: string, soFar: boolean, earned: number, spent: number, top: [string, number] | null, nw: NetWorthPoint, before: NetWorthPoint, moments: Moment[] };
 type Moment = { cls: string, text: string };
@@ -64,10 +65,10 @@ const chevron = html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function card(mo: Month, fresh: boolean) {
   const d = mo.nw.net - mo.before.net, kept = mo.earned - mo.spent, top = Math.max(mo.earned, mo.spent, 1);
   const still = !mo.earned && !mo.spent && Math.abs(d) < 1 && !mo.moments.length;
-  const side = mo.k % 2 ? 'r' : 'l', short = fmtD(new Date(mo.y, mo.m, 1), { month: 'short' });
+  const side = mo.k % 2 ? 'r' : 'l', at = `--col:${mo.k + 1}`, short = fmtD(new Date(mo.y, mo.m, 1), { month: 'short' });
   const dot = html`<span class="tl-dot ${d >= 1 ? 'pos' : d <= -1 ? 'neg' : ''}" aria-hidden="true"></span><span class="tl-date" aria-hidden="true"><strong>${short}</strong>${mo.y}</span>`;
-  if (still) return html`<li class="tl-item quiet ${side}${fresh ? ' tl-new' : ''}" data-ctx="month:${mo.y}:${mo.m}">${dot}<article class="tl-card panel"><h2>${mo.label}</h2><p class="sub-s">A quiet month: nothing came in or went out.</p></article></li>`;
-  return html`<li class="tl-item ${side}${fresh ? ' tl-new' : ''}" data-ctx="month:${mo.y}:${mo.m}">${dot}<article class="tl-card panel">
+  if (still) return html`<li class="tl-item quiet ${side}${fresh ? ' tl-new' : ''}" style="${at}" data-ctx="month:${mo.y}:${mo.m}">${dot}<article class="tl-card panel"><h2>${mo.label}</h2><p class="sub-s">A quiet month: nothing came in or went out.</p></article></li>`;
+  return html`<li class="tl-item ${side}${fresh ? ' tl-new' : ''}" style="${at}" data-ctx="month:${mo.y}:${mo.m}">${dot}<article class="tl-card panel">
     <div class="tl-head"><h2>${mo.label}</h2>${mo.soFar ? html`<span class="tl-tag">So far</span>` : ''}</div>
     <div class="tl-nw"><span class="eyebrow">Net worth</span><strong class="num${mo.nw.net < 0 ? ' neg' : ''}">${money0(mo.nw.net)}</strong>${
     Math.abs(d) >= 1 ? html`<span class="num ${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span>`
@@ -90,11 +91,12 @@ function items(ms: Month[], fresh: boolean, prevYear: number | null) {
   lastY = prevYear;
   return htmlList(out);
 }
-const more = () => html`<li class="tl-more" id="tlMore" aria-label="Loading older months"><span class="tl-dot" aria-hidden="true"></span><div class="tl-card panel"><div class="sk" style="width:40%;height:14px"></div><div style="height:14px"></div><div class="sk" style="width:70%;height:22px"></div><div style="height:14px"></div><div class="sk" style="width:100%;height:12px"></div></div></li>`;
-function endCap() {
+// (n = how many months are above it: its place in the sideways line)
+const more = (n: number) => html`<li class="tl-more ${n % 2 ? 'r' : 'l'}" style="--col:${n + 1}" id="tlMore" aria-label="Loading older months"><span class="tl-dot" aria-hidden="true"></span><div class="tl-card panel"><div class="sk" style="width:40%;height:14px"></div><div style="height:14px"></div><div class="sk" style="width:70%;height:22px"></div><div style="height:14px"></div><div class="sk" style="width:100%;height:12px"></div></div></li>`;
+function endCap(n: number) {
   const when = (d: string) => fmtD(d, { month: 'long', year: 'numeric' });
   const note = startAcc ? html`Where it starts: <strong>${startAcc.name}</strong> opened in ${when(floor)}.` : floor ? html`Where it starts: your first transaction, in ${when(floor)}.` : 'That’s as far back as your history goes.';
-  return html`<li class="tl-end"><span class="tl-dot" aria-hidden="true"></span><p>${note}</p></li>`;
+  return html`<li class="tl-end" style="--col:${n + 1}"><span class="tl-dot" aria-hidden="true"></span><p>${note}</p></li>`;
 }
 // The day of the oldest transaction: Firefly lists newest first, so it's the last one on the last page
 async function oldestTx() {
@@ -119,9 +121,24 @@ VIEWS.timeline = async (r, paint) => {
   loading = false; quiet = 0;
   const { ms, all } = await timelineMonths(shown);
   done = all;
-  paint(html`${head('Timeline', 'Your money, month by month')}<ol class="tl" id="tl">${items(ms, false, null)}${done ? endCap() : more()}</ol>`);
-  requestAnimationFrame(check);
+  const at = document.getElementById('tl')?.scrollLeft || 0;       // a quiet redraw keeps your place along the line
+  paint(html`${head('Timeline', 'Your money, month by month')}<ol class="tl" id="tl">${items(ms, false, null)}${done ? endCap(ms.length) : more(ms.length)}</ol>`);
+  requestAnimationFrame(() => {
+    const list = document.getElementById('tl');
+    if (list) { list.onwheel = sideways; if (at) list.scrollLeft = at; }
+    check();
+  });
 };
+// A mouse wheel moves along the sideways line. Up-and-down scrolling stays the page's while the page has somewhere
+// to go, and when the line is at its end.
+function sideways(e: WheelEvent) {
+  const list = e.currentTarget as HTMLElement, far = list.scrollWidth - list.clientWidth, page = document.scrollingElement;
+  if (far < 1 || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+  if (page && (e.deltaY > 0 ? page.scrollTop + innerHeight < page.scrollHeight - 1 : page.scrollTop > 0)) return;
+  if (e.deltaY > 0 ? list.scrollLeft >= far - 1 : list.scrollLeft <= 0) return;
+  e.preventDefault();
+  list.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : 1);
+}
 // Near the bottom: fetch the next six months and add them under the others
 async function loadMore() {
   const list = document.getElementById('tl'), spot = document.getElementById('tlMore'); if (!list || !spot || loading || done) return;
@@ -133,8 +150,7 @@ async function loadMore() {
     // Without opening dates, a year of empty months in a row ends it
     ms.forEach(mo => { quiet = !mo.earned && !mo.spent ? quiet + 1 : 0; });
     done = ms.length < BATCH || (!floor && (quiet >= 12 || shown >= 240));
-    spot.insertAdjacentHTML('beforebegin', String(items(ms, true, lastY)));
-    if (done) spot.outerHTML = String(endCap());
+    spot.outerHTML = String(items(ms, true, lastY)) + String(done ? endCap(shown) : more(shown));
   } catch (e) {
     spot.querySelector('.tl-card')!.innerHTML = String(html`<p class="sub-s">Couldn’t load older months: ${(e as Error).message}</p><button type="button" class="btn small" data-onclick="App.tlMore()">Try again</button>`);
     done = true; loading = false; return;
@@ -144,11 +160,12 @@ async function loadMore() {
 function check() {
   if (parseHash().name !== 'timeline' || loading || done) return;
   const spot = document.getElementById('tlMore');
-  if (spot && spot.getBoundingClientRect().top < innerHeight + 900) loadMore();
+  const r = spot?.getBoundingClientRect();       // near the bottom, or near the right end of the sideways line
+  if (r && r.top < innerHeight + 900 && r.left < innerWidth + 900) loadMore();
 }
 let ticking = false;
-addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; check(); }); }, { passive: true });
-function tlMore() { done = false; const spot = document.getElementById('tlMore'); if (spot) spot.outerHTML = String(more()); loadMore(); }
+addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; check(); }); }, { passive: true, capture: true });       // capture: the line's own sideways scrolling too
+function tlMore() { done = false; const spot = document.getElementById('tlMore'); if (spot) spot.outerHTML = String(more(shown)); loadMore(); }
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = { tlMore };

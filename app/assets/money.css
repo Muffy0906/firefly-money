@@ -2468,6 +2468,26 @@
     .tl-end { padding: 28px 0 8px; --dy: 7px; }
     .tl-end::before { height: 7px; }
   }
+  /* Sideways, where a window has room for a row of cards above the line and one below. Each month is two columns wide
+     and starts one column after the one before (--col), so the two rows interlock. */
+  @media screen and (min-width: 1000px) and (min-height: 800px) {
+    #tl { display: grid; grid-template-rows: auto 56px auto; grid-auto-columns: 190px; max-width: none; margin: -16px -24px 0; padding: 24px 24px 40px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    #tl > li { grid-row: 1 / 4; grid-column: var(--col) / span 2; display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); width: auto; margin: 0; padding: 0 8px; pointer-events: none; }
+    #tl > li > * { grid-column: 1; pointer-events: auto; }
+    #tl > li::before { grid-area: 2 / 1; position: static; align-self: center; width: auto; height: 2px; margin: 0 -8px; }
+    #tl > li:first-child::before, #tl > .tl-item[style="--col:1"]::before { margin-left: 50%; }
+    #tl > .tl-new { animation: none; }      /* only the card rises: a moving month would put the next one's line over its dot */
+    #tl > .tl-new .tl-card.panel { animation: riseIn .45s var(--ease-out) both; }
+    #tl > .tl-year { display: none; }       /* every month names its year */
+    #tl .tl-card.panel { align-self: end; grid-row: 1; }
+    #tl > .r .tl-card.panel { align-self: start; grid-row: 3; }
+    #tl .tl-dot { position: relative; grid-row: 2; place-self: center; top: auto; left: auto; margin: 0; }
+    #tl .tl-date { position: static; transform: none; grid-row: 2; place-self: end center; white-space: nowrap; }
+    #tl > .r .tl-date { align-self: start; }
+    #tl .tl-date strong { display: inline; margin-right: 4px; font-size: var(--fs-base); line-height: 16px; }
+    #tl > .tl-end::before { margin-right: 50%; }
+    #tl > .tl-end p { grid-row: 3; align-self: start; margin-left: calc(50% - 7px); text-align: left; }      /* clear of the last month */
+  }
   /* the Overview's Net worth heading opens the timeline */
   .nw-tl { display: inline-flex; align-items: center; gap: 1px; color: var(--muted); text-decoration: none; }
   .nw-tl svg { width: 13px; height: 13px; }
