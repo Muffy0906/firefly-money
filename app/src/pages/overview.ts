@@ -325,7 +325,7 @@ function todos({ uncat, filed, bills, budgets, limits, future, unusual }: { unca
   const n = uncat && uncat.meta && uncat.meta.pagination ? uncat.meta.pagination.total : 0;
   const [ny, nm] = nowMonth(), lastMonth = monthRange(ny, nm - 1), cur = monthRange(ny, nm);
   if (!future && !S.all && S.y === ny && S.m === nm && todayIso() < addDays(cur.start, 7))
-    add('report', 8, 'spark', t('Your {month} report is ready', { month: lastMonth.label }), 'See it →', '#/reports', { go: `App.reportMonth(${lastMonth.y},${lastMonth.m})` });
+    add('report', 8, 'spark', t('Your {month} report is ready', { month: lastMonth.label }), 'See it →', '#/reports', { report: [lastMonth.y, lastMonth.m] });
   const nd = drafts().length;
   if (nd) add('drafts', 6, 'list', `${nd} draft${nd === 1 ? '' : 's'} to finish`, 'Open →', '#/transactions');
   const forYou = filed ? t('{count} filed for you', { count: filed }) : '';

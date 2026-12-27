@@ -30,7 +30,7 @@ const INS_ICON: Record<string, Html> = {
 };
 // One card in the Alerts strip. rank: the lower, the more urgent (0 overdue … 9 a trend); hide: it can be dismissed.
 // Cards with no tone are to-dos, which go away once they are dealt with.
-export type Alert = { id: string, rank: number, ic: string, tone?: string, title: Html | string, detail: Html | string, href: string, go?: string, hide?: boolean, score?: number };
+export type Alert = { id: string, rank: number, ic: string, tone?: string, title: Html | string, detail: Html | string, href: string, report?: [number, number], hide?: boolean, score?: number };
 type InsightArgs = { cur: Period, future: boolean, budgets: FFBudget[], limits: Record<string, BudgetLimit>, cards: Account[], trend: { label: string, income: number, spend: number }[], max?: number };
 async function insightCards({ cur: period, future, budgets, limits, cards, trend, max }: InsightArgs): Promise<Alert[]> {
   if (future) return [];
@@ -137,8 +137,10 @@ export function alertsPanel(alerts: Alert[], gaps: boolean) {
   const list = [...alerts].sort((a, b) => a.rank - b.rank || (b.score || 0) - (a.score || 0)), n = shownAtOnce(), more = list.length - n;
   return html`<div class="alerts${open ? ' open' : ''}"><div class="panel-head"><h2>Alerts</h2><button type="button" class="link" data-onclick="App.alertsMore(this)"${
     more > 0 ? '' : ' hidden'}>${open ? 'Show less' : more + ' more'}</button></div>${note}<div class="insights" id="insights">${htmlList(list.map((x, i) =>
-    html`<div class="insight${x.tone ? ' t-' + x.tone : ''}${i < n ? '' : ' extra-alert'}" data-ins="${x.id}" data-onclick="App.go('${x.href}')${x.go ? ';' + x.go : ''}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${
-      INS_ICON[x.ic]}</svg></span><span><a class="t open-row" href="${x.href}" data-onclick="event.stopPropagation()${x.go ? ';event.preventDefault();' + x.go : ''}">${x.title}</a><div class="d">${x.detail}</div></span>${
+    html`<div class="insight${x.tone ? ' t-' + x.tone : ''}${i < n ? '' : ' extra-alert'}" data-ins="${x.id}"${
+      x.report ? html` data-onclick="App.reportMonth(${x.report[0]},${x.report[1]})"` : html` data-onclick="App.go('${x.href}')"`}><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${
+      INS_ICON[x.ic]}</svg></span><span><a class="t open-row" href="${x.href}"${
+      x.report ? html` data-onclick="event.stopPropagation();event.preventDefault();App.reportMonth(${x.report[0]},${x.report[1]})"` : html` data-onclick="event.stopPropagation()"`}>${x.title}</a><div class="d">${x.detail}</div></span>${
       x.hide ? html`<button class="x" type="button" aria-label="Dismiss" title="Hide this" data-onclick="event.stopPropagation();App.hideInsight(this)">${ICON_X}</button>` : ''}</div>`))
     }</div></div>`;
 }
