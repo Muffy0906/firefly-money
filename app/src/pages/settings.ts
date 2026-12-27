@@ -22,6 +22,7 @@ import { scorecardOn, scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
+import { loadVisits, visitRows } from '../features/mostused';
 import type { FFAbout, FFPreference, One } from '../core/firefly';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
@@ -51,10 +52,10 @@ VIEWS.settings = async (r, paint) => {
   // What this server answers itself is quick; what Firefly answers fills in when it comes
   const keyP = ingestKey(), parts = {
     about: api<FFAbout>('/about').catch((): Partial<FFAbout> => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
-    devices: loadDevices(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
+    devices: loadDevices(), visits: loadVisits(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
   };
-  await arrive(r, paint, parts, ['ingest', 'devices', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
-  const { about, rates = null, hooks = null, ingest, devices, report } = got, cards = got.cards ?? null;
+  await arrive(r, paint, parts, ['ingest', 'devices', 'visits', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
+  const { about, rates = null, hooks = null, ingest, devices, visits, report } = got, cards = got.cards ?? null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
   S.rates = rates || [];
 
@@ -155,6 +156,7 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
         LS.get('mostUsed', true) !== false ? ' checked' : ''} data-onchange="App.toggleMostUsed(this.checked)">`)
     }
     ${row('Most-used history', 'Forget which pages you use most, on every device', html`<button class="btn small" type="button" data-onclick="App.clearMostUsed()">Clear</button>`)}
+    ${visits ? html`<div class="set-body">${visitRows(visits)}</div>` : ''}
     ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}`,
     'Your Overview layout, month start, drafts, saved reports, dismissed insights, forecast, loan plan, subscription choices and theme colors are kept in Firefly III, so they follow you to every device.');
 

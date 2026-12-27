@@ -110,7 +110,7 @@ describe('gateway', () => {
     const c = await login(), h = { cookie: c, 'X-Money': '1' };
     expect((await fetch(base + '/api/money-pages', { method: 'POST', headers: h, body: '{"p":"bills"}' })).status).toBe(204);
     expect((await fetch(base + '/api/money-pages', { method: 'POST', headers: h, body: '{"p":"nope"}' })).status).toBe(400);
-    expect(await (await fetch(base + '/api/money-pages', { headers: h })).json()).toEqual({ top: [{ p: 'bills', n: 1 }] });
+    expect(await (await fetch(base + '/api/money-pages', { headers: h })).json()).toEqual({ top: [{ p: 'bills', n: 1 }], list: [{ p: 'bills', n: 1 }] });
     expect((await fetch(base + '/api/money-pages', { headers: h })).headers.get('cache-control')).toBe('no-store');
     expect((await fetch(base + '/api/money-pages', { method: 'POST', headers: h, body: 'not json' })).status).toBe(400);
     expect((await fetch(base + '/api/money-pages', { method: 'PUT', headers: h })).status).toBe(405);

@@ -213,7 +213,7 @@ export function createGateway(o: Options): Server {
       if (!req.headers['x-money']) return send(res, 403);
       if (!pagesLimit.allow(ip(req))) return send(res, 429);
       const h = { 'Cache-Control': 'no-store' };
-      if (req.method === 'GET') { pages.flush(false); return send(res, 200, { ...h, 'Content-Type': 'application/json' }, JSON.stringify({ top: pages.top() })); }
+      if (req.method === 'GET') { pages.flush(false); return send(res, 200, { ...h, 'Content-Type': 'application/json' }, JSON.stringify({ top: pages.top(), list: pages.shown() })); }
       if (req.method === 'DELETE') { pages.forget(); return send(res, 204, h); }
       if (req.method !== 'POST') return send(res, 405, h);
       const text = await body(req, 1024); if (text === null) return send(res, 413, h);

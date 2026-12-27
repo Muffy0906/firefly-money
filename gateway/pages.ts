@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
 // The pages the app can load ahead (app/src/features/mostused.ts keeps the same list; a test checks they match)
 export const PAGES = ['overview', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline'];
-const TOP = 3, SAVE_EVERY = 15, MAX_TOTAL = 5000;
+const TOP = 3, SHOWN = 5, SAVE_EVERY = 15, MAX_TOTAL = 5000;
 
 export class PageCounts {
   private n = new Map<string, number>(); private dirty = false; private saved = 0;
@@ -17,7 +17,9 @@ export class PageCounts {
     } catch { /* no history yet */ }
   }
   private get file() { return this.dir.replace(/\/+$/, '') + '/pages.json'; }
-  top() { return PAGES.map(p => ({ p, n: this.n.get(p) || 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || PAGES.indexOf(a.p) - PAGES.indexOf(b.p)).slice(0, TOP); }
+  // The top few are loaded ahead; Settings lists a few more with their counts
+  shown() { return this.top(SHOWN); }
+  top(most = TOP) { return PAGES.map(p => ({ p, n: this.n.get(p) || 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || PAGES.indexOf(a.p) - PAGES.indexOf(b.p)).slice(0, most); }
   visit(p: unknown): boolean {
     if (typeof p !== 'string' || !PAGES.includes(p)) return false;
     this.n.set(p, (this.n.get(p) || 0) + 1);

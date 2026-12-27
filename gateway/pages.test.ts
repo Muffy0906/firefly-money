@@ -15,6 +15,11 @@ describe('most-used pages', () => {
     ['budgets', 'bills', 'budgets', 'overview', 'budgets', 'bills', 'transactions'].forEach(p => counts.visit(p));
     expect(counts.top()).toEqual([{ p: 'budgets', n: 3 }, { p: 'bills', n: 2 }, { p: 'overview', n: 1 }]);
   });
+  it('lists up to five with their counts for Settings', () => {
+    ['bills', 'bills', 'loans', 'piggy', 'budgets', 'reports', 'timeline'].forEach(p => counts.visit(p));
+    expect(counts.shown().map(x => x.p)).toEqual(['bills', 'budgets', 'piggy', 'reports', 'loans']);
+    expect(counts.shown()[0].n).toBe(2);
+  });
   it('knows only the pages the app can load ahead, and stores nothing else', () => {
     for (const p of ['settings', '../../etc/passwd', 7, '__proto__', undefined]) expect(counts.visit(p)).toBe(false);
     expect(counts.top()).toEqual([]);

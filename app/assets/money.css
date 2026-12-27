@@ -308,6 +308,8 @@
   details.folding::details-content { content-visibility: visible; }
   .set-more > summary > :first-child { flex: 1; }
   .set-body { padding: 0 0 16px; }
+  .set-visits { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 8px 0 0; font-size: var(--fs-sm); }
+  .set-visits dd { margin: 0; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .set-body > p.sub-s { line-height: 1.45; }
   /* Customize: colour wells and sliders in the Appearance group */
   .set-ctl input[type=color] { -webkit-appearance: none; appearance: none; width: 44px; height: 30px; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: none; cursor: pointer; }
