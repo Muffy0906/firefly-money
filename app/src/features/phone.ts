@@ -1,7 +1,7 @@
 import { html, htmlList, raw } from '../core/html';
 import { App, S, el } from '../core/base';
 import { LS } from '../core/helpers';
-import { BUZZ_DELETE, buzz } from '../core/haptics';
+import { BUZZ_DELETE, buzz, needsRealTap } from '../core/haptics';
 import { closeDrawer, icon, navGroups, navItem, openDrawer, tabPages } from '../core/dom';
 import { dismiss } from '../core/motion';
 import { refreshAll } from '../core/router';
@@ -34,11 +34,15 @@ function drawTabbar(active: string) {
 }
 // While the page is still gliding from a flick, iOS spends the first tap on stopping it and sends no click, so you'd
 // have to tap twice. The tab bar and the corner + answer the touch themselves: a short tap that didn't move clicks
-// at once (and the browser's own click is cancelled, so it never counts twice).
+// at once (and the browser's own click is cancelled, so it never counts twice). With the page at rest an iPhone's own click
+// is left alone, because only that one can be felt (core/haptics.ts).
+let scrolledAt = 0;
+addEventListener('scroll', () => { scrolledAt = Date.now(); }, { capture: true, passive: true });
 function tapThrough(node: HTMLElement) {
-  let x = 0, y = 0, t = 0;
-  node.addEventListener('touchstart', e => { const p = e.touches[0]; x = p.clientX; y = p.clientY; t = Date.now(); }, { passive: true });
+  let x = 0, y = 0, t = 0, gliding = false;
+  node.addEventListener('touchstart', e => { const p = e.touches[0]; x = p.clientX; y = p.clientY; t = Date.now(); gliding = t - scrolledAt < 150; }, { passive: true });
   node.addEventListener('touchend', e => {
+    if (!gliding && needsRealTap()) return;
     const p = e.changedTouches[0], hit = (e.target as Element).closest<HTMLElement>('a, button');
     if (!hit || !node.contains(hit) || e.touches.length || Math.hypot(p.clientX - x, p.clientY - y) > 10 || Date.now() - t > 600) return;
     e.preventDefault(); hit.click();

@@ -4224,3 +4224,10 @@ input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 /* Upright bars made of boxes, shaped like the drawn ones (core/barshape.ts). `html` outweighs a theme that rounds every <i> in a card */
 html :is(.dbars .db i, .st-months i, .wn-days i) { border-radius: var(--r-bar) var(--r-bar) 0 0; }
+
+/* iPhone: the see-through label over what can tick (core/haptics.ts). Its switch is never under the finger itself: Safari
+   takes a touch on one for its own, and the page couldn't be scrolled from there */
+:where([data-lid]) { position: relative; isolation: isolate; }
+html .haptic-lid { all: unset; position: absolute; inset: 0; z-index: 9; border-radius: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html .haptic-lid.over { position: absolute; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); z-index: 1; }
+html .haptic-lid > input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }

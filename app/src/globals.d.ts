@@ -11,5 +11,8 @@ interface Window {
   parseHandler?: (src: string) => any[];
 }
 
+// The Web Haptics proposal (github.com/WICG/web-haptics): in no browser yet
+interface Navigator { playHaptics?: (effect: 'hint' | 'edge' | 'tick' | 'align' | 'success' | 'error', intensity?: number) => void; }
+
 // Stylesheets imported for esbuild to bundle (vendor/leaflet.ts)
 declare module "*.css";
