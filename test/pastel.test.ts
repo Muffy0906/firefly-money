@@ -14,8 +14,8 @@ const block = (k: string) => { const at = css.indexOf('html[data-theme="' + k + 
 const v = (b: string, name: string) => new RegExp('--' + name + ': (#[0-9a-f]{6})', 'i').exec(b)![1].toLowerCase();
 
 describe('Pastel themes', () => {
-  it('has 24 themes plus Auto, each reachable as a mode or an accent once', () => {
-    expect(THEMES).toHaveLength(25);
+  it('has 24 themes plus Auto, and Soft’s dark and Auto, each reachable as a mode or an accent', () => {
+    expect(THEMES).toHaveLength(27);
     const reach = [...MODES.map(m => m[0]), ...Object.values(ACCENTS).flat().map(a => a[0])];
     expect(new Set(reach)).toEqual(new Set(THEMES.map(t => t[0])));
     expect(MODES.map(m => m[0]).filter(k => ['light', 'dark'].includes(k))).toHaveLength(2);
@@ -137,6 +137,22 @@ describe('Theme picker', () => {
     document.documentElement.setAttribute('data-theme', 'dark');
     const host = document.createElement('div'); host.innerHTML = String(themeButtons());
     expect(host.querySelector('[aria-label="Calm light"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('sakura')");
+    document.documentElement.removeAttribute('data-theme'); localStorage.removeItem('moneyAccent');
+  });
+  it('gives Soft its own row: Auto, Light and Dark', () => {
+    const host = document.createElement('div'), groups = () => { host.innerHTML = String(themeButtons()); return [...host.querySelectorAll('[role=radiogroup]')]; };
+    // from another theme, Soft starts out following the device, or as you last had it
+    document.documentElement.setAttribute('data-theme', 'dark'); groups();
+    expect(host.querySelector('[aria-label="Soft"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('soft-auto')");
+    localStorage.setItem('moneyAccent', JSON.stringify({ soft: 'soft-dark' })); groups();
+    expect(host.querySelector('[aria-label="Soft"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('soft-dark')");
+    // someone who already had Soft keeps the light one
+    document.documentElement.setAttribute('data-theme', 'soft');
+    const [modes, tones] = groups();
+    expect(modes.querySelector('[aria-checked=true]')!.getAttribute('data-onclick')).toBe("App.tryTheme('soft')");
+    expect(tones.getAttribute('aria-label')).toBe('Light or dark');
+    expect([...tones.querySelectorAll('.tp-name')].map(n => n.textContent)).toEqual(['Auto', 'Light', 'Dark']);
+    expect(tones.querySelector('[aria-checked=true]')!.getAttribute('aria-label')).toBe('Soft light');
     document.documentElement.removeAttribute('data-theme'); localStorage.removeItem('moneyAccent');
   });
   it('moves between modes with the arrow keys', () => {

@@ -6,7 +6,7 @@ import { startBatching } from './batch';
 import { closeDrawer, toast, vt } from './dom';
 import { lists } from './lists';
 import { hashWith, parseHash, route } from './router';
-import { applyCustom, autoThemeNow, currentTheme } from './themevars';
+import { applyCustom, autoThemeNow, currentTheme, shownAs, shownTheme, wearTheme } from './themevars';
 import { LS } from './helpers';
 import { THEMES, themeButtons, rememberAccent, tryRows } from './themepick';
 import { collectTx, newTx, renderTxForm } from '../features/txform';
@@ -57,10 +57,10 @@ function drawThemes() {
 // Choosing a theme yourself ends "Change theme by time of day", which would otherwise switch it back within a minute
 function autoOff() { const a = LS.get('autoTheme', null); if (a && a.on) { LS.set('autoTheme', { ...a, on: false }); if (App.drawAutoTheme) App.drawAutoTheme(); } }
 export function setTheme(k: string, save = true) {
-  if (k === currentTheme()) return;
+  if (k === currentTheme() && shownAs(k) === shownTheme()) return;
   if (save) { rememberAccent(currentTheme()); rememberAccent(k); autoOff(); }
   const apply = () => {
-    if (k === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', k);
+    wearTheme(k);
     applyCustom(k);
     drawThemes();
     // a Settings page kept for going back would still show the old theme's picker
@@ -112,6 +112,10 @@ function cancelTheme() { const k = tryBase; tryBase = null; tryBar(false); if (k
 // Time-of-day theme: checked every minute (and when the app comes back), never while you are trying a theme on
 function autoTick() { const k = autoThemeNow(); if (k && tryBase === null && k !== currentTheme()) setTheme(k, false); }
 setInterval(autoTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoTick(); }); setTimeout(autoTick, 0);
+// Soft on Auto turns with the device (checked again when the app comes back, in case it changed while it was away)
+function followDevice() { if (currentTheme() === 'soft-auto') setTheme('soft-auto', false); }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', followDevice); } catch (e) { /* an old browser: only when the app comes back */ }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) followDevice(); });
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
 // Remember which account name was clicked: it grows into the next page's title (core/turn.ts)
 document.addEventListener('click', e => {

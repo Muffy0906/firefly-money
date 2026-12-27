@@ -3675,7 +3675,7 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 html:is([data-theme], :root) :is(.tabbar, .fab) { box-shadow: none !important; }
 
 
-/* ================= Soft: light neumorphism lit from the top corner ================= */
+/* ================= Soft: neumorphism lit from the top corner, light or dark ================= */
 /* One surface colour, raised things cast a shadow down and to the right and catch light up and to the left; chosen and filled-in things are pressed in.
    Everything is round. The shades are mixed from --bg, so a background you pick keeps the look. */
 /* Outfit, Atkinson Hyperlegible and JetBrains Mono (all SIL OFL, latin subsets) are bundled, and only fetched while this theme is on */
@@ -3693,10 +3693,19 @@ html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --ac
   --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
   --ts: 1.08; --card-pad: 28px; --card-gap: 28px; --display: "Outfit", var(--font); --mono: "JetBrains Mono", ui-monospace, monospace;
   --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
+/* Soft at night: the same light from the same corner, only dimmer. The lit side is a little lighter than the page, never a glow */
+html[data-theme="soft"][data-tone="dark"],
+html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #eef2f7; --muted: #b9c5d6; --accent: #a9c0dc; --on-accent: #141c27;
+  --panel: #272f3b; --deep: #1a2029; --well: #1a2029;
+  --line: #36404f; --faint: #2e3745; --hi: color-mix(in srgb, var(--bg), #ffffff 7%); --lo: #11151c; --rim: rgba(255, 255, 255, .06);
+  --good: #35c281; --spend: #829ab9; --income: #bccbdd; --warn: #f0a030; --alarm: #ff5c66; --good-t: #62dca0; --alarm-t: #ff9d9d; --warn-t: #f6c26a; color-scheme: dark; }
 /* a background you pick: the other shades are mixed from it */
 html[data-theme="soft"][style*="--bg"] { --panel: color-mix(in srgb, var(--bg) 70%, #ffffff); --deep: color-mix(in srgb, var(--bg), #23324a 4%); --well: color-mix(in srgb, var(--bg), #23324a 5%); --line: color-mix(in srgb, var(--bg), #23324a 11%); --lo: color-mix(in srgb, var(--bg) 61%, #3b557f); }
 /* a dark background of your own: the lit side has to stay dim */
-html[data-theme="soft"][data-ink="light"] { --hi: color-mix(in srgb, var(--bg), #ffffff 8%); --lo: color-mix(in srgb, var(--bg), #000000 55%); --rim: rgba(255, 255, 255, .08); --deep: color-mix(in srgb, var(--bg), #000000 14%); --well: color-mix(in srgb, var(--bg), #000000 18%); --line: color-mix(in srgb, var(--bg), #ffffff 14%); }
+html[data-theme="soft"][data-tone="dark"][style*="--bg"]:not([data-ink]) { --panel: color-mix(in srgb, var(--bg), #ffffff 5%); }
+html[data-theme="soft"]:is([data-ink="light"], [data-tone="dark"][style*="--bg"]:not([data-ink])) { --hi: color-mix(in srgb, var(--bg), #ffffff 8%); --lo: color-mix(in srgb, var(--bg), #000000 55%); --rim: rgba(255, 255, 255, .08); --deep: color-mix(in srgb, var(--bg), #000000 14%); --well: color-mix(in srgb, var(--bg), #000000 18%); --line: color-mix(in srgb, var(--bg), #ffffff 14%); }
+/* a light background under Soft dark */
+html[data-theme="soft"][data-tone="dark"][data-ink="dark"] { --hi: color-mix(in srgb, var(--bg), #ffffff 55%); --rim: rgba(255, 255, 255, .4); }
 html[data-theme="soft"].compact { --card-pad: 20px; --card-gap: 18px; }
 @media (max-width: 900px) { html[data-theme="soft"] { --card-pad: 20px; --card-gap: 22px; } }
 
@@ -3857,6 +3866,20 @@ html[data-theme="soft"] input { text-overflow: ellipsis; }
 @media (max-width: 573px) {
   html[data-theme="soft"] :is(.seg button, .tabs a) { padding-inline: 16px; }
   html[data-theme="soft"] input[type=number] { padding-inline: 12px; }
+}
+
+/* Soft dark: the shadows drawn in a fixed colour go nearly black, and the shine on filled bars is dimmer */
+html[data-theme="soft"][data-tone="dark"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { box-shadow: 0 12px 40px rgba(5, 8, 13, .6); }
+html[data-theme="soft"][data-tone="dark"] #view :is(svg.lines > path, svg.lines rect.bar, svg.barchart rect.bar, svg.flowchart :is(path, rect.bar, rect.sk-node)) { filter: url(#soft-lift-dark); }
+html[data-theme="soft"][data-tone="dark"] .mini-line path + path { filter: url(#soft-float-dark); }
+html[data-theme="soft"][data-tone="dark"] .track > .fill { background-image: linear-gradient(rgba(255, 255, 255, .2), transparent 50%, rgba(5, 8, 13, .25)); box-shadow: 2px 1px 4px rgba(5, 8, 13, .6); }
+html[data-theme="soft"][data-tone="dark"] .wn-stage { box-shadow: var(--up); }
+/* an empty checkbox is as dark as the page round it: a quiet ring shows where it is */
+html[data-theme="soft"][data-tone="dark"] input[type=checkbox]:not([role=switch], :checked) { box-shadow: var(--in-s), 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent); }
+@media (max-width: 900px) {
+  html[data-theme="soft"][data-tone="dark"] .tabshade { background: radial-gradient(circle closest-side, rgba(5, 8, 13, .7) 55%, transparent); }
+  html[data-theme="soft"][data-tone="dark"] .tabwrap::before, html[data-theme="soft"][data-tone="dark"] .tabwrap::after { box-shadow: 0 10px 28px rgba(5, 8, 13, .7), 0 0 12px rgba(5, 8, 13, .45); }
+  html[data-theme="soft"][data-tone="dark"] .fab.on { box-shadow: 0 8px 20px rgba(5, 8, 13, .6) !important; }
 }
 
 /* more contrast asked for: give every control and card a real edge */
