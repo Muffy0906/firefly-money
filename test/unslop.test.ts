@@ -10,7 +10,7 @@ describe('interface polish', () => {
   it('keeps heading weights at 600 or below', () => {
     expect(css).not.toMatch(/font-weight:\s*(650|700|750|800|900)\b/);
   });
-  it('has no emoji in the Needs attention rows', () => {
+  it('has no emoji in the to-do alerts', () => {
     const src = readFileSync('app/src/pages/overview.ts', 'utf8');
     expect(src).not.toMatch(/<span class="name">[📊📝🏷🔍📅]|<span class="name">⚠️/u);
   });

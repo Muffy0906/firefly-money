@@ -10,9 +10,10 @@ import { head, monthNav, toast } from '../core/dom';
 import { type Group, acctAmt, catColor, normGroup, txRows } from '../core/feed';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, billsWindow, isAsset, isCard, isLiab } from '../core/lists';
-import { finish, places, resettle, revealRows } from '../core/motion';
+import { finish, places, resettle } from '../core/motion';
 import { VIEWS, quiet } from '../core/router';
 import { type Flag, loadUnusual, stillOdd } from '../features/unusual';
+import { type Alert, alertsPanel } from '../features/insights';
 import { gettingStarted } from '../features/started';
 import { SC_KEYS, SC_TILES, loadScore, scorecardOn, scorecardTile, scoreTile } from './scorecard';
 import type { Score } from '../features/scorecard';
@@ -102,7 +103,7 @@ VIEWS[''] = async (r, paint) => {
   const parts = {
     ...core,
     prog: on('loans') ? loanHistory(loansShown).catch(() => ({})) : {}, safe: on('safe') ? App.safeCard() : '',
-    insights: read(Promise.all([core.budgets, core.limits, core.trend]).then(xs => gone(...xs) ? xs.find(x => gone(x)) as never : App.insightCards({ cur, future: monthOnly, budgets: arr(xs[0]), limits: xs[1], cards, trend: xs[2], max: 3 }))),
+    insights: read(Promise.all([core.budgets, core.limits, core.trend]).then(xs => gone(...xs) ? xs.find(x => gone(x)) as never : App.insightCards({ cur, future: monthOnly, budgets: arr(xs[0]), limits: xs[1], cards, trend: xs[2], max: 6 }))),
     sparks: on('cash', 'cards') ? App.balanceSparks([...cashShown, ...cardsShown]).catch(() => ({})) : {},
     dayTx: monthOnly || !on('heatmap', 'pace') ? none : read(Promise.all([getAll('/transactions', { start: cur.start, end: cur.end, type: 'withdrawal' }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([tx, rs]) => lessRefundTx(tx, rs))),
     incomeSrc: on('flow', 'income') ? read(insight('/insight/income/revenue', p(cur), rsFor(cur))) : none,
@@ -137,7 +138,7 @@ VIEWS[''] = async (r, paint) => {
       ...(sumDiff(no) ? [{ name: 'Uncategorized', v: sumDiff(no) }] : []),
     ])).catch(noTags) : noTags(),
   };
-  // (kept for this page across a redraw that only fits a new column count, so the attention card doesn't lose its row meanwhile)
+  // (kept for this page across a redraw that only fits a new column count, so the alerts don't lose theirs meanwhile)
   let unusual: Flag[] | null = unusualKept && unusualKept.key === (S.pageKey || '') ? unusualKept.u : null;     // odd charges: found after the page is up (below)
   const build = (got: { [K in keyof typeof parts]?: Awaited<(typeof parts)[K]> }) => {
     const { summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, filed, prog, safe, insights, sparks,
@@ -164,9 +165,9 @@ VIEWS[''] = async (r, paint) => {
       ['networth', wait('networth', summary) ?? networthTile(netWorth, nw, !all && cur.end < todayIso() ? cur.end : '')],
       ['spent', wait('spent', trend, allTot, prevSoFar) ?? spentTile(last.spend, future && !last.spend ? 0 : before.spend, soFar ? 'the same point in ' + prev.short : prev.short, trend!, all, !!soFar)],
       ['earned', wait('earned', trend, allTot) ?? earnedTile(last.income, last.spend, !!soFar)],
-      ['insights', monthOnly ? idle('insights') : wait('insights', insights) ?? (insights || quietPanel('insights', 'Nothing unusual this month.'))],
       ['safe', future ? idle('safe') : wait('safe', safe) ?? (safe || idle('safe'))],
-      ['attention', [uncat, filed, bills, budgets, limits].includes(undefined) ? skeletonPanel('attention') : attentionPanel({ uncat, uncatQ, filed: filed!, bills: arr(bills), budgets: arr(budgets), limits: limits!, future, unusual, gaps: gone(uncat, bills, budgets, limits) })],
+      ['insights', [uncat, filed, bills, budgets, limits].includes(undefined) || (insights === undefined && !gone(budgets, limits, trend)) ? skeletonPanel('insights')
+        : alertsPanel([...todos({ uncat, filed: filed!, bills: arr(bills), budgets: arr(budgets), limits: limits!, future, unusual }), ...(Array.isArray(insights) ? insights : [])], gone(uncat, bills, budgets, limits, insights))],
       ['spending', wait('spending', ...catsIn, colors) ?? spendingPanel([...cats.values()], future, all, tileOpt('spending', 'count'), tileOpt('spending', 'compare'), noneHref('category', cur), tagTotals, !!soFar)],
       ['budgets', wait('budgets', budgets, limits) ?? budgetsMini(arr(budgets), limits!, all, tileOpt('budgets', 'unset'), all || future ? null : cur)],
       ['cash', balancesPanel('Cash & savings', 'Bank account balances', cashShown.filter(a => !INVEST_RE.test(a.name)), a => a.balance, false, tileOpt('cash', 'sparks') ? sparks : {}, cashShown.filter(a => INVEST_RE.test(a.name)))],
@@ -216,7 +217,7 @@ VIEWS[''] = async (r, paint) => {
   setTimeout(rememberHeights, 600);
   // Six months of spending for the odd-charges row: asked for only once the page is drawn and the network is quiet,
   // and only for the current month. Firefly not answering means no row (nothing is kept to show instead).
-  if (all || !paint.live || vy !== ny || vm !== nm || !tileOn('attention')) return;
+  if (all || !paint.live || vy !== ny || vm !== nm || !tileOn('insights')) return;
   void quiet(() => tok === S.tok).then(ok => ok ? loadUnusual() : null).then(u => {
     if (!u || tok !== S.tok || !stillOdd(u).length) return;
     unusual = u; unusualKept = { key: S.pageKey || '', u }; fillIn(build(lastGot)); setTimeout(rememberHeights, 600);
@@ -317,49 +318,34 @@ function skeletonPanel(k: string) {
 // How many were filed for you lately (core/filing.ts), asked only when that's switched on
 const filedLately = () => LS.get('filingOn', false) ? api<One<FFPreference>>('/preferences/money_filing').then(r => (JSON.parse(r.data.attributes.data as string).log as { t: number }[]).filter(e => e.t > Date.now() / 1000 - 14 * 86400).length).catch(() => 0) : 0;
 // gaps: something it looks at couldn't be read, so it never says that all is well
-function attentionPanel({ uncat, filed, bills, budgets, limits, future, unusual, gaps }: { uncat: Page<FFGroup> | null | undefined, filed: number, uncatQ: string, bills: FFBill[], budgets: FFBudget[], limits: Record<string, BudgetLimit>, future: boolean, unusual?: Flag[] | null, gaps?: boolean }) {
-  const items: Html[] = [];
+// The things to do, as alert cards (features/insights.ts draws them with the month's trends)
+function todos({ uncat, filed, bills, budgets, limits, future, unusual }: { uncat: Page<FFGroup> | null | undefined, filed: number, bills: FFBill[], budgets: FFBudget[], limits: Record<string, BudgetLimit>, future: boolean, unusual?: Flag[] | null }) {
+  const items: Alert[] = [];
+  const add = (id: string, rank: number, ic: string, title: Html | string, detail: Html | string, href: string, more: Partial<Alert> = {}) => items.push({ id, rank, ic, title, detail, href, ...more });
   const n = uncat && uncat.meta && uncat.meta.pagination ? uncat.meta.pagination.total : 0;
   const [ny, nm] = nowMonth(), lastMonth = monthRange(ny, nm - 1), cur = monthRange(ny, nm);
   if (!future && !S.all && S.y === ny && S.m === nm && todayIso() < addDays(cur.start, 7))
-    items.push(html`<a class="row" href="#/reports" data-onclick="event.preventDefault();App.reportMonth(${lastMonth.y},${lastMonth.m})"><span class="name">${
-      t('Your {month} report is ready', { month: lastMonth.label })}</span><span class="neutral">See it →</span></a>`);
+    add('report', 8, 'spark', t('Your {month} report is ready', { month: lastMonth.label }), 'See it →', '#/reports', { report: [lastMonth.y, lastMonth.m] });
   const nd = drafts().length;
-  if (nd) items.push(html`<a class="row" href="#/transactions"><span class="name">${nd} draft${nd === 1 ? '' : 's'} to finish</span><span class="neutral">Open →</span></a>`);
+  if (nd) add('drafts', 6, 'list', `${nd} draft${nd === 1 ? '' : 's'} to finish`, 'Open →', '#/transactions');
   const forYou = filed ? t('{count} filed for you', { count: filed }) : '';
-  if (n) items.push(html`<a class="row" href="#/review"><span class="name">${t(n === 1 ? '{count} expense without a category' : '{count} expenses without a category', { count: n })}${forYou ? ' · ' + forYou : ''}</span><span class="neutral">Categorize →</span></a>`);
-  else if (forYou) items.push(html`<a class="row" href="#/review"><span class="name">${forYou}</span><span class="neutral">See it →</span></a>`);
+  if (n) add('uncat', 5, 'list', t(n === 1 ? '{count} expense without a category' : '{count} expenses without a category', { count: n }) + (forYou ? ' · ' + forYou : ''), 'Categorize →', '#/review');
+  else if (forYou) add('filed', 7, 'check', forYou, 'See it →', '#/review');
   const odd = stillOdd(unusual || []);
-  if (odd.length) items.push(html`<a class="row odd" href="#/review"><span class="name">${odd.length === 1 ? odd[0].charge.payee + ': ' + t(odd[0].why) : t('{count} unusual charges', { count: odd.length })}</span><span class="neutral">Look →</span></a>`);
+  if (odd.length) add('odd', 4, 'spark', odd.length === 1 ? odd[0].charge.payee + ': ' + t(odd[0].why) : t('{count} unusual charges', { count: odd.length }), 'Look →', '#/review');
   const today = todayIso(), week = isoDate(new Date(Date.now() + 7 * 864e5));
   bills.filter(b => b.attributes.active !== false).forEach(b => {
     const d = billDueDates(b.attributes, { end: week })[0];
-    if (d) items.push(html`<a class="row" href="#/bills"><span class="name">${b.attributes.name} ${d < today ? html`<span class="up">overdue since ${fmtDay(d)}</span>` : 'due ' + fmtDay(d)}</span><span class="num">${billMoney(billAmount(b.attributes), [b])}</span></a>`);
+    if (d) add('bill:' + b.id, d < today ? 0 : 2, 'card', html`${b.attributes.name} ${d < today ? html`<span class="up">overdue since ${fmtDay(d)}</span>` : 'due ' + fmtDay(d)}`,
+      html`<span class="num">${billMoney(billAmount(b.attributes), [b])}</span>`, '#/bills', d < today ? { tone: 'up' } : { tone: 'warn' });
   });
   if (!future) budgets.forEach(b => {
-    const lim = limits[String(b.id)], spent = spentSum(b);
-    if (lim && lim.amount && spent > lim.amount) items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name" data-ui>${b.attributes.name} is over budget</span><span class="num up">${money0(spent - lim.amount)} over</span></a>`);
+    const lim = limits[String(b.id)], spent = spentSum(b), href = '#/transactions?budget=' + b.id;
+    if (lim && lim.amount && spent > lim.amount) add('over:' + b.id, 1, 'budget', html`<span data-ui>${b.attributes.name} is over budget</span>`, html`<span class="num up">${money0(spent - lim.amount)} over</span>`, href, { tone: 'up' });
     else if (lim && lim.amount && spent >= lim.amount * budgetAlert() / 100)
-      items.push(html`<a class="row" href="#/transactions?budget=${b.id}"><span class="name">◔ ${b.attributes.name} is at ${
-        pctLabel(spent / lim.amount * 100)}</span><span class="num">${money0(lim.amount - spent)} left</span></a>`);
+      add('near:' + b.id, 3, 'budget', `${b.attributes.name} is at ${pctLabel(spent / lim.amount * 100)}`, html`<span class="num">${money0(lim.amount - spent)} left</span>`, href, { tone: 'warn' });
   });
-  if (!items.length) return gaps ? html`<section class="panel quiet"><h2>Needs attention</h2>${sorry()}</section>` : html`<section class="panel attention">${panelHead('Needs attention', 'Quick things to tidy up')}<p class="all-clear"><span aria-hidden="true">✓</span> All caught up</p></section>`;
-  // The most urgent first (overdue, over budget, unusual, uncategorized), then upcoming and routine ones, so last month's report or a draft never pushes a deadline behind "more"
-  const rank = (h: unknown) => {
-    const t = String(h), row = (href: string) => t.startsWith('<a class="row" href="#/' + href + '"');
-    return /<span class="up">overdue since/.test(t) ? 0 : /is over budget<\/span>/.test(t) ? 1 : t.startsWith('<a class="row odd"') ? 2
-      : row('review') ? (/>Categorize →</.test(t) ? 3 : 8) : row('bills') ? 4 : row('reports') ? 7
-      : /^<a class="row" href="#\/transactions"><span class="name">\d+ drafts? to finish/.test(t) ? 6 : 5;
-  };
-  items.sort((a, b) => rank(a) - rank(b));
-  // Two rows at most, so the card is the same height from month to month; the rest open from the heading
-  const more = items.length - 2;
-  return html`<section class="panel attention"${keepHeight('attention')}><div class="panel-head"><h2>Needs attention</h2>${
-    more > 0 ? html`<button type="button" class="link" data-onclick="App.attMore(this)">${more} more</button>` : ''}</div>${
-    gaps ? html`<p class="lead sorry">Not everything could be checked. <button type="button" class="link" data-onclick="App.reload()">Try again</button></p>`
-      : html`<p class="lead">Quick things to tidy up</p>`
-    }<div class="list">${
-    htmlList(items.slice(0, 2))}${more > 0 ? html`<div class="att-more" hidden>${htmlList(items.slice(2))}</div>` : ''}</div></section>`;
+  return items;
 }
 // The bento's number tiles: net worth with its trend, what was spent against last month, what came in and was kept
 // until: the end of a past month being looked at, so the change and the line stop there like the big number does
@@ -674,10 +660,6 @@ function billsMini(bills: FFBill[], days = 45, max = 0) {
     }</section>`;
 }
 
-function attMore(b: HTMLElement) {
-  const m = b.closest('.attention')!.querySelector<HTMLElement>('.att-more'); if (!m) return;
-  revealRows([m], undefined, [...m.children] as HTMLElement[]); b.textContent = m.hidden ? m.children.length + ' more' : 'Fewer';
-}
 // The Activity range chips: redraw only that card from its own data (the page, scroll and other cards stay as they are)
 let actTok = 0;
 async function activityRedraw(): Promise<boolean> {
@@ -713,7 +695,7 @@ async function nwRedraw(): Promise<boolean> {
   now.replaceWith(next);
   return true;
 }
-const methods = { attMore, activityRedraw, nwRedraw, overviewAgain };
+const methods = { activityRedraw, nwRedraw, overviewAgain };
 Object.assign(App, methods);
 type Methods = typeof methods;
 declare module '../core/base' { interface AppApi extends Methods {} }

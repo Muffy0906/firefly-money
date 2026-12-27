@@ -111,7 +111,7 @@ async def check(pw, width, height, mobile):
         try: await route.continue_()
         except Exception: pass      # the page moved on while this was held
     await page.route(re.compile(r'type=withdrawal'), hold)
-    heights = """() => { const d = document.getElementById('dash'), a = d && d.querySelector('.w[data-w=attention]'), top = a ? a.offsetTop : -1;
+    heights = """() => { const d = document.getElementById('dash'), a = d && d.querySelector('.w[data-w=insights]'), top = a ? a.offsetTop : -1;
       return d ? Object.fromEntries([...d.querySelectorAll('.w[data-w]')].filter(w => w.offsetTop !== top).map(w => [w.dataset.w, w.getBoundingClientRect().height])) : {}; }"""
     await page.reload()
     try: await page.wait_for_selector('#dash [aria-busy]', timeout=20000); shown = True

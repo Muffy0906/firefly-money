@@ -729,10 +729,7 @@
   .drawer { transition: transform var(--dur-slow) var(--ease-glide); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   .tbl, :is(.cards, .flow) > .panel { contain: layout paint; }
-  .attention { border-color: var(--warn); }
-  .attention .row .name { white-space: normal; }
   /* in a narrow tile the action drops under the text instead of squeezing it to a word per line */
-  .attention .row { flex-wrap: wrap; row-gap: 4px; } .attention .row .name { flex: 1 1 9em; }
   .offline { padding-top: calc(6px + env(safe-area-inset-top, 0px) + var(--edge)) !important; position: fixed; top: 0; left: 0; right: 0; z-index: 70; background: var(--warn); color: #111; text-align: center; font-size: var(--fs-sm); padding: 8px 12px; }
   /* ---------- Floating add button ---------- */
   .fab { position: fixed; right: 28px; bottom: 28px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent);
@@ -1071,10 +1068,10 @@
   .dh-txt { min-width: 0; }
   /* ---------- Insight cards ---------- */
   main#view { min-width: 0; }
-  .insights { min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 16px; margin: -16px -48px -48px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 48px;
-    scrollbar-width: none; padding: 8px 48px 72px; pointer-events: none; }       /* side and bottom room so card shadows aren't cut into a dark band at the scroller edge; the margins cancel it out */
-  .insights > .insight { pointer-events: auto; }
-  .insights::-webkit-scrollbar { display: none; }
+  .insights { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--card-gap); }
+  .alerts:not(.open) .extra-alert { display: none; }
+  .alerts > .panel-head { margin-bottom: 16px; }
+  @container (min-width: 700px) { .insights { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .insight { --tone: var(--muted); position: relative; scroll-snap-align: start; display: flex; gap: 12px; align-items: flex-start; text-decoration: none;
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 40px 16px 16px; transition: border-color var(--t-hover), transform var(--t-hover); }
   .insight:hover { border-color: color-mix(in srgb, var(--tone) 55%, var(--line)); transform: translateY(-1px); }
@@ -1109,9 +1106,6 @@
   /* Customizable overview (ui.js): bands of --n columns you arrange yourself, with wide cards between the bands */
   .dash-wrap { --gap: var(--card-gap); }
   .cards.free { columns: auto; }
-  /* The insight strip uses the same columns and gutters as the cards, so their edges line up (it still scrolls sideways
-     when there are more insights than columns; on phones it keeps its peek-at-the-next-card width) */
-  .dash-wrap:not([data-n="1"]) .insights { grid-auto-columns: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); gap: var(--gap); padding: 2px 0; margin-inline: 0; margin-bottom: calc(var(--gap) - 2px); }
   /* A banner is short, so the themes' large card radius would turn it into a pill and crowd the close button */
   .dash-wrap .insight { border-radius: var(--r-lg) !important; align-items: center; }
   .dash-wrap .insight .t { text-wrap: pretty; }
@@ -1654,7 +1648,6 @@
   html[data-theme="matte"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar) {
     background: linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02) 38%, rgba(255, 255, 255, 0) 70%), color-mix(in srgb, var(--glass-base) var(--glass-tint), transparent);
     border: 1px solid rgba(255, 255, 255, .07); border-radius: calc(20px * var(--rs)); box-shadow: var(--glass-lift); }
-  html[data-theme="matte"] .dash-wrap .insights { padding-bottom: 24px; margin-bottom: calc(var(--gap, 14px) - 24px); }
   html[data-theme="matte"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) {
     background: rgba(20, 21, 24, .94); border-color: rgba(255, 255, 255, .1); border-radius: calc(20px * var(--rs));
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
@@ -1845,7 +1838,6 @@
     .tbl.feed .hide-s, .tbl.feed .sel { display: none !important; }
     .tbl.feed tr.dayhead div { padding: 8px 12px; }
     .av { width: 38px; height: 38px; }
-    .insights { grid-auto-columns: 82%; margin-top: -20px; }
     .dhero h2 { max-width: 62vw; }
     /* Bottom sheet */
     .drawer { top: auto; left: 0; right: 0; width: 100%; max-height: 92vh; max-height: 92dvh; border-radius: var(--r-xl) var(--r-xl) 0 0; transform: translateY(105%); box-shadow: 0 -10px 40px rgba(0,0,0,.25); }
@@ -2227,12 +2219,6 @@
   .panel.stat.nw .mini-line { display: block; width: 100%; height: 64px; margin-top: auto; padding-top: 12px; overflow: visible; }
   .panel.stat.nw .sk { height: 76px; margin-top: auto; border-top: 12px solid transparent; background-clip: padding-box; border-radius: 0; }
   @container (min-width: 240px) { .panel.stat .ring { width: 84px; } .panel.stat .ring .mid strong { font-size: calc(16px * var(--ts)); } }
-  /* the insights, one at a time and swiped through on a phone, stacked in a wide tile */
-  .cards .w[data-w="insights"] .insights { margin: 0; padding: 0; grid-auto-columns: 100%; gap: 12px; }
-  .cards .w[data-w="insights"] .insight { height: 100%; }
-  @container (max-width: 520px) { .cards .w[data-w="insights"] .insights { margin: -8px -48px -72px; padding: 8px 48px 72px; scroll-padding-inline: 48px; grid-auto-columns: 88%; } .cards .w[data-w="insights"] .insights:has(> :only-child) { grid-auto-columns: 100%; } }
-  @container (min-width: 521px) { .cards .w[data-w="insights"] .insights { grid-auto-flow: row; overflow: visible; } }
-  @container (min-width: 760px) { .cards .w[data-w="insights"] .insights { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap, 20px); } }
   /* ring charts beside their list, once the tile has room for both */
   @container (min-width: 300px) {
     .cards .share { display: grid; grid-template-columns: minmax(104px, 38%) minmax(0, 1fr); gap: 20px; align-items: center; }
@@ -2355,12 +2341,9 @@
   @container (max-width: 190px) { .io-v { display: none; } .io-r { grid-template-columns: 2.4em minmax(0, 1fr); } }
   /* a card with nothing for this month keeps its spot */
   .panel.quiet .lead { margin-bottom: 0; }
-  .attention .all-clear { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; color: var(--muted); font-size: var(--fs-sm); }
-  .attention .all-clear span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); font-size: var(--fs-xs); }
-  .attention .att-more { display: contents; }
-  .attention .att-more[hidden] { display: none; }
-  @media (min-width: 700px) { .attention :is(.list, .all-clear) { min-height: var(--att-h, 88px); } }
-  .attention .all-clear { align-items: flex-start; }
+  .alerts-none .all-clear { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+  .alerts-none .all-clear span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); font-size: var(--fs-xs); }
+  .alerts-none .all-clear { align-items: flex-start; }
   .dash-ghost > .wctl { visibility: hidden; }
   /* Bento: what's inside a card grows with the card (cqi = 1% of the card's width), within sensible bounds */
   .cards.bento .panel.stat .stat-v { font-size: clamp(28px, 13cqi, 48px); }
@@ -2384,7 +2367,7 @@
   /* a very wide category card: the ring and its list stay together rather than the percentages drifting to the far edge */
   @container (min-width: 760px) { .cards .share { grid-template-columns: minmax(104px, 280px) minmax(0, 460px); justify-content: center; gap: 40px; } }
   /* Bento: what's inside also fills the card's height, since a row is as tall as its tallest card */
-  .cards.bento > .w > .panel:is(.stat, .sankey, .attention), .cards.bento .w:is([data-w="spending"], [data-w="payees"], [data-w="income"], [data-w="goals"], [data-w="cash"], [data-w="cards"], [data-w="loans"], [data-w="bills"]) > .panel { display: flex; flex-direction: column; }
+  .cards.bento > .w > .panel:is(.stat, .sankey), .cards.bento .w:is([data-w="spending"], [data-w="payees"], [data-w="income"], [data-w="goals"], [data-w="cash"], [data-w="cards"], [data-w="loans"], [data-w="bills"]) > .panel { display: flex; flex-direction: column; }
   .cards.bento .panel.stat.nw .mini-line { flex: 1 1 0; height: auto; min-height: clamp(64px, 20cqi, 150px); }
   .cards.bento .panel.stat.nw .nw-scrub { flex: 1 1 0; display: flex; flex-direction: column; margin-top: 12px; }
   .cards.bento .panel.stat.nw .sk { flex: 1 1 0; height: auto; min-height: clamp(64px, 20cqi, 150px); }
@@ -3877,7 +3860,6 @@ html[data-theme="soft"] .txbar input[type=search] { box-sizing: border-box; heig
   html[data-theme="soft"] .txbar:not(.searching) .search:not(:focus-within, :has(input:not(:placeholder-shown))) > svg { left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
 }
 @media (max-width: 700px) {
-  html[data-theme="soft"] .cards .w[data-w="insights"] .insights { margin-top: -28px; padding-top: 28px; }    /* room for the shadows of the cards above */
   html[data-theme="soft"] .txbar .tabs { flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 0; }
   html[data-theme="soft"] .txbar .tabs a { padding-inline: 12px; font-size: 14px; }
 }

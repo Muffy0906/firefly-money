@@ -174,7 +174,7 @@ describe('flows that trip you up', () => {
   });
   it('draws the Overview without what couldn’t be read, and says so on those cards', async () => {
     on('GET /bills', () => fail(500));
-    await open(''); expect(tile('bills')).toContain('Couldn’t load this.'); expect(tile('spending')).toContain('$'); expect(tile('attention')).not.toContain('All caught up');
+    await open(''); expect(tile('bills')).toContain('Couldn’t load this.'); expect(tile('spending')).toContain('$'); expect(tile('insights')).not.toContain('All caught up');
     // The forms still need every list, so they don't open with one missing
     expect(S.lists!.partial).toBe(true); await expect(lists()).rejects.toThrow();
   });

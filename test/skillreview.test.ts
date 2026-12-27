@@ -57,11 +57,6 @@ describe('Skill review: touch, keyboard and announcements', () => {
 });
 
 describe('Skill review: honest numbers and order', () => {
-  it('lists the urgent items in Needs attention before routine ones', () => {
-    const o = src('pages/overview.ts');
-    expect(o).toContain('items.sort((a, b) => rank(a) - rank(b));');
-    expect(o.indexOf('items.sort(')).toBeLessThan(o.indexOf('const more = items.length - 2'));
-  });
   it('does not call a zero budget limit a limit, or an overpaid card paid off', () => {
     expect(src('pages/overview.ts')).toContain('const sub = lim && lim.amount ? pct > 100');
     expect(src('pages/accounts.ts')).toContain('<span class="pos">Credit ${ownAmt(');
