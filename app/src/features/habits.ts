@@ -78,7 +78,7 @@ export function habitStats(buys: Buy[], today: string): Habits | null {
     const tot = Array(7).fill(0), n = Array(7).fill(0);
     for (let d = from; d <= today; d = addDays(d, 1)) { const w = parseIso(d).getDay(); tot[w] += (byDay.get(d) || { total: 0 }).total; n[w]++; }
     const avg = tot.map((t, i) => t / n[i]), lo = avg.indexOf(Math.min(...avg));
-    if (avg[lo] > 0) facts.push(WEEKDAYS[lo] + ' are your quietest day: about ' + money0(avg[lo]) + ' on average.');
+    if (avg[lo] > 0) facts.push(WEEKDAYS[lo] + ' are your quietest days: about ' + money0(avg[lo]) + ' on average.');
   }
   if (quietRun >= 2) facts.push('Your longest stretch with no purchases lately: ' + quietRun + ' days.');
   // Last week's recap: needs the week to start on or after the first purchase, and some spending in it

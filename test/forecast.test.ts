@@ -81,8 +81,10 @@ describe('forecast: overdue bills', () => {
 
 describe('forecast: warning text', () => {
   it('gives the first day below zero and the lowest point when they differ', () => {
-    expect(shortText({ firstNeg: '2026-11-03', min: -1858, minDate: '2027-01-10' })).toMatch(/^below zero on .*3.*lowest .*1,858.* on .*10/);
-    expect(shortText({ firstNeg: '2026-11-03', min: -741, minDate: '2026-11-03' })).not.toContain('lowest');
+    expect(shortText({ sel: '1', name: 'Checking', firstNeg: '2026-11-03', min: -1858, minDate: '2027-01-10' })).toMatch(/^Checking is projected to drop below zero on .*3.*, reaching its lowest, .*1,858.*, on .*10.*\.$/);
+    const same = shortText({ sel: 'all', name: 'all bank accounts', firstNeg: '2026-11-03', min: -741, minDate: '2026-11-03' });
+    expect(same).toMatch(/^your combined bank balance is projected .*, to .*741.*\.$/);
+    expect(same).not.toContain('lowest');
   });
 });
 

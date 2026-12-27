@@ -62,10 +62,12 @@ type WhatIf = { id: string, label: string, amount: number, date: string, repeat:
 type FcEvent = { date: string, label: string, kind: string, amount: number, key: string, off?: boolean, after?: number, note?: string, ratios?: number[] };
 // How far ahead the forecast looks: the range picked on the Forecast page, which the Overview's card and Ask use too
 export const fcHorizon = () => +LS.get('fcDays', 60) || 60;
-export const horizonText = (h: number) => h === 365 ? 'year' : h === 180 ? '6 months' : h + ' days';
-// "Below zero on Nov 3, lowest -$1,858 on Jan 10": the first day it goes under, and the low point when that's later
-export function shortText(m: { firstNeg: string, min: number, minDate: string }) {
-  return 'below zero on ' + fmtDate(m.firstNeg || m.minDate) + (m.firstNeg && m.firstNeg !== m.minDate ? ', lowest ' + money0(m.min) + ' on ' + fmtDate(m.minDate) : '');
+export const horizonText = (h: number) => h === 365 ? '12 months' : h === 180 ? '6 months' : h + ' days';
+// "… is projected to drop below zero on Nov 3, reaching its lowest, -$1,858, on Jan 10." The low point is named when it's later
+export function shortText(m: { sel: string, name: string, firstNeg: string, min: number, minDate: string }) {
+  // "All bank accounts" is added up into one balance, so the sentence speaks of that balance
+  return (m.sel === 'all' ? 'your combined bank balance' : m.name) + ' is projected to drop below zero on ' + fmtDate(m.firstNeg || m.minDate)
+    + (m.firstNeg && m.firstNeg !== m.minDate ? ', reaching its lowest, ' + money0(m.min) + ', on ' + fmtDate(m.minDate) : ', to ' + money0(m.min)) + '.';
 }
 export async function forecastModel(sel: string, horizon: number, withWhatIfs = false) {
   const L = await lists();
@@ -581,7 +583,7 @@ async function safeCard() {
     return html`<section class="panel"><div class="panel-head"><h2>${
       m.short ? 'Heads up' : 'Safe to spend'}</h2><a class="link" href="#/forecast">Forecast</a></div>${
       m.short ? html`<div class="total num neg">${money0(-m.short)}</div><p class="sub-s" style="margin:0">In the next ${horizonText(m.horizon)}, ${
-        m.name} is projected to go ${shortText(m)}.</p>`
+        shortText(m)}</p>`
         : html`<div class="total num pos">${money0(m.safe)}</div><p class="sub-s" style="margin:0">${horizonText(m.horizon)} ahead · after upcoming bills, rent, card payoffs and loan payments</p>`}${leavesOut(m.left)}</section>`;
   } catch (e) {
     if (e instanceof AuthError) return '';      // the sign-in screen is on its way

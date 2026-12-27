@@ -123,7 +123,7 @@ async function deleteTag(id: string) {
   await withAuth(async () => { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); toast('Tag deleted'); route(); });
 }
 async function deleteThing(path: string, id: string, noun: string) {
-  const extra = ({ budget: 'Transactions in this budget are kept but will no longer have a budget.', category: 'Transactions keep existing but lose this category.',
+  const extra = ({ budget: 'Transactions in this budget are kept but will no longer have a budget.', category: 'The transactions are kept but lose this category.',
     bill: 'Linked transactions are kept.', 'piggy bank': 'The money saved stays in your account; only the goal is removed.' } as Record<string, string>)[noun] || '';
   if (!await confirmBox('Delete this ' + noun + '?', extra)) return;
   await busy(null, async () => { await api('/' + path + '/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast(noun[0].toUpperCase() + noun.slice(1) + ' deleted'); route(); });

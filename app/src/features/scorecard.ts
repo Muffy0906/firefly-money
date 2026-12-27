@@ -174,7 +174,7 @@ export function traitsFor(key: PersonKey, b: Behaviour, grades: Grade[], cur: Pe
     tidy: g('tidiness') && g('tidiness')!.rank >= 2 ? { name: 'Tidy records', text: g('tidiness')!.reason.replace(/\.$/, '') } : null,
     savings: g('savings') && g('savings')!.rank >= 2 ? { name: 'Savings', text: g('savings')!.reason.replace(/\.$/, '') } : null,
     months: { name: 'History', text: months + ' month' + s(months) + ' of history so far' },
-    activity: cur.out.length ? { name: 'Activity', text: 'About ' + Math.max(1, Math.round(cur.out.length / Math.max(1, cur.months.length))) + ' purchases a month' } : null,
+    activity: cur.out.length ? { name: 'Activity', text: ((n: number) => 'About ' + n + (n === 1 ? ' purchase' : ' purchases') + ' a month')(Math.max(1, Math.round(cur.out.length / Math.max(1, cur.months.length)))) } : null,
     mix: null,
   };
   const top = new Map<string, number>(); cur.out.forEach(x => { if (x.category) top.set(x.category, (top.get(x.category) || 0) + x.amount); });
