@@ -23,6 +23,7 @@ import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
 import { loadVisits, visitRows } from '../features/mostused';
+import '../features/sync';      // this page calls its App methods
 import type { FFAbout, FFPreference, One } from '../core/firefly';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
