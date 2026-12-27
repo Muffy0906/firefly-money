@@ -18,6 +18,7 @@ import { feesIn, feesPanel, lastTwelve, type Fees } from '../features/moneyhealt
 import { trendsHtml } from '../features/trends';
 import { type Month, loadMonth, monthReport, monthSince, paidBy, payLink, paySources } from '../features/monthreport';
 import { panelHead } from '../core/ui';
+import { overData, overMonths, overPanel, reportOverTime } from '../features/overtime';
 import type { FFInsight, FFTotal } from '../core/firefly';
 
 // Each account's balance on one day, from two list requests (assets, liabilities) rather than one per account.
@@ -293,12 +294,13 @@ VIEWS.reports = async (r, paint) => {
     bals: read(Promise.all([balancesOn(own, addDays(R.start, -1)), balancesOn(own, R.end > t ? t : R.end)])),
     days: (daily && R.start <= t ? read(dailyRunning(R.start, R.end)) : []) as Promise<LinePoint[]>,
     buys: (wantBuys ? read(buysIn(R.start, R.end, rs)) : []) as Promise<Buy[]>, dayBuys: (pageCard('reports', 'activity') ? read(buysIn(grid.start, grid.end)) : []) as Promise<Buy[]>,
+    over: (pageCard('reports', 'overtime') ? read(overData(overMonths(months))) : null) as Promise<Awaited<ReturnType<typeof overData>> | null>,
     fees: feesGot as Promise<Awaited<ReturnType<typeof feesData>> | null>, colors: catColors(),
     trends: trendsHtml({ creep: pageCard('reports', 'creep'), yoy: pageCard('reports', 'yoy'), rhythm: pageCard('reports', 'rhythm') }, feesGot.then(f => f ? feesPanel(f) : '')),     // the last 12 months, whatever the report's dates (features/trends.ts)
     more: (M ? loadMonth(M, rs, read) : null) as Promise<Awaited<ReturnType<typeof loadMonth>> | null>,
   };
   // Earned, spent and where it went come first; every other card fills in as its numbers arrive (core/arrive.ts)
-  await arrive(r, paint, parts, ['main', 'colors'], ({ main, rest, before, trend, bals, days, buys, dayBuys, fees, trends, more }, done) => {
+  await arrive(r, paint, parts, ['main', 'colors'], ({ main, rest, before, trend, bals, days, buys, dayBuys, over, fees, trends, more }, done) => {
   const [inc, exp, byCat, noCat, bySrc] = main, [xfer, byBud, noBud, byTag, byPayee, byIncCat, noIncCat] = rest || [], [balStart = [], balEnd = []] = bals || [];
   const [cInc, cExp, cCat, cNoCat, cBud, cNoBud, cPayee, cSrc, cIncCat, cNoIncCat, cTag] = before || [];
   // Another period's amounts by name, with what has none (extra: what that is called, and its total)
@@ -370,7 +372,8 @@ VIEWS.reports = async (r, paint) => {
       lost: gone(byIncCat, noIncCat), prev: byName(cIncCat, 'Uncategorized', cNoIncCat), all: into },
   ]);
   paint(html`${top('', done ? '' : ' disabled', !!before && before.includes(null))}${one ? one.notes : ''}${pageCard('reports', 'kpis') ? kpis() : ''}${
-    overviewRow(linePts, daily, went, daily ? gone(days, inc, exp) : gone(trend))}<div class="flow report-cols">${
+    overviewRow(linePts, daily, went, daily ? gone(days, inc, exp) : gone(trend))}${
+    pageCard('reports', 'overtime') ? !over ? waitPanel(240) : gone(over) ? lostCard('Category over time') : overPanel(over) : ''}<div class="flow report-cols">${
     came}${one ? one.cards : oneSoon ? html`${waitPanel(200, '', '')}${waitPanel(200, '', '')}` : ''}${
     pageCard('reports', 'weekday') ? !buys ? waitPanel(180, '', '') : gone(buys) ? lostCard('Spending by weekday') : weekdayPanel(buys, R.start, R.end) : ''}${
     pageCard('reports', 'daily') ? !buys ? waitPanel(180, '', '') : gone(buys, exp) ? lostCard('Average day') : dailyPanel(buys, R.start, R.end, spent) : ''}${
@@ -422,6 +425,7 @@ function reportSaveOpen() { const f = el<HTMLFormElement>('saveReport'), box = e
 const methods = {
   reportMonth,
   reportBy,
+  reportOverTime,
   reportCompare,
   reportPeriod,
   reportCustom,

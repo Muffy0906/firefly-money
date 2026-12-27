@@ -1048,6 +1048,140 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </div>
 </section>
 </div>
+<section class="panel chart" style="margin-bottom:var(--card-gap)">
+<h2>Category over time</h2>
+<p class="lead">Month by month</p>
+<div id="overTime">
+<select data-onchange="App.reportOverTime(this.value)" style="width:auto;max-width:100%;margin-bottom:8px" aria-label="Category or tag">
+<optgroup label="Categories">
+<option value="c:10" selected="">Rent</option>
+<option value="c:5">Groceries</option>
+<option value="c:12">Shopping</option>
+<option value="c:1">Dining</option>
+<option value="c:16">Utilities</option>
+<option value="c:2">Entertainment</option>
+<option value="c:3">Gas</option>
+<option value="c:6">Health</option>
+<option value="c:0">Uncategorized</option>
+<option value="c:18">Car</option>
+<option value="c:7">Home</option>
+<option value="c:13">Subscriptions</option>
+<option value="c:9">Pets</option>
+<option value="c:14">Transport</option>
+<option value="c:4">Gifts</option>
+<option value="c:15">Travel</option>
+<option value="c:20">Fees</option>
+<option value="c:8">Personal care</option>
+</optgroup>
+<optgroup label="Tags">
+<option value="t:Electricity">Electricity</option>
+<option value="t:Internet">Internet</option>
+<option value="t:Phone">Phone</option>
+</optgroup>
+</select>
+<p class="lead">$25,215 · $2,097 a month on average</p>
+<svg class="barchart" viewBox="0 0 640 200" role="img" aria-label="Category over time">
+<line x1="0" x2="640" y1="174.0" y2="174.0" stroke="var(--line)">
+</line>
+<g data-tip="Nov ’25 · $2,085" data-go="#/transactions?category=10&amp;start=2025-11-01&amp;end=2025-11-30">
+<rect x="0" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:0;transform-origin:50% 100%" x="13.3" y="22.7" width="26.7" height="151.3" d="M13.33 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="26.7" y="16.7" text-anchor="middle">$2,085</text>
+<text x="26.7" y="194" text-anchor="middle">Nov ’25</text>
+</g>
+<g data-tip="Dec · $2,085" data-go="#/transactions?category=10&amp;start=2025-12-01&amp;end=2025-12-31">
+<rect x="53.333333333333336" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:1;transform-origin:50% 100%" x="66.7" y="22.7" width="26.7" height="151.3" d="M66.67 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="80.0" y="16.7" text-anchor="middle">$2,085</text>
+<text x="80.0" y="194" text-anchor="middle">Dec</text>
+</g>
+<g data-tip="Jan ’26 · $2,085" data-go="#/transactions?category=10&amp;start=2026-01-01&amp;end=2026-01-31">
+<rect x="106.66666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:2;transform-origin:50% 100%" x="120" y="22.7" width="26.7" height="151.3" d="M120 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="133.3" y="16.7" text-anchor="middle">$2,085</text>
+<text x="133.3" y="194" text-anchor="middle">Jan ’26</text>
+</g>
+<g data-tip="Feb · $2,085" data-go="#/transactions?category=10&amp;start=2026-02-01&amp;end=2026-02-28">
+<rect x="160" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:3;transform-origin:50% 100%" x="173.3" y="22.7" width="26.7" height="151.3" d="M173.33 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="186.7" y="16.7" text-anchor="middle">$2,085</text>
+<text x="186.7" y="194" text-anchor="middle">Feb</text>
+</g>
+<g data-tip="Mar · $2,085" data-go="#/transactions?category=10&amp;start=2026-03-01&amp;end=2026-03-31">
+<rect x="213.33333333333334" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:4;transform-origin:50% 100%" x="226.7" y="22.7" width="26.7" height="151.3" d="M226.67 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="240.0" y="16.7" text-anchor="middle">$2,085</text>
+<text x="240.0" y="194" text-anchor="middle">Mar</text>
+</g>
+<g data-tip="Apr · $2,085" data-go="#/transactions?category=10&amp;start=2026-04-01&amp;end=2026-04-30">
+<rect x="266.6666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:5;transform-origin:50% 100%" x="280" y="22.7" width="26.7" height="151.3" d="M280 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="293.3" y="16.7" text-anchor="middle">$2,085</text>
+<text x="293.3" y="194" text-anchor="middle">Apr</text>
+</g>
+<g data-tip="May · $2,085" data-go="#/transactions?category=10&amp;start=2026-05-01&amp;end=2026-05-31">
+<rect x="320" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:6;transform-origin:50% 100%" x="333.3" y="22.7" width="26.7" height="151.3" d="M333.33 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="346.7" y="16.7" text-anchor="middle">$2,085</text>
+<text x="346.7" y="194" text-anchor="middle">May</text>
+</g>
+<g data-tip="Jun · $2,085" data-go="#/transactions?category=10&amp;start=2026-06-01&amp;end=2026-06-30">
+<rect x="373.33333333333337" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:7;transform-origin:50% 100%" x="386.7" y="22.7" width="26.7" height="151.3" d="M386.67 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="400.0" y="16.7" text-anchor="middle">$2,085</text>
+<text x="400.0" y="194" text-anchor="middle">Jun</text>
+</g>
+<g data-tip="Jul · $2,085" data-go="#/transactions?category=10&amp;start=2026-07-01&amp;end=2026-07-31">
+<rect x="426.6666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:8;transform-origin:50% 100%" x="440" y="22.7" width="26.7" height="151.3" d="M440 174v-145.28a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v145.28z">
+</path>
+<text class="bv" x="453.3" y="16.7" text-anchor="middle">$2,085</text>
+<text x="453.3" y="194" text-anchor="middle">Jul</text>
+</g>
+<g data-tip="Aug · $2,150" data-go="#/transactions?category=10&amp;start=2026-08-01&amp;end=2026-08-31">
+<rect x="480" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:9;transform-origin:50% 100%" x="493.3" y="18" width="26.7" height="156" d="M493.33 174v-150a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v150z">
+</path>
+<text class="bv" x="506.7" y="12.0" text-anchor="middle">$2,150</text>
+<text x="506.7" y="194" text-anchor="middle">Aug</text>
+</g>
+<g data-tip="Sep · $2,150" data-go="#/transactions?category=10&amp;start=2026-09-01&amp;end=2026-09-30">
+<rect x="533.3333333333334" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar" style="--j:10;transform-origin:50% 100%" x="546.7" y="18" width="26.7" height="156" d="M546.67 174v-150a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v150z">
+</path>
+<text class="bv" x="560.0" y="12.0" text-anchor="middle">$2,150</text>
+<text x="560.0" y="194" text-anchor="middle">Sep</text>
+</g>
+<g data-tip="Oct · $2,150 so far" data-go="#/transactions?category=10&amp;start=2026-10-01&amp;end=2026-10-31">
+<rect x="586.6666666666667" y="0" width="53.333333333333336" height="200" fill="transparent">
+</rect>
+<path class="bar part" style="--j:11;transform-origin:50% 100%" x="600" y="18" width="26.7" height="156" d="M600 174v-150a6 6 0 0 1 6 -6h14.67a6 6 0 0 1 6 6v150z">
+</path>
+<text class="bv part" x="613.3" y="12.0" text-anchor="middle">$2,150</text>
+<text x="613.3" y="194" text-anchor="middle">Oct</text>
+</g>
+</svg>
+</div>
+</section>
 <div class="flow report-cols">
 <section class="panel splits" id="came">
 <h2>Where it came from</h2>
