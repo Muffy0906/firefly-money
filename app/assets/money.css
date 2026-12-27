@@ -3558,6 +3558,25 @@ html.compact .drawer .list.menu .row:first-child { padding-top: 8px; }
   .tbl.bills-tbl :is(th, td):not(:first-child):not(:last-child) { padding-left: 4px; padding-right: 4px; }
 }
 @media (max-width: 600px) { .tbl.bills-tbl td:first-child .chip { white-space: normal; } }     /* the due-date chip wraps so the Record / Edit buttons stay inside the card */
+.tbl.bills-tbl td.bills-grp { padding-top: 20px; }
+.check.bills-all { margin: -8px 0 20px; }
+/* Phones: a denser bills list. No column names, the status sits beside how often, and shorter buttons and group names.
+   Each row lays itself out, so one long amount no longer narrows every other bill's name */
+@media (max-width: 600px) {
+  .check.bills-all { margin: -12px 0 8px; }
+  .tbl.bills-tbl, .tbl.bills-tbl tbody:not([hidden]) { display: block; }
+  .tbl.bills-tbl thead { display: none; }
+  .tbl.bills-tbl tbody tr:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(40%) auto; align-items: center; border-bottom: 1px solid var(--line); }
+  .tbl.bills-tbl tbody:last-of-type tr:last-child { border-bottom: 0; }
+  .tbl.bills-tbl tbody tr td { border: 0; padding-top: 8px; padding-bottom: 8px; line-height: 1.3; }
+  .tbl.bills-tbl tbody tr td[colspan] { grid-column: 1 / -1; }
+  .tbl.bills-tbl tbody tr td.bills-grp { padding-top: 12px; padding-bottom: 4px; }
+  .tbl.bills-tbl tbody tr td.act { width: auto; min-width: 80px; }
+  .tbl.bills-tbl td:first-child > :is(.sub-s, .show-s) { display: inline; margin: 0 8px 0 0; }
+  .tbl.bills-tbl td:first-child > .desc { display: block; width: fit-content; margin-bottom: 2px; }
+  html .tbl.bills-tbl td .chip:not(.inl) { min-height: 0; padding: 2px 8px; }
+  html .tbl.bills-tbl td.act .btn.small { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+}
 :is(input[type=checkbox], input[type=radio]) { margin: 0; }
 .swipe-hint { margin: 0; padding: 12px 16px; }
 .panel.ag-card { padding: 16px; }

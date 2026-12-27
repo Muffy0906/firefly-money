@@ -229,7 +229,7 @@ VIEWS.bills = async (r, paint) => {
     const earliest = (i: BillItem) => i.parts.map(p => info(p)).map(x => x.due).filter(Boolean).sort()[0] || '9';
     const gs = groupBills(items).sort((a, c) => grp(a.parts[0]).localeCompare(grp(c.parts[0])) || earliest(a).localeCompare(earliest(c)));
     return htmlList(gs.map((g, i) => {
-      const heading = grp(g.parts[0]) && (i === 0 || grp(gs[i - 1].parts[0]) !== grp(g.parts[0])) ? html`<tr><td colspan="4" class="eyebrow" style="padding-top:20px" data-user-content>${grp(g.parts[0])}</td></tr>` : '';
+      const heading = grp(g.parts[0]) && (i === 0 || grp(gs[i - 1].parts[0]) !== grp(g.parts[0])) ? html`<tr><td colspan="4" class="eyebrow bills-grp" data-user-content>${grp(g.parts[0])}</td></tr>` : '';
       return html`${heading}${g.parts.length > 1 ? groupRow(g) : rowOf(info(g.parts[0]))}`;
     }));
   };
@@ -245,7 +245,7 @@ VIEWS.bills = async (r, paint) => {
     head('Bills', 'About ' + money0(monthly.total) + ' a month across ' + monthly.count + ' active bill' + (monthly.count === 1 ? '' : 's'),
       html`${monthNav(true, undefined, true)}${sw}<button class="btn primary" data-add="New bill" data-onclick="App.billForm()">+ New bill</button>`)
     }${
-    bills.length && !cal && !S.all ? html`<label class="check" style="margin:-8px 0 20px"><input type="checkbox" aria-label="Show all bills"${
+    bills.length && !cal && !S.all ? html`<label class="check bills-all"><input type="checkbox" aria-label="Show all bills"${
       showAll ? ' checked' : ''} data-onchange="App.billsAll(this.checked)"> Show all bills</label>` : ''
     }${
     cal ? billCalendar(bills, cur)
