@@ -1098,6 +1098,18 @@
   .editor-row .x { width: 28px; height: 28px; padding: 0; border-radius: 50%; } .editor-row .x svg { width: 13px; height: 13px; }
   .calpop .ch button { width: 32px; height: 28px; padding: 0; } .calpop .ch button svg { width: 14px; height: 14px; }
   .insight .x { padding: 0; } .insight .x svg { width: 11px; height: 11px; }
+  /* Phones: short alerts. In the sideways row one long alert would stretch them all, so a title gets two lines and
+     its detail one; "N more" shows them in full. (.insights in the icon's rule outweighs Soft's larger one.) */
+  @container (max-width: 699px) {
+    .alerts > .panel-head { margin-bottom: 8px; }
+    .insight { gap: 12px; padding: 8px 32px 8px 8px; }
+    .alerts .insights .insight .ic { width: 34px; height: 34px; }
+    .insight > span:not(.ic) { min-width: 0; }
+    .insight .t { font-size: var(--fs-sm); }
+    .insight .x { top: calc(50% - 12px); right: 4px; }
+    .alerts:not(.open) .insight .t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .alerts:not(.open) .insight .d { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  }
   .round svg { width: 14px; height: 14px; } .month .round svg { width: 15px; height: 15px; }
   /* ---------- Part 2: widgets, sheets, pickers, charts ---------- */
   .cards .w { break-inside: avoid; display: inline-block; width: 100%; margin-bottom: var(--card-gap); vertical-align: top; }
@@ -2724,7 +2736,7 @@
 
 /* ---------- Touch targets: small controls get a larger invisible hit area on touch screens (about 44px), with no change to how they look ---------- */
 @media (pointer: coarse) {
-  :is(.ask-examples .chip, .seg.mini button, .insight .x, .dbars .db, .part .name a, #view button.link, #view .panel-head a.link) { position: relative; }
+  :is(.ask-examples .chip, .seg.mini button, .dbars .db, .part .name a, #view button.link, #view .panel-head a.link) { position: relative; }
   :is(.ask-examples .chip, .seg.mini button, .insight .x, .dbars .db, .part .name a, #view button.link, #view .panel-head a.link)::after { content: ""; position: absolute; }
   .ask-examples .chip::after { inset: -7px 0; }
   .seg.mini button::after { inset: -9px -3px; }
