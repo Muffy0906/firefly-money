@@ -1,5 +1,5 @@
 import { html, htmlList } from '../core/html';
-import { emptyState, ICON_X } from '../core/dom';
+import { emptyState, ICON_EDIT } from '../core/dom';
 import { lists } from '../core/lists';
 import { FOCUS_VIEWS } from '../core/router';
 import { BY_CAT, catHref, shareRows } from './data';
@@ -20,7 +20,7 @@ FOCUS_VIEWS.categories = async (r, paint) => {
   const tags = html`<form class="fm-add" data-onsubmit="event.preventDefault();App.addTag(this.t)"><input type="text" name="t" placeholder="New tag name" aria-label="New tag name" required><button class="btn small">Add tag</button></form>${
     L.tags.length ? html`<div class="tagcloud">${
       htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${
-        t.name}</a><button title="Delete tag" aria-label="Delete tag ${t.name}" data-onclick="App.deleteTag('${t.id}')">${ICON_X}</button></span>`))
+        t.name}</a><button title="Edit tag" aria-label="Edit tag ${t.name}" data-onclick="App.tagForm('${t.id}')">${ICON_EDIT}</button></span>`))
       }</div>` : ''
     }`;
   paint(html`${head('Categories', month())}${D.nums.length ? numbers('categories', D.nums) : ''}${

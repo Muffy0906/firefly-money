@@ -4221,5 +4221,18 @@
   "Careful: {account} is projected to drop below zero on {date}, to {amount}.": "Attenzione: si prevede che {account} scenda sotto zero il {date}, fino a {amount}.",
   "your combined bank balance": "il tuo saldo bancario complessivo",
   "1 hour": "1 ora",
-  "About 1 purchase a month": "Circa 1 acquisto al mese"
+  "About 1 purchase a month": "Circa 1 acquisto al mese",
+  "Make this repeat": "Rendi ricorrente",
+  "A recurring transaction filled in from this one": "Una transazione ricorrente compilata da questa",
+  "Filled in from your transaction. The first date is the next one still ahead, so nothing is added twice.": "Compilata dalla tua transazione. La prima data è la prossima ancora da venire, così nulla viene aggiunto due volte.",
+  "Its tags come along: {tags}": "Porta con sé le etichette: {tags}",
+  "{name} · adds to it": "{name} · aggiunge",
+  "{name} · takes from it": "{name} · preleva",
+  "Edit tag": "Modifica etichetta",
+  "Edit tag {name}": "Modifica l’etichetta {name}",
+  "That tag is gone": "Quell’etichetta non esiste più",
+  "The app uses this tag, so its name stays.": "L’app usa questa etichetta, quindi il nome resta.",
+  "Its transactions keep it under the new name. Check any rule that uses the old one.": "Le transazioni la mantengono con il nuovo nome. Controlla le regole che usano quello vecchio.",
+  "Tag saved": "Etichetta salvata",
+  "Give the tag a name.": "Dai un nome all’etichetta."
 }

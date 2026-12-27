@@ -4221,5 +4221,18 @@
   "Careful: {account} is projected to drop below zero on {date}, to {amount}.": "注意：預計{account}將在 {date} 降至零以下，達到 {amount}。",
   "your combined bank balance": "你的銀行總餘額",
   "1 hour": "1 小時",
-  "About 1 purchase a month": "每月約 1 筆消費"
+  "About 1 purchase a month": "每月約 1 筆消費",
+  "Make this repeat": "設為定期",
+  "A recurring transaction filled in from this one": "用這筆交易填好的定期交易",
+  "Filled in from your transaction. The first date is the next one still ahead, so nothing is added twice.": "已依你的交易填好。首次日期是下一個尚未到來的日期，因此不會重複新增。",
+  "Its tags come along: {tags}": "標籤一併帶過來：{tags}",
+  "{name} · adds to it": "{name} · 存入",
+  "{name} · takes from it": "{name} · 取出",
+  "Edit tag": "編輯標籤",
+  "Edit tag {name}": "編輯標籤 {name}",
+  "That tag is gone": "該標籤已不存在",
+  "The app uses this tag, so its name stays.": "應用程式會用到此標籤，因此名稱保持不變。",
+  "Its transactions keep it under the new name. Check any rule that uses the old one.": "相關交易會沿用新名稱。請檢查使用舊名稱的規則。",
+  "Tag saved": "標籤已儲存",
+  "Give the tag a name.": "請為標籤命名。"
 }

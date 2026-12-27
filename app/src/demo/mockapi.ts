@@ -102,6 +102,7 @@ export function createMockApi(now = new Date()) {
   const PIGGIES = [piggy('1', 'Emergency fund', 10000, [['2', 6200]], null), piggy('2', 'Summer trip', 2400, [['2', 600], ['1', 350]], iso(TODAY + 200 * DAY)), piggy('3', 'College fund', 5000, [['1', 3]], null)];
   // What was put into each of them on the 3rd of every month up to now, the latest first, as Firefly lists its history
   const PIGGY_ADDS: Record<string, number[]> = { '1': [250, 250, 400, 250, 250, 250, 150, 250, 250, 300, 250, 250], '2': [200, 200, 150, 200, 200], '3': [3] };
+  const ABOUT = new Map<string, string | null>();      // tags' descriptions
   const piggyEvents = (id: string) => (PIGGY_ADDS[id]
       || []).map((amt, i) => ({ id: id + '0' + i,
         attributes: { created_at: iso(utc(now.getFullYear(), now.getMonth() - i, 3)), currency_code: 'USD', amount: String(amt),
@@ -511,7 +512,13 @@ export function createMockApi(now = new Date()) {
     if (path === '/rule-groups') return page(RULE_GROUPS.map(([id, title, description], i) => ({ id, attributes: { title, description, order: i + 1, active: true } })), q);
     if (path === '/rules') return page(RULES.map(([id, gid, title, cat, word], i) => ({ id, attributes: { title, rule_group_id: gid, order: i + 1, active: true, strict: true, stop_processing: false, trigger: 'store-journal',
       triggers: [{ type: 'description_contains', value: word, prohibited: false }], actions: [{ type: 'set_category', value: cat }] } })), q);
-    if (path === '/tags') return page([...new Set(TX.flatMap(g => jd(g).tags))].map(tag => ({ id: tag, type: 'tags', attributes: { tag } })), q);
+    if ((m = path.match(/^\/tags\/([^/]+)$/)) && method === 'PUT') {
+      const was = decodeURIComponent(m[1]), tag = body.tag ?? was;
+      for (const g of TX) for (const t of g.attributes.transactions) t.tags = t.tags.map(x => x === was ? tag : x);
+      ABOUT.set(tag, body.description === undefined ? ABOUT.get(was) ?? null : body.description);
+      return { data: { id: tag, type: 'tags', attributes: { tag } } };
+    }
+    if (path === '/tags') return page([...new Set(TX.flatMap(g => jd(g).tags))].map(tag => ({ id: tag, type: 'tags', attributes: { tag, description: ABOUT.get(tag) ?? null } })), q);
     if (['/recurrences', '/webhooks', '/available-budgets'].includes(path)) return page([], q);
     if (path === '/currencies') return page([{ id: '1', attributes: { code: 'USD', name: 'US Dollar', symbol: '$', enabled: true, primary: true } }], q);
     if (path === '/summary/basic') return { 'net-worth-in-USD': { monetary_value: ACC.filter(a => ['asset', 'liability'].includes(a.attributes.type)).reduce((s, a) => s + +a.attributes.current_balance, 0).toFixed(2) } };
@@ -541,6 +548,13 @@ export function createMockApi(now = new Date()) {
     if (path === '/transactions' && method === 'POST') {      // kept until the page is reloaded; balances don't change
       const id = String(Math.max(0, ...TX.map(g => +g.id)) + 1);
       const g: MockGroup = { id, type: 'transactions', attributes: { group_title: body.group_title ?? null, created_at: new Date().toISOString(), transactions: (body.transactions || []).map((s: any, i: number) => saved({}, s, id + (i ? '-' + i : ''))) } };
+      // A transfer told to count in a piggy bank goes into the linked account it lands in, or out of the one it leaves
+      for (const s of body.transactions || []) {
+        const at = PIGGIES.find(p => p.id === String(s.piggy_bank_id))?.attributes;
+        const links = (at?.accounts || []).map((a: any) => [String(a.account_id), +a.current_amount] as [string, number]);
+        const hit = links.find(l => l[0] === String(s.destination_id) || l[0] === String(s.source_id));
+        if (hit) { hit[1] = Math.max(0, hit[1] + (hit[0] === String(s.destination_id) ? +s.amount : -s.amount)); savePiggy(String(s.piggy_bank_id), { accounts: links.map(([account_id, current_amount]) => ({ account_id, current_amount })) }); }
+      }
       TX.unshift(g); byDate();
       return { data: g };
     }

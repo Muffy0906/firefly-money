@@ -234,6 +234,7 @@ export function formError(msg: string) {
 // low, by an amount that depends on the system font)
 const svgIcon = (d: string, w = 1.8) => raw(`<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`);
 export const ICON_X = svgIcon('M3.5 3.5l9 9M12.5 3.5l-9 9');
+export const ICON_EDIT = svgIcon('M10.5 3l2.5 2.5L5.5 13H3v-2.5z', 1.6);
 export const ICON_PREV = svgIcon('M10 3L5 8l5 5');
 export const ICON_NEXT = svgIcon('M6 3l5 5-5 5');
 export const ICON_DOWN = svgIcon('M3 6l5 5 5-5');

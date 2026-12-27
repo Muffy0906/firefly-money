@@ -1,15 +1,15 @@
 import { html, htmlList } from '../core/html';
-import { AuthError, api } from '../core/api';
+import { AuthError, api, getAll } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin, withAuth } from '../core/auth';
 import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type Period, viewPeriod, viewYM, txHref } from '../core/base';
-import { closeDrawer, confirmBox, formError, head, ICON_X, monthNav, openDrawer, toast, emptyState } from '../core/dom';
+import { closeDrawer, confirmBox, formError, head, ICON_EDIT, monthNav, openDrawer, toast, emptyState } from '../core/dom';
 import { daysBetween } from '../core/helpers';
 import { catColor } from '../core/feed';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { catColors, renameCat } from '../features/catcolors';
-import { insight } from '../features/refunds';
+import { ONEOFF_TAG, REFUND_TAG, insight } from '../features/refunds';
 import { categoryTagBreakdown, changeBars, shareChart } from '../features/charts';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote } from '../core/ui';
@@ -70,7 +70,7 @@ VIEWS.categories = async (r, paint) => {
       }<td class="act"><button class="btn small" data-onclick="App.categoryForm('${
       x.id}')">Edit</button></td></tr>`;
   }));
-  const tags = htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${t.name}</a><button title="Delete tag" data-onclick="App.deleteTag('${t.id}')">${ICON_X}</button></span>`));
+  const tags = htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${t.name}</a><button title="Edit tag" aria-label="Edit tag ${t.name}" data-onclick="App.tagForm('${t.id}')">${ICON_EDIT}</button></span>`));
   paint(html`${
     head('Categories', 'How your spending is grouped',
       html`${monthNav(true, undefined, true)}${
@@ -117,10 +117,34 @@ async function addTag(input: HTMLInputElement) {
   try { await api('/tags', { method: 'POST', body: { tag } }); invalidate(); toast('Tag added'); route(); }
   catch (e) { if (e instanceof AuthError) return showLogin(e.message); toast((e as Error).message); }
 }
+// Renaming one of these would stop what the app does with it (features/refunds.ts)
+const appTag = (name: string) => [REFUND_TAG, ONEOFF_TAG].some(t => t.toLowerCase() === name.trim().toLowerCase());
+async function tagForm(id: string) {
+  await busy(null, async () => {
+    const t = (await getAll('/tags')).find(x => String(x.id) === id); if (!t) { toast('That tag is gone'); return route(); }
+    const name = t.attributes.tag, about = t.attributes.description || '', fixed = appTag(name);
+    S.form = { id, name, about }; S.drawerHero = null;
+    openDrawer('Edit tag',
+      html`<form id="tagForm" data-onsubmit="event.preventDefault();App.saveTag()"><label>Name<input type="text" id="tg-name" value="${name}" required${
+        fixed ? ' readonly' : ''}></label><p class="sub-s">${fixed ? 'The app uses this tag, so its name stays.'
+        : 'Its transactions keep it under the new name. Check any rule that uses the old one.'}</p><label>Description<textarea id="tg-about" rows="3">${
+        about}</textarea></label><button type="submit" hidden></button></form>`,
+      html`<button class="btn danger" data-onclick="App.deleteTag('${id}')">Delete</button><span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="tagSave" data-onclick="App.submit('tagForm')">Save</button>`);
+  });
+}
+async function saveTag() {
+  const { id, name, about } = S.form, tag = el<HTMLInputElement>('tg-name').value.trim(), description = el<HTMLTextAreaElement>('tg-about').value.trim();
+  if (!tag) return formError('Give the tag a name.');
+  await busy(el('tagSave'), async () => {
+    const body = { ...(tag !== name && { tag }), ...(description !== about && { description: description || null }) };
+    if (Object.keys(body).length) await api('/tags/' + id, { method: 'PUT', body });
+    invalidate(); closeDrawer(); toast('Tag saved'); route();
+  });
+}
 async function deleteTag(id: string) {
   const t = (S.lists!.tags.find(x => x.id === id) || {}).name || 'this tag';
   if (!await confirmBox('Delete tag “' + t + '”?', 'The tag is removed from all transactions. The transactions themselves stay.')) return;
-  await withAuth(async () => { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); toast('Tag deleted'); route(); });
+  await withAuth(async () => { await api('/tags/' + id, { method: 'DELETE' }); invalidate(); closeDrawer(); toast('Tag deleted'); route(); });
 }
 async function deleteThing(path: string, id: string, noun: string) {
   const extra = ({ budget: 'Transactions in this budget are kept but will no longer have a budget.', category: 'The transactions are kept but lose this category.',
@@ -134,6 +158,8 @@ const methods = {
   categoryForm,
   saveCategory,
   addTag,
+  tagForm,
+  saveTag,
   deleteTag,
   deleteThing,
 };

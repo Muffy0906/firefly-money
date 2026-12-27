@@ -4221,5 +4221,18 @@
   "Careful: {account} is projected to drop below zero on {date}, to {amount}.": "Achtung: {account} wird voraussichtlich am {date} unter null fallen, auf {amount}.",
   "your combined bank balance": "dein gesamtes Bankguthaben",
   "1 hour": "1 Stunde",
-  "About 1 purchase a month": "Etwa 1 Einkauf im Monat"
+  "About 1 purchase a month": "Etwa 1 Einkauf im Monat",
+  "Make this repeat": "Wiederholen lassen",
+  "A recurring transaction filled in from this one": "Eine wiederkehrende Buchung, mit dieser ausgefüllt",
+  "Filled in from your transaction. The first date is the next one still ahead, so nothing is added twice.": "Mit deiner Buchung ausgefüllt. Das erste Datum ist das nächste, das noch bevorsteht, damit nichts doppelt angelegt wird.",
+  "Its tags come along: {tags}": "Die Tags werden übernommen: {tags}",
+  "{name} · adds to it": "{name} · kommt dazu",
+  "{name} · takes from it": "{name} · wird entnommen",
+  "Edit tag": "Tag bearbeiten",
+  "Edit tag {name}": "Tag {name} bearbeiten",
+  "That tag is gone": "Diesen Tag gibt es nicht mehr",
+  "The app uses this tag, so its name stays.": "Die App nutzt diesen Tag, daher bleibt sein Name.",
+  "Its transactions keep it under the new name. Check any rule that uses the old one.": "Die Buchungen behalten ihn unter dem neuen Namen. Prüfe Regeln, die den alten nutzen.",
+  "Tag saved": "Tag gespeichert",
+  "Give the tag a name.": "Gib dem Tag einen Namen."
 }
