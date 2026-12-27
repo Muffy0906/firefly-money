@@ -5,8 +5,8 @@ import { currentTheme } from './themevars';
 export const THEMES = [
   ['auto', 'Calm (follows your system)', 'linear-gradient(135deg,#f6f5f1 50%,#1d1e1b 50%)'],
   ['light', 'Calm light', '#f6f5f1'], ['dark', 'Calm dark', '#1d1e1b'],
-  ['soft-auto', 'Soft (follows your system)', 'linear-gradient(135deg,#e7ecf3 50%,#242e47 50%)'],
-  ['soft', 'Soft light', 'linear-gradient(135deg,#e7ecf3 0 55%,#364f6a 55%)'], ['soft-dark', 'Soft dark', 'linear-gradient(135deg,#242e47 0 55%,#7db0ff 55%)'],
+  ['soft-auto', 'Soft (follows your system)', 'linear-gradient(135deg,#e7ecf3 50%,#272f3b 50%)'],
+  ['soft', 'Soft light', 'linear-gradient(135deg,#e7ecf3 0 55%,#364f6a 55%)'], ['soft-dark', 'Soft dark', 'linear-gradient(135deg,#272f3b 0 55%,#7db0ff 55%)'],
   ['neumorph', 'Neumorphic coral', 'linear-gradient(135deg,#1c1f27 45%,#f4694a 45%,#f89c7c)'],
   ['carbon', 'Carbon neon', 'linear-gradient(135deg,#1f1f23 45%,#39ff9f 45%,#19e3ff)'],
   ['midnight', 'Midnight', 'linear-gradient(135deg,#7c5cff,#38bdf8)'], ['neon', 'Neon', 'linear-gradient(135deg,#ff2e97,#00e0ff)'],
