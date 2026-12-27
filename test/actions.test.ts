@@ -269,11 +269,12 @@ describe('the rest of the app', () => {
     App.hideInsight(c.querySelector('button') || c); expect(LSget('insightsHidden')[id]).toBeGreaterThan(0);
     expect(document.querySelector('.insight[data-ins="' + id + '"]')).toBeNull();
   });
-  it('shows bills, budgets and trends in one Alerts row, urgent first, all of them to scroll through', async () => {
+  it('shows bills, budgets and trends in one Alerts row, urgent first, all of them to scroll or open', async () => {
     localStorage.removeItem('money.insightsHidden'); await open(''); await until(() => document.querySelector('.alerts .insight .x'));
     const box = document.querySelector<HTMLElement>('.alerts')!, cards = [...box.querySelectorAll('.insight')];
     expect(document.querySelector('.w[data-w="attention"]')).toBeNull();
-    expect(cards.length).toBeGreaterThan(3); expect(box.querySelector('.panel-head button')).toBeNull();
+    const more = box.querySelector<HTMLElement>('.panel-head .link')!; expect(cards.length).toBeGreaterThan(3); expect(more.textContent).toMatch(/^\d+ more$/);
+    App.alertsMore(more); expect(box.classList.contains('open')).toBe(true); expect(more.textContent).toBe('Show less'); App.alertsMore(more);
     expect(cards[0].querySelector('.x')).toBeNull();      // a to-do comes first, and can't be dismissed
   });
   it('adds older months to the Timeline', async () => {
