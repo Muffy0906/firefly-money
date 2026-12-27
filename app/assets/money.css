@@ -3707,10 +3707,11 @@ html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --ac
   --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
 /* Soft at night: the same light from the same corner, only dimmer. The lit side is a little lighter than the page, never a glow */
 html[data-theme="soft"][data-tone="dark"],
-html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #eef2f7; --muted: #b9c5d6; --accent: #a9c0dc; --on-accent: #141c27;
-  --panel: #272f3b; --deep: #1a2029; --well: #1a2029;
-  --line: #36404f; --faint: #2e3745; --hi: color-mix(in srgb, var(--bg), #ffffff 7%); --lo: #11151c; --rim: rgba(255, 255, 255, .06);
-  --good: #35c281; --spend: #829ab9; --income: #bccbdd; --warn: #f0a030; --alarm: #ff5c66; --good-t: #62dca0; --alarm-t: #ff9d9d; --warn-t: #f6c26a; color-scheme: dark; }
+html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1a2133; --text: #f2f5fc; --muted: #bbc8e2; --accent: #7db0ff; --on-accent: #0b1730;
+  --panel: #242e47; --deep: #161c2c; --well: #161c2c;
+  --line: #354266; --faint: #2a3653; --hi: color-mix(in srgb, var(--bg), #ffffff 7%); --lo: #0e1220; --rim: rgba(255, 255, 255, .07);
+  --good: #1fd68b; --spend: #5a85d8; --income: #a3c8ff; --warn: #ffab1f; --alarm: #ff4d64; --good-t: #4deaa6; --alarm-t: #ff97a3; --warn-t: #ffc85a;
+  --s2: #5c93ff; --s3: #b274ff; --s4: #ff6b95; --s5: #2ed0ef; color-scheme: dark; }
 /* a background you pick: the other shades are mixed from it */
 html[data-theme="soft"][style*="--bg"] { --panel: color-mix(in srgb, var(--bg) 70%, #ffffff); --deep: color-mix(in srgb, var(--bg), #23324a 4%); --well: color-mix(in srgb, var(--bg), #23324a 5%); --line: color-mix(in srgb, var(--bg), #23324a 11%); --lo: color-mix(in srgb, var(--bg) 61%, #3b557f); }
 /* a dark background of your own: the lit side has to stay dim */
