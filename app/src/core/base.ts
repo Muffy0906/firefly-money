@@ -60,6 +60,8 @@ export type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const isoDate = (d: Date) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 export const todayIso = () => isoDate(new Date());
+// The time on this device now, as a time field holds it
+export const nowTime = () => new Date().toTimeString().slice(0, 5);
 // A YYYY-MM-DD day stamped with the current local time and no UTC offset (2026-12-04T14:35:07), so Firefly reads it in its own time zone and the day never shifts; transactions added the same day keep the order they were entered in instead of all landing on 00:00
 export const stampNow = (day: string) => {
   const n = new Date();
