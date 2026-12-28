@@ -199,7 +199,8 @@ async function check(mobile: boolean): Promise<string[]> {
       await page.locator('.add-card', { hasText: name }).click(); await painted(); await page.waitForSelector('#dashCols');
     }
     for (const k of ['payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends', 'scorecard']) await page.waitForSelector(`#dash [data-w="${k}"]`, { timeout: 5000 }).catch(() => errors.push(`adding the '${k}' card from Customize did not show it`));
-    if (await page.locator('.add-card', { hasText: 'Top payees' }).count()) errors.push('an added card is still offered under Add cards');
+    await page.locator('.add-card', { hasText: 'Top payees' }).waitFor({ state: 'detached', timeout: 5000 })     // the list redraws a moment after the cards
+      .catch(() => errors.push('an added card is still offered under Add cards'));
     await page.locator('#dashCols button', { hasText: '2' }).click(); await page.waitForTimeout(600);
     if (await ev("el('dash').dataset.cols + '/' + JSON.parse(localStorage.getItem('money.dash')).cols") !== '2/2') errors.push('picking 2 columns did not apply or save');
     // freeform tiles: drag, resize, never overlap
