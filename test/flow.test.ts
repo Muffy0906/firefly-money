@@ -1,47 +1,56 @@
 import { describe, expect, it } from 'vitest';
-import { flowCols, flowEven, flowPlace } from '../app/src/features/flow';
+import { type Spot, type Tile, TRACKS, flowCols, flowTiles } from '../app/src/features/flow';
 import { BENTO_SUB, bentoSpans } from '../app/src/features/dashboard';
 
+// A card as tall at every width, or taller the narrower it is
+const card = (h: number, o: Partial<Tile> = {}): Tile => ({ h: Object.fromEntries([2, 3, 4, 6, 8, 12].map(w => [w, h])), ...o });
+const rowsOf = (spots: Spot[]) => [...new Set(spots.map(s => s.row))];
+// Every spot of the grid between the first and the last row is taken exactly once
+function filled(spots: Spot[]) {
+  const seen = new Map<string, number>(), rows = Math.max(...spots.map(s => s.row + s.rows));
+  spots.forEach(s => { for (let r = s.row; r < s.row + s.rows; r++) for (let x = s.x; x < s.x + s.w; x++) seen.set(r + ':' + x, (seen.get(r + ':' + x) || 0) + 1); });
+  return seen.size === rows * TRACKS && [...seen.values()].every(v => v === 1);
+}
+
 describe('flowCols', () => {
-  it('fits as many columns as the minimum width allows', () => {
-    expect(flowCols(2248, 380, 20, 9)).toBe(5);
-    expect(flowCols(788, 380, 20, 9)).toBe(2);
-    expect(flowCols(361, 360, 20, 9)).toBe(1);
-  });
-  it('never makes more columns than there are cards to fill them', () => {
-    expect(flowCols(2248, 380, 20, 4)).toBe(4);
-    expect(flowCols(2248, 380, 20, 0)).toBe(1);
+  it('fits as many columns as the minimum width allows, in a number the tracks divide into', () => {
+    expect(flowCols(2400, 360, 20)).toBe(6);
+    expect(flowCols(1900, 360, 20)).toBe(4);
+    expect(flowCols(788, 380, 20)).toBe(2);
+    expect(flowCols(361, 360, 20)).toBe(1);
   });
 });
 
-describe('flowPlace', () => {
-  it('puts each card under the shortest column', () => {
-    const ps = flowPlace([{ h: 400 }, { h: 100 }, { h: 100 }, { h: 50 }], 2, 20);
-    expect(ps.map(p => [p.c, p.y])).toEqual([[0, 0], [1, 0], [1, 120], [1, 240]]);
+describe('flowTiles', () => {
+  it('leaves no gap, whatever the number of cards, their heights and the width', () => {
+    const hs = [564, 461, 563, 254, 198, 353, 368, 700, 120];
+    for (const n of [2, 3, 4, 6]) for (let m = 1; m <= hs.length; m++) for (const keep of [false, true]) {
+      const spots = flowTiles(hs.slice(0, m).map((h, i) => card(h, { wide: !i, strip: i === 7 })), n, 20, keep);
+      expect(spots.length).toBe(m); expect(filled(spots), `${m} cards, ${n} a row, keep ${keep}`).toBe(true);
+    }
   });
-  it('starts a full-width card below everything above it', () => {
-    const ps = flowPlace([{ h: 400 }, { h: 100 }, { h: 30, full: true }, { h: 10 }], 2, 20);
-    expect(ps[2]).toEqual({ c: -1, y: 420, span: 50 });
-    expect(ps[3].y).toBe(470);
+  it('puts two short cards over each other beside tall ones', () => {
+    const spots = flowTiles([card(500), card(500), card(240), card(240)], 3, 20);
+    expect(rowsOf(spots)).toEqual([0, 1]);
+    expect(spots.map(s => s.rows)).toEqual([2, 2, 1, 1]);
+    expect(spots[2].x).toBe(spots[3].x);
   });
-});
-
-describe('flowEven', () => {
-  const ends = (ps: { c: number, y: number, span: number }[], n: number) => Array.from({ length: n }, (_, c) => Math.max(0, ...ps.filter(p => p.c === c).map(p => p.y + p.span)));
-  it('evens out the columns when a tall card at the end would leave a hole', () => {
-    const hs = [{ h: 300 }, { h: 300 }, { h: 280 }, { h: 900 }], plain = ends(flowPlace(hs, 2, 20), 2), even = ends(flowEven(hs, 2, 20), 2);
-    expect(Math.abs(plain[0] - plain[1])).toBeGreaterThan(500);
-    expect(Math.abs(even[0] - even[1])).toBeLessThan(160);
+  it('gives a card that likes it twice the width when that makes the row level', () => {
+    const wide: Tile = { h: { 3: 560, 4: 560, 6: 360, 8: 360, 12: 360 }, wide: true };
+    expect(flowTiles([wide, card(355), card(360)], 4, 20).map(s => [s.x, s.w])).toEqual([[0, 6], [6, 3], [9, 3]]);
   });
-  it('keeps the page’s order in each column, never overlaps, and leaves a full-width card below the rest', () => {
-    const hs = [{ h: 100 }, { h: 120 }, { h: 700 }, { h: 90, full: true }, { h: 60 }, { h: 500 }], ps = flowEven(hs, 2, 20);
-    expect(ps[3]).toEqual({ c: -1, y: Math.max(...ps.slice(0, 3).map(p => p.y + p.span)), span: 110 });
-    for (const [a, z] of [[0, 3], [4, 6]]) for (const c of [0, 1]) { let y = 0; ps.slice(a, z).filter(p => p.c === c).forEach(p => { expect(p.y).toBeGreaterThanOrEqual(y); y = p.y + p.span; }); }
-    expect(ps[4].y).toBe(ps[3].y + 110);
+  it('lays a tall card that can go across the page on a row of its own', () => {
+    const fees: Tile = { h: { 3: 740, 4: 700, 6: 640, 8: 600, 12: 340 }, strip: true };
+    const spots = flowTiles([card(540), card(460), card(460), fees], 4, 20);
+    expect(spots[3]).toEqual({ x: 0, w: TRACKS, row: 1, rows: 1 });
+    expect(spots.slice(0, 3).map(s => s.w)).toEqual([4, 4, 4]);
   });
-  it('leaves columns that already end about level as they were dealt', () => {
-    const hs = [{ h: 200 }, { h: 210 }, { h: 190 }, { h: 180 }];
-    expect(flowEven(hs, 2, 20)).toEqual(flowPlace(hs, 2, 20));
+  it('keeps your own things in their order, in rows as even as they get', () => {
+    const goals = Array.from({ length: 5 }, () => card(290));
+    expect(flowTiles(goals, 4, 20, true).map(s => [s.row, s.w])).toEqual([[0, 4], [0, 4], [0, 4], [1, 6], [1, 6]]);
+    const mixed = [100, 300, 100, 300].map(h => card(h));
+    const at = flowTiles(mixed, 2, 20, true).map(s => s.row * TRACKS + s.x);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 });
 

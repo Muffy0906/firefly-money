@@ -5,6 +5,7 @@ import type { RouteInfo } from '../core/router';
 import { openDrawer } from '../core/dom';
 import { selChanged } from './bulk';
 import { fitSankey } from './charts';
+import { chartTables } from './a11y';
 import { bindFlow } from './flow';
 import { bindDash } from './dashboard';
 import { bindFeed } from './gestures';
@@ -45,7 +46,8 @@ function shortcutsSheet() {
 
 /* ---------- After each page paint ---------- */
 function afterPaint2(r: RouteInfo) {
-  bindFeed(); bindDash(); drawToggles(); fitSankey(); bindFlow();
+  bindFeed(); bindDash(); drawToggles(); fitSankey();
+  chartTables(); bindFlow();      // (the cards are measured with their "Show as table")
   S.kIdx = -1;
 }
 

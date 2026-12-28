@@ -69,7 +69,7 @@ VIEWS.piggy = async (r, paint) => {
       html`${customizeButton('piggy', true)}<button class="btn primary" data-add="New piggy bank" data-onclick="App.piggyForm()">+ New piggy bank</button>`)
     }${
     cards ?
-    html`<div class="flow" data-min="320">${
+    html`<div class="flow" data-min="320" data-keep>${
     pageCard('piggy', 'chart') ? html`<section class="panel full">${
       panelHead('All goals at a glance', html`${money0(saved)} of ${money0(goal)} saved · ${goal ? Math.round(saved / goal * 100) : 0}% of the way`)
       }<div class="parts goal-parts">${
