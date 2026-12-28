@@ -236,7 +236,8 @@ async function fillFromPayee(i: number, name: string) {
       if (s.native && (!s.cur || s.cur === S.currency) && !s.unconv) set('amount', String(s.native));   // the usual amount for this payee; type over it to change
     }
     if (tagged && set('tags', tagged.tags.join(', '))) {
-      const more = card.querySelector<HTMLDetailsElement>('.tx-more'); // While another field is being typed in ("Describe it" redraws on every key) it just opens: sliding it open
+      const more = card.querySelector<HTMLDetailsElement>('.tx-more');
+      // While another field is being typed in ("Describe it" redraws on every key) it just opens: sliding it open
       // scrolls the sheet down to it, and that field out of sight
       if (more && document.activeElement?.matches('input[type=text], textarea') && !more.contains(document.activeElement)) more.open = true;
       else if (more) fold(more, true);
