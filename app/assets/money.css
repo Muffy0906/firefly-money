@@ -3442,7 +3442,7 @@ html[data-theme="dark"] { --e1: var(--rim), var(--lift); --e2: 0 1px 0 rgba(0,0,
 .row.payrow { align-items: center; }
 .row.payrow .rowmain { display: flex; flex: 1 1 auto; min-width: 0; gap: 12px; align-items: baseline; justify-content: space-between; color: inherit; text-decoration: none; }
 .row.payrow .rowmain .name { flex: 0 1 auto; min-width: 0; }
-.row.payrow .rowmain .spark { margin-left: auto; margin-right: 0; }
+.row.payrow .rowmain .spark { margin-left: auto; margin-right: 0; flex: 0 100000 auto; min-width: 0; }      /* the graph gives way before a name wraps */
 .row.payrow .rowmain .num { flex: none; }
 .row.payrow .btn { flex: none; white-space: nowrap; }
 @media (max-width: 340px) { .row.payrow { gap: 8px; } .row.payrow .rowmain { gap: 8px; } .row.payrow .rowmain .spark { display: none; } .row.payrow .btn { padding-inline: 12px; } }
