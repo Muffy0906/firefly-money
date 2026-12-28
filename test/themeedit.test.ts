@@ -19,6 +19,13 @@ describe('changing the theme', () => {
     expect([...dock().querySelectorAll('[aria-checked=true]')].map(d => d.getAttribute('aria-label'))).toEqual(['Calm light']);
     for (const g of dock().querySelectorAll('[role=radiogroup]')) expect(g.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
   });
+  it('frames the app with a layer of its own, and leaves nothing behind', async () => {
+    App.editTheme(); const style = document.body.style;
+    expect($('themeRim').parentElement).toBe(root); await until(() => style.height.includes('100% - var(--te-x) - var(--te-d)'), 'app in its frame'); expect(style.transform).toContain('scale(');
+    // a variable on <html> restyles every element, which made opening the switcher stutter on phones
+    expect(root.getAttribute('style') || '').not.toContain('--te-');
+    App.cancelTheme(); await gone(); expect($('themeRim')).toBeNull(); expect([style.height, style.transform]).toEqual(['', '']);
+  });
   it('moves through a group with the arrow keys, and Escape cancels', async () => {
     App.editTheme(); await Promise.resolve(); dot('light').focus();
     dot('light').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));

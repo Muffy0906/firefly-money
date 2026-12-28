@@ -4296,14 +4296,18 @@ html .haptic-lid > input { position: absolute; width: 1px; height: 1px; margin: 
    The frame and the switcher are the same dark in every theme, so only the app changes. #themeDock is outside <body>. ---------- */
 .th-now { display: inline-flex; align-items: center; gap: 8px; }
 .th-sw { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent); }
-html.theme-edit { background: #111216; }
-html.theme-edit body { height: var(--te-h); transform: translate(var(--te-x), var(--te-x)) scale(var(--te-s)); transform-origin: 0 0; overflow: hidden; border-radius: var(--r-xl); background: var(--bg); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14); }
+/* <html> stays as tall as the app was: an iPhone's Home Screen app makes the window shorter when the page gets shorter, which moved the switcher up */
+:root { --te-x: 12px; --te-d: 72px; }
+html.theme-edit { height: 100vh; height: max(100dvh, 100lvh); background: #111216; }
+/* everything here hangs off the same fixed box (the window), so the app always ends where the switcher starts; themeedit.ts sets the scale and height */
+html.theme-edit body { position: fixed; left: 0; top: 0; width: 100%; transform-origin: 0 0; background: var(--bg); }
 html.theme-edit .app { height: 100%; }
 html.theme-edit .palette-box { max-height: 100%; }
 @media (min-width: 901px) { html.theme-edit:not(.side-top, .side-bottom) .side { height: calc(100% - 32px); } }
-@media (max-width: 900px) { html.theme-edit .drawer { max-height: calc(100% - 12px); } html.theme-edit .palette-box { height: 100%; } }
-#themeDock { --te-line: rgba(255, 255, 255, .1); --te-dim: #b4b7c0; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; box-sizing: border-box; display: flex; align-items: center; gap: 16px; height: 72px; padding: 0 16px;
-  background: #111216; color: #f2f3f5; color-scheme: dark; font: 500 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; }
+@media (max-width: 900px) { :root { --te-x: 8px; --te-d: calc(64px + var(--tb)); } html.theme-edit body { will-change: transform; } html.theme-edit .drawer { max-height: calc(100% - 12px); } html.theme-edit .palette-box { height: 100%; } }
+#themeRim { position: fixed; top: var(--te-x); left: var(--te-x); right: var(--te-x); bottom: var(--te-d); z-index: 1; transform-origin: 0 0; border-radius: var(--r-xl); box-shadow: 0 0 0 1px #333438, 0 0 0 40px #111216; pointer-events: none; }
+#themeDock { --te-line: rgba(255, 255, 255, .1); --te-dim: #b4b7c0; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; box-sizing: border-box; display: flex; align-items: center; gap: 16px; height: var(--te-d); padding: 0 16px;
+  background: #111216; box-shadow: 0 80px 0 #111216; color: #f2f3f5; color-scheme: dark; font: 500 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; }
 #themeDock button { flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #themeDock svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #themeDock .te-act, #themeDock .te-round { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: var(--r-pill); background: var(--te-line); }
@@ -4341,7 +4345,7 @@ html.theme-edit .palette-box { max-height: 100%; }
 #themeDock :is(.te-reset, .scenes .btn) { height: 32px; min-height: 0; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--te-line); box-shadow: none; color: inherit; font-size: 13px; }
 #themeDock :is(p, .tc-warn) { margin: 0; color: var(--te-dim); }
 @media (max-width: 900px) {
-  #themeDock { gap: 4px; height: calc(64px + var(--tb)); padding: 0 8px calc(var(--tb) - 8px); }
+  #themeDock { gap: 4px; padding: 0 8px calc(var(--tb) - 8px); }
   #themeDock .te-act { width: 40px; padding: 0; }
   #themeDock .te-round { margin-right: 4px; }
   #themeDock .te-group { background: none; padding: 0; }
@@ -4350,9 +4354,9 @@ html.theme-edit .palette-box { max-height: 100%; }
 }
 /* a new theme spreads over the app's picture alone, so the switcher stays live beside it */
 html.theme-edit:is(.vt-theme, .vt-cancel) { view-transition-name: none; }
-html.theme-edit:is(.vt-theme, .vt-cancel) body { view-transition-name: te-app; }
+html.theme-edit:is(.vt-theme, .vt-cancel) body { view-transition-name: te-app; clip-path: inset(0 round var(--r-xl)); }
 html.theme-edit::view-transition { pointer-events: none; }
 html.theme-edit.vt-theme::view-transition-group(te-app) { animation-duration: .52s; }
 html.theme-edit.vt-theme::view-transition-old(te-app), html.theme-edit.vt-theme::view-transition-new(te-app) { animation: none; mix-blend-mode: normal; }
 html.theme-edit.vt-cancel::view-transition-group(te-app) { animation-duration: .18s; }
-@media print { #themeDock { display: none; } }
+@media print { #themeDock, #themeRim { display: none; } }

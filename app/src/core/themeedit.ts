@@ -1,6 +1,6 @@
 import { buzz } from './haptics';
 import { PAGES } from './api';
-import { App, S, el } from './base';
+import { App, S } from './base';
 import { toast, vt } from './dom';
 import { LS } from './helpers';
 import { html, htmlList } from './html';
@@ -53,29 +53,37 @@ function spread(k: string) {
   }).catch(() => {});
 }
 
-/* ---------- The frame ---------- */
-const PROPS = ['--te-x', '--te-s', '--te-h'];
-function fit() {
-  if (!dock) return;
-  const x = small() ? 8 : 12, w = root.clientWidth || innerWidth, s = (w - 2 * x) / w;
-  root.style.setProperty('--te-x', x + 'px'); root.style.setProperty('--te-s', s.toFixed(5)); root.style.setProperty('--te-h', Math.round((dock.offsetTop - x) / s) + 'px');
-}
-const pose = () => { const c = getComputedStyle(document.body); return { transform: c.transform === 'none' ? 'matrix(1, 0, 0, 1, 0, 0)' : c.transform, height: c.height, borderRadius: c.borderRadius }; };
+/* ---------- The frame ----------
+   The dark edge with its round corners is a layer of its own over the app (#themeRim), so the app is only scaled and never
+   clipped: a rounded clip around everything makes a phone redraw the whole app for each animation in it. Getting in and out
+   moves layers too: the app keeps its full height on the way, and what sits at its bottom rides up with the switcher. */
+let rim: HTMLElement | null = null;
+const ratio = () => { const w = root.clientWidth || innerWidth; return rim && w ? rim.offsetWidth / w || 1 : 1; };
+const seat = (s: number) => `translate(${rim!.offsetLeft}px, ${rim!.offsetTop}px) scale(${s.toFixed(5)})`;
+// Styles on <body> itself: a variable on <html> would restyle every element on the page
+function fit() { if (!rim) return; const s = ratio(), b = document.body.style; b.transform = seat(s); b.height = `calc((100% - var(--te-x) - var(--te-d)) / ${s.toFixed(5)})`; }
 // Moves the app into the frame or back out, from wherever it is; `then` runs once it's there
 function move(open: boolean, then?: () => void) {
-  const now = ++turn, on = root.classList.contains('theme-edit'), full = { transform: 'matrix(1, 0, 0, 1, 0, 0)', height: '', borderRadius: '0px' };
-  const from = on ? pose() : { ...full, height: el('app').offsetHeight + 'px' }, bar = dock!, low = on ? getComputedStyle(bar).transform : 'translateY(100%)';
+  const now = ++turn, b = document.body, bar = dock!, edge = rim!, side = document.querySelector<HTMLElement>('.side');
+  const tall = side && side.offsetHeight > innerHeight / 2, rides = [...document.querySelectorAll<HTMLElement>('.tabwrap, #fab, html.side-bottom .side')];
+  const parts = [b, edge, bar, ...rides], was = moves.length ? parts.map(n => getComputedStyle(n).transform) : null, wasTall = was && tall ? getComputedStyle(side).height : '';
   moves.forEach(m => m.cancel()); moves = [];
-  if (open) { root.classList.add('theme-edit'); fit(); }
+  root.classList.add('theme-edit'); fit();
   if (still()) { then?.(); return; }
-  if (!open) { root.classList.remove('theme-edit'); full.height = el('app').offsetHeight + 'px'; root.classList.add('theme-edit'); }
-  const how = { duration: open ? 460 : 380, easing: 'cubic-bezier(.3,.9,.25,1)', fill: open ? 'none' : 'forwards' } as KeyframeAnimationOptions;
-  moves = [document.body.animate([from, open ? pose() : full], how), bar.animate([{ transform: low === 'none' ? 'translateY(0)' : low }, { transform: open ? 'translateY(0)' : 'translateY(100%)' }], how)];
-  moves[0].finished.then(() => { if (now !== turn) return; then?.(); moves.forEach(m => m.cancel()); moves = []; }).catch(() => {});
+  const s = ratio(), w = edge.offsetWidth, h = edge.offsetHeight, x = edge.offsetLeft, y = edge.offsetTop, full = h + y + bar.offsetHeight, up = h / s - full;
+  b.style.height = '100%';
+  // (out of the frame, its round corners are just off the screen)
+  const none = 'translateY(0px)', out = [none + ' scale(1)', `translate(${-x - 8}px, ${-y - 8}px) scale(${(w + 2 * x + 16) / w}, ${(full + 16) / h})`, 'translateY(100%)', ...rides.map(() => none)];
+  const inn = [seat(s), 'translate(0px, 0px) scale(1, 1)', none, ...rides.map(() => `translateY(${up}px)`)];
+  const how: KeyframeAnimationOptions = { duration: open ? 460 : 380, easing: 'cubic-bezier(.3,.9,.25,1)', fill: 'both' };
+  moves = parts.map((n, i) => n.animate([{ transform: was ? was[i] : open ? out[i] : inn[i] }, { transform: open ? inn[i] : out[i] }], how));
+  // The sidebar is as tall as the window: it's small enough to be laid out along the way, so its last links stay above the switcher
+  if (tall) { const all = side.offsetHeight, less = all + up; moves.push(side.animate([{ height: wasTall || (open ? all : less) + 'px' }, { height: (open ? less : all) + 'px' }], how)); }
+  moves[0].finished.then(() => { if (now !== turn) return; fit(); then?.(); moves.forEach(m => m.cancel()); moves = []; }).catch(() => {});
 }
 function shut() {
   if (dock) dock.inert = true;
-  move(false, () => { root.classList.remove('theme-edit'); PROPS.forEach(p => root.style.removeProperty(p)); dock?.remove(); dock = null; dispatchEvent(new Event('themeedit')); });
+  move(false, () => { root.classList.remove('theme-edit'); document.body.style.removeProperty('transform'); document.body.style.removeProperty('height'); dock?.remove(); rim?.remove(); dock = rim = null; dispatchEvent(new Event('themeedit')); });
 }
 
 /* ---------- The switcher ---------- */
@@ -131,7 +139,8 @@ function editTheme() {
   const k = currentTheme(); edit = { base: k, pick: k, kept: Object.fromEntries(OWN.map(x => [x, LS.get(x, null)])) }; inside = '';
   if (!dock) {
     dock = document.createElement('div'); dock.id = 'themeDock'; dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'Theme preview');
-    root.append(dock);
+    rim = document.createElement('div'); rim.id = 'themeRim'; rim.setAttribute('aria-hidden', 'true');
+    root.append(rim, dock);
     dock.addEventListener('keydown', keys);
   }
   dock.inert = false; draw(); move(true); draw();      // (again once it has its size, so the picked theme is in sight)
