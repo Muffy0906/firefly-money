@@ -417,8 +417,11 @@ function saveCustom(k: keyof Custom, v: string | number | boolean) {
 }
 function themeVar(k: keyof Custom, v: string | boolean) {
   saveCustom(k, v);
-  if (k === 'bg' || k === 'accent') document.querySelectorAll<HTMLElement>('.tc-warn').forEach(e => reveal(e, lowContrast()));
+  if (k === 'bg' || k === 'accent') { clearTimeout(warnSoon); warnSoon = window.setTimeout(warn, 160); }
 }
+// Reading the colors back makes the browser restyle the whole page at once, so it waits until the picker rests
+let warnSoon = 0;
+function warn() { const low = lowContrast(); document.querySelectorAll<HTMLElement>('.tc-warn').forEach(e => reveal(e, low)); }
 function themeRange(k: 'frost' | 'blur', input: HTMLInputElement) {
   const v = +input.value, out = input.nextElementSibling;
   if (out) out.textContent = v + (k === 'blur' ? 'px' : '%');

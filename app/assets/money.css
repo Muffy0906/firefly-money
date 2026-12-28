@@ -3152,7 +3152,9 @@ html { --ag: var(--accent); }
 .ag-wrap { --agm: 14px; flex: none; margin-right: auto; min-width: 0; display: grid; gap: 4px; }
 .ag-months { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: var(--agm); gap: 4px; height: 12px; line-height: 12px; font-size: var(--fs-2xs); color: var(--muted); }
 .ag-months span { white-space: nowrap; overflow: visible; }
-.ag-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: var(--agm); gap: 4px; }
+.ag-grid { display: flex; gap: 4px; }
+/* half a year each (the far ones are empty until you scroll near them, so the size is given) */
+.ag-part { flex: none; box-sizing: content-box; width: calc(var(--w) * (var(--agm) + 4px) - 4px); height: calc(7 * var(--agm) + 24px); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: var(--agm); gap: 4px; }
 .ag-c { aspect-ratio: 1; border-radius: 50%; background: var(--faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent); }
 .ag-c[data-go] { cursor: pointer; }
 .ag-c.l1 { background: color-mix(in srgb, var(--ag) 28%, var(--panel)); }
@@ -3755,7 +3757,9 @@ html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --ac
   --good: #00a85a; --spend: #5d7390; --warn: #ee8a00; --alarm: #e5203a; --good-t: #006b35; --alarm-t: #b80020; --warn-t: #8a4500;
   --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
   --ts: 1.08; --card-pad: 28px; --card-gap: 28px; --display: "Outfit", var(--font); --mono: "JetBrains Mono", ui-monospace, monospace;
-  --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
+  --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color-scheme: light; }
+/* on the controls, never on <html>: every element would inherit it, and a new accent would redraw the whole window */
+html[data-theme="soft"] :is(input, progress, meter) { accent-color: var(--accent); }
 /* Soft at night: the same light from the same corner, only dimmer. The lit side is a little lighter than the page, never a glow */
 html[data-theme="soft"][data-tone="dark"],
 html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #f2f5fc; --muted: #bbc8e2; --accent: #7db0ff; --on-accent: #0b1730;

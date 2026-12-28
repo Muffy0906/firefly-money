@@ -133,8 +133,8 @@ describe('Activity grid', () => {
     expect(h).toContain('role="img"');
     expect(h).toContain('class="sr-only"');
     expect(h).toContain('data-tip="');
-    expect(css).toMatch(/\.ag-grid \{[^}]*grid-auto-flow: column[^}]*repeat\(7, auto\)/);
-    expect(css).toMatch(/\.ag-grid \{[^}]*grid-auto-columns: var\(--agm\)/);
+    expect(css).toMatch(/\.ag-part \{[^}]*grid-auto-flow: column[^}]*repeat\(7, auto\)/);
+    expect(css).toMatch(/\.ag-part \{[^}]*grid-auto-columns: var\(--agm\)/);
     expect(css).toMatch(/\.ag-wrap \{[^}]*margin-right: auto/);
     expect(css).toMatch(/\.ag-scroll \{[^}]*display: flex; flex-direction: row-reverse; overflow-x: auto/);
   });
