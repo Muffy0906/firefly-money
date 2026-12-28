@@ -4,7 +4,7 @@ import { getAll } from '../core/api';
 import { App, absDiff, arr, fmtDay, money, money0, monthRange, type Range, sumDiff, todayIso, txHref } from '../core/base';
 import { closeDrawer, openDrawer } from '../core/dom';
 import { gone, sorry } from '../core/arrive';
-import { keepTx, nameAvatar, normGroup } from '../core/feed';
+import { catDot, keepTx, nameAvatar, normGroup } from '../core/feed';
 import { LS, addDays, daysBetween } from '../core/helpers';
 import { lists } from '../core/lists';
 import { route } from '../core/router';
@@ -132,7 +132,7 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
         buys.length ? html`<div class="list">${
             htmlList(buys.map(s => html`<button type="button" class="row" data-onclick="App.editTx('${s.gid}')">${
               who(s.destination_name || s.description,
-                html`${s.description}<br><span class="sub-s">${fmtDay(s.date)}${s.category ? ' · ' + s.category : ''}</span>`)
+                html`${s.description}<br><span class="sub-s">${fmtDay(s.date)}${s.category ? html` · ${catDot(s.category)}${s.category}` : ''}</span>`)
               }<span class="num">${
               money(s.amount)}</span></button>`))
             }</div>`
@@ -173,7 +173,7 @@ function weekBars(splits: { day: string, amount: number }[], cur: Month, days: n
   return barChart(wk.map(w => ({ label: mon(w.from) + ' ' + dayN(w.from) + '–' + (mon(w.to) === mon(w.from) ? '' : mon(w.to) + ' ') + dayN(w.to),
       v: splits.filter(s => s.day >= on(w.from) && s.day <= on(w.to)).reduce((a, s) => a + s.amount, 0),
       go: txHref({ type: 'withdrawal' }, { start: on(w.from), end: on(w.to) }) })),
-    v => money0(v), 'Spending by week', { w: 380, h: 190 });
+    v => money0(v), 'Spending by week', { w: 380, h: 190 }, true);
 }
 // Merchants you spent clearly more or less at than in the three months before (features/unusual.ts). Nothing when none stands out
 function merchants({ risers, fallers }: { risers: Mover[], fallers: Mover[] }, soFar: boolean) {

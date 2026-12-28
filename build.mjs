@@ -71,8 +71,9 @@ if (demo) {
   html dialog.phone-demo[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: none; max-height: none; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible; }
   .phone-demo::backdrop { background: rgba(10,10,12,.72); }
   .phone-demo button { order: 1; padding: 8px 16px; border-radius: 999px; font: 600 13px/1.4 system-ui, sans-serif; cursor: pointer; background: #fff; color: #1c1c1e; border: 0; }
-  .phone-demo iframe { box-sizing: content-box; width: 390px; height: min(844px, calc(100vh - 128px)); height: min(844px, calc(100dvh - 128px)); border: 10px solid #1c1c1e; border-top-width: 26px; border-radius: 44px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 24px 60px rgba(0,0,0,.5); }
-  .phone-framed { scrollbar-width: none; }
+  .phone-demo iframe { box-sizing: content-box; width: 390px; height: min(844px, calc(100vh - 128px)); height: min(844px, calc(100dvh - 128px)); border: 10px solid #1c1c1e; border-radius: 44px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 24px 60px rgba(0,0,0,.5); }
+  .phone-framed, .phone-framed * { scrollbar-width: none; }
+  .phone-framed ::-webkit-scrollbar { display: none; }           /* no bar takes room in the frame, as on a phone */
   @media (max-width: 900px) { .phone-try { display: none; } }
   @media print { .phone-try { display: none; } }
   #undo:not([hidden]) ~ .phone-try, #toast.show ~ .phone-try { visibility: hidden; }

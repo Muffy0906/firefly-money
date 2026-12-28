@@ -94,8 +94,8 @@ function body(): Html | string {
   if (one) {
     const [key, it] = on[0], full = it.v.filter((_, i) => !part[i]), avg = full.length ? sum(full) / full.length : sum(it.v);     // (the month still running would pull it down)
     const pts = months.map((m, i) => ({ label: m.label, v: it.v[i], go: href(key, m), part: part[i] }));
-    pic = line ? twoLines(pts.map(p => ({ label: p.label, a: p.v, b: 0, go: p.go })), [it.name, ''], ['var(--spend)', ''], 'Category over time')
-      : barChart(innerWidth < 600 ? pts.map(p => ({ ...p, label: p.label.split(' ’')[0] })) : pts, v => money0(v), 'Category over time');     // (no room for the year on a phone)
+    pic = line ? twoLines(pts.map(p => ({ label: p.label, a: p.v, b: 0, go: p.go })), [it.name, ''], [colors(on)[0], ''], 'Category over time')
+      : html`<div style="--cat:${colors(on)[0]}">${barChart(innerWidth < 600 ? pts.map(p => ({ ...p, label: p.label.split(' ’')[0] })) : pts, v => money0(v), 'Category over time')}</div>`;     // (no room for the year on a phone)
     head = html`<div class="ot-picks"><select data-onchange="App.reportOverTime(this.value)" style="width:auto;max-width:100%" aria-label="Category or tag">${htmlList(groups(list, key))}</select>${add}</div><p class="lead">${
       money0(sum(it.v))} · ${tr('{amount} a month on average', { amount: money0(avg) })}</p>`;
   } else {

@@ -130,7 +130,7 @@ function weekdayPanel(buys: Buy[], start: string, end: string) {
   for (let d = start, i = 0; d <= last && i < 1200; d = addDays(d, 1), i++) count[weekdayOf(parseIso(d))]++;
   if (!buys.length) return '';
   const avg = tot.map((v, i) => count[i] ? v / count[i] : 0), top = avg.indexOf(Math.max(...avg));
-  return html`<section class="panel chart">${panelHead('Spending by weekday', html`Most on ${WD_LONG[top]}: about ${money0(avg[top])} each`)}${barChart(avg.map((v, i) => ({ label: WD[i], v })), v => money0(v), 'Average spending on each day of the week', { w: 320, h: 180 })}</section>`;
+  return html`<section class="panel chart">${panelHead('Spending by weekday', html`Most on ${WD_LONG[top]}: about ${money0(avg[top])} each`)}${barChart(avg.map((v, i) => ({ label: WD[i], v })), v => money0(v), 'Average spending on each day of the week', { w: 320, h: 180 }, true)}</section>`;
 }
 // A typical day: the average, how many days had no purchases, and the biggest days
 function dailyPanel(buys: Buy[], start: string, end: string, spent: number) {

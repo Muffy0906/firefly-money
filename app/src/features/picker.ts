@@ -3,7 +3,7 @@ import { AuthError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, el } from '../core/base';
 import { toast } from '../core/dom';
-import { type Group, type TxMeta, type TxRowsOpts, txRows } from '../core/feed';
+import { type Group, type TxMeta, type TxRowsOpts, catDot, txRows } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { invalidate } from '../core/lists';
 import { growFrom } from '../core/motion';
@@ -53,7 +53,7 @@ function pickFilter(q: string) { const c = pickCtx!; c.q = q; c.idx = q ? 0 : Ma
 function drawPick() {
   const c = pickCtx!, list = pickList();
   el('pkList').innerHTML = String(htmlList(list.map((x, i) => html`<div class="pal-item${i === c.idx ? ' on' : ''}" data-onmouseenter="App.pickHover(${
-      i})" data-onmousedown="event.preventDefault();App.pickChoose(${i})"><span>${x.l}</span>${
+      i})" data-onmousedown="event.preventDefault();App.pickChoose(${i})"><span>${c.k === 'category' && !x.create ? catDot(x.v) : ''}${x.l}</span>${
       String(x.v) === String(c.cur) && !x.create ? html`<span class="k">✓</span>` : ''}</div>`))
     || html`<div class="empty" style="padding:12px 16px">Nothing matches.</div>`);
   const on = el('pkList').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });

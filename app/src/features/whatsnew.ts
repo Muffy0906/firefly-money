@@ -31,6 +31,15 @@ const ICONS: Record<string, Html> = {
 };
 type Notes = { lead: string, items: [string, string, string][] } | { show: Show };
 const NOTES: Record<string, Notes> = {
+  '3.0.1': { lead: 'Soft gets a dark version, reports can follow a category over time, and a round of fixes.', items: [
+    ['glass', 'Soft, now in dark', 'Choose Auto, Light or Dark for the Soft theme. Auto follows your device.'],
+    ['lens', 'Reports over time', 'See a category or tag month by month, as bars or a line, compare up to five, and pick This quarter or Last quarter.'],
+    ['list', 'Faster entry', 'Set a piggy bank on a transfer, use Make this repeat, edit tags, and tap a quick add chip to correct it.'],
+    ['bento', 'Tidier pages', 'Alerts sit in one row with Needs attention, Bills is denser on phones, and Timeline runs sideways on wide screens.'],
+    ['pulse', 'Clearer chart colors', 'Charts that compare things use colors that are easy to tell apart, and each category keeps its color everywhere.'],
+    ['phone', 'On your phone', 'Haptics work on iPhone, and Settings shows when and where your settings last synced.'],
+    ['sliders', 'Fixes', 'Describe it and filing by habit are steadier, search in Transactions keeps its width, and report cards line up.'],
+  ] },
   '3.0.0': { show: {
     title: 'Meet the Soft theme', text: 'A calm, light look where everything is round: cards rise off the page, fields press into it.',
     tiles: [

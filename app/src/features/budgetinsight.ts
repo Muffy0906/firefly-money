@@ -106,7 +106,7 @@ export function budgetCard(b: { id: string, name: string, active: boolean }, ins
       'Spending through the month for ' + b.name)
     }<div class="legend"><span><i class="lg-ln" style="--c:var(--accent);--w:2.6px"></i>${
     cur.short}</span>${ins.live && ins.ahead ? html`<span><i class="lg-ln" style="--c:var(--accent);--w:2px;--s:dotted;--o:.7"></i>Expected</span>` : ''}${
-    ins.usual.length ? html`<span><i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.8"></i>Usual (${plural(ins.learned, 'month')})</span>` : ''
+    ins.usual.length ? html`<span><i class="lg-ln" style="--c:var(--muted);--w:2px;--s:dashed;--o:.6"></i>Usual (${plural(ins.learned, 'month')})</span>` : ''
     }${
     cur.limit ? html`<span><i class="lg-ln" style="--c:var(--warn);--w:1.5px;--s:dashed"></i>Budget</span>` : ''}</div></div>` : '';
   return html`<article class="panel binsight"${b.active ? '' : html` style="opacity:.6"`}><header><a class="desc" href="#/transactions?budget=${b.id}">${

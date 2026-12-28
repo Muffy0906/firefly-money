@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Group, SERIES, catColor, dayLabel, groupUpdate, monogram, payeeOf, placeFields, xferLabel } from '../app/src/core/feed';
+import { type Group, SERIES, catColor, catDot, dayLabel, groupUpdate, monogram, payeeOf, placeFields, xferLabel } from '../app/src/core/feed';
 
 describe('payeeOf', () => {
   const g = (type: string, splits: unknown[], title = '') => ({ type, title, splits }) as unknown as Group;
@@ -68,17 +68,14 @@ describe('placeFields', () => {
 
 describe('catColor', () => {
   const order = (...names: string[]) => localStorage.setItem('money.catOrder', JSON.stringify(names));
-  it('gives the first six in the saved order the theme\'s colours, and every other one its own', () => {
-    const names = Array.from({ length: 24 }, (_, i) => 'Category ' + i); order(...names);
-    expect(names.slice(0, 6).map(catColor)).toEqual(SERIES.slice(0, 6));
-    const rest = names.slice(6).map(catColor); expect(new Set(rest).size).toBe(rest.length);
-    // Neighbours in the list, the likeliest to be drawn side by side, are far apart on the colour wheel
-    const hue = rest.map(c => +/^hsl\((\d+) 50% 55%\)$/.exec(c)![1]);
-    hue.slice(1).forEach((h, i) => { const d = Math.abs(h - hue[i]); expect(Math.min(d, 360 - d)).toBeGreaterThan(90); });
+  it('gives each category of the saved order a colour of its own, past the 24th too', () => {
+    const names = Array.from({ length: 48 }, (_, i) => 'Category ' + i); order(...names);
+    expect(names.slice(0, 24).map(catColor)).toEqual(SERIES); expect(SERIES).toHaveLength(24);
+    expect(new Set(names.map(catColor)).size).toBe(48);
   });
   it('still has a steady colour before there is an order, and none for no category', () => {
     localStorage.removeItem('money.catOrder');
-    expect(catColor('Pets')).toMatch(/^hsl\(\d+ 50% 55%\)$/); expect(catColor('Pets')).toBe(catColor('Pets')); expect(catColor('')).toBe('');
+    expect(SERIES).toContain(catColor('Pets')); expect(catColor('Pets')).toBe(catColor('Pets')); expect(catColor('')).toBe(''); expect(String(catDot(''))).toBe('');
   });
 });
 

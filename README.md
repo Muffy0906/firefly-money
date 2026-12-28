@@ -35,7 +35,7 @@ It's a small static web app (TypeScript bundled into one script) served by a sma
   <img src="docs/screenshots/phone-edit-sheet.png" width="24%" alt="Phone edit sheet">
 </p>
 
-*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout a fresh install and the [live demo](https://muffy0906.github.io/firefly-money/) open in. The demo holds thirty years of history.*
+*Screenshots use the built-in demo data (all names and amounts are made up), in the theme and layout a fresh install opens in. The [live demo](https://muffy0906.github.io/firefly-money/) shows more of the Overview’s cards and holds thirty years of history.*
 
 ### One page in each theme
 

@@ -4236,5 +4236,20 @@
   "The app uses this tag, so its name stays.": "应用会用到此标签，因此名称保持不变。",
   "Its transactions keep it under the new name. Check any rule that uses the old one.": "相关交易会沿用新名称。请检查使用旧名称的规则。",
   "Tag saved": "标签已保存",
-  "Give the tag a name.": "请为标签命名。"
+  "Give the tag a name.": "请为标签命名。",
+  "Soft gets a dark version, reports can follow a category over time, and a round of fixes.": "柔和主题有了深色版，报表可以按时间追踪某个分类，还有一批修复。",
+  "Soft, now in dark": "柔和主题，现在有深色版",
+  "Choose Auto, Light or Dark for the Soft theme. Auto follows your device.": "柔和主题可选自动、浅色或深色。自动会跟随您的设备。",
+  "Reports over time": "按时间看报表",
+  "See a category or tag month by month, as bars or a line, compare up to five, and pick This quarter or Last quarter.": "按月查看某个分类或标签，以柱状图或折线图显示，最多比较五项，并可选择本季度或上季度。",
+  "Faster entry": "记账更快",
+  "Set a piggy bank on a transfer, use Make this repeat, edit tags, and tap a quick add chip to correct it.": "为转账设置存钱罐、将交易设为重复、编辑标签，点按快速添加中的项目即可更正。",
+  "Tidier pages": "页面更整洁",
+  "Alerts sit in one row with Needs attention, Bills is denser on phones, and Timeline runs sideways on wide screens.": "提醒与需要关注的事项合并为一行，手机上的账单页更紧凑，宽屏上的时间线改为横向排列。",
+  "On your phone": "手机体验",
+  "Haptics work on iPhone, and Settings shows when and where your settings last synced.": "iPhone 上现在有触感反馈，设置中会显示上次同步的时间和设备。",
+  "Fixes": "修复",
+  "Describe it and filing by habit are steadier, search in Transactions keeps its width, and report cards line up.": "描述输入和按习惯归档更稳定，交易页的搜索框保持宽度，报表卡片对齐。",
+  "Clearer chart colors": "图表颜色更清晰",
+  "Charts that compare things use colors that are easy to tell apart, and each category keeps its color everywhere.": "对比类图表使用易于区分的颜色，每个分类在各处保持同一颜色。"
 }

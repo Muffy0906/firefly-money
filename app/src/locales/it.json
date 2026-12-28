@@ -4236,5 +4236,20 @@
   "The app uses this tag, so its name stays.": "L’app usa questa etichetta, quindi il nome resta.",
   "Its transactions keep it under the new name. Check any rule that uses the old one.": "Le transazioni la mantengono con il nuovo nome. Controlla le regole che usano quello vecchio.",
   "Tag saved": "Etichetta salvata",
-  "Give the tag a name.": "Dai un nome all’etichetta."
+  "Give the tag a name.": "Dai un nome all’etichetta.",
+  "Soft gets a dark version, reports can follow a category over time, and a round of fixes.": "Morbido arriva anche in scuro, i report seguono una categoria nel tempo e ci sono varie correzioni.",
+  "Soft, now in dark": "Morbido, ora anche scuro",
+  "Choose Auto, Light or Dark for the Soft theme. Auto follows your device.": "Scegli Automatico, Chiaro o Scuro per il tema Morbido. Automatico segue il tuo dispositivo.",
+  "Reports over time": "Report nel tempo",
+  "See a category or tag month by month, as bars or a line, compare up to five, and pick This quarter or Last quarter.": "Guarda una categoria o un’etichetta mese per mese, a barre o a linea, confrontane fino a cinque e scegli Questo trimestre o Trimestre scorso.",
+  "Faster entry": "Inserimento più rapido",
+  "Set a piggy bank on a transfer, use Make this repeat, edit tags, and tap a quick add chip to correct it.": "Assegna un salvadanaio a un trasferimento, imposta la ripetizione, modifica le etichette e tocca un dato dell’aggiunta rapida per correggerlo.",
+  "Tidier pages": "Pagine più ordinate",
+  "Alerts sit in one row with Needs attention, Bills is denser on phones, and Timeline runs sideways on wide screens.": "Gli avvisi stanno in una riga insieme a ciò che richiede attenzione, Bollette è più compatta su telefono e la Cronologia scorre in orizzontale sugli schermi larghi.",
+  "On your phone": "Sul telefono",
+  "Haptics work on iPhone, and Settings shows when and where your settings last synced.": "La vibrazione funziona su iPhone e le Impostazioni mostrano quando e dove sono state sincronizzate l’ultima volta.",
+  "Fixes": "Correzioni",
+  "Describe it and filing by habit are steadier, search in Transactions keeps its width, and report cards line up.": "La funzione per descrivere e l’archiviazione per abitudine sono più stabili, la ricerca in Transazioni mantiene la larghezza e le schede dei report sono allineate.",
+  "Clearer chart colors": "Colori più chiari nei grafici",
+  "Charts that compare things use colors that are easy to tell apart, and each category keeps its color everywhere.": "I grafici di confronto usano colori facili da distinguere e ogni categoria mantiene il suo colore ovunque."
 }

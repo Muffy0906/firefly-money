@@ -5,7 +5,7 @@ import { type Html, html, htmlList } from '../core/html';
 import { api, getAll } from '../core/api';
 import { App, S, arr, el, fmtDay, money, money0, moneyIn } from '../core/base';
 import { NAV, closeDrawer, errText } from '../core/dom';
-import { keepTx, normGroup, payeeOf, signed } from '../core/feed';
+import { catDot, keepTx, normGroup, payeeOf, signed } from '../core/feed';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
 import { THEMES, setTheme } from '../core/login';
@@ -184,7 +184,7 @@ function palFilter(keepIdx?: boolean) {
 function itemHtml(it: PalItem, i: number): Html {
   const right = it.tx ? html`<span class="num ${it.amt! < 0 ? 'neg' : it.amt! > 0 ? 'pos' : 'neutral'}">${it.amt! > 0 ? '+' : ''}${money(it.amt!)}</span>` : html`<span class="k">${it.kind}</span>`;
   return html`<div class="pal-item${i === palIdx ? ' on' : ''}" role="option" id="palopt${i}" aria-selected="${i === palIdx ? 'true' : 'false'}" data-i="${
-    i}" data-ctx="${it.tx ? 'tx:' + it.tx : it.go || ''}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.label}</span>${
+    i}" data-ctx="${it.tx ? 'tx:' + it.tx : it.go || ''}" data-onmousemove="App.palHover(${i})" data-onclick="App.palRun(${i})"><span class="pal-main"><span class="pal-l">${it.kind === 'Category' ? catDot(it.label) : ''}${it.label}</span>${
     it.sub ? html`<span class="pal-sub">${it.sub}</span>` : ''}</span>${right}</div>`;
 }
 function drawPal() {

@@ -2,7 +2,8 @@ import { html, htmlList, type Html } from '../core/html';
 import { AuthError, getAll } from '../core/api';
 import { App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
 import { head, ICON_X, opt, toast } from '../core/dom';
-import { type Group, normGroup } from '../core/feed';
+import { type Group, catDot, normGroup } from '../core/feed';
+import { catColors } from '../features/catcolors';
 import { LS, addDays, bizDay, daysBetween, monthsFrom } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
 import { convertToPrimary, inPrimary, isForeign } from '../core/fx';
@@ -83,6 +84,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
     getAll('/recurrences'),
     getAll('/bills', { start: billsFrom(from), end: to }),     // from the 1st, to see bills still unpaid from earlier this month
     getAll('/transactions', { type: 'transfer', start: addDays(from, -400), end: from }),     // card payments, for projecting the next ones
+    catColors(),
   ]);
   const depGroups = deps.map(normGroup);
   // Default account: the one your salary lands in.
@@ -371,7 +373,7 @@ function forecastChart(m: Awaited<ReturnType<typeof forecastModel>>) {
     lo < 0 ? html`<rect x="0" y="${y(0)}" width="${W}" height="${y(lo) - y(0)}" fill="var(--alarm)" opacity=".08"/>` : ''}<line x1="0" x2="${W}" y1="${
     y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/><path class="soft" d="${area}" fill="url(#fcg)" style="color:var(--good)"/>${
     bandPath ? html`<path class="band" d="${bandPath}" fill="var(--muted)" opacity=".12"/><path d="${
-      step(band!.careful.v)}" fill="none" stroke="var(--spend)" stroke-width="1.2" stroke-dasharray="2 3" opacity=".8"/>` : ''
+      step(band!.careful.v)}" fill="none" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="2 3"/>` : ''
     }${
     basePath ? html`<path d="${basePath}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="5 4"/>` : ''}<path d="${
     path}" fill="none" stroke="var(--good)" stroke-width="2.2"/>${dots}${ticks}</svg>`;
@@ -382,7 +384,7 @@ function basisPanel(m: Awaited<ReturnType<typeof forecastModel>>) {
   const label = (k: string) => fmtD(k + '-01', { month: 'short', year: 'numeric' });
   const priv = !!LS.get('privacy', false);
   const months = htmlList(b.available.map(k => { const on = b.months.includes(k); return html`<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-month="${k}" data-onclick="App.fcMonth(this.dataset.month)">${label(k)}</button>`; }));
-  const cats = htmlList(b.cats.map(c => html`<button type="button" class="${c.off ? '' : 'on'}" aria-pressed="${!c.off}" data-cat="${c.name}" data-ctx="category:${c.name}" data-onclick="App.fcCat(this.dataset.cat)">${c.name} <span class="num">${priv ? '' : money0(c.amount)}</span></button>`));
+  const cats = htmlList(b.cats.map(c => html`<button type="button" class="${c.off ? '' : 'on'}" aria-pressed="${!c.off}" data-cat="${c.name}" data-ctx="category:${c.name}" data-onclick="App.fcCat(this.dataset.cat)">${catDot(c.name)}${c.name} <span class="num">${priv ? '' : money0(c.amount)}</span></button>`));
   const big = htmlList(b.bigOnes.map(o => html`<div class="row fc-one" data-ctx="payee:${o.payee}"><span class="name">${o.payee}<div class="sub-s" data-ui>${
     fmtDate(o.date)}</div></span><span style="display:flex;gap:12px;align-items:center"><span class="num">${
     money(o.amount)}</span><button type="button" class="btn small" data-payee="${o.payee}" data-amount="${

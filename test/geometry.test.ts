@@ -54,3 +54,10 @@ describe('right-click menu corners', () => {
     expect(rule('.ctxmenu button')).toContain('border-radius: var(--ctx-r)');
   });
 });
+
+describe('the phone’s bottom bar', () => {
+  it('never blurs what is behind it, in any theme: Chrome on a computer fills the gaps around the + with the blur', () => {
+    const bad = [...css.matchAll(/([^{}]*\.tabbar(?![\w-])[^{}]*)\{([^}]*)\}/g)].filter(m => /backdrop-filter:\s*blur/.test(m[2])).map(m => m[1].trim());
+    expect(bad).toEqual([]);
+  });
+});

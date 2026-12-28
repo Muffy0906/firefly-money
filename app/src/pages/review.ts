@@ -5,7 +5,7 @@ import { App, S, el, fmtDay, fmtDays, money, moneyIn, todayIso } from '../core/b
 import { baseWindow } from '../core/data/base';
 import { confirmBox, head, opt, toast } from '../core/dom';
 import { type Past, type RawGroup, other } from '../core/filing';
-import { type Group, type Split, avatarHtml, fxEq, keepTx, nameAvatar, normGroup, payeeOf, signed, signedNative } from '../core/feed';
+import { type Group, type Split, avatarHtml, catDot, fxEq, keepTx, nameAvatar, normGroup, payeeOf, signed, signedNative } from '../core/feed';
 import { buzz } from '../core/haptics';
 import { LS, addDays, daysBetween, lookedAt } from '../core/helpers';
 import { invalidate, lists } from '../core/lists';
@@ -15,6 +15,7 @@ import { t as tr } from '../core/spanish';
 import { doneState } from '../core/ui';
 import { copyFile } from '../features/attachments';
 import { type FilingNow, filing } from '../features/filing';
+import { catColors } from '../features/catcolors';
 import { pickCategory } from '../features/picker';
 import { wantedStores } from '../features/stores';
 import { type Answer, type Bunch, type Found, type Item, answered, filedOf, label, newOnes, outdated, pastOf, span, toCheck, todoOf } from '../features/todo';
@@ -138,7 +139,7 @@ VIEWS.review = async (r, paint) => {
   await lists();
   const win = baseWindow(), today = todayIso(), load = (fresh = false) => Promise.all(['withdrawal', 'deposit'].map(type => getAll('/transactions', { type, ...win }, fresh))).then(x => x.flat() as Raw[]);
   const [rows, moves, now, odd] = await Promise.all([load(), getAll('/transactions', { type: 'transfer', start: addDays(today, -LOOKBACK), end: addDays(today, 7) }),
-    filing().catch(e => { if (e instanceof AuthError) throw e; return null; }), loadUnusual().catch(() => [])]);
+    filing().catch(e => { if (e instanceof AuthError) throw e; return null; }), loadUnusual().catch(() => []), catColors()]);
   let own = rows;
   if (now && outdated(own, now.log.filter(e => !cleared.has(e.j)))) {      // filed since these were loaded
     own = await load(true);
@@ -211,7 +212,7 @@ function askRow(b: Bunch, past: Past, first: boolean) {
   return payeeRow(b, 'ask', html`${
     htmlList(offers.map((o, i) => html`<button type="button" class="btn small${o.seen ? ' seen' : ''}" data-q="${b.key}" data-cat="${
       o.cat}" data-onclick="App.todoPick(this.dataset.q,this.dataset.cat)">${
-      first ? html`<span class="neutral kbd-hint">${i + 1}</span>` : ''}<span class="cat">${o.cat}</span></button>`))
+      first ? html`<span class="neutral kbd-hint">${i + 1}</span>` : ''}<span class="cat">${catDot(o.cat)}${o.cat}</span></button>`))
     }<button type="button" class="btn small ghost" data-q="${
     b.key}" data-onclick="App.todoOther(this,this.dataset.q)">${offers.length ? 'Other…' : 'Pick a category…'}</button>${
     b.split && b.items.length === 1 ? html`<button type="button" class="btn small ghost" data-onclick="App.editTx('${b.items[0].g.id}')">Split…</button>` : ''
@@ -228,8 +229,8 @@ function askRow(b: Bunch, past: Past, first: boolean) {
 }
 const readyRow = (b: Bunch) => payeeRow(b, 'ready',
   html`<button type="button" class="btn small" data-q="${b.key}" data-onclick="App.todoSwap(this,this.dataset.q)" title="Change the category"${
-    filingNow ? ' disabled' : ''}><span class="cat">${swaps.get(b.key) || b.cat}</span><span class="neutral" aria-hidden="true">▾</span></button>`);
-const filedRow = (b: Bunch) => payeeRow(b, 'filed', html`<span class="cat">${b.cat}</span><button type="button" class="btn small ghost" data-q="${b.key}" data-onclick="App.todoUndo(this.dataset.q)">Undo</button>`);
+    filingNow ? ' disabled' : ''}><span class="cat">${catDot(swaps.get(b.key) || b.cat)}${swaps.get(b.key) || b.cat}</span><span class="neutral" aria-hidden="true">▾</span></button>`);
+const filedRow = (b: Bunch) => payeeRow(b, 'filed', html`<span class="cat">${catDot(b.cat)}${b.cat}</span><button type="button" class="btn small ghost" data-q="${b.key}" data-onclick="App.todoUndo(this.dataset.q)">Undo</button>`);
 const autoRow = (f: FilingNow | null) => f
   && html`<label class="set-row td-auto"><span class="set-label"><span>File automatically</span><span class="sub-s" style="display:block">${
     !f.on ? 'When a payee’s last three went to the same category, Money files the next one too. Each one is listed here and can be undone.'
@@ -241,7 +242,7 @@ function newRow(raw: Raw) {
   return html`<div class="review-row" data-id="${g.id}"><button type="button" class="review-main" data-onclick="App.editTx('${g.id}')">${
     avatarHtml(g)}<span class="txt"><span class="desc">${name}</span><span class="sub-s">${
     fmtDay(g.date)}${same(who, name) ? '' : html` · <span class="payee">${who}</span>`} · ${
-    g.type === 'transfer' ? 'Transfer' : html`<span class="cat">${cats.join(', ')}</span>`}${
+    g.type === 'transfer' ? 'Transfer' : html`<span class="cat">${cats.length === 1 ? catDot(cats[0]) : ''}${cats.join(', ')}</span>`}${
     toCheck(raw) ? html` · <span class="chip warn">Check amount</span>` : ''}</span></span><span class="num${v < 0 ? '' : v > 0 ? ' pos' : ' neutral'}">${
     v > 0 ? '+' : ''}${
     g.cur && g.type !== 'transfer' ? html`${moneyIn(Math.abs(signedNative(g)), g.cur)}${fxEq(v, g.unconv)}` : money(g.type === 'transfer' ? g.total : v)

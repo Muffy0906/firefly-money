@@ -4236,5 +4236,20 @@
   "The app uses this tag, so its name stays.": "Die App nutzt diesen Tag, daher bleibt sein Name.",
   "Its transactions keep it under the new name. Check any rule that uses the old one.": "Die Buchungen behalten ihn unter dem neuen Namen. Prüfe Regeln, die den alten nutzen.",
   "Tag saved": "Tag gespeichert",
-  "Give the tag a name.": "Gib dem Tag einen Namen."
+  "Give the tag a name.": "Gib dem Tag einen Namen.",
+  "Soft gets a dark version, reports can follow a category over time, and a round of fixes.": "„Sanft“ gibt es jetzt in Dunkel, Berichte verfolgen eine Kategorie über die Zeit, dazu einige Korrekturen.",
+  "Soft, now in dark": "„Sanft“, jetzt auch dunkel",
+  "Choose Auto, Light or Dark for the Soft theme. Auto follows your device.": "Wähle für das Design „Sanft“ Automatisch, Hell oder Dunkel. Automatisch folgt deinem Gerät.",
+  "Reports over time": "Berichte im Zeitverlauf",
+  "See a category or tag month by month, as bars or a line, compare up to five, and pick This quarter or Last quarter.": "Sieh eine Kategorie oder ein Schlagwort Monat für Monat als Balken oder Linie, vergleiche bis zu fünf und wähle Dieses oder Letztes Quartal.",
+  "Faster entry": "Schneller erfassen",
+  "Set a piggy bank on a transfer, use Make this repeat, edit tags, and tap a quick add chip to correct it.": "Lege bei einem Übertrag ein Sparschwein fest, nutze die Wiederholen-Funktion, bearbeite Schlagwörter und tippe in der Schnelleingabe auf eine Angabe, um sie zu korrigieren.",
+  "Tidier pages": "Aufgeräumtere Seiten",
+  "Alerts sit in one row with Needs attention, Bills is denser on phones, and Timeline runs sideways on wide screens.": "Hinweise stehen zusammen mit „Braucht Aufmerksamkeit“ in einer Reihe, Rechnungen ist auf dem Handy kompakter und die Zeitleiste läuft auf breiten Bildschirmen quer.",
+  "On your phone": "Auf dem Handy",
+  "Haptics work on iPhone, and Settings shows when and where your settings last synced.": "Haptik funktioniert auf dem iPhone, und die Einstellungen zeigen, wann und wo sie zuletzt synchronisiert wurden.",
+  "Fixes": "Korrekturen",
+  "Describe it and filing by habit are steadier, search in Transactions keeps its width, and report cards line up.": "Die Funktion zum Beschreiben und das Ablegen nach Gewohnheit laufen stabiler, die Suche unter Transaktionen behält ihre Breite und die Berichtskarten sind bündig.",
+  "Clearer chart colors": "Klarere Diagrammfarben",
+  "Charts that compare things use colors that are easy to tell apart, and each category keeps its color everywhere.": "Vergleichende Diagramme nutzen gut unterscheidbare Farben, und jede Kategorie behält überall ihre Farbe."
 }

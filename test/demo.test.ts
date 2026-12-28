@@ -1,14 +1,14 @@
-// The online demo opens like a fresh install, except that it shows the Soft theme: no layout or switch of its own.
+// The online demo opens in the Soft theme with its own fuller Overview, and keeps no other switch of its own.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const demo = readFileSync('app/src/demo/demo.ts', 'utf8'), build = readFileSync('build.mjs', 'utf8');
 describe('the demo', () => {
-  it('starts from the app’s own defaults in Soft: only the language and the card heights (no data) are kept between visits', () => {
+  it('starts the same every time, in Soft with its own Overview: only the language and the card heights (no data) are kept between visits', () => {
     expect(demo).toContain('localStorage.clear()');
-    expect([...demo.matchAll(/localStorage\.setItem\('([^']+)'/g)].map(m => m[1])).toEqual(['money.lang', 'money.skh', 'moneyTheme']);
+    expect([...demo.matchAll(/localStorage\.setItem\('([^']+)'/g)].map(m => m[1])).toEqual(['money.lang', 'money.skh', 'moneyTheme', 'money.dash']);
     expect(demo).toContain("localStorage.setItem('moneyTheme', 'soft')");
-    expect(demo).not.toMatch(/LS\.set|money\.theme|money\.dash|data-theme/);
+    expect(demo).not.toMatch(/LS\.set|money\.theme|data-theme/);
   });
   it('shows the phone layout in a frame that leaves the visitor’s storage alone', () => {
     expect(demo).toContain("window.name === 'money-phone'");

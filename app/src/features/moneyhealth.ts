@@ -132,6 +132,6 @@ export function feesPanel(f: Fees): Html | string {
   const chart = shareChart(rows, '', 'Fees and interest by payee', { limit: 5, ring: false });
   return html`<section class="panel mh" aria-label="Fees and interest" data-strip><header class="mh-head"><div><h2>Fees and interest</h2><p class="lead">Last 12 months · ${f.count} charge${f.count === 1 ? '' : 's'}</p></div><strong class="num mh-total">${money0(f.total)}</strong></header>
 ${foldOnPhone('trFees', html`<dl class="bi-stats">${stat('Per month', money0(f.avg))}${stat('Interest', money0(f.interest))}${stat('Fees', money0(f.fees))}${f.biggest ? stat('Biggest', money0(f.biggest.amount), f.biggest.what) : ''}</dl>
-<div class="bi-chart"><h3>Month by month</h3>${barChart(f.months.map(m => ({ label: m.label, v: m.v })), v => money0(v), 'Fees and interest paid in each of the last 12 months')}</div>
+<div class="bi-chart"><h3>Month by month</h3>${barChart(f.months.map(m => ({ label: m.label, v: m.v })), v => money0(v), 'Fees and interest paid in each of the last 12 months', undefined, true)}</div>
 <div class="bi-chart"><h3>Biggest sources</h3>${chart}</div>`)}</section>`;
 }

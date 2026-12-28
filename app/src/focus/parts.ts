@@ -189,6 +189,7 @@ export type Row = {
   pct?: number, tone?: '' | 'good' | 'warn' | 'over', mark?: number,      // a bar under it, its colour, and where today falls on it
   href?: string, click?: Html,    // opens a page, or runs a handler (a literal data-onclick, see core/events.ts)
   act?: unknown,                  // one small button at the end (Record). Only with a row that isn't itself a button
+  color?: string,                 // a category's own: its bar's, or a dot before the name where there is no bar
   off?: boolean,                  // done with: quieter
   ctx?: string,                   // what it is about, for its right-click menu, when its link doesn't say (features/menuitems.ts)
 };
@@ -197,10 +198,10 @@ export function row(r: Row) {
     : html`<span class="track"><span class="fill ${r.tone === undefined ? 'fm-f' : r.tone}" style="width:${
       Math.max(r.pct > 0 ? 1.5 : 0, Math.min(100, r.pct)).toFixed(1)}%"></span>${
       r.mark == null ? '' : html`<i class="fm-today" style="left:${Math.max(0, Math.min(100, r.mark)).toFixed(1)}%"></i>`}</span>`;
-  const main = html`${r.lead ? html`<span class="fm-lead">${r.lead}</span>` : ''}<span class="fm-tx"><span class="name">${r.name}</span>${
+  const main = html`${r.lead ? html`<span class="fm-lead">${r.lead}</span>` : ''}<span class="fm-tx"><span class="name">${r.color && r.pct == null ? raw('<i class="cat-dot" aria-hidden="true"></i>') : ''}${r.name}</span>${
     r.sub ? html`<span class="sub-s">${r.sub}</span>` : ''}</span>${r.note ? html`<span class="fm-note sub-s">${r.note}</span>` : ''}${
     r.value == null ? '' : html`<span class="num">${r.value}</span>`}`;
-  const ctx = r.ctx ? html` data-ctx="${r.ctx}"` : '', cls = 'fm-row' + (r.pct == null ? '' : ' fm-barred') + (r.off ? ' fm-off' : '');
+  const ctx = html`${r.ctx ? html` data-ctx="${r.ctx}"` : ''}${r.color ? html` style="--cat:${r.color}"` : ''}`, cls = 'fm-row' + (r.pct == null ? '' : ' fm-barred') + (r.off ? ' fm-off' : '');
   if (r.act) return html`<div class="${cls}"${ctx}>${r.href ? html`<a class="fm-main" href="${r.href}">${main}</a>` : r.click ? html`<button type="button" class="fm-main" ${r.click}>${main}</button>` : html`<span class="fm-main">${main}</span>`}${r.act}${bar}</div>`;
   if (r.href) return html`<a class="${cls}"${ctx} href="${r.href}">${main}${bar}</a>`;
   if (r.click) return html`<button type="button" class="${cls}"${ctx} ${r.click}>${main}${bar}</button>`;

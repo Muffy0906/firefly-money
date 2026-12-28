@@ -1,11 +1,12 @@
 import { Html, html, htmlList } from '../core/html';
 import { barAttrs } from '../core/barshape';
 import { api, getAll } from '../core/api';
+import { catColors } from '../features/catcolors';
 import { arrive, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
 import { absDiff, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, backLink } from '../core/dom';
-import { type Group, acctAmt, balanceMoves, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
+import { type Group, acctAmt, balanceMoves, catDot, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
 import { sumPrimary } from '../core/fx';
 import { logoDomain, setLogoSite } from '../core/logo';
 import { LS, addDays, daysBetween } from '../core/helpers';
@@ -139,10 +140,11 @@ VIEWS.account = async (r, paint) => {
   const own = isAsset(a) || isLiab(a);
   // Its name and balance show at once; the transactions, and what is worked out from them, follow
   const parts = {
+    colors: catColors(),
     txs: getAll<FFGroup>('/accounts/' + r.id + '/transactions', { ...(period.start ? { start: period.start, end: period.end } : {}), ...(own ? { type: 'all' } : {}) }),      // 'all' has the adjustments too (see balanceMoves)
     year: (own ? null : getAll<FFGroup>('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<FFGroup[] | null>,
   };
-  await arrive(r, paint, parts, [], ({ txs, year }) => {
+  await arrive(r, paint, parts, ['colors'], ({ txs, year }) => {
   const groups = balanceMoves((txs || []).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   const n0 = (v: () => Html | string | number) => txs ? v() : waitNum(90);
   const kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type;
@@ -280,7 +282,7 @@ function payeePanel(a: Account, groups: Group[]) {
       i === 11 ? 1 : .7}"/><text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${W < 960 ? x.label.slice(0, 1) : x.label}</text></g>`;
   }));
   const stat = (label: string, v: unknown) => html`<div><div class="eyebrow">${label}</div><div class="num" style="font-size:18px">${v}</div></div>`;
-  const cats = htmlList(p.cats.slice(0, 4).map(([c, v]) => html`<span class="chip">${c} · ${Math.round(v / p.total * 100)}%</span>`));
+  const cats = htmlList(p.cats.slice(0, 4).map(([c, v]) => html`<span class="chip">${catDot(c)}${c} · ${Math.round(v / p.total * 100)}%</span>`));
   return html`<section class="panel chart" style="margin-bottom:var(--card-gap)">${
     panelHead('The last 12 months',
       html`${p.charges.length} ${inc ? 'payment' : 'charge'}${p.charges.length === 1 ? '' : 's'}${

@@ -4,6 +4,8 @@ import { ALL_START, absDiff, App, arr, fmtD, money0, monthRange, nowMonth, S, sh
 import { head } from '../core/dom';
 import { type Account, isAsset, isLiab, lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
+import { catDot } from '../core/feed';
+import { catColors } from '../features/catcolors';
 import { insight, refundsIn } from '../features/refunds';
 import { type NetWorthPoint, netWorthOn } from '../features/networth';
 import type { FFInsight } from '../core/firefly';
@@ -79,7 +81,7 @@ function card(mo: Month, fresh: boolean) {
       <div><span class="eyebrow">Spent</span><span class="num">${money0(mo.spent)}</span><i style="--w:${(mo.spent / top * 100).toFixed(1)}%;background:var(--spend)"></i></div>
       <div><span class="eyebrow">Kept</span><span class="num ${kept < 0 ? 'neg' : ''}">${money0(kept)}</span>${mo.earned > 0 ? html`<span class="sub-s">${Math.round(kept / mo.earned * 100)}%<span class="tl-of"> of income</span></span>` : ''}</div>
     </div>
-    ${mo.top ? html`<p class="tl-top" data-ctx="category:${mo.top[0]}">Most went to <strong>${mo.top[0]}</strong> · <span class="num">${money0(mo.top[1])}</span></p>` : ''}
+    ${mo.top ? html`<p class="tl-top" data-ctx="category:${mo.top[0]}">Most went to ${catDot(mo.top[0])}<strong>${mo.top[0]}</strong> · <span class="num">${money0(mo.top[1])}</span></p>` : ''}
     ${mo.moments.length ? html`<ul class="tl-moments">${htmlList(mo.moments.map(x => html`<li class="${x.cls}">${x.text}</li>`))}</ul>` : ''}
     <div class="tl-links"><button type="button" class="tl-go" data-onclick="App.nwOpen(${mo.y},${mo.m})">Overview${chevron}</button><button type="button" class="tl-go" data-onclick="App.reportMonth(${mo.y},${mo.m})">Report${chevron}</button></div>
   </article></li>`;
@@ -109,7 +111,7 @@ const firstAccount = (accts: Account[]) => accts.filter(a => (isAsset(a) || isLi
 
 // The newest n months, and whether that is as far back as the history goes
 export async function timelineMonths(n: number) {
-  const [L, tx] = await Promise.all([lists(), oldestTx().catch(() => '')]), first = firstAccount(L.accounts);
+  const [L, tx] = await Promise.all([lists(), oldestTx().catch(() => ''), catColors()]), first = firstAccount(L.accounts);
   // History starts at the first account opened or the first transaction, whichever is earlier. With neither, it goes
   // back up to 20 years, stopping after a year of nothing.
   const opened = first ? first.openingDate.slice(0, 10) : '';
