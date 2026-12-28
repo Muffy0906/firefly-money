@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blankSplit, refundForm, type TxForm } from '../app/src/features/txform';
-import { budgetsLessRefunds, netted, type Refund } from '../app/src/features/refunds';
+import { FX } from '../app/src/core/fx';
+import { budgetsLessRefunds, netted, perRow, type Refund } from '../app/src/features/refunds';
 
 const refund = (x: Partial<Refund>): Refund => ({ jid: '9', date: '2026-10-10', amount: 30, category: 'Shopping', payee: 'Amazon', budgetId: '2', budget: 'Fun', known: true, ...x });
 const entry = (name: string, v: number) => ({ name, difference: v.toFixed(2), difference_float: v, currency_code: 'USD' });
@@ -48,5 +49,15 @@ describe('refund form', () => {
     expect(r).toMatchObject({ id: '', type: 'deposit', date: '2026-10-20', main: '3', refundOf: { jid: '77' } });
     expect(r.splits).toHaveLength(1);
     expect(r.splits[0]).toMatchObject({ description: 'Refund: Amazon order', amount: '42.10', counter: 'Amazon', category: 'Shopping', tags: 'gift, Refund', jid: '' });
+  });
+});
+
+describe('an insight answer in two currencies', () => {
+  it('is one row for each name, in the main currency', () => {
+    FX.primary = 'USD'; FX.rates.EUR = { r: '0.5', at: Date.now(), src: 'test' };
+    const row = (id: string, difference: string, currency_code: string) => ({ id, name: 'Cat ' + id, difference, difference_float: +difference, currency_code });
+    const out = perRow([row('1', '-30.00', 'USD'), row('2', '-5.00', 'USD'), row('1', '-10.00', 'EUR')]);
+    expect(out.map(x => [x.name, +x.difference!, x.currency_code])).toEqual([['Cat 1', -50, 'USD'], ['Cat 2', -5, 'USD']]);
+    delete FX.rates.EUR;
   });
 });

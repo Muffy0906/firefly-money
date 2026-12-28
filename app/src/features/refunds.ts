@@ -1,7 +1,8 @@
 import { type ApiError, DATA, api, getAll, hideClosed } from '../core/api';
 import { S, arr } from '../core/base';
 import type { FFBudget, FFGroup, FFInsight, FFLink, FFLinkType, FFTotal, One } from '../core/firefly';
-import { inPrimary } from '../core/fx';
+import { inPrimary, sumPrimary } from '../core/fx';
+import { lists } from '../core/lists';
 import { normGroup } from '../core/feed';
 import { LS } from '../core/helpers';
 
@@ -88,6 +89,17 @@ export function refundsBy(rs: Refund[], key: (r: Refund) => string) {
   rs.forEach(r => { const k = key(r); if (k) m.set(k, (m.get(k) || 0) + r.amount); });
   return m;
 }
+// Firefly answers with a row for each currency, so money spent in two shows one category (payee, tag…) twice. This makes
+// them one row, in the main currency. A total's rows have no id, and become one too.
+export function perRow<T extends FFTotal & { id?: unknown }>(res: T[]): T[] {
+  const by = new Map<string, T[]>();
+  arr(res).forEach(x => { const k = String(x.id ?? ''), xs = by.get(k); if (xs) xs.push(x); else by.set(k, [x]); });
+  return [...by.values()].map(xs => {
+    if (xs.length < 2) return xs[0];
+    const { total } = sumPrimary(xs.map(x => ({ amount: x.difference ?? x.difference_float, code: x.currency_code })));
+    return { ...xs[0], difference: String(total), difference_float: total, currency_code: S.currency };
+  });
+}
 // An /insight/… answer with refunds taken off its entries, matched by name; never below zero
 export function lessRefunds<T extends FFTotal & { name?: string }>(res: T[], by: Map<string, number>): T[] {
   return arr(res).map(x => {
@@ -133,12 +145,13 @@ export function netted<T extends FFTotal & { name?: string }>(path: string, rang
     default: return res;
   }
 }
-// api() for an /insight/… answer, with refunds netted as above. rs: the refunds, when the caller has them for a longer range.
+// api() for an /insight/… answer, with one row for each name and refunds netted as above. rs: the refunds, when the caller has them for a longer range.
 export async function insight(path: `/insight/${string}/total` | `/insight/${string}/no-${string}`, range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFTotal[]>;
 export async function insight(path: string, range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFInsight[]>;
 export async function insight(path: string, range: { start: string, end: string }, rs?: Promise<Refund[]>) {
   const [res, r] = await Promise.all([api<FFInsight[]>(path, { params: range }), rs || refundsIn(range.start, range.end)]);
-  return netted(path, range, res, r);
+  if (perRow(res).length < arr(res).length) await lists().catch(() => {});      // the rates, before adding currencies up
+  return netted(path, range, perRow(res), r);
 }
 
 // Withdrawals (raw /transactions groups) with the refunds in rs taken off, as one negative "withdrawal" per refund dated
