@@ -15,9 +15,9 @@ describe('appVersion', () => {
     expect(appVersion('v2.2.0-beta.1 (abc1234 · 2026-12-01)')).toBe('2.2.0');
   });
   it('falls back to the newest release with notes for main and local builds', () => {
-    expect(appVersion('c78fd51 · 2026-10-29')).toBe('3.0.1');
-    expect(appVersion('${MONEY_VERSION}')).toBe('3.0.1');
-    expect(appVersion('')).toBe('3.0.1');
+    expect(appVersion('c78fd51 · 2026-10-29')).toBe('3.0.2');
+    expect(appVersion('${MONEY_VERSION}')).toBe('3.0.2');
+    expect(appVersion('')).toBe('3.0.2');
   });
 });
 
@@ -84,7 +84,7 @@ describe('What\'s new in 3.0, with its pictures', () => {
   });
 });
 
-describe('What\'s new in 3.0.1', () => {
+describe('What\'s new in 3.0.2', () => {
   it('has every one of its texts in every language', async () => {
     await startApp();
     App.whatsNew(true);
@@ -92,8 +92,36 @@ describe('What\'s new in 3.0.1', () => {
     await until(() => d.open, 'What’s new');
     const texts = [...d.querySelectorAll('.wn-lead, .wn-list strong, .wn-list li div span')].map(n => text(n));
     d.close();
-    expect(texts.length).toBe(15);
+    expect(texts.length).toBe(11);
     for (const words of [es, de, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
     await stopApp();
   }, 60000);
+});
+
+describe('A quiet release (3.0.2)', () => {
+  const d = () => document.getElementById('whatsNew') as HTMLDialogElement;
+  beforeAll(async () => { await startApp(); document.head.insertAdjacentHTML('beforeend', '<meta name="money-version" content="v3.0.2">'); window.MONEY_RETURNING = true; }, 60000);
+  afterAll(async () => { document.querySelector('meta[name="money-version"]')?.remove(); window.MONEY_RETURNING = false; await stopApp(); });
+  const update = (from: string) => { localStorage.setItem('money.seenVersion', JSON.stringify(from)); d().close(); App.whatsNew(); };
+  const versions = () => [...d().querySelectorAll('.wn-ver')].map(n => text(n));
+
+  it('stays closed for someone who has seen the release before it', async () => {
+    update('3.0.1');
+    await new Promise(r => setTimeout(r, 1200));
+    expect(d().open).toBeFalsy();
+    expect(localStorage.getItem('money.seenVersion')).toBe('"3.0.2"');
+    App.whatsNew(true);
+    await until(() => d().open, 'What’s new');
+    expect([versions(), text(d()).includes('One account in Reports'), text(d()).includes('Soft, now in dark')]).toEqual([[], true, false]);
+  });
+  it('lists every release since the one updated from', async () => {
+    update('2.8.1');
+    await until(() => d().open, 'What’s new');
+    expect(versions()).toEqual(['Money 3.0.2', 'Money 3.0.1', 'Money 2.9.0']);
+    expect(d().querySelectorAll('.wn-tile').length).toBeGreaterThan(0);   // 3.0.0 keeps its pictures
+    d().close();
+    update('2.9.0');
+    await until(() => d().open, 'What’s new');
+    expect(versions()).toEqual(['Money 3.0.2', 'Money 3.0.1']);
+  });
 });

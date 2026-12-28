@@ -4306,5 +4306,17 @@
   "Rename, order or delete bill and piggy bank groups": "Rinomina, ordina o elimina i gruppi di bollette e salvadanai",
   "The wording for linking two transactions": "Le diciture per collegare due transazioni",
   "{amount} dated later": "{amount} con data futura",
-  "Refunds": "Rimborsi"
+  "Refunds": "Rimborsi",
+  "One account at a time in Reports, recurring splits, and totals that add up.": "Un solo conto nei Report, ricorrenze suddivise e totali che tornano.",
+  "One account in Reports": "Un conto nei Report",
+  "Filter Reports to show a single account.": "Filtra i Report per vedere un solo conto.",
+  "More from recurring": "Di più per le ricorrenze",
+  "Split a recurring transaction into parts, repeat on the nth weekday of the month, or create the next one now.": "Suddividi una transazione ricorrente in parti, ripetila l’ennesimo giorno della settimana del mese o crea subito la prossima.",
+  "Totals that add up": "Totali che tornano",
+  "Every total and chart is summed from your transactions, the same on every page.": "Ogni totale e grafico è sommato dalle tue transazioni, uguale in ogni pagina.",
+  "Time beside the date": "L’ora accanto alla data",
+  "The transaction form shows the time next to the date, filled in with the time now.": "Il modulo mostra l’ora accanto alla data, compilata con l’ora attuale.",
+  "More Firefly fields": "Altri campi di Firefly",
+  "Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.": "Imposta l’IBAN, altri dati del conto e l’ordine dei budget, e gestisci i gruppi di bollette e i tipi di collegamento nelle Impostazioni.",
+  "Everything new since Money {version}.": "Tutte le novità da Money {version}."
 }

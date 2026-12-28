@@ -70,6 +70,14 @@ describe('time and other dates', () => {
     expect(t).toMatchObject({ date: '2026-10-20T12:30:00', due_date: '2026-11-02' });
     expect(t.book_date).toBeUndefined();
   });
+  it('fills in the time now, and saves the moment of adding unless it is changed', async () => {
+    await open('transactions'); await App.newTx();
+    expect($<HTMLInputElement>('f-time').value).toMatch(/^\d\d:\d\d$/);
+    expect($('f-time').closest('.grid2')).toBe($('f-date').closest('.grid2'));
+    drawer().querySelector<HTMLInputElement>('[data-k=description]')!.value = 'Snack'; drawer().querySelector<HTMLInputElement>('[data-k=amount]')!.value = '3';
+    await App.saveTx($<HTMLFormElement>('txForm')); await until(() => writes('/transactions').length, 'saved');
+    expect(writes('/transactions')[0].body.transactions[0].date).toMatch(/^2026-10-20T\d\d:\d\d:\d\d$/);
+  });
 });
 
 describe('account and budget fields', () => {

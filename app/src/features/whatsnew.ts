@@ -15,6 +15,8 @@ import { type Show, hero, play, tiles } from './showcase';
 // With each release, add its highlights to NOTES (keep them in step with the release notes). A version without
 // highlights here still gets the popup, with a short note and a link to its release notes. A big release can have a `show`
 // in place of the list: a hero and a drawn tile per change (features/showcase.ts).
+// The popup lists every release since the one updated from. A `quiet` release doesn't open it by itself: its highlights
+// wait for the next popup, or Settings → About.
 const ICONS: Record<string, Html> = {
   glass: html`<path d="M12 3.5c3 3.4 5.5 6.6 5.5 9.8a5.5 5.5 0 0 1-11 0c0-3.2 2.5-6.4 5.5-9.8z"/><path d="M9.4 14.2a2.7 2.7 0 0 0 2.4 2.4"/>`,
   bento: html`<rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5" rx="2"/><rect x="13" y="10.5" width="7.5" height="10" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/>`,
@@ -29,8 +31,15 @@ const ICONS: Record<string, Html> = {
   calendar: html`<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M10 15h4M12.5 13.2L14.3 15l-1.8 1.8"/>`,
   globe: html`<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5z"/>`,
 };
-type Notes = { lead: string, items: [string, string, string][] } | { show: Show };
+type Notes = { quiet?: boolean } & ({ lead: string, items: [string, string, string][] } | { show: Show });
 const NOTES: Record<string, Notes> = {
+  '3.0.2': { quiet: true, lead: 'One account at a time in Reports, recurring splits, and totals that add up.', items: [
+    ['lens', 'One account in Reports', 'Filter Reports to show a single account.'],
+    ['split', 'More from recurring', 'Split a recurring transaction into parts, repeat on the nth weekday of the month, or create the next one now.'],
+    ['pulse', 'Totals that add up', 'Every total and chart is summed from your transactions, the same on every page.'],
+    ['calendar', 'Time beside the date', 'The transaction form shows the time next to the date, filled in with the time now.'],
+    ['sliders', 'More Firefly fields', 'Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.'],
+  ] },
   '3.0.1': { lead: 'Soft gets a dark version, reports can follow a category over time, and a round of fixes.', items: [
     ['glass', 'Soft, now in dark', 'Choose Auto, Light or Dark for the Soft theme. Auto follows your device.'],
     ['lens', 'Reports over time', 'See a category or tag month by month, as bars or a line, compare up to five, and pick This quarter or Last quarter.'],
@@ -157,26 +166,39 @@ const svg = (k: string) => html`<svg viewBox="0 0 24 24" fill="none" stroke="cur
 function returning() { return !!window.MONEY_RETURNING || !!S.bootStale; }
 // Called once the app is on screen (showApp). Settings → About opens it again with force.
 function whatsNew(force?: boolean) {
-  const ver = appVersion(stamp()), notes = NOTES[ver];
+  const ver = appVersion(stamp()), seen: string = LS.get('seenVersion', '');
   if (!force) {
-    if (LS.get('seenVersion', '') === ver) return;
+    if (seen === ver) return;
     if (window.MONEY_NO_WHATSNEW) return;
     if (window.MONEY_DEMO || !returning()) { LS.set('seenVersion', ver); return; }
+    LS.set('newsFrom', seen);
   }
+  // Every release with notes after `since`, newest first. With nothing to go by, only the last one that would pop up.
+  const known = Object.keys(NOTES).filter(v => cmpVer(v, ver) <= 0).sort(cmpVer).reverse();
+  const from: string = force ? LS.get('newsFrom', '') : seen;
+  const since = from && cmpVer(from, ver) < 0 ? from : '';
+  const list = since ? known.filter(v => cmpVer(v, since) > 0)
+    : force ? known.slice(0, 1) : known.slice(0, known.findIndex(v => !NOTES[v].quiet) + 1);
+  if (!force && NOTES[ver] && list.every(v => NOTES[v].quiet)) { LS.set('seenVersion', ver); return; }
   // Let the page draw first, and don't cover a form or a confirm box that's already open
   setTimeout(() => {
     const d = el<HTMLDialogElement>('whatsNew');
     if (!d || d.open) return;
     if (!force && (el('drawer').classList.contains('open') || el<HTMLDialogElement>('confirm').open || document.hidden)) return;
-    const show = notes && 'show' in notes ? notes.show : null, name = html`What’s new in Money ${ver}`;
+    const all = list.map(v => [v, NOTES[v]] as const), big = all.find(([, n]) => 'show' in n)?.[1];
+    const show = big && 'show' in big ? big.show : null, name = html`What’s new in Money ${ver}`, many = all.length > 1;
+    const items = (of: [string, string, string][]) => htmlList(of.map(([ic, t, s]) => html`<li><span class="wn-ic">${svg(ic)}</span><div><strong>${t}</strong><span>${s}</span></div></li>`));
+    // Each release under its own version number, when there's more than one
+    const rows = htmlList(all.map(([v, n]) => 'items' in n ? html`${many ? html`<li class="wn-ver">Money ${v}</li>` : ''}${items(n.items)}` : ''));
+    const only = all[0]?.[1];
     const close = html`<button type="button" class="round wn-x${show ? ' wn-soft' : ''}" aria-label="Close" data-onclick="App.whatsNewClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
-    const body = show ? html`<div class="wn-scroll">${hero(show, name, close, currentTheme().startsWith('soft'))}${tiles({ ...show, tiles: show.tiles.map(t => t.pic === 'focus' && focusOn() ? { ...t, act: undefined } : t) })}</div>`
+    const body = show ? html`<div class="wn-scroll">${hero(show, name, close, currentTheme().startsWith('soft'))}${tiles({ ...show, tiles: show.tiles.map(t => t.pic === 'focus' && focusOn() ? { ...t, act: undefined } : t) })}${many ? html`<ul class="wn-list">${rows}</ul>` : ''}</div>`
       : html`<header><div><div class="eyebrow">What’s new</div><h3 id="wnTitle">Money ${ver}</h3></div>${close}</header>
-<p class="wn-lead">${notes && 'lead' in notes ? notes.lead : 'This update brings fixes and smaller improvements. The release notes have the details.'}</p>
-${notes && 'items' in notes ? html`<ul class="wn-list">${htmlList(notes.items.map(([ic, t, s]) => html`<li><span class="wn-ic">${svg(ic)}</span><div><strong>${t}</strong><span>${s}</span></div></li>`))}</ul>` : ''}`;
+<p class="wn-lead">${many ? html`Everything new since Money ${since}.` : only && 'lead' in only ? only.lead : 'This update brings fixes and smaller improvements. The release notes have the details.'}</p>
+${only ? html`<ul class="wn-list">${rows}</ul>` : ''}`;
     d.classList.toggle('wn-show', !!show);
     d.innerHTML = String(html`${body}
-<div class="btns"><a class="btn" href="https://github.com/Muffy0906/firefly-money/releases/tag/v${ver}" target="_blank" rel="noopener">All the changes</a><button type="button" class="btn${show ? '' : ' primary'} wn-done" data-onclick="App.whatsNewClose()">Got it</button></div>`);
+<div class="btns"><a class="btn" href="https://github.com/Muffy0906/firefly-money/releases${many ? '' : `/tag/v${ver}`}" target="_blank" rel="noopener">All the changes</a><button type="button" class="btn${show ? '' : ' primary'} wn-done" data-onclick="App.whatsNewClose()">Got it</button></div>`);
     d.setAttribute('aria-labelledby', 'wnTitle');
     d.onclose = () => LS.set('seenVersion', ver);
     d.oncancel = e => { e.preventDefault(); whatsNewClose(); };

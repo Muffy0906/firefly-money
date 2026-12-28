@@ -85,7 +85,7 @@
   html[data-theme="neumorph"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar, .side, .tabbar) { background: var(--panel); border-color: transparent; border-radius: calc(20px * var(--rs, 1)); box-shadow: var(--n-up); }
   html[data-theme="neumorph"] .tabbar { border-color: rgba(255, 255, 255, .09); }     /* the bar is the page's colour: its edge keeps it apart */
   html[data-theme="neumorph"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: #20242e; border-color: transparent; border-radius: calc(20px * var(--rs, 1)); box-shadow: 14px 14px 34px rgba(5, 6, 9, .7), -6px -6px 18px rgba(255, 255, 255, .03); }
-  html[data-theme="neumorph"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--n-in); }
+  html[data-theme="neumorph"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--n-in); }
   html[data-theme="neumorph"] textarea:not([type]) { border-radius: 20px; }
   html[data-theme="neumorph"] :is(input, select, textarea):focus { border-color: transparent; box-shadow: var(--n-in), 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
   html[data-theme="neumorph"] :is(.btn, .round, .wctl button) { background: var(--panel); border-color: transparent; border-radius: 999px; box-shadow: 5px 5px 12px rgba(8, 10, 14, .55), -4px -4px 10px rgba(255, 255, 255, .035); }
@@ -206,7 +206,7 @@
   .link:hover { color: var(--text); }
   label { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 16px; }
   label > input, label > select, label > textarea { display: block; width: 100%; margin-top: 4px; }
-  input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea {
+  input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea {
     padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); font-size: var(--fs-md); outline: none; min-width: 0; max-width: 100%; }
   ::placeholder { color: var(--muted); opacity: 1; }      /* the browser's own grey ignores the theme and is too faint on most */
   input:focus, select:focus, textarea:focus { border-color: var(--muted); }
@@ -556,6 +556,8 @@
   .whatsnew .wn-lead { margin: 8px 24px 0; font-size: var(--fs-md); line-height: 1.45; }
   .whatsnew .wn-list { list-style: none; margin: 0; padding: 20px 24px 4px; display: grid; gap: 16px; overflow-y: auto; overscroll-behavior: contain; }
   .whatsnew .wn-list li { display: flex; gap: 16px; align-items: flex-start; }
+  .whatsnew .wn-list li.wn-ver { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+  .wn-show .wn-scroll > .wn-list { overflow: visible; padding-bottom: 24px; }
   .whatsnew .wn-ic { flex: none; width: 38px; height: 38px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--faint); color: var(--accent); }
   .whatsnew .wn-ic svg { display: block; width: 20px; height: 20px; }
   .whatsnew .wn-list li > div > strong { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
@@ -1022,7 +1024,7 @@
   .pal-item.on { background: var(--faint); box-shadow: inset 3px 0 0 var(--accent); }
   .pal-foot { display: flex; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--muted); }
   /* ---------- Date picker ---------- */
-  input[type=date]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
+  input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
   .calpop { position: fixed; z-index: 60; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 12px; width: 270px; }
   .calpop .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; }
   .calpop .ch button { border: 0; background: none; cursor: pointer; font-size: calc(18px * var(--ts)); color: var(--muted); padding: 2px 8px; border-radius: var(--r-sm); }
@@ -1404,7 +1406,7 @@
   html[data-theme="glass"] .drawer { box-shadow: var(--glass-edge), -20px 0 80px rgba(0, 0, 0, .5); }
   html[data-theme="glass"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .1); }
   html[data-theme="glass"] .tabbar { background: rgba(14, 11, 30, .96); border-top-color: rgba(255, 255, 255, .12); }
-  html[data-theme="glass"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .btn, .round, .wctl button) {
+  html[data-theme="glass"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .btn, .round, .wctl button) {
     background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
   html[data-theme="glass"] select option { background: #16122e; }
   html[data-theme="glass"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent), 0 0 18px color-mix(in srgb, var(--focus) 25%, transparent); }
@@ -1552,7 +1554,7 @@
     background: rgba(250, 243, 235, .8); border-color: rgba(255, 255, 255, .7);
     -webkit-backdrop-filter: blur(36px) saturate(160%); backdrop-filter: blur(36px) saturate(160%); }
   html[data-theme="frosted"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .6); }
-  html[data-theme="frosted"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button) {
+  html[data-theme="frosted"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button) {
     background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
   html[data-theme="frosted"] select option { background: #f6efe7; }
   html[data-theme="frosted"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent); }
@@ -1631,7 +1633,7 @@
     background: linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)), color-mix(in srgb, var(--glass-base) var(--glass-tint), transparent);
     border-color: rgba(255, 255, 255, .13); box-shadow: var(--frost-edge), 0 12px 40px rgba(0, 0, 0, .35); }
   html[data-theme="frosted"][data-scene="night"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: rgba(26, 21, 36, .82); border-color: rgba(255, 255, 255, .14); }
-  html[data-theme="frosted"][data-scene="night"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
+  html[data-theme="frosted"][data-scene="night"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
     background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); box-shadow: none; }
   html[data-theme="frosted"][data-scene="night"] select option { background: #1d1828; }
   html[data-theme="frosted"][data-scene="night"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--ink); color: #15111c; border-color: var(--ink); }
@@ -1667,7 +1669,7 @@
     background: rgba(48, 56, 69, .86); border-color: rgba(255, 255, 255, .18); border-radius: calc(20px * var(--rs));
     -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%); }
   html[data-theme="spatial"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .14); }
-  html[data-theme="spatial"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
+  html[data-theme="spatial"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
     background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
   html[data-theme="spatial"] select option { background: #39424f; }
   html[data-theme="spatial"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
@@ -1711,7 +1713,7 @@
     background: rgba(20, 21, 24, .94); border-color: rgba(255, 255, 255, .1); border-radius: calc(20px * var(--rs));
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   html[data-theme="matte"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .08); }
-  html[data-theme="matte"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
+  html[data-theme="matte"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) {
     background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); }
   html[data-theme="matte"] select option { background: #1b1d21; }
   html[data-theme="matte"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
@@ -1759,7 +1761,7 @@
   @media (max-width: 900px) {
     main#view { padding-top: calc(28px + env(safe-area-inset-top, 0px)) !important;
       padding-left: calc(16px + env(safe-area-inset-left, 0px)) !important; padding-right: calc(16px + env(safe-area-inset-right, 0px)) !important; }
-    input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea { font-size: 16px; }
+    input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea { font-size: 16px; }
     .drawer { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--edge) - 12px); }
   }
   /* ---------- App shell (iPhone app / Home Screen): iOS title bar, sheets, touch feel ---------- */
@@ -3022,7 +3024,7 @@ html[data-theme="polar"] :is(.panel, .daycards tbody.day, .daycards > .center-em
   box-shadow: 0 0 0 1px var(--p-ring), 0 12px 32px var(--p-sh); }
 html[data-theme="polar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: var(--p-pop); border-color: var(--line); border-radius: calc(20px * var(--rs));
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
-html[data-theme="polar"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--p-ctl); border-color: var(--p-ctl-line); }
+html[data-theme="polar"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--p-ctl); border-color: var(--p-ctl-line); }
 html[data-theme="polar"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
 html[data-theme="polar"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 6px 16px rgba(228, 0, 43, .25); }
 html[data-theme="polar"] .tbl.feed td { background: var(--p-row); border-color: var(--p-row-line); }
@@ -3127,7 +3129,7 @@ html[data-theme="interstellar"][data-wx="rain"] #sky .sk-rain.near { display: no
 html[data-theme="interstellar"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar) {
   background: var(--panel); border: 1px solid var(--line); border-radius: calc(20px * var(--rs)); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-theme="interstellar"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: rgba(9, 12, 18, .97); border-color: var(--line); border-radius: calc(20px * var(--rs)); }
-html[data-theme="interstellar"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--panel); border-color: rgba(190, 204, 224, .2); }
+html[data-theme="interstellar"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--panel); border-color: rgba(190, 204, 224, .2); }
 html[data-theme="interstellar"] select option { background: #0b0f16; }
 html[data-theme="interstellar"] :is(input, select, textarea):focus { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
 html[data-theme="interstellar"] :is(.btn.primary, .seg button.on, .tabs a.on, .tabbar .plus, .fab) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -3654,7 +3656,7 @@ html:not(#_) .head .actions > .vsw button { height: auto; min-height: 0; padding
 html[data-ink]:not([data-theme="polar"]) :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: color-mix(in srgb, var(--panel) 94%, transparent); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) :is(.tabbar, .side) { background: color-mix(in srgb, var(--panel) 82%, transparent); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) .tabbar { background: color-mix(in srgb, var(--panel) 96%, transparent); }
-html[data-ink]:not([data-theme="polar"]) :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--faint); border-color: var(--line); }
+html[data-ink]:not([data-theme="polar"]) :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--faint); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) :is(.tbl.feed td) { background: color-mix(in srgb, var(--panel) 55%, transparent); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) .tbl.feed tr.dayhead div { background: var(--panel); }
 html[data-ink]:not([data-theme="polar"]) .track { background: var(--line); }
@@ -3817,7 +3819,7 @@ html[data-theme="soft"] :is(.btn:not(.link), .round, .fab, .tabbar .plus, .side 
 html[data-theme="soft"] :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* fields are pressed wells */
-html[data-theme="soft"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], input[type=email], input[type=url], select, textarea) { background-color: var(--well); border-color: transparent; border-radius: 999px; box-shadow: var(--in-s); font-weight: 400; }
+html[data-theme="soft"] :is(input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], input[type=search], input[type=email], input[type=url], select, textarea) { background-color: var(--well); border-color: transparent; border-radius: 999px; box-shadow: var(--in-s); font-weight: 400; }
 html[data-theme="soft"] textarea:not([type]) { border-radius: 20px; }
 html[data-theme="soft"] input[type=checkbox]:not([role=switch]) { -webkit-appearance: none; appearance: none; display: inline-grid; place-content: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--well); box-shadow: var(--in-s); }
 html[data-theme="soft"] input[type=checkbox]:not([role=switch]):checked { background: var(--accent); box-shadow: var(--up-s); }
@@ -4280,8 +4282,8 @@ html.privacy .fm-lowt { filter: blur(7px); }
 .grid2.ends { align-items: end; }     /* one label can wrap: the fields still line up */
 .grid2 :is(input:not([type=checkbox], [type=radio]), select) { box-sizing: border-box; min-height: 44px; }     /* a date box is taller than a number box by itself */
 /* An iPhone draws date boxes itself, wider than their row and unlike the other fields, and pick lists shorter than text boxes */
-input[type=date] { -webkit-appearance: none; appearance: none; box-sizing: border-box; min-width: 0; text-align: left; }
-input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
+input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; box-sizing: border-box; min-width: 0; text-align: left; }
+input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .drawer :where(label > input:not([type=checkbox], [type=radio], [type=color], [type=range], [type=file]), label > select) { box-sizing: border-box; height: 44px; }
 @media (max-width: 600px) { .rc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rc-fields > :last-child { grid-column: 1 / -1; }
   .editor-row { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 16px; } .editor-row > :first-child { grid-column: 1 / -1; } }
@@ -4292,10 +4294,15 @@ input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .chip:not(.inl) { margin-block: 4px; }
 /* The four loan choices: one per line where two across would break the words */
 @media (max-width: 760px) { html:not(#_) .seg.even.q4 { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-lg); } }
+/* Date and time side by side in a form: on a phone each box needs its whole width for the figures */
+@media (max-width: 420px) {
+  html:not(#_) .drawer :is(input[type=date], input[type=time]) { padding-inline: 8px; }
+  .drawer .grid2 :is(input[type=date], input[type=time])::-webkit-calendar-picker-indicator { display: none; }
+}
 /* The narrowest phones: tighter padding inside controls, so words aren't cut off or pushed to a second line */
 @media (max-width: 360px) {
   html:not(#_) #view .seg button, html:not(#_) #view .seg a { padding-inline: 8px; }
-  html:not(#_) input[type=date], html:not(#_) .head .actions .fc-pick, html:not(#_) .head .actions select { padding-inline: 8px; }
+  html:not(#_) input[type=date], html:not(#_) input[type=time], html:not(#_) .head .actions .fc-pick, html:not(#_) .head .actions select { padding-inline: 8px; }
   .head .actions .month { gap: 4px; }
   .head .actions .month .ml { display: none; }
   .head .actions .month .ms { display: inline; }
