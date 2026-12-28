@@ -1,7 +1,7 @@
 import { buzz } from './haptics';
 import { PAGES } from './api';
 import { App, S } from './base';
-import { toast, vt } from './dom';
+import { toast, vt, VT_OK } from './dom';
 import { LS } from './helpers';
 import { html, htmlList } from './html';
 import { still } from './motion';
@@ -35,21 +35,24 @@ function keep(k: string) {
 export function setTheme(k: string, save = true) {
   if (k === currentTheme() && shownAs(k) === shownTheme()) return;
   if (save) keep(k);
-  const t = vt('theme', () => wear(k)); if (!t) return;
-  // Picked from the search: from where you tapped
-  t.ready.then(() => circle('root', innerWidth, innerHeight, S.lastPtr ? S.lastPtr.x : innerWidth / 2, S.lastPtr ? S.lastPtr.y : innerHeight / 2)).catch(() => {});
+  const p = S.lastPtr; grow(k, p ? p.x : innerWidth / 2, p ? p.y : innerHeight / 2);      // from where you tapped in the search
 }
-// The new theme shows through a circle that grows from x, y until it covers the w by h picture of the page (or of the app in its frame)
-function circle(name: string, w: number, h: number, x: number, y: number) {
-  const r = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-  root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: `::view-transition-new(${name})` });
+// A picture of the old theme lies over the page, which is already in the new one, and goes away. (Showing the new theme as a
+// picture too, as these transitions usually do, makes Safari draw the whole page again for every frame.)
+function under(kind: string, change: () => void) {
+  const name = (v: string) => { root.style.setProperty('view-transition-name', v); };
+  name(''); const t = vt(kind, () => { change(); if (VT_OK) name('none'); });
+  if (!t) name(''); else void t.finished.catch(() => {}).then(() => { if (!S.vtRun || S.vtRun === t) name(''); });
+  return t;
 }
-// In the switcher: from the color you picked, over the app only, so the switcher stays live
-function spread(k: string) {
-  const t = vt('theme', () => wear(k)); if (!t) return;
+// The new theme shows through a round hole that grows from x, y until it covers the screen
+function grow(k: string, x: number, y: number) {
+  const t = under('theme', () => wear(k)); if (!t) return;
+  const w = innerWidth, h = innerHeight, r = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 1, n = 72;
+  const hole = (q: number) => `polygon(evenodd, 0px 0px, ${w}px 0px, ${w}px ${h}px, 0px ${h}px, 0px 0px, ${Array.from({ length: n + 1 }, (_, i) => `${(x + q * Math.cos(i * 2 * Math.PI / n)).toFixed(1)}px ${(y + q * Math.sin(i * 2 * Math.PI / n)).toFixed(1)}px`).join(', ')}, 0px 0px)`;
   t.ready.then(() => {
-    const b = document.body.getBoundingClientRect(), s = b.width / document.body.offsetWidth || 1, d = (dock!.querySelector(`[data-k="${k}"]`) || dock!).getBoundingClientRect();
-    circle('te-app', b.width / s, b.height / s, (d.left + d.width / 2 - b.left) / s, (d.top + d.height / 2 - b.top) / s);
+    const a = root.animate({ clipPath: [hole(0), hole(r)] }, { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards', pseudoElement: '::view-transition-old(root)' });
+    void t.finished.catch(() => {}).then(() => a.cancel());      // (or it would hold its last frame over the next one's picture)
   }).catch(() => {});
 }
 
@@ -150,7 +153,8 @@ function editTheme() {
 function tryTheme(k: string) {
   if (!edit) { const was = currentTheme(); editTheme(); edit!.base = was; edit!.pick = k; wear(k); draw(); return; }
   if (k === edit.pick) return;
-  edit.pick = k; mark(k); buzz(8); center(dock!.querySelector(`[data-k="${k}"]`), false); spread(k);
+  edit.pick = k; mark(k); buzz(8); const d = dock!.querySelector(`[data-k="${k}"]`) || dock!; center(d, false);
+  const b = d.getBoundingClientRect(); grow(k, b.left + b.width / 2, b.top + b.height / 2);
 }
 const ownChanged = (e: Edit) => OWN.filter(x => JSON.stringify(LS.get(x, null)) !== JSON.stringify(e.kept[x]));
 function saveTheme() {
@@ -165,7 +169,7 @@ function cancelTheme() {
   const e = edit; if (!e) return;
   edit = null; if (dock) dock.inert = true;
   const own = ownChanged(e); own.forEach(x => LS.set(x, e.kept[x] ?? (x === KEY ? {} : '')));
-  const t = e.pick !== e.base || own.length ? vt('cancel', () => wear(e.base)) : null;
+  const t = e.pick !== e.base || own.length ? under('cancel', () => wear(e.base)) : null;
   if (t) void t.finished.catch(() => {}).then(() => { if (!edit) shut(); }); else shut();
 }
 // Leaving the page while editing drops your own colors too, like the theme

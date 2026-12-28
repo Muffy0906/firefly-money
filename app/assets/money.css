@@ -1819,8 +1819,7 @@
   }
   /* ---------- View Transitions (a change of theme, or of layout in Settings) ---------- */
   ::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-  html.vt-theme::view-transition-old(root), html.vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-  html.vt-theme::view-transition-group(root) { animation-duration: .52s; }
+  html.vt-theme::view-transition-old(root) { animation: none; mix-blend-mode: normal; }     /* (the hole in it: grow in core/themeedit.ts) */
   /* Printing (or saving as PDF): ink on white whatever the theme, no floating controls, and the coloured dots, bars and fills kept.
      Browsers drop background colours when printing unless told otherwise, and that's what the bars and legend dots are made of;
      Safari also prints a fading SVG gradient as a solid block, so chart fills become a flat tint of their colour (set on the path). */
@@ -4352,11 +4351,7 @@ html.theme-edit .palette-box { max-height: 100%; }
   #themeDock .te-own { gap: 16px; }
   #themeDock .te-own p { flex: 0 1 auto; min-width: 0; line-height: 1.4; }
 }
-/* a new theme spreads over the app's picture alone, so the switcher stays live beside it */
-html.theme-edit:is(.vt-theme, .vt-cancel) { view-transition-name: none; }
-html.theme-edit:is(.vt-theme, .vt-cancel) body { view-transition-name: te-app; clip-path: inset(0 round var(--r-xl)); }
+/* the switcher stays live while a new theme spreads */
 html.theme-edit::view-transition { pointer-events: none; }
-html.theme-edit.vt-theme::view-transition-group(te-app) { animation-duration: .52s; }
-html.theme-edit.vt-theme::view-transition-old(te-app), html.theme-edit.vt-theme::view-transition-new(te-app) { animation: none; mix-blend-mode: normal; }
-html.theme-edit.vt-cancel::view-transition-group(te-app) { animation-duration: .18s; }
+html.vt-cancel::view-transition-old(root) { animation-duration: .18s; mix-blend-mode: normal; }
 @media print { #themeDock, #themeRim { display: none; } }
