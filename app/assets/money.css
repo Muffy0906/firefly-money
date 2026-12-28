@@ -1792,7 +1792,7 @@
     html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     *, *::before, *::after { -webkit-print-color-adjust: exact; print-color-adjust: exact; text-shadow: none !important; }
     html { --edge: 0px !important; }
-    .skip, .side, .head .actions, .toolbar, .drawer, .scrim, .toast, .undo, .tabbar, .fab, .search-btn, .demo-badge, .tip, .ptr, .offline, .saved-reports, .save-report { display: none !important; }
+    .skip, .side, .head .actions, .toolbar, .drawer, .scrim, .toast, .undo, .tabwrap, .tabbar, .fab, .search-btn, .demo-badge, .tip, .ptr, .offline, .saved-reports, .save-report { display: none !important; }
     .app { display: block; }
     main, main#view { padding: 14mm 12mm !important; max-width: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     :is(.panel, .kpi, .insight, .extra, .split, .dash-bar, .daycards tbody.day) { box-shadow: none !important; animation: none !important; }
