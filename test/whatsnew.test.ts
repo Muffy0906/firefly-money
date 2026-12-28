@@ -97,3 +97,24 @@ describe('What\'s new in 3.0.1', () => {
     await stopApp();
   }, 60000);
 });
+
+describe('A quiet release (3.0.2)', () => {
+  const d = () => document.getElementById('whatsNew') as HTMLDialogElement;
+  beforeAll(async () => { await startApp(); document.head.insertAdjacentHTML('beforeend', '<meta name="money-version" content="v3.0.2">'); window.MONEY_RETURNING = true; }, 60000);
+  afterAll(async () => { document.querySelector('meta[name="money-version"]')?.remove(); window.MONEY_RETURNING = false; await stopApp(); });
+
+  it('stays closed for someone who has seen the release before it', async () => {
+    localStorage.setItem('money.seenVersion', '"3.0.1"');
+    App.whatsNew();
+    await new Promise(r => setTimeout(r, 1200));
+    expect(d().open).toBeFalsy();
+    expect(localStorage.getItem('money.seenVersion')).toBe('"3.0.2"');
+  });
+  it('still shows the last highlights to someone who missed them', async () => {
+    localStorage.setItem('money.seenVersion', '"2.9.0"');
+    App.whatsNew();
+    await until(() => d().open, 'What’s new');
+    expect(text(d())).toContain('Money 3.0.1');
+    d().close();
+  });
+});

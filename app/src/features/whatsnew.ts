@@ -145,6 +145,9 @@ const NOTES: Record<string, Notes> = {
   ] },
 };
 const cmpVer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+// Small releases that don't pop up by themselves: they show the highlights of the release before them, and only to
+// someone who hasn't seen those yet
+const QUIET = new Set(['3.0.2']);
 // The version this build is: from the stamp when it has one, otherwise the newest release with notes
 export function appVersion(stamp: string) {
   const m = /^v?(\d+\.\d+\.\d+)\b/.exec(stamp.trim());
@@ -157,21 +160,23 @@ const svg = (k: string) => html`<svg viewBox="0 0 24 24" fill="none" stroke="cur
 function returning() { return !!window.MONEY_RETURNING || !!S.bootStale; }
 // Called once the app is on screen (showApp). Settings → About opens it again with force.
 function whatsNew(force?: boolean) {
-  const ver = appVersion(stamp()), notes = NOTES[ver];
+  const ver = appVersion(stamp()), quiet = QUIET.has(ver);
+  const of = quiet ? Object.keys(NOTES).filter(v => cmpVer(v, ver) < 0).sort(cmpVer).pop()! : ver, notes = NOTES[of];
   if (!force) {
     if (LS.get('seenVersion', '') === ver) return;
     if (window.MONEY_NO_WHATSNEW) return;
-    if (window.MONEY_DEMO || !returning()) { LS.set('seenVersion', ver); return; }
+    const seen = LS.get('seenVersion', '');
+    if (window.MONEY_DEMO || !returning() || (quiet && seen && cmpVer(seen, of) >= 0)) { LS.set('seenVersion', ver); return; }
   }
   // Let the page draw first, and don't cover a form or a confirm box that's already open
   setTimeout(() => {
     const d = el<HTMLDialogElement>('whatsNew');
     if (!d || d.open) return;
     if (!force && (el('drawer').classList.contains('open') || el<HTMLDialogElement>('confirm').open || document.hidden)) return;
-    const show = notes && 'show' in notes ? notes.show : null, name = html`What’s new in Money ${ver}`;
+    const show = notes && 'show' in notes ? notes.show : null, name = html`What’s new in Money ${of}`;
     const close = html`<button type="button" class="round wn-x${show ? ' wn-soft' : ''}" aria-label="Close" data-onclick="App.whatsNewClose()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
     const body = show ? html`<div class="wn-scroll">${hero(show, name, close, currentTheme().startsWith('soft'))}${tiles({ ...show, tiles: show.tiles.map(t => t.pic === 'focus' && focusOn() ? { ...t, act: undefined } : t) })}</div>`
-      : html`<header><div><div class="eyebrow">What’s new</div><h3 id="wnTitle">Money ${ver}</h3></div>${close}</header>
+      : html`<header><div><div class="eyebrow">What’s new</div><h3 id="wnTitle">Money ${of}</h3></div>${close}</header>
 <p class="wn-lead">${notes && 'lead' in notes ? notes.lead : 'This update brings fixes and smaller improvements. The release notes have the details.'}</p>
 ${notes && 'items' in notes ? html`<ul class="wn-list">${htmlList(notes.items.map(([ic, t, s]) => html`<li><span class="wn-ic">${svg(ic)}</span><div><strong>${t}</strong><span>${s}</span></div></li>`))}</ul>` : ''}`;
     d.classList.toggle('wn-show', !!show);
