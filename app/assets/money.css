@@ -83,6 +83,7 @@
     --n-up: 8px 8px 18px rgba(8, 10, 14, .55), -6px -6px 16px rgba(255, 255, 255, .035); --n-in: inset 5px 5px 11px rgba(8, 10, 14, .6), inset -4px -4px 10px rgba(255, 255, 255, .03);
     --hero-grad: linear-gradient(90deg, #f4694a, #f89c7c); --shadow: var(--n-up); color-scheme: dark; }
   html[data-theme="neumorph"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .login form, .dash-bar, .side, .tabbar) { background: var(--panel); border-color: transparent; border-radius: calc(20px * var(--rs, 1)); box-shadow: var(--n-up); }
+  html[data-theme="neumorph"] .tabbar { border-color: rgba(255, 255, 255, .09); }     /* the bar is the page's colour: its edge keeps it apart */
   html[data-theme="neumorph"] :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: #20242e; border-color: transparent; border-radius: calc(20px * var(--rs, 1)); box-shadow: 14px 14px 34px rgba(5, 6, 9, .7), -6px -6px 18px rgba(255, 255, 255, .03); }
   html[data-theme="neumorph"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .seg, .tabs) { background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--n-in); }
   html[data-theme="neumorph"] textarea:not([type]) { border-radius: 20px; }
@@ -1402,8 +1403,7 @@
   html[data-theme="glass"] .palette-box { background: var(--glass), rgba(14, 11, 30, .94); }   /* the page behind must not show through the results */
   html[data-theme="glass"] .drawer { box-shadow: var(--glass-edge), -20px 0 80px rgba(0, 0, 0, .5); }
   html[data-theme="glass"] .drawer footer { background: transparent; border-top-color: rgba(255, 255, 255, .1); }
-  html[data-theme="glass"] .tabbar { background: rgba(14, 11, 30, .55); border-top-color: rgba(255, 255, 255, .12);
-    -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
+  html[data-theme="glass"] .tabbar { background: rgba(14, 11, 30, .96); border-top-color: rgba(255, 255, 255, .12); }
   html[data-theme="glass"] :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .btn, .round, .wctl button) {
     background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .15); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
   html[data-theme="glass"] select option { background: #16122e; }
@@ -1481,8 +1481,10 @@
   html[data-theme="carbon"] .nav a.on::before { display: none; }
   /* How far the phone's bar sits off the bottom: low in the home indicator's strip on a phone that has one */
   :root { --tb: max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px)); }
+  /* No theme blurs behind the bar (no backdrop-filter): Chrome on a computer lets the blur past the mask and fills the gaps
+     around the +. The bars are nearly solid instead */
   .tabbar { left: 8px; right: 8px; bottom: var(--tb); padding: 12px; border: 1px solid var(--line); border-radius: var(--r-pill); align-items: center;
-    background: color-mix(in srgb, var(--panel) 84%, transparent); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); }
+    background: color-mix(in srgb, var(--panel) 96%, transparent); box-shadow: var(--shadow); }
   .tabbar :is(a, button) { position: relative; z-index: 1; }
   .tabbar :is(a, button.more) { border-radius: var(--r-pill); justify-content: center; gap: 2px; padding: 0 12px; margin: 0; line-height: 14px; }
   /* A label shows only with this room beside it inside the highlight (fitTabs in phone.ts), measured bold so it is the same on every page */
@@ -1573,8 +1575,7 @@
     -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%); }
   html[data-theme="frosted"] .nav a.on { background: #fff; color: var(--text); box-shadow: 0 4px 14px rgba(70, 40, 20, .14); }
   /* floating glass tab bar on phones, a white pill on the current tab */
-  html[data-theme="frosted"] .tabbar { background: rgba(255, 250, 244, .55); border: 1px solid rgba(255, 255, 255, .7); box-shadow: var(--frost-edge), 0 14px 40px rgba(60, 35, 15, .22);
-    -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
+  html[data-theme="frosted"] .tabbar { background: rgba(255, 250, 244, .96); border: 1px solid rgba(255, 255, 255, .7); box-shadow: var(--frost-edge), 0 14px 40px rgba(60, 35, 15, .22); }
   html[data-theme="frosted"] .tabbar :is(a, button.more) { color: #5d5249; }
   html[data-theme="frosted"] .tabbar :is(a, button.more).on { color: var(--text); }
   html[data-theme="frosted"] .tab-pill { background: #fff; box-shadow: 0 3px 12px rgba(70, 40, 20, .16); }
@@ -1637,7 +1638,7 @@
   html[data-theme="frosted"][data-scene="night"] :is(.tbl.feed td) { background: rgba(29, 24, 40, .45); border-color: rgba(255, 255, 255, .08); }
   html[data-theme="frosted"][data-scene="night"] .tbl.feed tr.dayhead div { background: rgba(26, 21, 36, .7); }
   html[data-theme="frosted"][data-scene="night"] .side { background: rgba(26, 21, 36, .5); border-color: rgba(255, 255, 255, .14); }
-  html[data-theme="frosted"][data-scene="night"] .tabbar { background: rgba(26, 21, 36, .8); border-color: rgba(255, 255, 255, .14); }
+  html[data-theme="frosted"][data-scene="night"] .tabbar { background: rgba(26, 21, 36, .96); border-color: rgba(255, 255, 255, .14); }
   html[data-theme="frosted"][data-scene="night"] .tabbar :is(a, button.more) { color: var(--muted); }
   html[data-theme="frosted"][data-scene="night"] :is(.tab-pill, .nav a.on) { background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
   html[data-theme="frosted"][data-scene="night"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--text); }
@@ -1685,8 +1686,7 @@
   html[data-theme="spatial"] :is(.tab-pill, .nav a.on) { background: rgba(255, 255, 255, .18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
   html[data-theme="spatial"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--text); }
   /* floating bottom pill nav on phones */
-  html[data-theme="spatial"] .tabbar { background: rgba(52, 61, 75, .78); border: 1px solid rgba(255, 255, 255, .2); box-shadow: var(--frost-edge), 0 16px 44px rgba(6, 10, 18, .45);
-    -webkit-backdrop-filter: blur(32px) saturate(150%); backdrop-filter: blur(32px) saturate(150%); }
+  html[data-theme="spatial"] .tabbar { background: rgba(52, 61, 75, .96); border: 1px solid rgba(255, 255, 255, .2); box-shadow: var(--frost-edge), 0 16px 44px rgba(6, 10, 18, .45); }
   html[data-theme="spatial"] .tabbar :is(a, button.more) { color: var(--muted); }
   /* ---------- Theme: Matte glass (Storm Grey page 60%, Matte Black layered cards 30%, Safety Orange accent 10%; low-gloss, soft blur, stacked depth; all CSS, works offline) ---------- */
   html[data-theme="matte"] { --bg: #292c32; --panel: rgba(14, 15, 17, .72); --line: rgba(255, 255, 255, .08); --text: #eceef1; --muted: #b4bac4; --faint: rgba(255, 255, 255, .05);
@@ -1727,8 +1727,7 @@
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   html[data-theme="matte"] :is(.tab-pill, .nav a.on) { background: rgba(255, 95, 0, .16); box-shadow: inset 0 0 0 1px rgba(255, 95, 0, .35); }
   html[data-theme="matte"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
-  html[data-theme="matte"] .tabbar { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0)), rgba(16, 17, 20, .86); border: 1px solid rgba(255, 255, 255, .08); box-shadow: var(--glass-lift);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  html[data-theme="matte"] .tabbar { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0)), rgba(16, 17, 20, .96); border: 1px solid rgba(255, 255, 255, .08); box-shadow: var(--glass-lift); }
   html[data-theme="matte"] .tabbar :is(a, button.more) { color: var(--muted); }
   html[data-theme="matte"] .tabbar :is(a, button.more).on { color: var(--accent); }
   /* Both glass themes: what's behind a card is only soft light (no card overlaps another), so a live blur under every card
@@ -3036,8 +3035,7 @@ html[data-theme="polar"] .side { background: var(--p-side); border: 1px solid va
 html[data-theme="polar"] :is(.tab-pill, .nav a.on) { background: rgba(228, 0, 43, .1); box-shadow: inset 0 0 0 1px rgba(228, 0, 43, .3); }
 html[data-theme="polar"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: var(--accent); }
 html[data-theme="polar"][data-ink="light"] :is(.tabbar :is(a, button.more).on, .nav a.on) { color: color-mix(in srgb, var(--accent) 55%, #fff); }
-html[data-theme="polar"] .tabbar { background: var(--p-tab); border: 1px solid var(--p-edge); box-shadow: 0 0 0 1px var(--p-ring), 0 12px 32px var(--p-sh);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html[data-theme="polar"] .tabbar { background: linear-gradient(var(--p-tab), var(--p-tab)), var(--bg); border: 1px solid var(--p-edge); box-shadow: 0 0 0 1px var(--p-ring), 0 12px 32px var(--p-sh); }
 html[data-theme="polar"] .opill { background: var(--accent); }
 @media (max-width: 900px) { html[data-theme="polar"] .tbl.feed tr.dayhead div { background: var(--p-head); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 html[data-theme="polar"] :is(.panel, .daycards tbody.day, .daycards > .center-empty, .kpi, .insight, .extra, .split, .dash-bar) { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -3655,6 +3653,7 @@ html:not(#_) .head .actions > .vsw button { height: auto; min-height: 0; padding
 /* ---------- A background that flips a theme from light to dark or back (themevars.ts sets data-ink and the --text, --panel, --line and --faint colours it works out). The themes draw their glass in fixed light or dark shades, so those are redrawn from the worked-out colours. Polar glass has its own variables for this. ---------- */
 html[data-ink]:not([data-theme="polar"]) :is(.drawer, dialog, .calpop, .pickpop, .palette-box, .bulkbar, .ff-pop) { background: color-mix(in srgb, var(--panel) 94%, transparent); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) :is(.tabbar, .side) { background: color-mix(in srgb, var(--panel) 82%, transparent); border-color: var(--line); }
+html[data-ink]:not([data-theme="polar"]) .tabbar { background: color-mix(in srgb, var(--panel) 96%, transparent); }
 html[data-ink]:not([data-theme="polar"]) :is(input[type=text], input[type=number], input[type=date], input[type=password], input[type=search], select, textarea, .round, .wctl button, .btn, .seg, .tabs) { background: var(--faint); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) :is(.tbl.feed td) { background: color-mix(in srgb, var(--panel) 55%, transparent); border-color: var(--line); }
 html[data-ink]:not([data-theme="polar"]) .tbl.feed tr.dayhead div { background: var(--panel); }
@@ -3861,27 +3860,28 @@ html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
 }
 
 /* phone bar: lighter than the page with a deep shadow */
-/* Solid, so it has no blur: Chrome on a computer lets a blur past the mask and fills the gaps around the + */
-html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-theme="soft"][data-ink] .tabbar { background: var(--panel); }
+html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); }
 html[data-theme="soft"] .tabbar :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; }
 html[data-theme="soft"] .tabbar :is(a, button.more).on { color: var(--text); font-weight: 600; }
-/* Its shadow is drawn under it by the box around it: the bar's mask cuts off its own, and iPhones drop a filter's.
+:root { --bar-sh: rgba(0, 0, 0, .4); --bar-sh2: rgba(0, 0, 0, .22); --bar-end: 37px; --bar-tip: 14px; }     /* (the shadow boxes take the shape of the halves) */
+html[data-theme="soft"] { --bar-sh: rgba(25, 38, 60, .6); --bar-sh2: rgba(25, 38, 60, .35); }
+/* In every theme the bar's shadow is drawn under it by the box around it: the bar's mask cuts off its own, and iPhones drop a filter's.
    Two box shadows under the halves and a soft disc under the +; folded away, the corner + carries its own */
 @media (max-width: 900px) {
-  html[data-theme="soft"] .tabwrap { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tb) + 110px); z-index: 16; pointer-events: none; }
-  html[data-theme="soft"] .tabshade { position: absolute; left: calc(50% - 60px); bottom: calc(var(--tb) - 31px); width: 120px; height: 120px; background: radial-gradient(circle closest-side, rgba(25, 38, 60, .6) 55%, transparent); }
-  html[data-theme="soft"] .tabwrap::before, html[data-theme="soft"] .tabwrap::after { content: ""; position: absolute; bottom: var(--tb); height: 74px; box-shadow: 0 10px 28px rgba(25, 38, 60, .6), 0 0 12px rgba(25, 38, 60, .35); }
-  html[data-theme="soft"] .tabwrap::before { left: 8px; right: calc(50% + 44px); border-radius: 37px 14px 14px 37px; }
-  html[data-theme="soft"] .tabwrap::after { right: 8px; left: calc(50% + 44px); border-radius: 14px 37px 37px 14px; }
-  html[data-theme="soft"] .tabwrap > .tabbar:not(.mini) { pointer-events: auto; }
+  .tabwrap { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tb) + 110px); z-index: 16; pointer-events: none; }
+  .tabshade { position: absolute; left: calc(50% - 60px); bottom: calc(var(--tb) - 31px); width: 120px; height: 120px; background: radial-gradient(circle closest-side, var(--bar-sh) 55%, transparent); }
+  .tabwrap::before, .tabwrap::after { content: ""; position: absolute; bottom: var(--tb); height: 74px; box-shadow: 0 10px 28px var(--bar-sh), 0 0 12px var(--bar-sh2); }
+  .tabwrap::before { left: 8px; right: calc(50% + 44px); border-radius: var(--bar-end) var(--bar-tip) var(--bar-tip) var(--bar-end); }
+  .tabwrap::after { right: 8px; left: calc(50% + 44px); border-radius: var(--bar-tip) var(--bar-end) var(--bar-end) var(--bar-tip); }
+  .tabwrap > .tabbar:not(.mini) { pointer-events: auto; }
   html[data-theme="soft"] .fab.on { box-shadow: 0 8px 20px rgba(25, 38, 60, .5) !important; }
-  html[data-theme="soft"] .tabshade, html[data-theme="soft"] .tabwrap::before, html[data-theme="soft"] .tabwrap::after { transition: opacity .16s ease calc(var(--fold) - .16s); }
-  html[data-theme="soft"] .tabwrap:has(> .mini) > .tabshade, html[data-theme="soft"] .tabwrap:has(> .mini)::before, html[data-theme="soft"] .tabwrap:has(> .mini)::after { opacity: 0; transition: opacity .14s ease; }
+  .tabshade, .tabwrap::before, .tabwrap::after { transition: opacity .16s ease calc(var(--fold) - .16s); }
+  .tabwrap:has(> .mini) > .tabshade, .tabwrap:has(> .mini)::before, .tabwrap:has(> .mini)::after { opacity: 0; transition: opacity .14s ease; }
+  html.native-tabs .tabwrap { display: none; }
   /* gone with the bar: hidden, or under a story */
-  html[data-theme="soft"] .tabwrap:has(> [hidden]), html[data-theme="soft"].has-story .tabwrap { visibility: hidden; }
+  .tabwrap:has(> [hidden]), html.has-story .tabwrap { visibility: hidden; }
 }
-@media (max-width: 389px) { html[data-theme="soft"] .tabwrap::before { left: 6px; } html[data-theme="soft"] .tabwrap::after { right: 6px; } }
+@media (max-width: 389px) { .tabwrap::before { left: 6px; } .tabwrap::after { right: 6px; } }
 
 /* page head */
 html[data-theme="soft"] :is(h1, h2, h3, .big, .kpi .val, .total, .stat-v, .brand) { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }
@@ -3974,8 +3974,7 @@ html[data-theme="soft"][data-tone="dark"] .wn-stage { box-shadow: var(--up); }
 /* an empty checkbox is as dark as the page round it: a quiet ring shows where it is */
 html[data-theme="soft"][data-tone="dark"] input[type=checkbox]:not([role=switch], :checked) { box-shadow: var(--in-s), 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent); }
 @media (max-width: 900px) {
-  html[data-theme="soft"][data-tone="dark"] .tabshade { background: radial-gradient(circle closest-side, rgba(5, 8, 13, .7) 55%, transparent); }
-  html[data-theme="soft"][data-tone="dark"] .tabwrap::before, html[data-theme="soft"][data-tone="dark"] .tabwrap::after { box-shadow: 0 10px 28px rgba(5, 8, 13, .7), 0 0 12px rgba(5, 8, 13, .45); }
+  html[data-theme="soft"][data-tone="dark"] { --bar-sh: rgba(5, 8, 13, .7); --bar-sh2: rgba(5, 8, 13, .45); }
   html[data-theme="soft"][data-tone="dark"] .fab.on { box-shadow: 0 8px 20px rgba(5, 8, 13, .6) !important; }
 }
 

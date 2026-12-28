@@ -59,7 +59,7 @@ describe('Spatial glass theme', () => {
     expect(b).toContain('--radius: calc(20px * var(--rs))');
     expect(css).toMatch(/html\[data-theme="spatial"\] body::after \{[^}]*radial-gradient/);
     expect(css).not.toMatch(/html\[data-theme="spatial"\][^{]*\{[^}]*url\(/);
-    expect(css).toMatch(/html\[data-theme="spatial"\] \.tabbar \{[^}]*backdrop-filter: blur/);
+    expect(css).toMatch(/html\[data-theme="spatial"\] \.tabbar \{[^}]*background/);
     expect(css).toMatch(/html\[data-theme="spatial"\] :is\(\.panel[^{]*\{[^}]*border-radius: calc\(20px \* var\(--rs\)\)/);
   });
 });
@@ -83,7 +83,7 @@ describe('Matte glass theme', () => {
     expect(css).toMatch(/html\[data-theme="matte"\] :is\(\.panel[^{]*\{[^}]*var\(--glass-lift\)/);
     expect(css).toMatch(/html\[data-theme="matte"\] body::after \{[^}]*radial-gradient/);
     expect(css).not.toMatch(/html\[data-theme="matte"\][^{]*\{[^}]*url\(/);
-    expect(css).toMatch(/html\[data-theme="matte"\] \.tabbar \{[^}]*backdrop-filter: blur\(\d+px\)/);
+    expect(css).toMatch(/html\[data-theme="matte"\] \.tabbar \{[^}]*background/);
     expect(css).toMatch(/\[data-theme="matte"\]\) :is\(\.panel[^{]*\{ -webkit-backdrop-filter: none/);
   });
 });
@@ -106,7 +106,7 @@ describe('Polar glass theme', () => {
   it('has frosted blue cards, a CSS-only backdrop, and no blur under cards', () => {
     expect(css).toMatch(/html\[data-theme="polar"\] body::after \{[^}]*radial-gradient/);
     expect(css).not.toMatch(/html\[data-theme="polar"\][^{]*\{[^}]*url\(/);
-    expect(css).toMatch(/html\[data-theme="polar"\] \.tabbar \{[^}]*backdrop-filter: blur/);
+    expect(css).toMatch(/html\[data-theme="polar"\] \.tabbar \{[^}]*background/);
     expect(css).toMatch(/html\[data-theme="polar"\] :is\(\.panel[^{]*\{ -webkit-backdrop-filter: none/);
   });
 });
