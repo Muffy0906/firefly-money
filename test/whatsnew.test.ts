@@ -15,9 +15,9 @@ describe('appVersion', () => {
     expect(appVersion('v2.2.0-beta.1 (abc1234 · 2026-12-01)')).toBe('2.2.0');
   });
   it('falls back to the newest release with notes for main and local builds', () => {
-    expect(appVersion('c78fd51 · 2026-10-29')).toBe('3.0.0');
-    expect(appVersion('${MONEY_VERSION}')).toBe('3.0.0');
-    expect(appVersion('')).toBe('3.0.0');
+    expect(appVersion('c78fd51 · 2026-10-29')).toBe('3.0.1');
+    expect(appVersion('${MONEY_VERSION}')).toBe('3.0.1');
+    expect(appVersion('')).toBe('3.0.1');
   });
 });
 
@@ -40,6 +40,8 @@ describe('What\'s new in 3.0, with its pictures', () => {
   const news = () => document.getElementById('whatsNew') as HTMLDialogElement;
   const openNews = async () => { App.whatsNew(true); await until(() => news().open, 'What’s new'); await new Promise(r => setTimeout(r)); };      // (its buttons work a moment after)
   beforeAll(async () => { await startApp(); await import('../app/src/core/events'); await import('../app/src/core/login'); }, 60000);
+  beforeAll(() => { document.head.insertAdjacentHTML('beforeend', '<meta name="money-version" content="v3.0.0">'); });
+  afterAll(() => { document.querySelector('meta[name="money-version"]')?.remove(); });
   beforeEach(freshApp);
   afterEach(() => { news().close(); App.cancelTheme(); });
   afterAll(stopApp);
@@ -80,4 +82,18 @@ describe('What\'s new in 3.0, with its pictures', () => {
     expect(texts.length).toBeGreaterThan(30);
     for (const words of [es, de, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
   });
+});
+
+describe('What\'s new in 3.0.1', () => {
+  it('has every one of its texts in every language', async () => {
+    await startApp();
+    App.whatsNew(true);
+    const d = document.getElementById('whatsNew') as HTMLDialogElement;
+    await until(() => d.open, 'What’s new');
+    const texts = [...d.querySelectorAll('.wn-lead, .wn-list strong, .wn-list li div span')].map(n => text(n));
+    d.close();
+    expect(texts.length).toBe(15);
+    for (const words of [es, de, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
+    await stopApp();
+  }, 60000);
 });

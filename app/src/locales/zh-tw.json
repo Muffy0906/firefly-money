@@ -4236,5 +4236,20 @@
   "The app uses this tag, so its name stays.": "應用程式會用到此標籤，因此名稱保持不變。",
   "Its transactions keep it under the new name. Check any rule that uses the old one.": "相關交易會沿用新名稱。請檢查使用舊名稱的規則。",
   "Tag saved": "標籤已儲存",
-  "Give the tag a name.": "請為標籤命名。"
+  "Give the tag a name.": "請為標籤命名。",
+  "Soft gets a dark version, reports can follow a category over time, and a round of fixes.": "柔和主題有了深色版，報表可以依時間追蹤某個分類，還有一批修正。",
+  "Soft, now in dark": "柔和主題，現在有深色版",
+  "Choose Auto, Light or Dark for the Soft theme. Auto follows your device.": "柔和主題可選自動、淺色或深色。自動會跟隨您的裝置。",
+  "Reports over time": "依時間看報表",
+  "See a category or tag month by month, as bars or a line, compare up to five, and pick This quarter or Last quarter.": "按月查看某個分類或標籤，以長條圖或折線圖顯示，最多比較五項，並可選擇本季或上季。",
+  "Faster entry": "記帳更快",
+  "Set a piggy bank on a transfer, use Make this repeat, edit tags, and tap a quick add chip to correct it.": "為轉帳設定存錢筒、將交易設為重複、編輯標籤，點按快速新增中的項目即可更正。",
+  "Tidier pages": "頁面更整潔",
+  "Alerts sit in one row with Needs attention, Bills is denser on phones, and Timeline runs sideways on wide screens.": "提醒與需要注意的事項合併為一行，手機上的帳單頁更緊湊，寬螢幕上的時間軸改為橫向排列。",
+  "On your phone": "手機體驗",
+  "Haptics work on iPhone, and Settings shows when and where your settings last synced.": "iPhone 上現在有觸覺回饋，設定中會顯示上次同步的時間和裝置。",
+  "Fixes": "修正",
+  "Describe it and filing by habit are steadier, search in Transactions keeps its width, and report cards line up.": "描述輸入和依習慣歸檔更穩定，交易頁的搜尋框維持寬度，報表卡片對齊。",
+  "Clearer chart colors": "圖表顏色更清楚",
+  "Charts that compare things use colors that are easy to tell apart, and each category keeps its color everywhere.": "比較類圖表使用容易分辨的顏色，每個分類在各處維持同一顏色。"
 }
