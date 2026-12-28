@@ -2,11 +2,11 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin } from '../core/auth';
-import { App, S, arr, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type Period, viewPeriod, spentSum } from '../core/base';
+import { App, S, arr, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type Period, viewPeriod, spentSum, type Field } from '../core/base';
 import { inPrimary, isForeign } from '../core/fx';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, emptyState } from '../core/dom';
-import { invalidate, lists, type Lists } from '../core/lists';
+import { invalidate, lists, type Lists, budgetOrder } from '../core/lists';
 import { VIEWS, hashWith, route } from '../core/router';
 import { budgetsLessRefunds, insight, refundsIn } from '../features/refunds';
 import { pairBars, ring } from '../features/charts';
@@ -132,7 +132,7 @@ VIEWS.budgets = async (r, paint) => {
   const limits = lims || {}, noAmounts = !lims;      // noAmounts: not in yet
   const available = arr(avail).reduce((s, x) => s + inPrimary(x.attributes.amount, x.attributes.currency_code), 0);
   const showInactive = r.q.inactive === '1';
-  const bs = arr(res).map(b => normBudget(b, limits));
+  const bs = budgetOrder(arr(res)).map(b => normBudget(b, limits));
   const visible = bs.filter(b => b.active || showInactive), t = todayIso(), alertPct = budgetAlert();
   // Customize: the order, the today marker, and a chart of the month above the list
   const sort = pageOpt('budgets', 'sort'), usedOf = (b: typeof bs[0]) => b.lim && b.lim.amount ? b.spent / b.lim.amount : -1, leftOf = (b: typeof bs[0]) => b.lim ? b.lim.amount - b.spent : -Infinity;
@@ -288,12 +288,20 @@ async function budgetForm(id?: string) {
       })()
       }<label>Notes<textarea id="b-notes" rows="3">${
       b ? b.notes : ''}</textarea></label>${
+      b && L.budgets.length > 1 ? html`<label>Position in the list<input type="number" step="1" min="1" max="${L.budgets.length}" id="b-order" value="${L.budgets.indexOf(b) + 1}"></label>` : ''}${
       id ? html`<label class="check"><input type="checkbox" id="b-active"${b!.active ? ' checked' : ''}> Active</label>` : ''
       }<button type="submit" hidden></button></form>`,
     html`${
       id ? html`<button class="btn danger" data-onclick="App.deleteThing('budgets','${id}','budget')">Delete</button>` : ''
       }<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="budSave" data-onclick="App.submit('budForm')">${
       id ? 'Save' : 'Create budget'}</button>`);
+}
+// The place typed under Edit: the others keep their order around it
+function placeBudget(id: string) {
+  const ids = (S.lists?.budgets || []).map(b => b.id), from = ids.indexOf(id), to = parseInt(el<Field>('b-order')?.value, 10) - 1;
+  if (from < 0 || !(to >= 0) || to === from) return;
+  ids.splice(from, 1); ids.splice(to, 0, id);
+  LS.set('budgetOrder', ids);
 }
 async function saveBudget() {
   const id = S.form.id, name = el<HTMLInputElement>('b-name').value.trim();
@@ -304,7 +312,7 @@ async function saveBudget() {
     if (auto !== 'none' && !(autoAmt > 0)) throw new Error('Set the monthly amount for the auto-budget.');
     body.auto_budget_type = auto;
     if (auto !== 'none') { body.auto_budget_amount = String(autoAmt); body.auto_budget_period = el<HTMLSelectElement>('b-autoper').value; body.auto_budget_currency_code = S.currency; }
-    if (id) { body.active = el<HTMLInputElement>('b-active').checked; await api('/budgets/' + id, { method: 'PUT', body }); }
+    if (id) { body.active = el<HTMLInputElement>('b-active').checked; await api('/budgets/' + id, { method: 'PUT', body }); placeBudget(String(id)); }
     else {
       const res = await api('/budgets', { method: 'POST', body: { ...body, active: true } });
       const amt = num(el<HTMLInputElement>('b-amount').value), cur = monthRange(S.y, S.m);

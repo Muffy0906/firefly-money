@@ -9,6 +9,7 @@ export type Account = {
   id: string, name: string, type: string, role: string, active: boolean, balance: number, debt: number, opening: number,
   liabType: string, direction: string, interest: string, interestPeriod: string, paymentDate: string, number: string, notes: string, currency: string,
   netWorth: boolean, openingDate: string, plan: Plan | null,
+  iban: string, bic: string, virtual: string, lat: number | null, lng: number | null, order: number,
   // An account in another currency: balance, debt and opening above are in the main currency so every total can add
   // them (core/fx.ts), and nat has them as Firefly keeps them, for the account's own rows and its form.
   // unconv: there's no rate (or converting is off), so the three are 0 and totals leave the account out.
@@ -33,7 +34,8 @@ export function normAccount(a: FFAccount): Account {
     balance: own.balance, debt: own.debt,
     opening: own.opening, ...(foreign ? { nat, unconv } : {}), liabType: t.liability_type || '', direction: t.liability_direction || '', interest: t.interest || '', interestPeriod: t.interest_period || '',
     paymentDate: t.monthly_payment_date || '', number: t.account_number || '', notes: t.notes || '', currency: t.currency_code || '',
-    netWorth: t.include_net_worth !== false, openingDate: t.opening_balance_date || '', plan: foreign && plan ? (unconv ? null : { ...plan, amount: convertToPrimary(plan.amount, code) || 0 }) : plan,
+    netWorth: t.include_net_worth !== false, openingDate: t.opening_balance_date || '',
+    iban: t.iban || '', bic: t.bic || '', virtual: num(t.virtual_balance) ? String(num(t.virtual_balance)) : '', lat: t.latitude != null && t.latitude !== '' ? Number(t.latitude) : null, lng: t.longitude != null && t.longitude !== '' ? Number(t.longitude) : null, order: num(t.order), plan: foreign && plan ? (unconv ? null : { ...plan, amount: convertToPrimary(plan.amount, code) || 0 }) : plan,
   };
 }
 // A loan's planned monthly payment lives in its Firefly notes as one line, e.g.
@@ -53,6 +55,13 @@ export function withPlan(notes: string | null | undefined, p: PlanInput | null, 
 }
 export const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 export const planText = (p: PlanInput | null, code = '') => p && p.amount > 0 ? moneyIn(p.amount, code) + '/month' + (p.day ? ' on the ' + ordinal(p.day) : '') + (p.from ? ' from ' + p.from : '') : '';
+// The order budgets are shown in: yours, set under a budget's Edit, else Firefly's. Firefly's API can't save one.
+export function budgetOrder<T extends { id: string | number }>(list: T[]): T[] {
+  const mine = (LS.get('budgetOrder', []) as string[]).map(String);
+  if (!mine.length) return list;
+  const at = (b: T) => { const i = mine.indexOf(String(b.id)); return i < 0 ? mine.length : i; };
+  return [...list].sort((a, b) => at(a) - at(b));
+}
 export const isAsset = (a: Pick<Account, 'type'>) => a.type === 'asset';
 export const isCard = (a: Pick<Account, 'type' | 'role'>) => a.type === 'asset' && a.role === 'ccAsset';
 export const isLiab = (a: Pick<Account, 'type'>) => a.type.startsWith('liab') || ['loan', 'debt', 'mortgage'].includes(a.type);
@@ -109,7 +118,7 @@ async function loadLists(): Promise<Lists> {
     expense: acc.filter(a => a.type === 'expense'),
     revenue: acc.filter(a => a.type === 'revenue'),
     categories: categories.map(c => ({ id: String(c.id), name: c.attributes.name, notes: c.attributes.notes || '' })).sort((a, b) => a.name.localeCompare(b.name)),
-    budgets: budgets.map(b => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false, notes: b.attributes.notes || '' })),
+    budgets: budgetOrder(budgets).map(b => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false, notes: b.attributes.notes || '' })),
     bills: bills.map(b => ({ id: String(b.id), name: b.attributes.name, active: b.attributes.active !== false })),
     tags: tags.map(t => ({ id: String(t.id), name: t.attributes.tag })).sort((a, b) => a.name.localeCompare(b.name)),
     currencies: cur,

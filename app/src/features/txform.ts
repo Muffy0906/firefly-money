@@ -5,7 +5,7 @@ import { App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num,
 import { LS, fmtSize, lookedAt } from '../core/helpers';
 import { BUZZ_SAVE, buzz } from '../core/haptics';
 import { closeDrawer, confirmBox, drawerDirty, emptyState, formError, icon, openDrawer, opt, toast } from '../core/dom';
-import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative } from '../core/feed';
+import { type Group, amtInner, avatarHtml, normGroup, payeeOf, signed, signedNative, DATE_KEYS, type DateKey } from '../core/feed';
 import { hoursText, lensOn } from '../core/worklens';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists } from '../core/lists';
 import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
@@ -21,8 +21,8 @@ import type { At, FFGroup, FFPiggy, FFSplit, One } from '../core/firefly';
 // The transaction form's state (S.form while it's open). Fields hold what the inputs hold, as text.
 export type SplitForm = { jid: string, description: string, amount: string, counter: string, category: string, budget: string, bill: string,
   tags: string, notes: string, location: string, fa: string, fc: string, orig: Partial<Record<string, string>>,
-  auto?: boolean, taxed?: string, piggy?: string };      // piggy: a new transfer also counts in this piggy bank; auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
-export type TxForm = { id: string, type: string, date: string, fullDate?: string, title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
+  auto?: boolean, taxed?: string, piggy?: string } & Partial<Record<DateKey, string>>;      // piggy: a new transfer also counts in this piggy bank; auto: gets whatever is left of the total; taxed: how much of it sales tax was paid on ('' = all of it)
+export type TxForm = { id: string, type: string, date: string, fullDate?: string, time?: string, title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
   nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
   nlFix?: { words: Record<string, { n: number, acc: string }>, names: Record<string, string> },   // what was put right on them: words that are an account ('' = the shop), and payees by what was typed
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
@@ -108,16 +108,19 @@ const EDITABLE = ['withdrawal', 'deposit', 'transfer'];
 export const filling = new Set<Promise<void>>();
 const filled = () => filling.size ? Promise.race([Promise.allSettled(filling), new Promise(r => setTimeout(r, 4000))]) : null;
 let saving = false;      // guards against a double-tap or double-click firing two saves of the same form
+// The time of day, as Firefly has it (midnight is what a transaction entered as a day only gets)
+const timeOf = (date: string) => { const t = date.slice(11, 16); return t === '00:00' ? '' : t; };
 // The edit form for a saved transaction
 function formOf(g: Group): TxForm {
   const f = g.splits[0];
   return {
-    id: g.id, type: g.type, date: String(g.date).slice(0, 10), fullDate: String(g.date), title: g.title, rules: false,
+    id: g.id, type: g.type, date: String(g.date).slice(0, 10), fullDate: String(g.date), time: timeOf(String(g.date)), title: g.title, rules: false,
     main: g.type === 'deposit' ? f.destination_id : f.source_id, src: f.source_id, dst: f.destination_id,
     splits: g.splits.map(s => {
       const x: SplitForm = { jid: s.jid, description: s.description, amount: String(s.native), counter: g.type === 'deposit' ? s.source_name : s.destination_name,
         category: s.category, budget: s.budget_id, bill: s.bill_id, tags: s.tags.join(', '), notes: s.notes, location: s.lat != null && s.lng != null ? s.lat + ', ' + s.lng : '', fa: s.fa, fc: s.fc, orig: {} };
-      const { orig, auto, taxed, ...fields } = x; x.orig = fields;
+      for (const [k] of DATE_KEYS) if (s.dates?.[k]) x[k] = s.dates[k];
+      const { orig, auto, taxed, ...fields } = x; x.orig = fields as SplitForm['orig'];
       return x;
     }),
   };
@@ -216,7 +219,11 @@ export function renderTxForm() {
         s.fa}"></label><label>Foreign currency<select data-k="fc">${opt('', 'None', s.fc)}${
         htmlList(L.foreign.map(c => opt(c.code, c.code + ' · ' + c.name, s.fc)))}</select></label></div>` : ''
       }<label>Notes<textarea data-k="notes" rows="2">${
-      s.notes}</textarea></label></details></div>`));
+      s.notes}</textarea></label>${
+      i === 0 ? html`<label>Time (optional)<input type="time" id="f-time" value="${f.time || ''}"></label>` : ''
+      }<details class="tx-dates"${DATE_KEYS.some(([k]) => s[k]) ? ' open' : ''}><summary>Other dates</summary><div class="grid2">${
+      htmlList(DATE_KEYS.map(([k, label]) => html`<label>${label}<input type="date" data-k="${k}" value="${s[k] || ''}"></label>`))
+      }</div></details></details></div>`));
   const body =
     html`<form id="txForm" data-haptic="saved" data-onsubmit="event.preventDefault();App.saveTx(this)">${
       f.refundOf ? html`<p class="sub-s refund-of">Refund of ${
@@ -231,7 +238,7 @@ export function renderTxForm() {
       multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${
       multi ? totalHtml(f) : ''}${splitHtml}${multi ? taxHtml(f) : ''}${
       f.id ? html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button>${
-          multi ? '' : html`<button type="button" class="btn small" data-onclick="App.repeatTx()" title="A recurring transaction filled in from this one">Make this repeat</button>`}</div>`
+          html`<button type="button" class="btn small" data-onclick="App.repeatTx()" title="A recurring transaction filled in from this one">Make this repeat</button>`}</div>`
         : html`<div class="tx-tools"><button type="button" class="btn small" data-onclick="App.addSplit()">+ Split into another part</button><label class="btn small">+ Attach a file<input type="file" class="sr-only" multiple data-onchange="App.txFiles(this)"></label></div><div id="txFiles">${
           filesHtml(f)}</div>`
       }<label class="check"><input type="checkbox" id="f-rules"${
@@ -289,7 +296,7 @@ addEventListener('hashchange', () => {
 export function collectTx() {
   const f: TxForm | null = S.form; if (!f || !el('txForm')) return;
   const v = (id: string) => el<Field>(id) ? el<Field>(id).value : undefined;
-  f.date = v('f-date') ?? f.date; f.title = v('f-title') ?? f.title; f.rules = el<HTMLInputElement>('f-rules') ? el<HTMLInputElement>('f-rules').checked : f.rules;
+  f.date = v('f-date') ?? f.date; f.time = v('f-time') ?? f.time; f.title = v('f-title') ?? f.title; f.rules = el<HTMLInputElement>('f-rules') ? el<HTMLInputElement>('f-rules').checked : f.rules;
   if (el('f-main')) f.main = v('f-main')!;
   if (el('f-src')) f.src = v('f-src')!;
   if (el('f-dst')) f.dst = v('f-dst')!;
@@ -425,7 +432,7 @@ function resolveCounter(name: string, kind: string): { id?: string, name?: strin
   const hit = pool.find(a => sameName(a.name, name));
   return hit ? { id: hit.id } : { name: name.trim() };
 }
-function parseLocation(value: string): { latitude: number, longitude: number } | null | undefined {
+export function parseLocation(value: string): { latitude: number, longitude: number } | null | undefined {
   let raw = value.trim(); if (!raw) return null;
   const link = /[?&]ll=([^&]+)/i.exec(raw);
   if (link) { try { raw = decodeURIComponent(link[1]); } catch (e) { return undefined; } }
@@ -438,7 +445,9 @@ function parseLocation(value: string): { latitude: number, longitude: number } |
 function buildTxPayload() {
   const f: TxForm = S.form, edit = !!f.id;
   const txs = f.splits.map(s => {
-    const o: Record<string, unknown> = { type: f.type, date: edit && f.fullDate && f.fullDate.slice(0, 10) === f.date ? f.fullDate : stampNow(f.date), amount: String(Math.abs(num(s.amount))), description: s.description.trim() };
+    // the day and time it had, untouched; else the time typed; else now
+    const kept = edit && f.fullDate && f.fullDate.slice(0, 10) === f.date && (f.time || '') === timeOf(f.fullDate);
+    const o: Record<string, unknown> = { type: f.type, date: kept ? f.fullDate : f.time ? f.date + 'T' + f.time + ':00' : stampNow(f.date), amount: String(Math.abs(num(s.amount))), description: s.description.trim() };
     if (edit && s.jid) o.transaction_journal_id = s.jid;
     const changed = (k: string) => !edit || !s.jid || String((s as unknown as Record<string, string>)[k] || '') !== String((s.orig || {})[k] || '');
     if (f.type === 'withdrawal') {
@@ -465,6 +474,7 @@ function buildTxPayload() {
       if (s.fa && num(s.fa) > 0 && s.fc) { o.foreign_amount = String(num(s.fa)); o.foreign_currency_code = s.fc; }
       else if (edit && s.jid) { o.foreign_amount = '0'; }
     }
+    for (const [k] of DATE_KEYS) if (changed(k) && (s[k] || (edit && s.jid))) o[k] = s[k] || '';
     // On edit, fields left out stay as they are in Firefly, so only changed ones are sent.
     return o;
   });
@@ -517,7 +527,7 @@ function restoreBody(base: string | undefined) {
   if (!base) return null;
   try {
     const o: TxForm = JSON.parse(base), now = S.form;
-    const every = Object.fromEntries(['budget', 'bill', 'category', 'tags', 'notes', 'location', 'fa', 'fc'].map(k => [k, '\u0000']));   // nothing counts as "unchanged", so every field is sent back
+    const every = Object.fromEntries(['budget', 'bill', 'category', 'tags', 'notes', 'location', 'fa', 'fc', ...DATE_KEYS.map(d => d[0])].map(k => [k, '\u0000']));   // nothing counts as "unchanged", so every field is sent back
     o.splits.forEach(x => { x.orig = every; });
     S.form = o;
     try { return buildTxPayload(); } finally { S.form = now; }
@@ -652,7 +662,7 @@ async function deleteTx() {
 /* ---------- Duplicate ---------- */
 // The open transaction, splits and all, as a new one dated today
 export function copyForm(f: TxForm, date: string): TxForm {
-  return { ...f, id: '', date, rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlChips: '', nlFix: undefined, splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
+  return { ...f, id: '', date, time: '', rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlChips: '', nlFix: undefined, splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
 }
 function duplicateTx() {
   collectTx(); if (!S.form) return;

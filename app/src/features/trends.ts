@@ -1,6 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { median } from './predict';
 import { getAll } from '../core/api';
+import type { FFGroup } from '../core/firefly';
 import { money0, monthRange, nowMonth, parseIso, type Range, shortMoney, todayIso, txHref, weekdayOf } from '../core/base';
 import { normGroup } from '../core/feed';
 import { addDays, daysBetween, sum } from '../core/helpers';
@@ -201,19 +202,19 @@ export function rhythmCards(r: Rhythm): Html {
 }
 
 // The last 12 full months of transactions, and the month to compare a year back. A failed request throws: the caller shows no trends.
-export async function loadTrends(today = todayIso()) {
+export async function loadTrends(today = todayIso(), path = '/transactions') {
   const [y, m] = nowMonth(), months: TMonth[] = [];
   for (let k = 12; k >= 1; k--) { const r = monthRange(y, m - k); months.push({ start: r.start, end: r.end, label: r.label, short: r.short + (k === 12 || r.m === 0 ? ' ’' + String(r.y).slice(2) : '') }); }
   const r = yoyRanges(today), from = [months[0].start, r.prevRange.start].sort()[0];
-  const txs = toTx((await getAll('/transactions', { start: from, end: today, type: 'all' })).map(normGroup));
+  const txs = toTx((await getAll<FFGroup>(path, { start: from, end: today, type: 'all' })).map(normGroup));
   const rows = creepRows(txs.filter(t => t.date <= months[11].end), months);
   return { rows, creep: creep(rows), yoy: yoy(txs, r), rhythm: rhythm(txs.filter(t => t.date <= months[11].end), months) };
 }
 // also: a card about the same twelve months that goes with them (fees and interest)
-export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: boolean }, also: Promise<Html | string> = Promise.resolve('')): Promise<Html | string> {
+export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: boolean }, also: Promise<Html | string> = Promise.resolve(''), path?: string): Promise<Html | string> {
   if (!want.creep && !want.yoy && !want.rhythm) return '';
   try {
-    const t = await loadTrends();
+    const t = await loadTrends(undefined, path);
     return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>${
       want.creep ? creepCard(t.creep, t.rows) : ''}<div class="flow report-cols">${
       want.yoy ? yoyCard(t.yoy) : ''}${want.rhythm ? rhythmCards(t.rhythm) : ''}${await also}</div></div>`;

@@ -22,10 +22,10 @@ export function overMonths(months: Span[]): Span[] {
   }
   return months.filter(m => m.start <= todayIso());
 }
-export async function overData(months: Span[]): Promise<OverTime> {
+export async function overData(months: Span[], refunds = refundsIn): Promise<OverTime> {
   const items = new Map<string, Item>();
   if (!months.length) return { months, items };
-  const rs = refundsIn(months[0].start, months[months.length - 1].end);
+  const rs = refunds(months[0].start, months[months.length - 1].end);
   await Promise.all(months.map(async (mo, i) => {
     const [cats, none, tags] = await Promise.all([insight('/insight/expense/category', mo, rs), insight('/insight/expense/no-category', mo, rs), insight('/insight/expense/tag', mo, rs)]);
     const put = (key: string, name: string, v: number) => {

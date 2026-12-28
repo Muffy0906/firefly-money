@@ -15,7 +15,7 @@ export type Listed<T> = T[] | { data?: T[] | null } | null | undefined;
 
 type Text = string | null;
 export type FFAccount = Row<{
-  name: string, type?: string, account_role?: Text, active?: boolean, include_net_worth?: boolean, currency_code?: Text, notes?: Text, account_number?: Text, iban?: Text,
+  name: string, type?: string, account_role?: Text, active?: boolean, include_net_worth?: boolean, currency_code?: Text, notes?: Text, account_number?: Text, iban?: Text, bic?: Text, virtual_balance?: Text, latitude?: number | Text, longitude?: number | Text, zoom_level?: number | null, order?: number | null,
   current_balance?: Text, current_balance_date?: Text, opening_balance?: Text, opening_balance_date?: Text, credit_card_type?: Text, monthly_payment_date?: Text,
   liability_type?: Text, liability_direction?: Text, interest?: Text, interest_period?: Text, current_debt?: Text, debt_amount?: Text,
 }>;
@@ -25,6 +25,7 @@ export type FFSplit = {
   source_id?: Text, source_name?: Text, source_type?: Text, source_balance_after?: Text, destination_id?: Text, destination_name?: Text, destination_type?: Text, destination_balance_after?: Text,
   category_id?: Text, category_name?: Text, budget_id?: Text, budget_name?: Text, bill_id?: Text, bill_name?: Text, tags?: string[], notes?: Text, reconciled?: boolean,
   latitude?: number | Text, longitude?: number | Text, recurrence_id?: Text, external_url?: Text, internal_reference?: Text, has_attachments?: boolean,
+  interest_date?: Text, book_date?: Text, process_date?: Text, due_date?: Text, payment_date?: Text, invoice_date?: Text,
 };
 export type FFGroup = Row<{ group_title?: Text, created_at?: string, updated_at?: string, transactions?: FFSplit[] }>;
 export type FFCategory = Row<{ name: string, notes?: Text }>;
@@ -48,7 +49,7 @@ export type FFTag = Row<{ tag: string, date?: Text, description?: Text }>;
 export type FFCurrency = Row<{ code: string, name: string, symbol: string, decimal_places?: number, enabled?: boolean, primary?: boolean, default?: boolean, native?: boolean }>;
 export type FFRecurrence = Row<{
   title: string, type: string, description?: Text, active?: boolean, apply_rules?: boolean, notes?: Text, first_date?: string, repeat_until?: Text, nr_of_repetitions?: number | null,
-  repetitions?: { type: string, moment: string, skip?: number, weekend?: number, description?: string, occurrences?: string[] }[], transactions?: Partial<FFSplit>[],
+  repetitions?: { type: string, moment: string, skip?: number, weekend?: number, description?: string, occurrences?: string[] }[], transactions?: (Partial<FFSplit> & { id?: string, piggy_bank_id?: string | null })[],
 }>;
 // One line of a rule: what it looks at, or what it does
 export type FFRuleLine = { id?: string, type: string, value: Text, prohibited?: boolean, active?: boolean, stop_processing?: boolean, order?: number };

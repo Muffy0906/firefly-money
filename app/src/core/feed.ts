@@ -10,7 +10,7 @@ import type { FFGroup } from './firefly';
 
 /* ================= Transactions: normalize ================= */
 // One split (Firefly "transaction") of a group, in the shape the app uses
-export type Split = {
+export type Split = { dates?: Partial<Record<DateKey, string>>,
   jid: string, type: string, date: string, amount: number, description: string,
   source_id: string, source_name: string, source_type: string, destination_id: string, destination_name: string, destination_type: string,
   category: string, budget_id: string, budget_name: string, bill_id: string, bill_name: string, tags: string[], notes: string,
@@ -24,6 +24,13 @@ export type Split = {
 // A transaction group: what the app calls a transaction. type and date are its first split's.
 // cur: the one foreign currency all its splits are in ('' when they're in the main currency or mixed), nativeTotal their sum in it
 export type Group = { id: string, title: string, type: string, date: string, splits: Split[], total: number, cur?: string, nativeTotal?: number, unconv?: boolean };
+// The other dates Firefly keeps beside a transaction's own, when it has any
+export const DATE_KEYS = [['interest_date', 'Interest date'], ['book_date', 'Book date'], ['process_date', 'Processing date'], ['due_date', 'Due date'], ['payment_date', 'Payment date'], ['invoice_date', 'Invoice date']] as const;
+export type DateKey = typeof DATE_KEYS[number][0];
+function datesOf(t: Partial<Record<DateKey, string | null>>): { dates?: Partial<Record<DateKey, string>> } {
+  const out = DATE_KEYS.flatMap(([k]) => t[k] ? [[k, String(t[k]).slice(0, 10)]] : []);
+  return out.length ? { dates: Object.fromEntries(out) } : {};
+}
 export function normGroup(g: FFGroup): Group {
   const a: Partial<FFGroup['attributes']> = g.attributes || {};
   const splits: Split[] = (a.transactions || []).map(t => { const foreign = isForeign(t.currency_code), conv = foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
@@ -34,7 +41,7 @@ export function normGroup(g: FFGroup): Group {
     bill_id: t.bill_id ? String(t.bill_id) : '', bill_name: t.bill_name || '', tags: t.tags || [], notes: t.notes || '',
     sba: t.source_balance_after, dba: t.destination_balance_after,
     fa: t.foreign_amount != null && t.foreign_amount !== '' ? String(num(t.foreign_amount)) : '', fc: t.foreign_currency_code || '', reconciled: !!t.reconciled,
-    lat: t.latitude != null && t.latitude !== '' ? Number(t.latitude) : null, lng: t.longitude != null && t.longitude !== '' ? Number(t.longitude) : null,
+    ...datesOf(t), lat: t.latitude != null && t.latitude !== '' ? Number(t.latitude) : null, lng: t.longitude != null && t.longitude !== '' ? Number(t.longitude) : null,
   }; });
   const f: Partial<Split> = splits[0] || {}, cur = f.cur && splits.every(x => x.cur === f.cur) ? f.cur : '';
   return { id: String(g.id), title: a.group_title || '', type: f.type as string, date: f.date as string, splits, total: splits.reduce((s, x) => s + x.amount, 0),

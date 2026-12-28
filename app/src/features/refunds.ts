@@ -14,7 +14,7 @@ import { LS } from '../core/helpers';
    purchase it's linked to. When they can't be read, neither can what was spent: a figure without them would be too high. */
 export const REFUND_TAG = 'Refund';
 export const isRefundTag = (t: string) => t.trim().toLowerCase() === REFUND_TAG.toLowerCase();
-export type Refund = { jid: string, date: string, amount: number, category: string, payee: string, budgetId: string, budget: string, known: boolean, lost?: boolean, oneOff?: boolean };      // lost: which budget it belongs to couldn't be read
+export type Refund = { jid: string, date: string, amount: number, category: string, payee: string, account?: string, budgetId: string, budget: string, known: boolean, lost?: boolean, oneOff?: boolean };      // lost: which budget it belongs to couldn't be read
 
 // Firefly's "Refund" link type (it comes with Firefly; it can be renamed or deleted)
 export async function refundLinkType(): Promise<FFLinkType | null> {
@@ -48,7 +48,7 @@ const noTag = (e: ApiError): FFGroup[] => { if (e.status === 404) return []; thr
 async function oneOffsIn(start: string, end: string): Promise<Refund[]> {
   const gs = await getAll<FFGroup>('/tags/' + encodeURIComponent(ONEOFF_TAG) + '/transactions', { start, end, type: 'withdrawal' }).catch(noTag);
   return gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'withdrawal' && s.tags.some(t => t.trim().toLowerCase() === ONEOFF_TAG.toLowerCase()))
-    .map(s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.destination_name, budgetId: s.budget_id, budget: s.budget_name, known: true, oneOff: true }));
+    .map(s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.destination_name, account: s.source_id, budgetId: s.budget_id, budget: s.budget_name, known: true, oneOff: true }));
 }
 // The refunds dated start..end (and the one-offs, when they're left out)
 // A range asked for while an earlier, wider ask for the same thing is still current is cut out of that one (a page asks
@@ -80,7 +80,7 @@ async function refundsFetch(start: string, end: string): Promise<Refund[]> {
 async function refundsOnly(start: string, end: string): Promise<Refund[]> {
   const gs = await getAll<FFGroup>('/tags/' + encodeURIComponent(REFUND_TAG) + '/transactions', { start, end, type: 'deposit' }).catch(noTag);
   const splits = gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'deposit' && s.tags.some(isRefundTag));
-  return Promise.all(splits.map(async s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.source_name, ...await originalOf(s.jid) })));
+  return Promise.all(splits.map(async s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.source_name, account: s.destination_id, ...await originalOf(s.jid) })));
 }
 export const refundTotal = (rs: Refund[], start = '', end = '9999') => rs.filter(r => r.date >= start && r.date <= end).reduce((s, r) => s + r.amount, 0);
 // Refund amounts added up by name (category, payee or budget)

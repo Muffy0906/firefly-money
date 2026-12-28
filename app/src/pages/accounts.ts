@@ -13,6 +13,7 @@ import { LS, addDays, daysBetween } from '../core/helpers';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists, normAccount, planText, stripPlan, withPlan } from '../core/lists';
 import { VIEWS, hashWith, route } from '../core/router';
 import { type LoanHistory, loanHistory } from './loans';
+import { parseLocation } from '../features/txform';
 import { INTEREST_RE, runway, runwayPanel } from '../features/moneyhealth';
 import { insight } from '../features/refunds';
 import { emptyNote, panelHead, kpi } from '../core/ui';
@@ -366,6 +367,14 @@ async function accountForm(id: string | null, kind: string) {
       open ? ob : ''}" placeholder="None"></label><label>Opening date<input type="date" id="a-opendate" value="${
       a!.openingDate ? String(a!.openingDate).slice(0, 10) : ''}"></label></div>`;
   }
+  if (k === 'asset' || k === 'card' || k === 'liability') {
+    f = html`${f}<details class="tx-more"${a && (a.iban || a.bic || a.virtual || a.lat != null) ? ' open' : ''}><summary>Bank details and more</summary><div class="grid2"><label>IBAN<input type="text" id="a-iban" value="${
+      a ? a.iban : ''}" autocapitalize="characters" spellcheck="false"></label><label>BIC<input type="text" id="a-bic" value="${
+      a ? a.bic : ''}" autocapitalize="characters" spellcheck="false"></label></div>${
+      k === 'liability' ? '' : html`<label>Virtual balance<input type="number" step="0.01" min="0" id="a-virtual" value="${a ? a.virtual : ''}" placeholder="None"></label><p class="hint">Firefly adds this to the balance it shows, for example a card’s limit.</p>`
+      }<label>Location<input type="text" id="a-location" value="${a && a.lat != null && a.lng != null ? a.lat + ', ' + a.lng : ''}" placeholder="Coordinates or Apple Maps link"></label>${
+      id ? html`<label>Position in the list<input type="number" step="1" min="1" id="a-order" value="${a!.order || ''}"></label>` : ''}</details>`;
+  }
   f = html`${f}<label>Website (for its logo)<input type="text" id="a-site" value="${
     a ? logoDomain(a.name) : ''
     }" placeholder="e.g. walmart.com" autocapitalize="off" spellcheck="false"></label><p class="hint">Filled in for well-known brands. Type any other website to use its logo, or clear it to show initials.</p>`;
@@ -398,6 +407,23 @@ async function saveAccount() {
     b.notes = withPlan(b.notes, { amount: num(v('a-pamt')), day: day || null, from: v('a-pfrom') }, v('a-cur') || (id && S.lists && S.lists.byId[id] ? S.lists.byId[id].currency : ''));
   }
   if (kind === 'expense' || kind === 'revenue') b.type = kind;
+  if (el('a-iban')) {
+    const was = id ? S.lists?.byId[id] : undefined, iban = v('a-iban').replace(/\s+/g, '').toUpperCase(), bic = v('a-bic').toUpperCase(), virtual = v('a-virtual'), spot = v('a-location');
+    if (iban !== (was?.iban || '')) b.iban = iban;
+    if (bic !== (was?.bic || '')) b.bic = bic;
+    if (el('a-virtual') && virtual !== (was?.virtual || '')) {
+      if (num(virtual) < 0) return formError('The virtual balance can’t be below zero.');
+      b.virtual_balance = num(virtual) ? String(num(virtual)) : '';
+    }
+    const spotWas = was && was.lat != null && was.lng != null ? was.lat + ', ' + was.lng : '';
+    if (spot !== spotWas) {
+      const at = spot ? parseLocation(spot) : null;
+      if (spot && !at) return formError('Enter a location as latitude, longitude or an Apple Maps link.');
+      Object.assign(b, at ? { ...at, zoom_level: 16 } : { latitude: null, longitude: null, zoom_level: null });
+    }
+    const order = parseInt(v('a-order'), 10);
+    if (order > 0 && order !== was?.order) b.order = order;
+  }
   if (id && el('a-open') && v('a-open') !== '') {
     const amt = Math.abs(num(v('a-open')));
     b.opening_balance = String(kind === 'card' || kind === 'liability' ? -amt : num(v('a-open')));
