@@ -4294,7 +4294,7 @@ input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-an
 @media (max-width: 760px) { html:not(#_) .seg.even.q4 { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-lg); } }
 /* Date and time side by side in a form: on a phone each box needs its whole width for the figures */
 @media (max-width: 420px) {
-  html:not(#_) .drawer :is(input[type=date], input[type=time]) { padding-inline: 10px; }
+  html:not(#_) .drawer :is(input[type=date], input[type=time]) { padding-inline: 8px; }
   .drawer .grid2 :is(input[type=date], input[type=time])::-webkit-calendar-picker-indicator { display: none; }
 }
 /* The narrowest phones: tighter padding inside controls, so words aren't cut off or pushed to a second line */
