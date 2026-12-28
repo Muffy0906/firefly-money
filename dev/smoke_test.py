@@ -118,12 +118,21 @@ async def check(pw, width, height, mobile):
     except Exception: shown = False      # drawn at once with no placeholders, so nothing can shift
     if shown:
         before = await page.evaluate(heights)
+        # (what each tile held, printed when a height moves, to tell why)
+        inside = """() => [...document.querySelectorAll('#dash .w[data-w]')].map(w => [w.dataset.w, w.offsetTop, Math.round(w.getBoundingClientRect().height), !!w.querySelector('[aria-busy], .sk'),
+          [...w.querySelectorAll('section > *, .list > *')].map(e => e.tagName + '.' + e.classList[0] + ' ' + Math.round(e.getBoundingClientRect().height))])"""
+        was = await page.evaluate(inside)
         held.set()
         try:
             await page.wait_for_function("() => !document.querySelector('#view [aria-busy], #view .sk')", timeout=45000); await page.wait_for_timeout(1200)
             after = await page.evaluate(heights)
             moved = [f'{k} {before[k]:.0f}→{after[k]:.0f}' for k in before if k in after and abs(before[k] - after[k]) > 1]
-            if moved: errors.append('loading placeholders differ from their cards: ' + ', '.join(moved))
+            if moved:
+                errors.append('loading placeholders differ from their cards: ' + ', '.join(moved))
+                names = {m.split()[0] for m in moved}; now = await page.evaluate(inside)
+                tops = {t[1] for t in was + now if t[0] in names}
+                errors.append(f'before: {[t for t in was if t[1] in tops]}')
+                errors.append(f'after: {[t for t in now if t[1] in tops]}')
         except Exception as e: errors.append(f'placeholders never filled in: {type(e).__name__}')
     held.set(); await page.unroute(re.compile(r'type=withdrawal'), hold)
     # Universal search: from the search button on phones and ⌘K on computers, finds settings and transactions
