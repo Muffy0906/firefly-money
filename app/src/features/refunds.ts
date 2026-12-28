@@ -152,12 +152,12 @@ export function netted<T extends FFTotal & { name?: string }>(path: string, rang
    For a payment made in one currency with the amount in another noted on it, some of Firefly's insight answers count both:
    the payment in its own currency and the other amount as if it were more money spent. The app's lists count the payment
    once, so the other amount is taken back out. Totals, budgets and income by category count it once already. */
-export type Doubled = { date: string, type: string, amount: number, code: string, category: string, budgetId: string, payee: string, source: string };
+export type Doubled = { date: string, type: string, amount: number, code: string, category: string, budgetId: string, payee: string, source: string, account: string };
 const doubledIn = shared(async (start: string, end: string): Promise<Doubled[]> => {
   const query = `foreign_amount_more:0 date_after:${start} date_before:${end}`;
   const gs = await getAll<FFGroup>('/search/transactions', { query, search: query });
   return gs.map(normGroup).flatMap(g => g.splits).filter(x => Number(x.fa) && x.fc)
-    .map(x => ({ date: String(x.date).slice(0, 10), type: x.type, amount: Math.abs(Number(x.fa)), code: x.fc.toUpperCase(), category: x.category, budgetId: x.budget_id, payee: x.destination_id, source: x.source_id }));
+    .map(x => ({ date: String(x.date).slice(0, 10), type: x.type, amount: Math.abs(Number(x.fa)), code: x.fc.toUpperCase(), category: x.category, budgetId: x.budget_id, payee: x.destination_id, source: x.source_id, account: x.type === 'deposit' ? x.destination_id : x.source_id }));
 });
 // Which rows of each answer hold that second amount: the kind of transaction, and what a row is matched on
 const DOUBLES: Record<string, [string, ((d: Doubled) => string | null), ((x: FFInsight) => string)?]> = {
@@ -167,14 +167,15 @@ const DOUBLES: Record<string, [string, ((d: Doubled) => string | null), ((x: FFI
   '/insight/expense/expense': ['withdrawal', d => d.payee, x => String(x.id)],
   '/insight/income/revenue': ['deposit', d => d.source, x => String(x.id)],
 };
-export async function once<T extends FFInsight>(path: string, range: { start: string, end: string }, res: T[]): Promise<T[]> {
+export async function once<T extends FFInsight>(path: string, range: { start: string, end: string, 'accounts[]'?: string }, res: T[]): Promise<T[]> {
   // Firefly's tag answer lists the second amount as rows of its own, with no tag named
   if (path === '/insight/expense/tag') return arr(res).filter(x => x.id);
   // A second amount only shows as a second currency in the answer
   if (!DOUBLES[path] || new Set(arr(res).map(x => x.currency_code)).size < 2) return res;
   const [type, of, rowKey] = DOUBLES[path], by = new Map<string, number>();
   (await doubledIn(range.start, range.end)).forEach(d => {
-    const k = d.type === type ? of(d) : null;
+    // (an answer asked for one account only holds that account's payments)
+    const only = range['accounts[]'], k = d.type === type && (!only || d.account === only) ? of(d) : null;
     if (k !== null) by.set(k + '|' + d.code, (by.get(k + '|' + d.code) || 0) + d.amount);
   });
   return arr(res).flatMap(x => {
