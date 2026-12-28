@@ -556,6 +556,8 @@
   .whatsnew .wn-lead { margin: 8px 24px 0; font-size: var(--fs-md); line-height: 1.45; }
   .whatsnew .wn-list { list-style: none; margin: 0; padding: 20px 24px 4px; display: grid; gap: 16px; overflow-y: auto; overscroll-behavior: contain; }
   .whatsnew .wn-list li { display: flex; gap: 16px; align-items: flex-start; }
+  .whatsnew .wn-list li.wn-ver { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+  .wn-show .wn-scroll > .wn-list { overflow: visible; padding-bottom: 24px; }
   .whatsnew .wn-ic { flex: none; width: 38px; height: 38px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--faint); color: var(--accent); }
   .whatsnew .wn-ic svg { display: block; width: 20px; height: 20px; }
   .whatsnew .wn-list li > div > strong { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }

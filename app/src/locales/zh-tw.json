@@ -4306,5 +4306,17 @@
   "Rename, order or delete bill and piggy bank groups": "重新命名、排序或刪除帳單和存錢筒群組",
   "The wording for linking two transactions": "連結兩筆交易時使用的表述",
   "{amount} dated later": "{amount} 日期在今天之後",
-  "Refunds": "退款"
+  "Refunds": "退款",
+  "One account at a time in Reports, recurring splits, and totals that add up.": "報表可只看一個帳戶，週期交易支援拆分，合計也更準確。",
+  "One account in Reports": "報表中查看單一帳戶",
+  "Filter Reports to show a single account.": "將報表篩選為單一帳戶。",
+  "More from recurring": "週期交易更強大",
+  "Split a recurring transaction into parts, repeat on the nth weekday of the month, or create the next one now.": "將週期交易拆分為多筆、按每月第幾個星期幾重複，或立即建立下一筆。",
+  "Totals that add up": "合計準確一致",
+  "Every total and chart is summed from your transactions, the same on every page.": "所有合計和圖表都依據你的交易計算，各頁面一致。",
+  "Time beside the date": "日期旁顯示時間",
+  "The transaction form shows the time next to the date, filled in with the time now.": "交易表單在日期旁顯示時間，預設填入目前時間。",
+  "More Firefly fields": "更多 Firefly 欄位",
+  "Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.": "可填寫 IBAN 等帳戶資訊、調整預算順序，並在設定中管理帳單群組和關聯類型。",
+  "Everything new since Money {version}.": "自 Money {version} 以來的所有更新。"
 }
