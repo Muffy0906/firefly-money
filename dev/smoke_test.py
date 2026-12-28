@@ -242,7 +242,8 @@ async def check(pw, width, height, mobile):
         for k in ['scorecard', 'payees', 'income', 'goals', 'recent', 'pace', 'savings', 'trends']:
             try: await page.wait_for_selector(f'#dash [data-w="{k}"]', timeout=5000)
             except Exception: errors.append(f'adding the {k!r} card from Customize did not show it')
-        if await page.locator('.add-card', has_text='Top payees').count(): errors.append('an added card is still offered under Add cards')
+        try: await page.locator('.add-card', has_text='Top payees').wait_for(state='detached', timeout=5000)     # the list redraws a moment after the cards
+        except Exception: errors.append('an added card is still offered under Add cards')
         await page.locator('#dashCols button', has_text='2').click()
         await page.wait_for_timeout(600)
         if await page.evaluate("el('dash').dataset.cols + '/' + JSON.parse(localStorage.getItem('money.dash')).cols") != '2/2':
