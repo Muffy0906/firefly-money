@@ -3157,7 +3157,6 @@
   "Transaction #{id}": "Buchung #{id}",
   "Show all {count} rates": "Alle {count} Wechselkurse anzeigen",
   "Last synced {date} at {time} on {device}.": "Zuletzt synchronisiert am {date} um {time} auf {device}.",
-  "Settings synced": "Einstellungen synchronisiert",
   "Last synced {date} at {time}.": "Zuletzt synchronisiert am {date} um {time}.",
   "vs {period}": "vs {period}",
   "Earned so far": "Bisher eingenommen",
@@ -4214,7 +4213,6 @@
   "Undo after adding": "Rückgängig nach dem Hinzufügen",
   "Smoother moves between pages": "Flüssigere Seitenwechsel",
   "Richer colours on wide-colour screens": "Kräftigere Farben auf Bildschirmen mit großem Farbraum",
-  "Preview. Browse, then save.": "Vorschau. Sieh dich um, dann speichern.",
   "Alerts": "Hinweise",
   "Bills, budgets, things to tidy up and what changed this month": "Rechnungen, Budgets, Offenes und was sich diesen Monat geändert hat",
   "In the next {horizon}, {account} is projected to drop below zero on {date}, reaching its lowest, {amount}, on {lowestDate}.": "In den nächsten {horizon} wird {account} voraussichtlich am {date} unter null fallen und am {lowestDate} mit {amount} den Tiefstand erreichen.",
@@ -4318,5 +4316,9 @@
   "The transaction form shows the time next to the date, filled in with the time now.": "Das Buchungsformular zeigt die Uhrzeit neben dem Datum, mit der aktuellen Zeit ausgefüllt.",
   "More Firefly fields": "Mehr Firefly-Felder",
   "Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.": "Lege IBAN, weitere Kontodaten und die Budgetreihenfolge fest und verwalte Rechnungsgruppen und Verknüpfungstypen in den Einstellungen.",
-  "Everything new since Money {version}.": "Alles Neue seit Money {version}."
+  "Everything new since Money {version}.": "Alles Neue seit Money {version}.",
+  "Pastel": "Pastell",
+  "Theme saved": "Design gespeichert",
+  "Change theme": "Design ändern",
+  "Pick Calm light or Calm dark to set your own colors.": "Wähle „Ruhig hell“ oder „Ruhig dunkel“, um eigene Farben festzulegen."
 }

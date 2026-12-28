@@ -47,6 +47,7 @@ export async function startApp() {
       return out instanceof Response ? out : out === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch { return fail(404, 'Not found'); }
   });
+  await import('../../app/src/core/login');
   for (const f of ['palette', 'txform', 'focus', 'polish', 'attachments', 'recurring', 'contextmenu', 'phone', 'prefs', 'sync', 'pageopts', 'fxnote', 'started',
       'whatsnew', 'keyboard', 'datepicker', 'gestures', 'ffstatus', 'dashboard', 'networth', 'bulk', 'mostused', 'shell', 'insights', 'a11y'])
     await FEATURES['../../app/src/features/' + f + (f === 'recurring' ? '.tsx' : '.ts')]();

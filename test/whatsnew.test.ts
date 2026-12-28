@@ -51,7 +51,7 @@ describe('What\'s new in 3.0, with its pictures', () => {
     news().querySelector<HTMLElement>('.wn-try')!.click();
     expect(news().open).toBe(false);
     expect([document.documentElement.dataset.theme, localStorage.getItem('moneyTheme')]).toEqual(['soft', 'dark']);
-    expect(text(document.getElementById('themeTry'))).toContain('Soft');
+    expect(document.querySelector('#themeDock [aria-checked=true]')?.getAttribute('data-k')).toBe('soft');
     App.cancelTheme();
     expect(document.documentElement.dataset.theme).toBe('dark');
   });

@@ -3157,7 +3157,6 @@
   "Transaction #{id}": "Movimiento n.º {id}",
   "Show all {count} rates": "Mostrar los {count} tipos de cambio",
   "Last synced {date} at {time} on {device}.": "Última sincronización: {date} a las {time} en {device}.",
-  "Settings synced": "Ajustes sincronizados",
   "Last synced {date} at {time}.": "Última sincronización: {date} a las {time}.",
   "vs {period}": "frente a {period}",
   "Earned so far": "Ingresos hasta ahora",
@@ -4214,7 +4213,6 @@
   "Undo after adding": "Deshacer después de añadir",
   "Smoother moves between pages": "Cambios de página más fluidos",
   "Richer colours on wide-colour screens": "Colores más vivos en pantallas de gama amplia",
-  "Preview. Browse, then save.": "Vista previa. Explora y luego guarda.",
   "Alerts": "Alertas",
   "Bills, budgets, things to tidy up and what changed this month": "Facturas, presupuestos, cosas por ordenar y lo que ha cambiado este mes",
   "In the next {horizon}, {account} is projected to drop below zero on {date}, reaching its lowest, {amount}, on {lowestDate}.": "En los próximos {horizon}, se prevé que {account} caiga por debajo de cero el {date} y toque su mínimo, {amount}, el {lowestDate}.",
@@ -4318,5 +4316,9 @@
   "The transaction form shows the time next to the date, filled in with the time now.": "El formulario muestra la hora junto a la fecha, rellenada con la hora actual.",
   "More Firefly fields": "Más campos de Firefly",
   "Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.": "Indica el IBAN y otros datos de la cuenta y el orden de los presupuestos, y gestiona grupos de facturas y tipos de enlace en Ajustes.",
-  "Everything new since Money {version}.": "Todas las novedades desde Money {version}."
+  "Everything new since Money {version}.": "Todas las novedades desde Money {version}.",
+  "Pastel": "Pastel",
+  "Theme saved": "Tema guardado",
+  "Change theme": "Cambiar tema",
+  "Pick Calm light or Calm dark to set your own colors.": "Elige Claro sereno u Oscuro sereno para usar tus propios colores."
 }

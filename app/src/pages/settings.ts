@@ -10,7 +10,8 @@ import { skipOneOffs } from '../features/refunds';
 import { buzz, hapticLids, hapticsOn } from '../core/haptics';
 import { logosOn } from '../core/logo';
 import { hourlyRate, learnRate, lensOn, setWorkSkip, workHours, workSkip, workSources } from '../core/worklens';
-import { THEMES, setTheme, themeButtons } from '../core/login';
+import { setTheme } from '../core/themeedit';
+import { THEMES, themeLabel, themeSwatch } from '../core/themepick';
 import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, shownTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
 import { reveal } from '../core/motion';
@@ -75,7 +76,7 @@ VIEWS.settings = async (r, paint) => {
 
   const privacy = !!LS.get('privacy', false), compact = !!LS.get('compact', false);
   const look = group('look', 'Appearance', html`
-    ${html`<div class="tp-wrap"><div class="tp-title">Theme</div>${themeButtons()}</div>`}
+    ${row('Theme', html`<span class="th-now">${themeNow()}</span>`, html`<button class="btn small" type="button" data-onclick="App.editTheme()" aria-label="Change theme">Change</button>`)}
     ${row('Text size', 'Everything scales with it', html`<select aria-label="Text size" data-onchange="App.setLook('textSize', this.value)">${htmlList(TEXT_SIZES.map(([v, n]) => opt(v, n, LS.get('textSize', 'm'))))}</select>`)}
     ${row('Corners', 'How round cards and buttons are', html`<select aria-label="Corners" data-onchange="App.setLook('corners', this.value)">${htmlList(CORNERS.map(([v, n]) => opt(v, n, LS.get('corners', 'm'))))}</select>`)}
     ${currentTheme() === 'auto' ? ''
@@ -282,6 +283,7 @@ export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & bu
   ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems'], ['feedback', 'Feedback', 'Report a problem or share an idea']];
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
 const themeName = () => { const t = THEMES.find(x => x[0] === shownTheme()); return t ? t[1] : ''; };
+const themeNow = () => html`<i class="th-sw" style="background:${themeSwatch(currentTheme())};background-origin:border-box"></i>${themeLabel(currentTheme())}`;
 // The colour the theme shows right now (yours, or its own), as #rrggbb for a colour well
 function shown(v: string) {
   const x = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -380,15 +382,37 @@ function customizer() {
     ${t === 'glass' ? row('Moving light', 'Let the light drift slowly', html`<input ${SWITCH} aria-label="Moving light"${c.motion === true ? ' checked' : ''} data-onchange="App.themeVar('motion', this.checked)">`) : ''}` : ''}
     ${Object.keys(c).length ? row('', '', html`<button class="btn small" type="button" data-onclick="App.resetThemeCustom()">Reset ${themeName()}</button>`) : ''}`;
 }
+// The same colors as one row, for the theme switcher (core/themeedit.ts). The sky's place and weather stay in Settings
+function ownColors() {
+  const t = shownTheme();
+  if (t === 'auto') return html`<p>Pick Calm light or Calm dark to set your own colors.</p>`;
+  const c: Custom = readCustom()[t] || {}, num = (v: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)) || 0;
+  const glassy = ['glass', 'frosted', 'spatial', 'matte', 'polar'].includes(t), frost = num('--glass-tint'), blur = num('--glass-blur');
+  return html`
+    ${t === 'interstellar' ? '' : html`<label><input type="color" aria-label="Background color" value="${shown('--bg')}" data-oninput="App.themeVar('bg', this.value)"><span>Background</span></label>`}
+    <label><input type="color" aria-label="Accent color" value="${shown('--accent')}" data-oninput="App.themeVar('accent', this.value)"><span>Accent</span></label>
+    ${glassy ? html`<div class="te-set"><input type="color" aria-label="First light color" value="${shown('--glow1')}" data-oninput="App.themeVar('glow1', this.value)"><input type="color" aria-label="Second light color" value="${
+      shown('--glow2')}" data-oninput="App.themeVar('glow2', this.value)"><input type="color" aria-label="Third light color" value="${shown('--glow3')}" data-oninput="App.themeVar('glow3', this.value)"><span>${t === 'glass' ? 'Light' : 'Room'}</span></div>
+    <label><input type="color" aria-label="Glass tint" value="${shown('--glass-base')}" data-oninput="App.themeVar('tint', this.value)"><span>Glass tint</span></label>
+    <label><span>Frost</span><input type="range" min="0" max="90" step="1" aria-label="Frost" value="${frost}" data-oninput="App.themeRange('frost', this)"><output>${frost}%</output></label>
+    <label><span>Blur</span><input type="range" min="0" max="60" step="1" aria-label="Blur" value="${blur}" data-oninput="App.themeRange('blur', this)"><output>${blur}px</output></label>` : ''}
+    ${t === 'frosted' ? html`<div class="te-set"><span>Scene</span>${scenePicker(c)}</div>` : ''}
+    ${t === 'glass' ? html`<label><span>Moving light</span><input ${SWITCH} aria-label="Moving light"${c.motion === true ? ' checked' : ''} data-onchange="App.themeVar('motion', this.checked)"></label>` : ''}
+    <button type="button" class="te-reset" data-onclick="App.resetThemeCustom()"${Object.keys(c).length ? '' : ' hidden'}>Reset</button>
+    <span class="tc-warn" role="status"${lowContrast() ? '' : ' hidden'}>Text may be hard to read on this color.</span>`;
+}
 // Redraw after the theme changes (setTheme) or the colors are reset
 function drawThemeCustom() {
   document.querySelectorAll('.theme-custom').forEach(e => { e.innerHTML = String(customizer()); });
   document.querySelectorAll('.tc-name').forEach(e => { e.textContent = themeName(); });
+  document.querySelectorAll('.th-now').forEach(e => { e.innerHTML = String(themeNow()); });
+  document.querySelectorAll('.te-own').forEach(e => { e.innerHTML = String(ownColors()); });
 }
 function saveCustom(k: keyof Custom, v: string | number | boolean) {
   const t = shownTheme(), all = readCustom(), had = !!all[t];
   all[t] = { ...all[t], [k]: v };
   LS.set(KEY, all); applyCustom(t);
+  document.querySelectorAll<HTMLElement>('.te-own .te-reset').forEach(e => { e.hidden = false; });
   if (!had) drawThemeCustom();        // shows the Reset button (the colour well being dragged stays: same value)
 }
 function themeVar(k: keyof Custom, v: string | boolean) {

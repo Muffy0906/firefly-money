@@ -3157,7 +3157,6 @@
   "Transaction #{id}": "Transazione n. {id}",
   "Show all {count} rates": "Mostra tutti i {count} cambi",
   "Last synced {date} at {time} on {device}.": "Ultima sincronizzazione il {date} alle {time} su {device}.",
-  "Settings synced": "Impostazioni sincronizzate",
   "Last synced {date} at {time}.": "Ultima sincronizzazione {date} alle {time}.",
   "vs {period}": "rispetto a {period}",
   "Earned so far": "Guadagnato finora",
@@ -4214,7 +4213,6 @@
   "Undo after adding": "Annulla dopo l’aggiunta",
   "Smoother moves between pages": "Passaggi più fluidi tra le pagine",
   "Richer colours on wide-colour screens": "Colori più ricchi sugli schermi ad ampia gamma",
-  "Preview. Browse, then save.": "Anteprima. Esplora, poi salva.",
   "Alerts": "Avvisi",
   "Bills, budgets, things to tidy up and what changed this month": "Bollette, budget, cose da sistemare e cosa è cambiato questo mese",
   "In the next {horizon}, {account} is projected to drop below zero on {date}, reaching its lowest, {amount}, on {lowestDate}.": "Nei prossimi {horizon}, si prevede che {account} scenda sotto zero il {date} e tocchi il minimo, {amount}, il {lowestDate}.",
@@ -4318,5 +4316,9 @@
   "The transaction form shows the time next to the date, filled in with the time now.": "Il modulo mostra l’ora accanto alla data, compilata con l’ora attuale.",
   "More Firefly fields": "Altri campi di Firefly",
   "Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.": "Imposta l’IBAN, altri dati del conto e l’ordine dei budget, e gestisci i gruppi di bollette e i tipi di collegamento nelle Impostazioni.",
-  "Everything new since Money {version}.": "Tutte le novità da Money {version}."
+  "Everything new since Money {version}.": "Tutte le novità da Money {version}.",
+  "Pastel": "Pastello",
+  "Theme saved": "Tema salvato",
+  "Change theme": "Cambia tema",
+  "Pick Calm light or Calm dark to set your own colors.": "Scegli Chiaro tranquillo o Scuro tranquillo per usare i tuoi colori."
 }

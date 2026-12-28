@@ -51,14 +51,14 @@ function nativeChrome() {
   if (!window.MONEY_NATIVE) return;
   const r = parseHash();
   const tab = r.name === '' ? 'home' : ['transactions', 'budgets'].includes(r.name) ? r.name : '';
-  const msg = { visible: !el('app').hidden && !open && el('palette').hidden, tab };
+  const msg = { visible: !el('app').hidden && !open && el('palette').hidden && !document.documentElement.classList.contains('theme-edit'), tab };
   const key = JSON.stringify(msg);
   if (key !== lastChrome) { lastChrome = key; postNative('chrome', msg); }
 }
 new MutationObserver(nativeChrome).observe(el('drawer'), { attributes: true, attributeFilter: ['class'] });
 new MutationObserver(nativeChrome).observe(el('palette'), { attributes: true, attributeFilter: ['hidden'] });
 new MutationObserver(nativeChrome).observe(el('app'), { attributes: true, attributeFilter: ['hidden'] });
-addEventListener('hashchange', nativeChrome);
+addEventListener('hashchange', nativeChrome); addEventListener('themeedit', nativeChrome);
 setTimeout(nativeChrome, 0);
 
 /* ---------- Called by the native tab bar ---------- */

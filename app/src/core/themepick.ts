@@ -1,7 +1,4 @@
-import { html, htmlList } from './html';
-import { currentTheme } from './themevars';
-
-/* ================= The theme list and its picker (grouped chips with a swatch) ================= */
+/* ================= The theme list: key, name and swatch. The switcher that shows it is core/themeedit.ts ================= */
 export const THEMES = [
   ['auto', 'Calm (follows your system)', 'linear-gradient(135deg,#f6f5f1 50%,#1d1e1b 50%)'],
   ['light', 'Calm light', '#f6f5f1'], ['dark', 'Calm dark', '#1d1e1b'],
@@ -27,58 +24,12 @@ export const THEMES = [
   ['sky', 'Sky Powder', 'linear-gradient(135deg,#f1f7fd 0 38%,#9cc6ee 38% 68%,#2f6da6 68%)'],
   ['butter', 'Butter & Sage', 'linear-gradient(135deg,#fbfaee 0 38%,#a9c7a0 38% 68%,#4e7044 68%)'],
 ];
-// The picker: a mode row (Auto, Light, Dark, Soft and the glass looks), then an accent row for Light or Dark, or Soft's own Auto, Light and Dark.
-// Accents are the old pastel and bold themes; they are still stored as the theme key, so saved choices keep working.
-export const MODES: [string, string][] = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['soft', 'Soft'], ['glass', 'Liquid glass'], ['frosted', 'Frosted glass'], ['spatial', 'Spatial glass'], ['matte', 'Matte glass'], ['polar', 'Polar glass'], ['interstellar', 'Interstellar']];
-export const ACCENTS: Record<string, [string, string][]> = {
-  light: [['light', 'Calm'], ['sakura', 'Sakura Milk'], ['mint', 'Mint Cream'], ['lavender', 'Lavender Haze'], ['peach', 'Peach Fizz'], ['sky', 'Sky Powder'], ['butter', 'Butter & Sage'], ['sunrise', 'Sunrise'], ['rose', 'Rosé']],
-  dark: [['dark', 'Calm'], ['neumorph', 'Neumorphic coral'], ['carbon', 'Carbon neon'], ['midnight', 'Midnight'], ['neon', 'Neon'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['nord', 'Nord']],
-  soft: [['soft-auto', 'Auto'], ['soft', 'Light'], ['soft-dark', 'Dark']],
-};
-const rowName = (mode: string) => mode === 'soft' ? 'Light or dark' : 'Accent';
-// Which mode a theme belongs to (a pastel is Light with an accent)
-export const modeOf = (k: string) => ACCENTS.light.some(a => a[0] === k) ? 'light' : ACCENTS.dark.some(a => a[0] === k) ? 'dark' : ACCENTS.soft.some(a => a[0] === k) ? 'soft' : k;
-// The accent you last picked for Light and for Dark (and Soft's light, dark or auto), so switching modes and back keeps your look
-const ACC_KEY = 'moneyAccent';
-const accents = (): Record<string, string> => { try { const v = JSON.parse(localStorage.getItem(ACC_KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
-export function rememberAccent(k: string) {
-  const m = modeOf(k); if (!ACCENTS[m]) return;
-  try { localStorage.setItem(ACC_KEY, JSON.stringify({ ...accents(), [m]: k })); } catch (e) { /* storage blocked */ }
-}
-// Soft starts out following your device; pressing it again while it's on changes nothing
-const modeTarget = (m: string) => {
-  if (m === 'soft' && modeOf(currentTheme()) === 'soft') return currentTheme();
-  const a = accents()[m]; return ACCENTS[m] && a && ACCENTS[m].some(x => x[0] === a) ? a : m === 'soft' ? 'soft-auto' : m;
-};
-// border-box origin: otherwise the gradient tiles under the 2px border and a sliver of the opposite colour shows at the edge
-export function themeButtons() {
-  const cur = currentTheme(), mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
-  const chip = (k: string, name: string, on: boolean, to = k, label = full.get(k) || name) => html`<button type="button" role="radio" class="tp${on ? ' on' : ''}" aria-checked="${
-    on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${label}" data-onclick="App.tryTheme('${
-    to}')"><span class="tp-sw" style="background:${sw.get(k) || ''};background-origin:border-box"></span><span class="tp-name">${name}</span></button>`;
-  const row = (label: string, items: any) => html`<div class="tp-group" role="radiogroup" aria-label="${label}"><div class="tp-head" aria-hidden="true">${label}</div><div class="tp-grid">${items}</div></div>`;
-  const acc = ACCENTS[mode];
-  return html`<div class="tpick">${row('Mode', htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k), k === 'soft' ? name : undefined))))}${acc ? row(rowName(mode), htmlList(acc.map(([k, name]) => chip(k, name, k === cur)))) : ''}</div>`;
-}
-// The preview bar's short picker: the same modes and accents, in two rows
-export function tryRows(cur: string) {
-  const mode = modeOf(cur), sw = new Map(THEMES.map(t => [t[0], t[2]])), full = new Map(THEMES.map(t => [t[0], t[1]]));
-  const chip = (k: string, name: string, on: boolean, to: string, text: boolean, label = text ? name : full.get(k) || name) => html`<button type="button" role="radio" class="tt-chip${
-    text ? ' tt-mode' : ''}${on ? ' on' : ''}" aria-checked="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" aria-label="${
-    label}" title="${label}" data-onclick="App.tryTheme('${
-    to}')"><span class="tt-dot" style="background:${sw.get(k) || ''};background-origin:border-box"></span>${text ? name : ''}</button>`;
-  const acc = ACCENTS[mode];
-  return html`<div class="tt-sw" role="radiogroup" aria-label="Mode">${
-    htmlList(MODES.map(([k, name]) => chip(k, name, k === mode, modeTarget(k), true)))}</div>${
-    acc ? html`<div class="tt-sw" role="radiogroup" aria-label="${rowName(mode)}">${htmlList(acc.map(([k, name]) => chip(k, name, k === cur, k, mode === 'soft', full.get(k))))}</div>` : ''}`;
-}
-// Arrow keys move through each row (modes, accents) as a radio group (and pick the one you land on); Tab leaves the group
-document.addEventListener('keydown', e => {
-  const t = e.target instanceof Element ? e.target.closest<HTMLElement>('.tpick .tp, #themeTry .tt-chip') : null;
-  if (!t || e.altKey || e.ctrlKey || e.metaKey) return;
-  const all = [...t.closest('[role=radiogroup]')!.querySelectorAll<HTMLElement>('[role=radio]')], i = all.indexOf(t);
-  const to = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % all.length : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i + all.length - 1) % all.length
-    : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
-  if (to < 0) return;
-  e.preventDefault(); all[to].focus(); all[to].click();
-});
+// The groups the switcher shows them in
+export const GROUPS: [string, string[]][] = [
+  ['Calm', ['auto', 'light', 'dark']], ['Soft', ['soft-auto', 'soft', 'soft-dark']],
+  ['Pastel', ['sakura', 'mint', 'lavender', 'peach', 'sky', 'butter', 'sunrise', 'rose']],
+  ['Bold', ['neumorph', 'carbon', 'midnight', 'neon', 'ocean', 'forest', 'nord']],
+  ['Glass', ['glass', 'frosted', 'spatial', 'matte', 'polar', 'interstellar']],
+];
+export const themeLabel = (k: string) => (THEMES.find(t => t[0] === k) || [k, k])[1];
+export const themeSwatch = (k: string) => (THEMES.find(t => t[0] === k) || [k, k, ''])[2];
