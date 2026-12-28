@@ -2,14 +2,14 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin, withAuth } from '../core/auth';
-import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type Period, viewPeriod, viewYM, txHref } from '../core/base';
+import { App, S, rowSum, arr, el, money, money0, monthRange, noneHref, sumDiff, todayIso, type Period, viewPeriod, viewYM, txHref } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, ICON_EDIT, monthNav, openDrawer, toast, emptyState } from '../core/dom';
 import { daysBetween } from '../core/helpers';
 import { catColor, catDot } from '../core/feed';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { catColors, renameCat } from '../features/catcolors';
-import { ONEOFF_TAG, REFUND_TAG, insight } from '../features/refunds';
+import { ONEOFF_TAG, REFUND_TAG, insight, laterIn } from '../features/refunds';
 import { categoryTagBreakdown, changeBars, shareChart } from '../features/charts';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote } from '../core/ui';
@@ -22,26 +22,31 @@ VIEWS.categories = async (r, paint) => {
   const [vy, vm] = viewYM(r), cur = viewPeriod(r), all = !!cur.all, prev = monthRange(vy, vm - 1), p = (x: Period) => ({ start: x.start, end: x.end });
   // While this month is under way, it is compared with last month up to the same day
   const t0 = todayIso(), part = !all && cur.start <= t0 && t0 <= cur.end;
-  const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: FFInsight[]) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
+  const none = (path: string, x: Period | { start: string, end: string }) => insight(path, { start: x.start, end: x.end }).then(sumDiff), before = part ? samePoint(cur, prev, t0) : p(prev);
+  const spNowP = insight('/insight/expense/category', p(cur)), noP = none('/insight/expense/no-category', cur), kind = pageOpt('categories', 'chart'), named = (res: FFInsight[]) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), rowSum(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
   const parts = {
-    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<FFInsight[]>,
+    spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', before)) as Promise<FFInsight[]>,
+    noNow: noP, noPrev: (all ? 0 : none('/insight/expense/no-category', before)) as Promise<number>, noInc: none('/insight/income/no-category', cur).catch(() => 0),
+    ahead: Promise.all([laterIn('/insight/expense/category', cur, part ? t0 : ''), laterIn('/insight/expense/no-category', cur, part ? t0 : '')]),      // (dated after today: not in how it compares)
     inNow: insight('/insight/income/category', p(cur)).catch(() => null), colors: catColors(),
     // (the donut's outer ring: loading a month ahead leaves it out)
-    tags: (kind === 'donut' && !r.at ? spNowP.then(x => categoryTagBreakdown(cur.start, cur.end, named(x))).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
+    tags: (kind === 'donut' && !r.at ? Promise.all([spNowP, noP]).then(([x, v]) => categoryTagBreakdown(cur.start, cur.end, [...named(x), { name: 'Uncategorized', v }])).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
   };
-  await arrive(r, paint, parts, ['spNow', 'colors'], ({ spNow, spPrev, inNow, tags: tagsIn }) => {
-  const by = (res: Listed<FFInsight>) => Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)]));
-  const a = by(spNow), b = by(spPrev), c = by(inNow);
-  const cats = L.categories.map(x => ({ ...x, now: a[x.id] || 0, prev: b[x.id] || 0, inc: c[x.id] || 0 })).sort((x, y) => y.now - x.now || x.name.localeCompare(y.name));
+  await arrive(r, paint, parts, ['spNow', 'noNow', 'colors'], ({ spNow, spPrev, ahead = [[], []], inNow, noNow, noPrev = 0, noInc = 0, tags: tagsIn }) => {
+  const by = (res: Listed<FFInsight>) => Object.fromEntries(arr(res).map(x => [String(x.id), rowSum(x)]));
+  const a = by(spNow), b = by(spPrev), c = by(inNow), later = by(ahead[0]);
+  // (what has no category is a row too, so the rows add up to what was spent)
+  const loose = noNow || noPrev || noInc ? [{ id: '', name: 'Uncategorized', notes: '', now: noNow, prev: noPrev, inc: noInc, sofar: noNow - sumDiff(ahead[1]) }] : [];
+  const cats = [...L.categories.map(x => ({ ...x, now: a[x.id] || 0, prev: b[x.id] || 0, inc: c[x.id] || 0, sofar: (a[x.id] || 0) - (later[x.id] || 0) })), ...loose].sort((x, y) => y.now - x.now || x.name.localeCompare(y.name));
   // Customize: the order, whether empty ones are listed, which columns, and a chart above the table
   const sort = pageOpt('categories', 'sort'), cmp = !all && pageCard('categories', 'cmp'), earned = pageCard('categories', 'earned') && inNow !== null;
   const listed = cats.filter(x => pageOpt('categories', 'empty') || x.now || x.inc);
   if (sort === 'name') listed.sort((x, y) => x.name.localeCompare(y.name));
-  if (sort === 'change' && !all && spPrev) listed.sort((x, y) => Math.abs(y.now - y.prev) - Math.abs(x.now - x.prev) || y.now - x.now);
-  const href = (x: { id: string }) => '#/transactions?category=' + x.id;
+  if (sort === 'change' && !all && spPrev) listed.sort((x, y) => Math.abs(y.sofar - y.prev) - Math.abs(x.sofar - x.prev) || y.now - x.now);
+  const href = (x: { id: string }) => x.id ? '#/transactions?category=' + x.id : noneHref('category', cur);
   const tagTotals = tagsIn || new Map<string, Map<string, number>>();
   const spentAll = cats.reduce((t, x) => t + x.now, 0);
-  const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : !spPrev ? waitBox(220) : changeBars(cats.map(x => ({ name: x.name, now: x.now, prev: x.prev, href: href(x) })), 8, true))
+  const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : !spPrev ? waitBox(220) : changeBars(cats.map(x => ({ name: x.name, now: x.sofar, prev: x.prev, href: href(x) })), 8, true))
     : shareChart(cats.map(x => ({ name: x.name, v: x.now, color: catColor(x.name), href: href(x), sub: money0(x.now),
         children: [...(tagTotals.get(x.name) || new Map())].map(([name, v]) => ({ name, v })) })),
       html`<span class="eyebrow">Spent</span><strong class="num">${money0(spentAll)}</strong>`, 'Spending by category',
@@ -55,8 +60,8 @@ VIEWS.categories = async (r, paint) => {
       }</p>${
       pic || html`${emptyNote(html`${kind === 'change' ? 'Nothing changed.' : 'Nothing spent.'}`)}`}</section>`;
   const rows = htmlList(listed.map(x => {
-    const d = x.now - x.prev;
-    return html`<tr><td>${catDot(x.name)}<a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${
+    const d = x.sofar - x.prev;
+    return html`<tr><td>${catDot(x.name)}<a class="desc" href="${href(x)}" style="text-decoration:none">${x.name}</a></td><td class="amt">${
       x.now ? money(x.now) : html`<span class="neutral">—</span>`}</td>${
       !cmp ? '' : html`<td class="r hide-s sub-s">${
         !spPrev ? waitNum(80)
@@ -67,8 +72,8 @@ VIEWS.categories = async (r, paint) => {
       }${
       earned ? html`<td class="amt hide-s">${
         !inNow ? waitNum() : x.inc ? html`<span class="pos">${money(x.inc)}</span>` : html`<span class="neutral">—</span>`}</td>` : ''
-      }<td class="act"><button class="btn small" data-onclick="App.categoryForm('${
-      x.id}')">Edit</button></td></tr>`;
+      }<td class="act">${x.id ? html`<button class="btn small" data-onclick="App.categoryForm('${
+      x.id}')">Edit</button>` : ''}</td></tr>`;
   }));
   const tags = htmlList(L.tags.map(t => html`<span class="chip"><a href="#/transactions?tag=${t.id}">${t.name}</a><button title="Edit tag" aria-label="Edit tag ${t.name}" data-onclick="App.tagForm('${t.id}')">${ICON_EDIT}</button></span>`));
   paint(html`${

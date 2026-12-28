@@ -14,7 +14,7 @@ import type { FFPreference, One } from '../core/firefly';
    All of them are one saved copy, so a device never just writes its own over it: it reads the copy first and merges, setting by
    setting (mergeSettings). When two devices changed the same setting, the latest change wins. */
 export const SYNCED = ['dash', 'insightsHidden', 'fcExclude', 'skipOneOffs', 'hideInactive', 'billsAll', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf',
-  'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'loanPlan', 'subsHidden', 'subsOff', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'catOrder',
+  'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'budgetOrder', 'loanPlan', 'subsHidden', 'subsOff', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'catOrder',
   'reviewedAt', 'reviewed', 'filingOn', 'cycleDay', 'budgetAlert', 'drafts', 'fcLog', 'savedReports', 'savedSearches', 'xferSkip', 'oddOk', 'themeCustom',
   'workLens', 'workHours', 'workRate', 'workSkip', 'pageOpts', 'locale', 'lang', 'habits', 'scorecard', 'scorecardPage', 'stores', 'storeOsm', 'mostUsed',
   'navHidden', 'sidePos', 'navOrder', 'tabs', 'autoTheme'];

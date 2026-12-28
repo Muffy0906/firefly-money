@@ -115,14 +115,14 @@ export function feesIn(splits: FeeSplit[], today: string): Fees {
   const by = new Map<string, Share>(); let total = 0, count = 0, interest = 0, biggest: Fees['biggest'] = null;
   for (const s of splits) {
     const i = idx.get(String(s.date).slice(0, 7));
-    if (s.type !== 'withdrawal' || i === undefined || !(s.amount > 0) || !isFee(s)) continue;
-    months[i].v += s.amount; total += s.amount; count++;
+    if (s.type !== 'withdrawal' || i === undefined || !s.amount || !isFee(s)) continue;      // (below zero: a fee that was given back)
+    months[i].v += s.amount; total += s.amount; if (s.amount > 0) count++;
     if (INTEREST_RE.test(s.description) || INTEREST_RE.test(s.category) || INTEREST_RE.test(s.destination_name)) interest += s.amount;
     const name = s.destination_name || s.description || 'Other', cur = by.get(name) || { name, v: 0, href: s.destination_id ? '#/account/' + s.destination_id : undefined };
     cur.v += s.amount; by.set(name, cur);
     if (!biggest || s.amount > biggest.amount) biggest = { what: s.description || name, amount: s.amount, date: String(s.date).slice(0, 10) };
   }
-  const sources = [...by.values()].sort((a, b) => b.v - a.v);
+  const sources = [...by.values()].filter(x => x.v >= .005).sort((a, b) => b.v - a.v);
   return { total, count, avg: total / 12, interest, fees: total - interest, months, sources, biggest };
 }
 export function feesPanel(f: Fees): Html | string {

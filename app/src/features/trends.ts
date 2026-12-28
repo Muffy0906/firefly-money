@@ -1,11 +1,11 @@
 import { type Html, html, htmlList } from '../core/html';
 import { median } from './predict';
-import { getAll } from '../core/api';
 import { money0, monthRange, nowMonth, parseIso, type Range, shortMoney, todayIso, txHref, weekdayOf } from '../core/base';
-import { normGroup } from '../core/feed';
+import type { Group } from '../core/feed';
 import { addDays, daysBetween, sum } from '../core/helpers';
 import { barChart, changeBars, smoothPath } from './charts';
-import { isRefundTag } from './refunds';
+import { isRefundTag, refundsIn, spentRows } from './refunds';
+import { movesIn } from './flows';
 import { foldOnPhone, panelHead } from '../core/ui';
 
 /* ================= Trend insights (Reports) =================
@@ -24,7 +24,7 @@ const pct = (v: number) => Math.round(Math.abs(v) * 100);
 export const plural = (n: number, w: string) => n + ' ' + w + (n === 1 ? '' : 's');
 
 // Withdrawals are spending, refunds (income tagged Refund) come off spending, other deposits are income; transfers are neither
-export function toTx(groups: ReturnType<typeof normGroup>[]): TTx[] {
+export function toTx(groups: Group[]): TTx[] {
   return groups.flatMap(g => g.splits.flatMap((s): TTx[] => {
     if (s.type === 'withdrawal') return [{ date: day(s.date), amount: s.amount, kind: 'out', category: s.category, payee: s.destination_name, bill: !!s.bill_id }];
     if (s.type === 'deposit' && s.tags.some(isRefundTag)) return [{ date: day(s.date), amount: -s.amount, kind: 'out', category: s.category, payee: s.source_name, bill: false }];
@@ -150,7 +150,7 @@ export const CREEP_COLORS = ['var(--income)', 'var(--s6)', 'var(--spend)'];
 export function creepChart(rows: CreepRow[], label: string) {
   const W = innerWidth < 600 ? 360 : 640, H = innerWidth < 600 ? 220 : 280, pl = 46, pr = 8, pt = 10, pb = 26, n = rows.length, base = H - pb;
   const max = niceMax(Math.max(100, ...rows.flatMap(r => [r.income, r.fixed, r.flex])) / 4) * 4;
-  const x = (i: number) => pl + (W - pl - pr) * (n < 2 ? .5 : i / (n - 1)), y = (v: number) => pt + (base - pt) * (1 - v / max);
+  const x = (i: number) => pl + (W - pl - pr) * (n < 2 ? .5 : i / (n - 1)), y = (v: number) => pt + (base - pt) * (1 - Math.max(0, v) / max);
   const line = (pick: (r: CreepRow) => number, c: string, w: number) => html`<path class="draw" pathLength="1" d="${smoothPath(rows.map((r, i) => [x(i), y(pick(r))]))}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end">${shortMoney(v)}</text>`; }));
   const every = Math.max(1, Math.ceil(n / (W < 500 ? 4 : 6))), ticks = htmlList(rows.map((r, i) => (i % every || x(n - 1) - x(i) < 50) && i !== n - 1 ? '' : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${r.m.short}</text>`));
@@ -201,19 +201,23 @@ export function rhythmCards(r: Rhythm): Html {
 }
 
 // The last 12 full months of transactions, and the month to compare a year back. A failed request throws: the caller shows no trends.
-export async function loadTrends(today = todayIso()) {
+export async function loadTrends(today = todayIso(), acct = '') {
   const [y, m] = nowMonth(), months: TMonth[] = [];
   for (let k = 12; k >= 1; k--) { const r = monthRange(y, m - k); months.push({ start: r.start, end: r.end, label: r.label, short: r.short + (k === 12 || r.m === 0 ? ' ’' + String(r.y).slice(2) : '') }); }
   const r = yoyRanges(today), from = [months[0].start, r.prevRange.start].sort()[0];
-  const txs = toTx((await getAll('/transactions', { start: from, end: today, type: 'all' })).map(normGroup));
+  // (the same purchases and income as every total: refunds taken off, one-offs left out when they are)
+  const rs = refundsIn(from, today), [out, got, back] = await Promise.all([spentRows(from, today, acct, rs), movesIn('deposit', from, today), rs]), refund = new Set(back.map(r => r.jid));
+  if (!got) throw new Error('More transactions than can be loaded.');
+  const txs: TTx[] = [...out.map((s): TTx => ({ date: s.date.slice(0, 10), amount: s.amount, kind: 'out', category: s.category, payee: s.destination_name, bill: !!s.bill_id })),
+    ...got.filter(s => !refund.has(s.jid) && (!acct || s.destination_id === acct)).map((s): TTx => ({ date: s.date, amount: s.amount, kind: 'in', category: s.category, payee: s.source_name, bill: false }))];
   const rows = creepRows(txs.filter(t => t.date <= months[11].end), months);
   return { rows, creep: creep(rows), yoy: yoy(txs, r), rhythm: rhythm(txs.filter(t => t.date <= months[11].end), months) };
 }
 // also: a card about the same twelve months that goes with them (fees and interest)
-export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: boolean }, also: Promise<Html | string> = Promise.resolve('')): Promise<Html | string> {
+export async function trendsHtml(want: { creep: boolean, yoy: boolean, rhythm: boolean }, also: Promise<Html | string> = Promise.resolve(''), acct = ''): Promise<Html | string> {
   if (!want.creep && !want.yoy && !want.rhythm) return '';
   try {
-    const t = await loadTrends();
+    const t = await loadTrends(undefined, acct);
     return html`<div class="trends"><h2 class="tr-title">Trends</h2><p class="sub-s tr-note">The last 12 full months, whatever dates are picked above.</p>${
       want.creep ? creepCard(t.creep, t.rows) : ''}<div class="flow report-cols">${
       want.yoy ? yoyCard(t.yoy) : ''}${want.rhythm ? rhythmCards(t.rhythm) : ''}${await also}</div></div>`;

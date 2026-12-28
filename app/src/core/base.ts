@@ -101,12 +101,13 @@ export const viewPeriod = (r: { at?: [number, number] }): Period => r.at ? month
 export const num = (v: unknown) => { const n = parseFloat(v as string); return isNaN(n) ? 0 : n; };
 // The list in a response: either the response itself or its data
 export const arr = <T>(r: Listed<T>): T[] => Array.isArray(r) ? r : (r && Array.isArray(r.data)) ? r.data : [];
-// One row of an insight total, in the main currency. Firefly answers with a row per currency, so a row in another
-// currency is converted (core/fx.ts); the exact text is used for that, not the float.
-export const absDiff = (x: FFTotal) => Math.abs(inPrimary(x.difference ?? x.difference_float, x.currency_code));
-// What a budget spent (Firefly lists it per currency), in the main currency
-export const spentSum = (b: FFBudget | null | undefined): number => Math.abs((((b && b.attributes) || {} as Partial<FFBudget['attributes']>).spent || []).reduce((s, x) => s + inPrimary(x.sum, x.currency_code), 0));
-export const sumDiff = (r: Listed<FFTotal>): number => arr(r).reduce((s, x) => s + absDiff(x), 0);
+// What a row of insight() (features/refunds.ts) comes to, in the main currency: what was spent, or earned. Below zero when
+// more came back in refunds than was spent, so the rows always add up to their total.
+export const rowSum = (x: FFTotal) => inPrimary(x.difference ?? x.difference_float, x.currency_code);
+// What a budget spent (kept as a negative amount), in the main currency
+export const spentSum = (b: FFBudget | null | undefined): number => 0 - (((b && b.attributes) || {} as Partial<FFBudget['attributes']>).spent || []).reduce((s, x) => s + inPrimary(x.sum, x.currency_code), 0);
+export const cents = (v: number) => Math.round(v * 100) / 100 || 0;
+export const sumDiff = (r: Listed<FFTotal>): number => cents(arr(r).reduce((s, x) => s + rowSum(x), 0));
 /* ---------- Regional formats ----------
    Every amount and date goes through these, in the locale picked in Settings → Appearance → Number & date format
    ("Automatic" follows the browser). Interface text stays English; only how numbers and dates are written changes. */
@@ -150,10 +151,10 @@ export function shortMoney(v: number, mDec = 1) {
 // An amount in its own currency, with that currency's symbol and decimals: ₹1,25,000.00, ¥12,000. Currencies that
 // group digits the Indian way are written that way when the app's format is an English one.
 const LAKH = /^(INR|PKR|BDT|NPR)$/;
-export function moneyIn(n: number, code: string | null | undefined) {
+export function moneyIn(n: number, code: string | null | undefined, places?: number) {
   const c = String(code || '').toUpperCase();
-  if (!c || c === S.currency) return money(n);
-  const dec = decimalsOf(c);
+  if (!c || c === S.currency) return money(n, places);
+  const dec = places ?? decimalsOf(c);
   try {
     return fmtFor('$' + c + dec, loc => new Intl.NumberFormat(LAKH.test(c) && /^en\b/.test(loc) ? 'en-IN' : loc, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', minimumFractionDigits: dec, maximumFractionDigits: dec })).format(!n || Math.abs(n) < 0.5 * 10 ** -dec ? 0 : n);
   } catch (e) { return c + ' ' + fmtNum(n, dec); }

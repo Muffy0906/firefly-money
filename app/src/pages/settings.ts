@@ -24,6 +24,7 @@ import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
 import { loadVisits, visitRows } from '../features/mostused';
 import '../features/sync';      // this page calls its App methods
+import '../features/manage';
 import type { FFAbout, FFPreference, One } from '../core/firefly';
 
 /* Settings: one column of named groups, like iOS Settings. Each group is a panel of rows (a label, a short hint, the
@@ -228,6 +229,8 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
   const data = group('data', 'Data', html`
     ${more('export', 'Export to CSV', '', html`<p class="sub-s" style="margin:0 0 12px">Files you can open in Excel or Numbers.</p>${exp}`)}
     ${hooks === null ? got.hooks === undefined ? row('Webhooks', '', waitNum()) : '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
+    ${row('Groups', 'Rename, order or delete bill and piggy bank groups', html`<button class="btn small" type="button" data-onclick="App.manageGroups()">Manage</button>`)}
+    ${row('Link types', 'The wording for linking two transactions', html`<button class="btn small" type="button" data-onclick="App.manageLinks()">Manage</button>`)}
     ${row('Clean up', 'Payees, categories, tags and budgets that nothing uses', html`<a class="btn small" href="#/cleanup">Review</a>`)}
     ${row('Recalculate everything', 'If a total looks wrong: fetch every number fresh from Firefly III. Your data there isn’t changed.', html`<button class="btn small" type="button" data-onclick="App.recalcAll(this)">Recalculate</button>`)}`);
 

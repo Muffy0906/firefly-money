@@ -34,17 +34,18 @@ export type Habits = {
 };
 export type Recap = { spent: number, top: { name: string, amount: number } | null, quiet: number, before: number | null };
 export function habitStats(buys: Buy[], today: string): Habits | null {
-  const start = addDays(today, -(HABIT_DAYS - 1)), byDay = new Map<string, { total: number, bare: number }>();
+  const start = addDays(today, -(HABIT_DAYS - 1)), byDay = new Map<string, { total: number, n: number, bare: number }>();
   for (const b of buys) {
     const d = String(b.date).slice(0, 10);
-    if (d < start || d > today || !(b.amount > 0)) continue;
-    const c = byDay.get(d) || { total: 0, bare: 0 }; c.total += b.amount; if (!b.category) c.bare++; byDay.set(d, c);
+    if (d < start || d > today || !b.amount) continue;
+    // (below zero: money that came back, which is off what was spent but no purchase)
+    const c = byDay.get(d) || { total: 0, n: 0, bare: 0 }; c.total += b.amount; if (b.amount > 0) { c.n++; if (!b.category) c.bare++; } byDay.set(d, c);
   }
-  const first = [...byDay.keys()].sort()[0];
+  const bought = (d: string) => (byDay.get(d)?.n || 0) > 0, first = [...byDay.keys()].filter(bought).sort()[0];
   if (!first) return null;
   const from = first;
   // Days with no purchase: only whole days after the first purchase, and not today (it isn't over)
-  const quiet = (d: string) => !byDay.has(d);
+  const quiet = (d: string) => !bought(d);
   let run = 0, quietRun = 0, quietMonth = 0, quietWeek = 0;
   const mon = mondayOf(today), ym = today.slice(0, 7);
   for (let d = from; d < today; d = addDays(d, 1)) {
@@ -86,8 +87,8 @@ export function habitStats(buys: Buy[], today: string): Habits | null {
   const lw = addDays(mon, -7);
   if (lw >= from) {
     const cats = new Map<string, number>(); let spent = 0, quiet = 0;
-    for (let i = 0; i < 7; i++) { const d = addDays(lw, i); if (!byDay.has(d)) quiet++; }
-    for (const b of buys) { const d = String(b.date).slice(0, 10); if (d >= lw && d < mon && b.amount > 0) { spent += b.amount; cats.set(b.category || 'Uncategorized', (cats.get(b.category || 'Uncategorized') || 0) + b.amount); } }
+    for (let i = 0; i < 7; i++) { if (!bought(addDays(lw, i))) quiet++; }
+    for (const b of buys) { const d = String(b.date).slice(0, 10); if (d >= lw && d < mon) { spent += b.amount; cats.set(b.category || 'Uncategorized', (cats.get(b.category || 'Uncategorized') || 0) + b.amount); } }
     const top = [...cats.entries()].sort((a, b) => b[1] - a[1])[0];
     const pw = addDays(lw, -7); let before: number | null = null;
     if (pw >= from) { before = 0; for (let i = 0; i < 7; i++) before += (byDay.get(addDays(pw, i)) || { total: 0 }).total; }

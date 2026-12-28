@@ -27,7 +27,8 @@ export const nwMonths = () => {
   const saved = LS.get('nwMonths', 0) || LS.get('nwYears', 1) * 12;
   return validMonths(saved) ? saved : DEFAULT;
 };
-export const nwWords = () => { if (nwAll()) return 'all time'; const m = nwMonths(); return m % 12 === 0 || m >= 24 ? +(m / 12).toFixed(1) + (m === 12 ? ' year' : ' years') : m + ' months'; };
+// (since: the time from the first point to the end of a past month being looked at, instead of the range picked)
+export const nwWords = (since?: number) => { if (since == null && nwAll()) return 'all time'; const m = since ?? nwMonths(); return m % 12 === 0 || m >= 24 ? +(m / 12).toFixed(1) + (m === 12 ? ' year' : ' years') : m + ' months'; };
 // The day of the first transaction of any kind (Firefly lists newest first, so it is the last one on the last page)
 async function firstTxDay(): Promise<string> {
   const q = { type: 'all', start: '1900-01-01', end: todayIso() };
@@ -41,10 +42,13 @@ async function netWorthHistory(): Promise<NetWorthPoint[]> {
   allFrom = nwAll() ? await firstTxDay() : '';
   return netWorthOn(monthEnds(todayIso(), POINTS, nwMonths() / (POINTS - 1)));
 }
+// The accounts a past day adds up: the open ones, and the ones closed since then, emptied first (their money was yours too
+// back then; without them a past month looks poorer than it was). One closed with money still in it stays out, as it does today
+export const countsThen = (a: Account) => (isAsset(a) || isLiab(a)) && (a.active || !LS.get('hideInactive', false) && !a.unconv && Math.abs(isLiab(a) ? a.debt : a.balance) < .005);
 // Net worth on each of these days, in the same order (a day from today on uses today's balances)
 export async function netWorthOn(days: string[]): Promise<NetWorthPoint[]> {
   const L = await lists(), t = todayIso();
-  const own = L.accounts.filter(a => a.active && a.netWorth && (isAsset(a) || isLiab(a))), ids = new Set(own.map(a => a.id));
+  const own = L.accounts.filter(a => countsThen(a) && a.netWorth), ids = new Set(own.map(a => a.id));
   // A liability's debt is Firefly's debt_amount (see amountOwed), which isn't reported for past days; the dated balance is, so past
   // debts are the dated balance shifted by however much the two differ today.
   const shift = Object.fromEntries(own.filter(isLiab).map(a => [a.id, a.debt - Math.abs(a.balance)]));

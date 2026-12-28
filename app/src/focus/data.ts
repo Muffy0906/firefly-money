@@ -1,11 +1,10 @@
 import { html } from '../core/html';
-import { getAll } from '../core/api';
-import { absDiff, arr, fmtD, fmtDate, fmtDay, isoDate, money0, sumDiff, todayIso, txHref } from '../core/base';
-import { catColor, normGroup } from '../core/feed';
+import { rowSum, arr, fmtD, fmtDate, fmtDay, isoDate, money0, sumDiff, todayIso, txHref } from '../core/base';
+import { catColor } from '../core/feed';
 import { catColors } from '../features/catcolors';
 import { addDays, daysBetween } from '../core/helpers';
 import { t } from '../core/spanish';
-import { insight, lessRefundTx, type Refund, refundsIn } from '../features/refunds';
+import { insight, laterIn, type Refund, refundsIn, spentRows } from '../features/refunds';
 import { nwMonths } from '../features/networth';
 import { arrow, bars, delta, goMonth, line, type Row } from './parts';
 import type { FFInsight } from '../core/firefly';
@@ -17,8 +16,7 @@ export const span = (x: Span): Span => ({ start: x.start, end: x.end });
 
 // What was spent on each day of a period, the first day first
 export async function spentDays(x: Span): Promise<number[]> {
-  const [tx, rs] = await Promise.all([getAll('/transactions', { ...span(x), type: 'withdrawal' }), refundsIn(x.start, x.end)]);
-  return byDay((lessRefundTx(tx, rs) || []).map(normGroup).map(g => ({ date: String(g.date), v: g.total })), x);
+  return byDay((await spentRows(x.start, x.end)).map(s => ({ date: s.date, v: s.amount })), x);
 }
 export function byDay(xs: { date: string, v: number }[], x: Span): number[] {
   const n = daysBetween(x.start, x.end) + 1, out = Array<number>(n).fill(0);
@@ -30,15 +28,13 @@ export const running = (v: number[]) => { let t = 0; return v.map(x => (t += x))
 // Spent or earned in a period
 export const spentIn = (x: Span, rs?: Promise<Refund[]>) => insight('/insight/expense/total', span(x), rs).then(sumDiff);
 export const earnedIn = (x: Span, rs?: Promise<Refund[]>) => insight('/insight/income/total', span(x), rs).then(sumDiff);
+// How much of what was spent in a period under way is dated after today
+export const laterSpent = (x: Span) => laterIn('/insight/expense/total', span(x), todayIso()).then(sumDiff);
 // What was spent (withdrawals) or earned (deposits) in each of these periods, added up from one read of them all
 export async function sumsOf(xs: Span[], type: 'withdrawal' | 'deposit'): Promise<number[]> {
   if (!xs.length) return [];
-  const all = { start: xs[0].start, end: xs[xs.length - 1].end }, out = xs.map(() => 0);
-  const [tx, rs] = await Promise.all([getAll('/transactions', { ...all, type }), refundsIn(all.start, all.end)]);
-  const add = (d: string, v: number) => { const i = xs.findIndex(x => d >= x.start && d <= x.end); if (i >= 0) out[i] += v; };
-  tx.map(normGroup).forEach(g => add(String(g.date).slice(0, 10), g.total));
-  rs.forEach(r => { if (type === 'withdrawal' || !r.oneOff) add(r.date, -r.amount); });      // (a refund is a deposit too: it comes off both)
-  return out.map(v => Math.max(0, v));
+  const rs = refundsIn(xs[0].start, xs[xs.length - 1].end);
+  return Promise.all(xs.map(x => type === 'withdrawal' ? spentIn(x, rs) : earnedIn(x, rs)));
 }
 // What a month usually comes to: the average of the ones before the last, from the first with anything in it
 export function usualOf(sums: number[]) {
@@ -53,27 +49,29 @@ export const dayPoints = (sum: number[], x: Span, tip: (day: string, v: number, 
   sum.map((v, i) => { const d = addDays(x.start, i); return { label: '', v, tip: tip(d, v, i), go: txHref({ type: 'withdrawal' }, { start: d, end: d }) }; });
 
 /* ---------- What it went on ---------- */
-export type Share = { name: string, id: string, v: number, was: number, color?: string };     // color: a category's own
+export type Share = { name: string, id: string, v: number, was: number, later?: number, color?: string };     // later: how much of v is dated after today, which isn't compared; color: a category's own
 // Which names to add it up by, and where what has none is counted
 export type By = { path: string, none?: string };
 export const BY_CAT: By = { path: '/insight/expense/category', none: '/insight/expense/no-category' }, BY_PAYEE: By = { path: '/insight/expense/expense' }, BY_SOURCE: By = { path: '/insight/income/revenue' };
 // Each name's part of a period, and of the ones it is compared with (their average, when there are several; NaN when none
 // of them could be read, which compares with nothing); what has no category is a row of its own
-export async function sharesIn(x: Span, was: Span[], rs?: Promise<Refund[]>, by: By = BY_CAT): Promise<Share[]> {
+export async function sharesIn(x: Span, was: Span[], rs?: Promise<Refund[]>, by: By = BY_CAT, soFar = false): Promise<Share[]> {
   const of = (r: Span) => Promise.all([insight(by.path, span(r), rs), by.none ? insight(by.none, span(r), rs) : []]);
   const [now, ...got] = await Promise.all([of(x), ...was.map(w => of(w).catch(() => null))]), then = got.filter(p => p !== null), m = new Map<string, Share>(), none = was.length && !then.length ? NaN : 0;
   const used = then.filter(([xs, none]) => arr(xs).length || sumDiff(none)).length || 1;      // (a month before there was anything doesn't pull the average down)
-  const put = (rows: FFInsight[], k: 'v' | 'was', part = 1) => arr(rows).forEach(c => { const id = String(c.id), e = m.get(id) || { name: String(c.name), id, v: 0, was: none }; e[k] += absDiff(c) / part; m.set(id, e); });
+  const put = (rows: FFInsight[], k: 'v' | 'was', part = 1) => arr(rows).forEach(c => { const id = String(c.id), e = m.get(id) || { name: String(c.name), id, v: 0, was: none }; e[k] += rowSum(c) / part; m.set(id, e); });
   put(now[0], 'v'); then.forEach(p => put(p[0], 'was', used));
   const un = sumDiff(now[1]), unWas = then.reduce((s, p) => s + sumDiff(p[1]), none) / used;
   if (un || unWas) m.set('', { name: t('Uncategorized'), id: '', v: un, was: unWas });
+  if (soFar) (await Promise.all([by.path, by.none || ''].map(p => p ? laterIn(p, x, todayIso()) : Promise.resolve<FFInsight[]>([])))).forEach((xs, i) => arr(xs).forEach(c => { const e = m.get(i ? '' : String(c.id)); if (e) e.later = rowSum(c); }));
   if (by === BY_CAT) { await catColors(); m.forEach(c => { c.color = catColor(c.id ? c.name : 'Uncategorized'); }); }
   return [...m.values()].sort((a, b) => b.v - a.v);
 }
+const grown = (x: Share) => x.v - (x.later || 0) - x.was;
 // They are listed with a bar against the biggest and, when it moved, by how much
 export const shareRows = (xs: Share[], href: (x: Share) => string, o: { upBad?: boolean, still?: boolean, most?: number } = {}): Row[] => {
   const most = o.most || Math.max(1, ...xs.map(x => x.v));
-  return xs.map(x => ({ name: x.name, value: money0(x.v), note: o.still ? '' : moved(x.v, x.was, o.upBad), pct: x.v / most * 100, href: href(x), color: x.color }));
+  return xs.map(x => ({ name: x.name, value: money0(x.v), note: o.still ? '' : moved(x.v - (x.later || 0), x.was, o.upBad), pct: Math.max(0, x.v) / most * 100, href: href(x), color: x.color }));
 };
 export const catHref = (r: Span | null) => (x: Share) => x.id ? txHref({ category: x.id }, r || undefined) : '#/review';
 // "↑ $120 vs. usual": how far a number is from what it is set against, in as few words as a narrow column holds
@@ -83,8 +81,8 @@ export const moved = (v: number, was: number, upBad = true) => was && Math.abs(v
 
 // The names that moved the most against before, each with how much and what it was
 export const changeRows = (xs: Share[], href: (x: Share) => string, before: string): Row[] =>
-  xs.filter(c => Math.abs(c.v - c.was) >= Math.max(15, c.was * .1)).sort((a, b) => Math.abs(b.v - b.was) - Math.abs(a.v - a.was)).slice(0, 5)
-    .map(c => ({ name: c.name, sub: money0(c.v) + ' · ' + (c.was >= 1 ? before + money0(c.was) : 'New'), value: html`${arrow(c.v > c.was, c.v > c.was)}${money0(Math.abs(c.v - c.was))}`, href: href(c), color: c.color }));
+  xs.filter(c => Math.abs(grown(c)) >= Math.max(15, c.was * .1)).sort((a, b) => Math.abs(grown(b)) - Math.abs(grown(a))).slice(0, 5)
+    .map(c => ({ name: c.name, sub: money0(c.v) + ' · ' + (c.was >= 1 ? before + money0(c.was) : 'New'), value: html`${arrow(grown(c) > 0, grown(c) > 0)}${money0(Math.abs(grown(c)))}`, href: href(c), color: c.color }));
 
 /* ---------- Words ---------- */
 // A month still to come has nothing to show yet

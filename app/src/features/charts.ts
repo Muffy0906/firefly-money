@@ -2,13 +2,14 @@ import { Html, html, htmlList, raw } from '../core/html';
 import { barAttrs } from '../core/barshape';
 import { activityTrends, weekdayTrends } from './agtrends';
 import { getAll } from '../core/api';
-import { absDiff, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
+import { rowSum, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
 import { SERIES, catColor, catDot, normGroup, signed, type Group } from '../core/feed';
 import { addDays, LS, daysBetween } from '../core/helpers';
 import type { Account } from '../core/lists';
 import { panelHead } from '../core/ui';
 import { t } from '../core/spanish';
 import type { FFInsight } from '../core/firefly';
+import { spentRows } from './refunds';
 
 /* ---------- Shapes the charts share: smooth lines, donuts and progress rings ---------- */
 // A smooth line through the points. Monotone (as d3's curveMonotoneX), so it never bulges past a peak or dips
@@ -61,8 +62,10 @@ export type Share = { name: string, v: number, color?: string, href?: string, su
 // more: an id for the row of what is grouped, which then opens to list it (the biggest MOST_ROWS of it).
 // go: where the total leads (all of it); a row's href is where its slice, name and bar lead; rest: where the grouped row does
 export function shareChart(rows: Share[], middle: Html | string, label: string, o: { limit?: number, ring?: boolean, other?: string, go?: string, rest?: string, more?: string } = {}) {
+  // More came back than was spent: listed under the others, with no part of the ring
+  const back = rows.filter(r => r.v <= -.005).sort((a, b) => a.v - b.v);
   rows = rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v);
-  if (!rows.length) return '';
+  if (!rows.length && !back.length) return '';
   const limit = o.limit || 6, total = rows.reduce((s, r) => s + r.v, 0), shown: (Share & { c: string })[] = rows.slice(0, limit).map((r, i) => ({ ...r, c: r.color || (i < 6 ? SERIES[i] : 'var(--muted)') }));
   const rest = rows.slice(limit);
   if (rest.length === 1) shown.push({ ...rest[0], c: rest[0].color || 'var(--muted)' });
@@ -78,7 +81,7 @@ export function shareChart(rows: Share[], middle: Html | string, label: string, 
   }
   // Keep the category-name child: it represents the part of this category with no tags.
   const tagDetail = (r: Share) => (r.children || []).map(x => x.name + ' · ' + money0(x.v)).join('\n');
-  const cut = rows[0].color ? shown.length - (rest.length > 1 ? 1 : 0) : 6;
+  const cut = rows[0]?.color ? shown.length - (rest.length > 1 ? 1 : 0) : 6;
   const slices: Part[] = shown.slice(0, cut).map(r => ({ name: r.name, v: r.v, color: r.c, go: r.href, detail: tagDetail(r), key: r.name })), greyRows = shown.slice(cut), grey = greyRows.reduce((s, r) => s + r.v, 0);
   const greyName = shown.length > cut + 1 ? t('Everything else') : shown[cut]?.name;
   if (grey) slices.push({ name: greyName!, v: grey, color: 'var(--muted)', go: shown.length > cut + 1 ? o.rest : shown[cut].href, detail: greyRows.map(tagDetail).filter(Boolean).join('\n'), key: greyName });
@@ -92,10 +95,12 @@ export function shareChart(rows: Share[], middle: Html | string, label: string, 
   const opens = (r: Share & { c: string }) => html`<details class="part-wrap part-more" id="${o.more!}"><summary class="part" data-cat="${r.name}">${
     cells(r)}</summary><div class="parts">${htmlList(rest.slice(0, MOST_ROWS).map(x => row({ ...x, c: x.color || 'var(--muted)' }, r.name)))}${
     rest.length > MOST_ROWS ? html`<p class="sub-s">${t('{count} more', { count: rest.length - MOST_ROWS })}</p>` : ''}</div></details>`;
-  const list = html`<div class="parts">${htmlList(shown.map((r, i) => i === fold ? opens(r) : row(r)))}</div>`;
+  const backRow = (r: Share) => html`<div class="part-wrap"><div class="part"${r.href ? html` data-go="${r.href}"` : ''}><i style="background:${r.color || 'var(--muted)'}"></i><span class="name">${
+    r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}<span class="sub-s">${r.sub || money0(r.v)}</span></span><span class="track"></span><span class="num neutral">—</span></div></div>`;
+  const list = html`<div class="parts">${htmlList(shown.map((r, i) => i === fold ? opens(r) : row(r)))}${htmlList(back.map(backRow))}</div>`;
   const children = shown.flatMap((r, i) => (r.children || []).filter(x => x.v > 0).map(x => ({ ...x, parent: i >= cut ? greyName! : r.name, color: r.c })));
   const inner = children.length ? nestedTagRing(children, total) : '';
-  return o.ring === false ? list
+  return o.ring === false || !rows.length ? list
     : html`<div class="share">${
       inner ? html`<div class="donut nested-donut"><svg viewBox="0 0 120 120" role="img" aria-label="${label}"><circle class="base" cx="60" cy="60" r="48"/>${
           donutSegments(slices, 48)}${inner}</svg><div class="mid"${o.go ? html` data-go="${o.go}" title="See these transactions"` : ''}>${middle}</div></div>`
@@ -116,15 +121,16 @@ function nestedTagRing(children: ({ name: string, v: number, parent: string, col
 // Tag amounts for the movements represented by category insight totals. Insights already net refunds and exclusions;
 // reconciling raw movements here keeps each category's tag ring equal to the amount shown by its outer slice.
 export async function categoryTagBreakdown(start: string, end: string, categories: { name: string, v: number }[]) {
-  const groups = await getAll('/transactions', { start, end, type: 'withdrawal' }), totals = new Map<string, Map<string, number>>();
-  for (const rawGroup of groups) for (const s of normGroup(rawGroup).splits) {
-    if (s.type !== 'withdrawal') continue;
-    const category = s.category || 'Uncategorized', tags = s.tags.length ? s.tags : [category], amount = Math.abs(s.amount) / tags.length;
+  const totals = new Map<string, Map<string, number>>();
+  for (const s of await spentRows(start, end)) {
+    const category = s.category || 'Uncategorized', tags = s.tags.length ? s.tags : [category], amount = s.amount / tags.length;
     let sums = totals.get(category); if (!sums) totals.set(category, sums = new Map());
     for (const tag of tags) sums.set(tag, (sums.get(tag) || 0) + amount);
   }
-  for (const category of categories) {
+  for (const { name, v } of categories) {
+    const category = { name, v: Math.max(0, v) };
     let sums = totals.get(category.name); if (!sums) totals.set(category.name, sums = new Map());
+    for (const [tag, value] of sums) if (value < .005) sums.delete(tag);
     const actual = [...sums.values()].reduce((sum, value) => sum + value, 0);
     if (actual > category.v && actual > 0) for (const [tag, value] of sums) sums.set(tag, value * category.v / actual);
     else if (actual < category.v) sums.set(category.name, (sums.get(category.name) || 0) + category.v - actual);
@@ -164,7 +170,7 @@ const hitBox = (cx: number, step: number, lo: number, hi: number) => { const a =
 export function twoLines(pts: LinePoint[], names: [string, string], colors: [string, string], label: string, size?: { w: number, h: number }) {
   const W = size ? size.w : innerWidth < 600 ? 360 : 640, H = size ? size.h : innerWidth < 600 ? 220 : 280, pl = 46, pr = 8, pt = 10, pb = 26, n = pts.length, base = H - pb;
   const max = niceMax(Math.max(100, ...pts.flatMap(p => [p.a, p.b])) / 4) * 4;     // four even steps
-  const x = (i: number) => pl + (W - pl - pr) * (n < 2 ? .5 : i / (n - 1)), y = (v: number) => pt + (base - pt) * (1 - v / max);
+  const x = (i: number) => pl + (W - pl - pr) * (n < 2 ? .5 : i / (n - 1)), y = (v: number) => pt + (base - pt) * (1 - Math.max(0, v) / max);
   const la = smoothPath(pts.map((p, i) => [x(i), y(p.a)])), lb = smoothPath(pts.map((p, i) => [x(i), y(p.b)]));
   const area = la + ' L' + x(n - 1).toFixed(1) + ' ' + base + ' L' + x(0).toFixed(1) + ' ' + base + ' Z';
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
@@ -193,7 +199,7 @@ export function paceChart(days: number[], before: number[], dim: number, label: 
   const run = (v: number[]) => { let t = 0; return v.map(x => (t += x)); };
   const a = run(days), b = run(before), n = Math.max(dim, b.length);
   const max = niceMax(Math.max(100, ...a, ...b) / 4) * 4;
-  const x = (i: number) => pl + (W - pl - pr) * (n < 2 ? .5 : i / (n - 1)), y = (v: number) => pt + (base - pt) * (1 - v / max);
+  const x = (i: number) => pl + (W - pl - pr) * (n < 2 ? .5 : i / (n - 1)), y = (v: number) => pt + (base - pt) * (1 - Math.max(0, v) / max);
   const la = a.length > 1 ? smoothPath(a.map((v, i) => [x(i), y(v)])) : '', lb = b.length > 1 ? smoothPath(b.map((v, i) => [x(i), y(v)])) : '';
   const area = la && la + ' L' + x(a.length - 1).toFixed(1) + ' ' + base + ' L' + x(0).toFixed(1) + ' ' + base + ' Z';
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
@@ -243,7 +249,7 @@ export function barChart(pts: { label: string, v: number | null, go?: string, pa
 export function pairBars(pts: (LinePoint & { tip?: string })[], names: [string, string], colors: [string, string], label: string) {
   const W = innerWidth < 600 ? 360 : 640, H = innerWidth < 600 ? 220 : 260, pl = 46, pr = 4, pt = 10, pb = 26, n = pts.length, base = H - pb;
   const max = niceMax(Math.max(100, ...pts.flatMap(p => [p.a, p.b])) / 4) * 4, slot = (W - pl - pr) / Math.max(1, n), bw = Math.max(3, Math.min(26, slot * .32));
-  const y = (v: number) => pt + (base - pt) * (1 - v / max), every = Math.max(1, Math.ceil(n / Math.floor((W - pl) / 58)));
+  const y = (v: number) => pt + (base - pt) * (1 - Math.max(0, v) / max), every = Math.max(1, Math.ceil(n / Math.floor((W - pl) / 58)));
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const bars = htmlList(pts.map((p, i) => {
     const cx = pl + slot * i + slot / 2, gap = Math.min(3, bw / 4),
@@ -267,7 +273,7 @@ export type BudgetMonth = { label: string, short: string, spent: number, limit: 
 export function budgetMonthsChart(pts: BudgetMonth[], alertPct: number, label: string) {
   const W = 360, H = 150, pl = 40, pr = 4, pt = 10, pb = 22, n = Math.max(1, pts.length), base = H - pb;
   const max = niceMax(Math.max(100, ...pts.flatMap(p => [p.spent, p.limit])) / 3) * 3, slot = (W - pl - pr) / n, bw = Math.max(4, Math.min(24, slot * .62));
-  const y = (v: number) => pt + (base - pt) * (1 - v / max), every = n > 6 ? 2 : 1;
+  const y = (v: number) => pt + (base - pt) * (1 - Math.max(0, v) / max), every = n > 6 ? 2 : 1;
   const grid = htmlList([0, 1, 2, 3].map(k => { const v = max * k / 3, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 6}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const bars = htmlList(pts.map((p, i) => {
     const cx = pl + slot * i + slot / 2, last = i === n - 1, tone = !p.limit ? 'var(--muted)' : p.spent > p.limit ? 'var(--alarm)' : p.spent >= p.limit * alertPct / 100 ? 'var(--warn)' : 'var(--good)';
@@ -329,7 +335,7 @@ export function changeBars(rows: Change[], limit = 8, dots = false) {
 export function sparkBars(vals: number[], max: number, tips?: string[], gos?: string[]) {
   const W = 84, H = 26, n = vals.length, gap = 3, bw = (W - gap * (n - 1)) / n;
   return html`<svg class="sbars" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none" aria-hidden="true">${htmlList(vals.map((v, i) => {
-    const h = Math.max(v ? 2 : 1, H * v / (max || 1)), x = i * (bw + gap);
+    const h = Math.max(v > 0 ? 2 : 1, H * v / (max || 1)), x = i * (bw + gap);
     const bar = html`<path class="bar${i === n - 1 ? ' now' : ''}" style="--j:${i}" ${barAttrs(x, H - h, bw, h)}></path>`;
     // The whole column (gaps included) answers the pointer, so a short bar is as easy to hit as a tall one
     return tips ? html`<g data-tip="${tips[i]}"${gos && gos[i] ? html` data-go="${gos[i]}"` : ''}><rect x="${(x - gap / 2).toFixed(1)}" y="0" width="${(bw + gap).toFixed(1)}" height="${H}" fill="transparent"></rect>${bar}</g>` : bar;
@@ -360,7 +366,7 @@ function sparkline(vals: number[], owed: boolean) {
 }
 
 /* ---------- Activity grid: a year of days like GitHub's, weeks as columns, stronger colour = more spent ---------- */
-export type AgDay = { iso: string, v: number, n: number, level: number };
+export type AgDay = { iso: string, v: number, n: number, level: number, net?: number };      // net: below zero, when more came back that day than was spent
 const AG_WEEKS = 53;
 // The weeks a page-wide grid shows: a year, or as many as fill a very wide screen (each is a 14px cell and its 4px gap)
 export const activityWeeks = () => { const v = document.getElementById('view'); return innerWidth < 1500 || !v ? AG_WEEKS : Math.max(AG_WEEKS, Math.min(104, Math.floor((v.clientWidth - (parseFloat(getComputedStyle(v).paddingLeft) || 0) * 2 - 34) / 18))); };
@@ -369,7 +375,8 @@ export const activityWeeks = () => { const v = document.getElementById('view'); 
 export function activityDays(buys: { date: string, amount: number }[], start: string, end: string, today = todayIso(), weeks = AG_WEEKS) {
   const last = end > today ? today : end, by = new Map<string, { v: number, n: number }>();
   buys.forEach(b => { const d = b.date.slice(0, 10), x = by.get(d) || { v: 0, n: 0 }; x.v += b.amount; if (b.amount > 0) x.n++; by.set(d, x); });
-  by.forEach(x => { if (x.v < 0) x.v = 0; });     // refunds came off the day's spending (never below nothing)
+  const net = new Map([...by].filter(([, x]) => x.v < 0).map(([d, x]) => [d, x.v]));
+  by.forEach(x => { if (x.v < 0) x.v = 0; });     // refunds came off the day's spending (a square is never below nothing)
   if (last < start) return [] as AgDay[];
   const floor = addDays(last, -(weeks * 7 - 1)), first = start < floor ? floor : start;
   const vals = [...by.values()].map(x => x.v).filter(v => v > 0).sort((a, b) => a - b);
@@ -377,7 +384,7 @@ export function activityDays(buys: { date: string, amount: number }[], start: st
   const days: AgDay[] = [];
   for (let d = first, i = 0; d <= last && i < weeks * 7 + 7; d = addDays(d, 1), i++) {
     const x = by.get(d), v = x ? x.v : 0;
-    days.push({ iso: d, v, n: x ? x.n : 0, level: v > 0 ? 1 + cut.filter(c => v >= c).length : 0 });
+    days.push({ iso: d, v, n: x ? x.n : 0, level: v > 0 ? 1 + cut.filter(c => v >= c).length : 0, ...(net.has(d) ? { net: net.get(d) } : {}) });
   }
   return days;
 }
@@ -451,7 +458,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   const found = [...(habitTold ? [habitTold] : []), ...rowTold, ...told];
   // The same figures as a table (month by month), for screen readers. It can't be seen, so Tab passes its links by
   const byMonth = new Map<string, { v: number, n: number, d: number }>();
-  days.forEach(d => { const m = d.iso.slice(0, 7), x = byMonth.get(m) || { v: 0, n: 0, d: 0 }; x.v += d.v; x.n += d.n; if (d.v) x.d++; byMonth.set(m, x); });
+  days.forEach(d => { const m = d.iso.slice(0, 7), x = byMonth.get(m) || { v: 0, n: 0, d: 0 }; x.v += d.net ?? d.v; x.n += d.n; if (d.v) x.d++; byMonth.set(m, x); });
   const active = days.filter(d => d.v).length, top = days.reduce<AgDay | null>((b, d) => !b || d.v > b.v ? d : b, null);
   const priv = !!LS.get('privacy', false);
   const summary = active + ' of ' + days.length + ' days with spending' + (top && top.v ? '; the biggest was ' + fmtDate(top.iso) + (priv ? '' : ' at ' + money0(top.v)) : '');
@@ -511,11 +518,13 @@ type FlowNode = { name: string, v: number, id?: string, kind?: string, cat?: str
 type LaidNode = FlowNode & { h: number, slot: number, x: number, y: number, ly: number };
 type Flow = { left: FlowNode[], right: FlowNode[], inc: number, spend: number };
 function sankeyPanel(sources: FFInsight[], income: number, cats: { name: string, amt: number, id?: string }[], cur: Period) {
-  let left: FlowNode[] = sources.map(x => ({ name: x.name, v: absDiff(x), id: x.id ? String(x.id) : undefined })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  let left: FlowNode[] = sources.map(x => ({ name: x.name, v: rowSum(x), id: x.id ? String(x.id) : undefined })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  const back = -cats.reduce((t, c) => t + Math.min(0, c.amt), 0);      // refunds in categories nothing else was spent in: money that came in too
   if (!left.length && income > 0) left = [{ name: 'Income', v: income }];
   if (left.length > 4) { const rest = left.slice(3); left = left.slice(0, 3); left.push({ name: rest.length + ' other sources', v: rest.reduce((s, x) => s + x.v, 0) }); }
-  let right: FlowNode[] = cats.map(c => ({ name: c.name, v: c.amt, id: c.id, cat: c.name })).sort((a, b) => b.v - a.v);
+  let right: FlowNode[] = cats.filter(c => c.amt > 0).map(c => ({ name: c.name, v: c.amt, id: c.id, cat: c.name })).sort((a, b) => b.v - a.v);
   if (right.length > 7) { const rest = right.slice(6); right = right.slice(0, 6); right.push({ name: rest.length + ' other categories', v: rest.reduce((s, x) => s + x.v, 0) }); }
+  if (back >= .005) left.push({ name: t('Refunds'), v: back });
   const inc = left.reduce((s, x) => s + x.v, 0), spend = right.reduce((s, x) => s + x.v, 0);
   if (!inc && !spend) return '';
   left.forEach(x => { x.kind = 'in'; });

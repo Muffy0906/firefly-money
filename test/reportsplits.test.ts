@@ -3,7 +3,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../app/src/core/base';
 import { toCsv } from '../app/src/pages/reports';
-import { $, freshApp, on, open, startApp, stopApp, text, view } from './support/app';
+import { $, NOW, freshApp, on, open, startApp, stopApp, text, view } from './support/app';
+import { createMockApi } from '../app/src/demo/mockapi';
+import type { FFGroup } from '../app/src/core/firefly';
 
 vi.setConfig({ testTimeout: 30000 });
 beforeAll(startApp, 30000); afterAll(stopApp); beforeEach(freshApp);
@@ -38,7 +40,7 @@ describe('where it went, and where it came from', () => {
     expect(toCsv([['a', 1]])).toBe('a,1.00\r\n');
   });
   it('leave out a split with nothing in it, and say so once', async () => {
-    on('GET /insight/expense/tag', () => []); await open('reports');
+    on('GET /transactions', x => { const res = JSON.parse(JSON.stringify(createMockApi(NOW)('/transactions', x.q))); res.data.forEach((g: FFGroup) => g.attributes.transactions!.forEach(s => { s.tags = []; })); return res; }); await open('reports');
     expect(ways('went')).toEqual(['Category', 'Budget', 'Payee']); expect(text(view().querySelector('.report-empty'))).toBe('Nothing in this period: Spending by tag.');
   });
 });

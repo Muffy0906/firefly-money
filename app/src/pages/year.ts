@@ -1,15 +1,15 @@
 import { type Html, html, htmlList } from '../core/html';
-import { getAll } from '../core/api';
-import { absDiff, App, arr, fmtD, fmtDate, fmtDay, fmtNum, isoDate, money, money0, parseIso, sumDiff, todayIso } from '../core/base';
+import { rowSum, App, arr, fmtD, fmtDate, fmtDay, fmtNum, isoDate, money, money0, parseIso, sumDiff, todayIso } from '../core/base';
 import { head, toast } from '../core/dom';
-import { catColor, nameAvatar, normGroup } from '../core/feed';
+import { catColor, nameAvatar } from '../core/feed';
 import { catColors } from '../features/catcolors';
 import { buzz } from '../core/haptics';
 import { addDays, daysBetween } from '../core/helpers';
-import { isAsset, isLiab, lists, normAccount } from '../core/lists';
+import { lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
 import { workHours } from '../core/worklens';
-import { insight, refundsIn } from '../features/refunds';
+import { netWorthOn } from '../features/networth';
+import { insight, refundsIn, spentRows } from '../features/refunds';
 
 /* ================= Year in Money =================
    A year told as a story, one full-screen card at a time, like Instagram's: what came in and went out, how much of a
@@ -19,12 +19,6 @@ import { insight, refundsIn } from '../features/refunds';
 export type YearSplit = { date: string, amount: number, payee: string, description: string };
 // Taking cash out of an account is money set aside to spend, not something bought: Firefly pays it to the "(cash)" account
 export const isCashOut = (s: { destination_type?: string, destination_name?: string }) => /cash/i.test(s.destination_type || '') || /^\(?cash\)?$/i.test((s.destination_name || '').trim());
-// Net worth on a day: assets minus debts (Firefly keeps liabilities as negative balances), of the accounts that count towards it
-async function netOn(date: string) {
-  const [as, ls] = await Promise.all([getAll('/accounts', { type: 'asset', date }), getAll('/accounts', { type: 'liabilities', date })]);
-  const byId = new Map([...as, ...ls].map(a => [String(a.id), normAccount(a)]));
-  return [...byId.values()].filter(a => a.active && a.netWorth && (isAsset(a) || isLiab(a))).reduce((s, a) => s + a.balance, 0);
-}
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 // The numbers the story tells that come from the purchases themselves (start and end: the days the year covers). Money that came
 // back is taken off the place it was spent at, so these agree with Reports
@@ -67,20 +61,20 @@ VIEWS.year = async (r, paint) => {
   const months = [...Array(12)].map((_, i) => ({ i, start: y + '-' + String(i + 1).padStart(2, '0') + '-01', end: isoDate(new Date(y, i + 1, 0, 12)) }))
     .map(m => ({ ...m, end: m.end > end ? end : m.end })).filter(m => m.start <= end);
   const rs = refundsIn(start, end), p = { start, end };
-  const [inc, exp, cats, noCat, spends, perMonth, nwStart, nwEnd] = await Promise.all([
+  const [inc, exp, cats, noCat, spends, perMonth, worth] = await Promise.all([
     insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
     insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs),
-    getAll('/transactions', { start, end, type: 'withdrawal' }),
+    spentRows(start, end, '', rs),
     Promise.all(months.map(m => insight('/insight/expense/total', m, rs).then(sumDiff))),
-    netOn(addDays(start, -1)).catch(() => null), netOn(end).catch(() => null), catColors(),      // (without these there is no net worth card)
+    netWorthOn([addDays(start, -1), end]).then(ps => ps.map(p => p.net)).catch(() => []), catColors(),      // (without these there is no net worth card)
   ]);
   const earned = sumDiff(inc), spent = sumDiff(exp), kept = earned - spent;
   // Purchases only: cash taken out still counts in what you spent, but isn't a purchase, a place or a day you bought something
-  const out = spends.map(normGroup).flatMap(g => g.splits.filter(s => s.type === 'withdrawal'));
+  const out = spends.filter(s => s.amount > 0), [nwStart = null, nwEnd = null] = worth;
   const cashOut = out.filter(isCashOut).reduce((a, s) => a + s.amount, 0);
   const splits: YearSplit[] = out.filter(s => !isCashOut(s)).map(s => ({ date: s.date, amount: s.amount, payee: s.destination_name || s.description, description: s.description }));
-  const st = yearStats(splits, start, end, await rs);
-  const catRows = arr(cats).map(x => ({ name: x.name as string, v: absDiff(x) })).concat(sumDiff(noCat) ? [{ name: 'Uncategorized', v: sumDiff(noCat) }] : [])
+  const st = yearStats(splits, start, end, spends.filter(s => s.amount < 0).map(s => ({ payee: s.destination_name, amount: -s.amount })));
+  const catRows = arr(cats).map(x => ({ name: x.name as string, v: rowSum(x) })).concat(sumDiff(noCat) ? [{ name: 'Uncategorized', v: sumDiff(noCat) }] : [])
     .filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const span = done ? 'the whole year' : fmtDay(start) + ' – ' + fmtDay(end);
 

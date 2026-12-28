@@ -1,5 +1,5 @@
 import { type Html, html, htmlList } from '../core/html';
-import { App, type Period, absDiff, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
+import { App, type Period, rowSum, arr, el, fmtDay, isoDate, money, money0, monthRange, nowMonth, sumDiff, todayIso, spentSum } from '../core/base';
 import { ICON_X } from '../core/dom';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, ordinal } from '../core/lists';
@@ -41,7 +41,7 @@ async function insightCards({ cur: period, future, budgets, limits, cards, trend
   const win = (mr: Period & { y: number, m: number }) => { const e = addDays(mr.start, N - 1); return { start: mr.start, end: e < mr.end ? e : mr.end }; };
   const pull = async (w: { start: string, end: string }) => {
     const [c, u] = await Promise.all([insight('/insight/expense/category', w, rs), insight('/insight/expense/no-category', w, rs)]);
-    const m = new Map<string, { id: string, amt: number }>(); arr(c).forEach(x => m.set(x.name, { id: x.id, amt: (m.get(x.name) || { amt: 0 }).amt + absDiff(x) }));
+    const m = new Map<string, { id: string, amt: number }>(); arr(c).forEach(x => m.set(x.name, { id: x.id, amt: (m.get(x.name) || { amt: 0 }).amt + rowSum(x) }));
     return { cats: m, total: sumDiff(c) + sumDiff(u) };
   };
   const nowW = win(cur), past = [1, 2, 3].map(i => win(monthRange(cur.y, cur.m - i)));

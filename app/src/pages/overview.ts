@@ -5,7 +5,7 @@ import { api, getAll } from '../core/api';
 import { apart, arrive, gone, sorry } from '../core/arrive';
 import { paceForecast } from '../features/projections';
 import { monthEnd } from '../features/predict';
-import { ALL_START, App, S, absDiff, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, num, sumDiff, todayIso, txHref, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
+import { ALL_START, App, S, rowSum, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, sumDiff, todayIso, txHref, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
 import { head, monthNav, toast } from '../core/dom';
 import { type Group, acctAmt, catColor, catDot, normGroup, txRows } from '../core/feed';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
@@ -20,7 +20,7 @@ import type { Score } from '../features/scorecard';
 import { type Buy, HABIT_DAYS, habitStats, habitsHiddenToday, habitsOn, habitsPanel } from '../features/habits';
 import { DASH_NAMES, tileOn, tileOpt, tileSize } from '../features/dashboard';
 import { activityPanel, activityRange, barChart, categoryTagBreakdown, paceChart, pctLabel, ring, shareChart, sparkBars, twoLines } from '../features/charts';
-import { type NetWorthPoint, nwGear, nwLine, nwOptsForm, nwWords } from '../features/networth';
+import { type NetWorthPoint, netWorthOn, nwGear, nwLine, nwOptsForm, nwWords } from '../features/networth';
 import { bindSwipe } from '../features/phone';
 import { drafts } from '../features/txform';
 import { billAmount, billDueDates, billMoney, billSettled, dismissedSubs, recordLabel, subCharges } from './bills';
@@ -32,12 +32,12 @@ import { type BudgetLimit, budgetLimits, budgetPace } from './budgets';
 import { type LoanHistory, loanHistory, monthlyRate } from './loans';
 import { type Piggy, normPiggy, paceBits } from './piggy';
 import { INVEST_RE } from '../features/moneyhealth';
-import { budgetsLessRefunds, insight, lessRefundTx, refundsIn } from '../features/refunds';
+import { budgetsIn, insight, laterIn, lessRefundTx, refundsIn, spentRows } from '../features/refunds';
 import { panelHead, emptyNote, leavesOut } from '../core/ui';
-import type { FFBill, FFBudget, FFGroup, FFInsight, FFPreference, FFSummary, One, Page } from '../core/firefly';
+import type { FFBill, FFBudget, FFGroup, FFInsight, FFPreference, One, Page } from '../core/firefly';
 
 /* ================= Overview ================= */
-type CatRow = { name: string, id?: string, amt: number, prev: number };
+type CatRow = { name: string, id?: string, amt: number, prev: number, later?: number };      // later: how much of amt is dated after today
 type CashMonth = { label: string, income: number, spend: number, go?: string, start?: string, end?: string };
 // Averages leave out a month that hasn't finished (it would pull them down); all of them if none has
 export const fullMonths = (trend: CashMonth[]) => { const t = todayIso(), done = trend.filter(m => !m.end || m.end < t); return done.length ? done : trend; };
@@ -56,7 +56,7 @@ VIEWS[''] = async (r, paint) => {
   const monthOnly = future || all;   // cards that only make sense for one month (insights, the day heatmap)
   const uncatQ = 'has_no_category:true transaction_type:withdrawal date_after:' + cur.start + ' date_before:' + cur.end;
   const actRange = String(tileOpt('activity', 'range') || 'year'), own = L.accounts.filter(a => a.active);
-  const cards = own.filter(isCard), loans = own.filter(isLiab);
+  const cards = own.filter(isCard);
   // What the balance tiles list, by their settings: closed (inactive) accounts, zero balances, paid-off debts
   const shown = (k: string, test: (a: Account) => boolean, settled: (a: Account) => boolean) => L.accounts.filter(a => test(a) && (a.active || tileOpt(k, 'closed')) && (tileOpt(k, k === 'cash' ? 'zero' : 'paidOff') || !settled(a)));
   const cashShown = shown('cash', a => isAsset(a) && !isCard(a), a => !a.balance && !a.unconv);
@@ -71,9 +71,9 @@ VIEWS[''] = async (r, paint) => {
   if (!monthOnly && on('heatmap', 'pace')) cutOut(cur);
   if (!monthOnly && on('pace')) cutOut({ start: monthRange(vy, vm - 3).start, end: prev.end });
   if (on('activity')) { const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start; need.push({ start: a0, end: t0 }); wide.push({ start: a0, end: t0 }); }
-  if (habitsShown()) cutOut({ start: addDays(t0, -(HABIT_DAYS - 1)), end: t0 }, false);
+  if (habitsShown()) cutOut({ start: addDays(t0, -(HABIT_DAYS - 1)), end: t0 });
   if (on('subs')) cutOut({ start: monthRange(ny, nm - 13).start, end: t0 }, false);
-  if (scorecardShown()) cutOut({ start: monthRange(ny, nm - 11).start, end: t0 }, false);
+  if (scorecardShown()) cutOut({ start: monthRange(ny, nm - 11).start, end: t0 });
   refundsIn(wide.reduce((a, x) => x.start < a ? x.start : a, span.start), wide.reduce((a, x) => x.end > a ? x.end : a, span.end)).catch(() => {});     // the later asks are cut out of this one (features/refunds.ts)
   const monthsRs = refundsIn(span.start, span.end);
   const rsFor = (x: { start: string, end: string }) => x.start >= span.start && x.end <= span.end ? monthsRs : undefined;
@@ -82,19 +82,22 @@ VIEWS[''] = async (r, paint) => {
   const asked = new Set(Object.keys(DASH_NAMES).filter(tileOn));
   const none = Promise.resolve([] as never[]), noTags = () => new Map<string, Map<string, number>>();
   const core = {
-    summary: api<FFSummary>('/summary/basic', { params: p(cur) }).catch((): FFSummary => ({})),
+    // Worked out from the accounts, as on the Accounts page: now, or as it was at the end of the month being looked at
+    worth: read(netWorthOn([cur.end]).then(x => x[0].net)),
     catNow: read(insight('/insight/expense/category', p(cur), rsFor(cur))), catPrev: all ? [] : read(insight('/insight/expense/category', lastMonth, rsFor(prev))),
     noCatNow: read(insight('/insight/expense/no-category', p(cur), rsFor(cur))), noCatPrev: all ? [] : read(insight('/insight/expense/no-category', lastMonth, rsFor(prev))),
     trend: read(Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', p(mo), monthsRs), insight('/insight/expense/total', p(mo), monthsRs)])
       .then(([i, e]) => ({ label: mo.short, income: sumDiff(i), spend: sumDiff(e), go: 'month:' + mo.y + ':' + mo.m, start: mo.start, end: mo.end }))))),
     recent: read(api('/transactions', { params: { limit: +tileOpt('recent', 'count') + 1, page: 1 } })),     // (one more than is shown, to know if its last day is all there)
-    budgets: read(Promise.all([api('/budgets', { params: p(cur) }), rsFor(cur) || refundsIn(cur.start, cur.end)]).then(([b, rs]) => budgetsLessRefunds(arr(b), rs, cur))),
+    budgets: read(budgetsIn(p(cur), rsFor(cur))),
     // From the 1st, so bills still unpaid from earlier this month show as overdue; as far ahead as the safe-to-spend card looks, so it's the same request
     bills: read(getAll('/bills', billsWindow())),
     uncat: future ? null : read(api('/search/transactions', { params: { query: uncatQ, search: uncatQ, limit: 1, page: 1 } })),
     allTot: all ? read(Promise.all([insight('/insight/income/total', p(cur), rsFor(cur)), insight('/insight/expense/total', p(cur), rsFor(cur))])
       .then(([i, e]) => ({ income: sumDiff(i), spend: sumDiff(e) }))) : null,
     prevSoFar: soFar ? insight('/insight/expense/total', soFar, rsFor(soFar)).then(sumDiff).catch(() => null) : null,
+    // What is entered ahead of its day: part of the month's figures, but not of how it compares so far
+    ahead: soFar ? Promise.all(['total', 'category', 'no-category', 'expense'].map(k => laterIn('/insight/expense/' + k, cur, t0))) : [] as FFInsight[][],
     filed: filedLately(),
     limits: (all ? {} : read(budgetLimits(cur, L))) as Record<string, BudgetLimit> | Promise<Record<string, BudgetLimit>>,
   };
@@ -117,6 +120,7 @@ VIEWS[''] = async (r, paint) => {
         .then(([tx, rs]) => lessRefundTx(tx, rs))),
     monthCats: on('trends') ? Promise.all(months.map(mo => insight('/insight/expense/category', p(mo), monthsRs).catch(() => null))) : none,
     monthCatsBy: on('trends') && underWay ? Promise.all(months.slice(0, -1).map(mo => insight('/insight/expense/category', samePoint(latest, mo, t0), monthsRs).catch(() => null))) : none,     // the earlier ones up to the same day
+    trendAhead: on('trends') && underWay ? laterIn('/insight/expense/category', latest, t0) : none as Promise<FFInsight[]>,
     // The activity grid ignores the month at the top: it covers its own range up to today (from Firefly only, nothing when it is down)
     actTx: on('activity') ? (() => {
       const a0 = actRange === 'all' ? ALL_START : activityRange(actRange, t0, '').start;
@@ -129,41 +133,33 @@ VIEWS[''] = async (r, paint) => {
     // The scorecard works from the last 12 months and shows nothing when Firefly is down
     scoreData: scorecardShown() ? loadScore() : none,
     // Habits work from the last 13 weeks of purchases, whatever month is showing (from Firefly only, nothing when it is down)
-    habTx: habitsShown() ? getAll('/transactions', { start: addDays(t0, -(HABIT_DAYS - 1)), end: t0, type: 'withdrawal' })
-      .then(tx => tx.map(normGroup).flatMap(g =>
-        g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: String(x.date), amount: x.amount, category: x.category || '' }))))
-      .catch(() => null) : none,
+    habTx: habitsShown() ? spentRows(addDays(t0, -(HABIT_DAYS - 1)), t0).then(xs => xs.map(x => ({ date: x.date, amount: x.amount, category: x.category || '' }))).catch(() => null) : none,
     tagTotals: on('spending') && tileOpt('spending', 'style') !== 'bars' ? Promise.all([core.catNow, core.noCatNow]).then(([cs, no]) => categoryTagBreakdown(cur.start, cur.end, [
-      ...arr(cs).map(x => ({ name: String(x.name), v: absDiff(x) })),
+      ...arr(cs).map(x => ({ name: String(x.name), v: rowSum(x) })),
       ...(sumDiff(no) ? [{ name: 'Uncategorized', v: sumDiff(no) }] : []),
     ])).catch(noTags) : noTags(),
   };
   // (kept for this page across a redraw that only fits a new column count, so the alerts don't lose theirs meanwhile)
   let unusual: Flag[] | null = unusualKept && unusualKept.key === (S.pageKey || '') ? unusualKept.u : null;     // odd charges: found after the page is up (below)
   const build = (got: { [K in keyof typeof parts]?: Awaited<(typeof parts)[K]> }) => {
-    const { summary, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, filed, prog, safe, insights, sparks,
-      dayTx, incomeSrc, payNow, payPrev, piggies, nw, prevTx, monthCats, monthCatsBy, actTx, subAudit, colors, scoreData, habTx, tagTotals } = got;
+    const { worth, catNow, catPrev, noCatNow, noCatPrev, trend, recent, budgets, limits, bills, uncat, allTot, prevSoFar, ahead, filed, prog, safe, insights, sparks,
+      dayTx, incomeSrc, payNow, payPrev, piggies, nw, prevTx, monthCats, monthCatsBy, trendAhead, actTx, subAudit, colors, scoreData, habTx, tagTotals } = got;
     // The placeholder of a card while anything it needs isn't in yet, or a note when it couldn't be read
     const wait = (k: string, ...needs: unknown[]) => gone(...needs) ? html`<section class="panel quiet"><h2>${DASH_NAMES[k] || ''}</h2>${sorry()}</section>` : needs.includes(undefined) ? skeletonPanel(k) : null;
-    const nwKey = Object.keys(summary || {}).find(k => k.startsWith('net-worth-in'));
-    const computedNW = own.filter(a => isAsset(a) && a.netWorth).reduce((s, a) => s + a.balance, 0) - loans.filter(l => l.netWorth).reduce((s, l) => s + l.debt, 0);
-    // Firefly's own net worth figure only counts the main currency (or converts with its stored rates), so with accounts
-    // in other currencies the figure is worked out here from balances converted at today's rate (core/fx.ts)
-    const netWorth = nwKey && !own.some(a => a.nat) ? num(summary![nwKey].monetary_value) : computedNW;
     const nil = { income: 0, spend: 0 }, last = (all ? allTot : trend && trend[trend.length - 1]) || nil, before = all || !trend || trend.length < 2 ? nil : soFar ? { spend: prevSoFar || 0 } : trend[trend.length - 2];
 
     // categories
-    const cats = new Map<string, CatRow>(), catsIn = [catNow, catPrev, noCatNow, noCatPrev];
-    arr<FFInsight>(catNow).forEach(x => cats.set(x.name, { name: x.name, id: x.id, amt: absDiff(x), prev: 0 }));
-    arr<FFInsight>(catPrev).forEach(x => { const c = cats.get(x.name) || { name: x.name, id: x.id, amt: 0, prev: 0 }; c.prev = absDiff(x); cats.set(x.name, c); });
+    const cats = new Map<string, CatRow>(), catsIn = [catNow, catPrev, noCatNow, noCatPrev, ahead], still = (k: number) => new Map(arr(ahead && ahead[k]).map(x => [String(x.id), rowSum(x)])), later = still(1);
+    arr<FFInsight>(catNow).forEach(x => cats.set(x.name, { name: x.name, id: x.id, amt: rowSum(x), prev: 0, later: later.get(String(x.id)) }));
+    arr<FFInsight>(catPrev).forEach(x => { const c = cats.get(x.name) || { name: x.name, id: x.id, amt: 0, prev: 0 }; c.prev = rowSum(x); cats.set(x.name, c); });
     const un = sumDiff(noCatNow), unP = sumDiff(noCatPrev);
-    if (un || unP) cats.set('Uncategorized', { name: 'Uncategorized', amt: un, prev: unP });
+    if (un || unP) cats.set('Uncategorized', { name: 'Uncategorized', amt: un, prev: unP, later: sumDiff(arr(ahead && ahead[2])) });
 
     // A card with nothing to show for this month says so rather than vanishing, so the cards around it stay put
     const idle = (k: string, why = future ? 'Fills in once this month starts.' : 'Shows for one month at a time: pick a month at the top.') => quietPanel(k, why);
     const W: [string, unknown][] = [
-      ['networth', wait('networth', summary) ?? networthTile(netWorth, nw, !all && cur.end < todayIso() ? cur.end : '')],
-      ['spent', wait('spent', trend, allTot, prevSoFar) ?? spentTile(last.spend, future && !last.spend ? 0 : before.spend, soFar ? 'the same point in ' + prev.short : prev.short, trend!, all, !!soFar)],
+      ['networth', wait('networth', worth) ?? networthTile(worth!, nw, !all && cur.end < todayIso() ? cur.end : '')],
+      ['spent', wait('spent', trend, allTot, prevSoFar, ahead) ?? spentTile(last.spend, sumDiff(arr(ahead && ahead[0])), future && !last.spend ? 0 : before.spend, soFar ? 'the same point in ' + prev.short : prev.short, trend!, all, !!soFar)],
       ['earned', wait('earned', trend, allTot) ?? earnedTile(last.income, last.spend, !!soFar)],
       ['safe', future ? idle('safe') : wait('safe', safe) ?? (safe || idle('safe'))],
       ['insights', [uncat, filed, bills, budgets, limits].includes(undefined) || (insights === undefined && !gone(budgets, limits, trend)) ? skeletonPanel('insights')
@@ -174,8 +170,8 @@ VIEWS[''] = async (r, paint) => {
       ['cards', balancesPanel('Credit cards', 'Current balances owed', cardsShown, a => Math.max(0, -a.balance), true, tileOpt('cards', 'sparks') ? sparks : {})],
       ['loans', loansShown.length ? wait('loans', prog) ?? loansPanel(loansShown, prog) : loansPanel(loansShown, {})], ['bills', wait('bills', bills) ?? billsMini(arr(bills), tileOpt('bills', 'days'), 4)],
       ['heatmap', monthOnly ? idle('heatmap') : wait('heatmap', dayTx) ?? App.heatmapPanel(cur, dayTx!.map(normGroup))],
-      ['flow', future ? idle('flow') : wait('flow', incomeSrc, trend, allTot, ...catsIn, colors) ?? App.sankeyPanel(arr(incomeSrc), last.income, [...cats.values()].filter(c => c.amt > 0), cur)],
-      ['payees', wait('payees', payNow, payPrev) ?? payeesPanel(arr(payNow), arr(payPrev), future, all, tileOpt('payees', 'count'), tileOpt('payees', 'compare'))],
+      ['flow', future ? idle('flow') : wait('flow', incomeSrc, trend, allTot, ...catsIn, colors) ?? App.sankeyPanel(arr(incomeSrc), last.income, [...cats.values()], cur)],
+      ['payees', wait('payees', payNow, payPrev, ahead) ?? payeesPanel(arr(payNow), arr(payPrev), still(3), future, all, tileOpt('payees', 'count'), tileOpt('payees', 'compare'))],
       ['income', future ? idle('income') : wait('income', incomeSrc) ?? incomePanel(arr(incomeSrc), all)],
       ['goals', !tileOn('goals') ? 'off' : wait('goals', piggies) ?? goalsPanel(piggies, tileOpt('goals', 'done'))],     // (empty without its data, so offered as is)
       ['cashflow', wait('cashflow', trend) ?? html`<section class="panel chart">${cashFlowAs(trend!, tileOpt('cashflow', 'style'))}</section>`],
@@ -188,7 +184,7 @@ VIEWS[''] = async (r, paint) => {
       // (one just added in Customize has no score to draw yet: it is asked for next)
       ['scorecard', scoreCard('scorecard', scoreData !== undefined && asked.has('scorecard'), () => scorecardTile(scoreData as Score | null))],
       ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, scoreData !== undefined && asked.has(k), () => scoreTile(g, scoreData as Score | null))]),
-      ['trends', wait('trends', monthCats, monthCatsBy, colors) ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months, underWay ? monthCatsBy! : null)],
+      ['trends', wait('trends', trendAhead, monthCats, monthCatsBy, colors) ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months, underWay ? monthCatsBy! : null, arr(trendAhead))],
     ];
     // off: not drawn, only offered under Add cards; a card that was off when the data was asked for waits for its own
     W.forEach(w => { if (w[1]) { if (!tileOn(w[0])) w[1] = 'off'; else if (!asked.has(w[0])) w[1] = skeletonPanel(w[0]); } });
@@ -351,7 +347,8 @@ function todos({ uncat, filed, bills, budgets, limits, future, unusual }: { unca
 // The bento's number tiles: net worth with its trend, what was spent against last month, what came in and was kept
 // until: the end of a past month being looked at, so the change and the line stop there like the big number does
 function networthTile(netWorth: number, pts: NetWorthPoint[] | null | undefined, until = '') {
-  if (pts && until) pts = pts.filter(p => p.date <= until);
+  if (pts && until) { pts = pts.filter(p => p.date < until); if (pts.length) pts.push({ ...pts[pts.length - 1], date: until, net: netWorth }); }
+  const since = pts && until && pts.length ? Math.max(1, Math.round(daysBetween(pts[0].date, until) / 30.44)) : undefined;
   const d = pts && pts.length > 1 ? netWorth - pts[0].net : null;
   const line = pts === undefined ? html`<div class="sk"></div>` : pts && pts.length > 1 ? nwLine(pts, d! >= 0 ? 'var(--good)' : 'var(--spend)') : '';
   return html`<section class="panel stat nw"${
@@ -359,7 +356,7 @@ function networthTile(netWorth: number, pts: NetWorthPoint[] | null | undefined,
     }><div class="panel-head"><a class="eyebrow nw-tl" href="#/timeline" title="Open the timeline">Net worth<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>${
     nwGear()}</div>${nwOptsForm()}<div class="big num go-num${netWorth < 0 ? ' negative' : ''}" data-count="${
     netWorth}" data-go="#/accounts" title="See your accounts">${money0(netWorth)}</div><div class="sub-s">${
-    d === null ? html`&nbsp;` : html`<span class="${d >= 0 ? 'down' : 'up'}">${d >= 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span> over ${nwWords()}`}</div>${
+    d === null ? html`&nbsp;` : html`<span class="${d >= 0 ? 'down' : 'up'}">${d >= 0 ? '▲' : '▼'} ${money0(Math.abs(d))}</span> over ${nwWords(since)}`}</div>${
     line}</section>`;
 }
 // Last month from its start up to the same day of the month as today (the same number of days in, for a custom month start)
@@ -367,24 +364,27 @@ export function samePoint(cur: { start: string }, prev: { start: string, end: st
   const e = addDays(prev.start, daysBetween(cur.start, today));
   return { start: prev.start, end: e < prev.end ? e : prev.end };
 }
-function spentTile(spend: number, before: number, prevShort: string, trend: CashMonth[], all: boolean, part = false) {
-  const change = before ? (spend - before) / before * 100 : 0, bars = trend.map(t => t.spend);
+// later: how much of it is dated after today, which the same days of last month are not held against
+function spentTile(spend: number, later: number, before: number, prevShort: string, trend: CashMonth[], all: boolean, part = false) {
+  const change = before > 0 ? (spend - later - before) / before * 100 : 0, bars = trend.map(t => t.spend);
   return html`<section class="panel stat"><div class="eyebrow">Spent${part ? ' so far' : ''}</div><div class="stat-v num go-num" data-count="${
     spend}" data-go="${txHref({ type: 'withdrawal' })}" title="See these expenses">${money0(spend)}</div><div class="sub-s">${
     all ? 'of all time'
-      : before ? html`<span class="${change > 0 ? 'ink' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(0)}%</span> vs ${prevShort}`
-      : html`&nbsp;`
-    }</div>${
+      : before > 0 ? html`<span class="${change > 0 ? 'ink' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(0)}%</span> vs ${prevShort}`
+      : later ? '' : html`&nbsp;`
+    }${later ? html`${before > 0 ? ' · ' : ''}${laterWords(later)}` : ''}</div>${
     all ? '' : sparkBars(bars, Math.max(1, ...bars), trend.map(t => t.label + ' · ' + money0(t.spend)),
       trend.map(t => t.start && t.end ? txHref({ type: 'withdrawal' }, { start: t.start, end: t.end }) : ''))
     }</section>`;
 }
+// "$75 dated later": why a month's figure is more than what has gone out so far
+export const laterWords = (v: number) => t('{amount} dated later', { amount: money0(v) });
 // What came in, what went out, and what was kept: two bars on the same scale, so a month that ran over shows it at a glance
 function earnedTile(income: number, spend: number, part = false) {
   const kept = income - spend, pct = income > 0 ? Math.round(kept / income * 100) : 0, top = Math.max(income, spend, 1);
   const bar = (label: string, v: number, c: string) => html`<div class="io-r" data-go="${
     txHref({ type: c === 'in' ? 'deposit' : 'withdrawal' })}"><span class="io-l">${
-    label}</span><span class="io-t"><i class="${c}" style="width:${(v / top * 100).toFixed(1)}%"></i></span><span class="io-v num">${money0(v)}</span></div>`;
+    label}</span><span class="io-t"><i class="${c}" style="width:${(Math.max(0, v) / top * 100).toFixed(1)}%"></i></span><span class="io-v num">${money0(v)}</span></div>`;
   const sub = !income && !spend ? 'Nothing came in yet'
     : kept >= 0 ? html`Kept <span class="down num">${money0(kept)}</span>${
       income ? html` · <span class="${part ? 'neutral' : ''}"${part ? html` title="Not final: the month isn't over"` : ''}>${pct}%</span>` : ''}`
@@ -396,7 +396,7 @@ function earnedTile(income: number, spend: number, part = false) {
 function spendingPanel(cats: CatRow[], future: boolean, all: boolean, count = 6, compare = true, uncat = '', tagTotals?: Map<string, Map<string, number>>, part = false) {
   const cmp = compare && !all, total = cats.reduce((t, c) => t + c.amt, 0);
   const items = cats.map(c => {
-    const d = c.amt - c.prev;
+    const d = c.amt - (c.later || 0) - c.prev;
     const vs = !cmp ? '' : !c.prev ? ' · ' + t('new') : Math.abs(d) < 1 ? ' · ' + t('same') : html` · <span class="${d > 0 ? 'ink' : 'down'}">${money0(Math.abs(d))} ${t(d > 0 ? 'more' : 'less')}</span>`;
     return { name: c.name, v: c.amt, color: catColor(c.name), href: c.id ? '#/transactions?category=' + c.id : c.name === 'Uncategorized' ? uncat || undefined : undefined, sub: html`${money0(c.amt)}${vs}`, children: [...(tagTotals?.get(c.name) || new Map())].map(([name, v]) => ({ name, v })) };
   });
@@ -461,7 +461,7 @@ const cashWidth = (tile = false) => window.innerWidth < 600 ? 420 : tile && tile
 export function cashFlow(trend: CashMonth[], W = cashWidth(), lead?: string) {
   const H = 210, top = 10, bottom = 28, n = trend.length;
   const max = Math.max(1, ...trend.flatMap(t => [t.income, t.spend])), slot = W / n, bw = Math.min(34, slot / 4);
-  const yy = (v: number) => top + (H - top - bottom) * (1 - v / max);
+  const yy = (v: number) => top + (H - top - bottom) * (1 - Math.max(0, v) / max);
   const bars = htmlList(trend.map((t, i) => {
     const cx = slot * i + slot / 2;
     return html`<g class="col"><rect class="hit" x="${slot * i}" y="0" width="${slot}" height="${H}" fill="transparent" data-i="${i}"${
@@ -533,16 +533,16 @@ function recentRows(got: Group[]) {
 }
 // Category trends: the biggest categories over the chart's months, this month against their usual. soFar: the earlier months
 // up to the same day, while this one is under way (part of a month is always below a whole one)
-function trendsPanel(labels: string[], months: (FFInsight[] | null)[], ranges: Period[], soFar: (FFInsight[] | null)[] | null) {
+function trendsPanel(labels: string[], months: (FFInsight[] | null)[], ranges: Period[], soFar: (FFInsight[] | null)[] | null, ahead: FFInsight[] = []) {
   if (months.length && !months[months.length - 1]) return html`<section class="panel">${panelHead('Category trends', '')}${emptyNote('Couldn’t load the trends. Try again in a moment.')}</section>`;
   const by = new Map<string, { id?: string, v: number[], usual: number }>(), row = (c: FFInsight) => by.get(c.name) || by.set(c.name, { id: c.id, v: Array(months.length).fill(0), usual: 0 }).get(c.name)!;
-  months.forEach((cs, i) => cs && arr(cs).forEach(c => { row(c).v[i] += absDiff(c); }));
+  months.forEach((cs, i) => cs && arr(cs).forEach(c => { row(c).v[i] += rowSum(c); }));
   const past = (soFar || months.slice(0, -1)).filter(x => x != null);      // (a month that didn't load isn't a month without spending)
-  past.forEach(cs => arr(cs).forEach(c => { row(c).usual += absDiff(c) / past.length; }));
+  past.forEach(cs => arr(cs).forEach(c => { row(c).usual += rowSum(c) / past.length; }));
   const top = [...by.entries()].map(([name, r]) => ({ name, ...r, sum: r.v.reduce((s, x) => s + x, 0) })).filter(r => r.sum > 0).sort((a, b) => b.sum - a.sum).slice(0, 6);
   const max = Math.max(1, ...top.flatMap(r => r.v));
   const rows = htmlList(top.map(r => {
-    const now = r.v[r.v.length - 1], usual = r.usual >= .5 ? r.usual : 0, d = usual ? (now - usual) / usual * 100 : now >= 1 ? 100 : 0;      // (no usual yet: most of it comes later in the month)
+    const now = r.v[r.v.length - 1], usual = r.usual >= .5 ? r.usual : 0, part = now - ahead.filter(c => c.name === r.name).reduce((s, c) => s + rowSum(c), 0), d = usual ? (part - usual) / usual * 100 : now >= 1 ? 100 : 0;      // (no usual yet: most of it comes later in the month)
     const name = r.id ? html`<a href="#/transactions?category=${r.id}" style="text-decoration:none">${r.name}</a>` : r.name;
     return html`<div class="trend-row" style="--cat:${catColor(r.name)}"><span class="name">${catDot(r.name)}${name}<span class="sub-s">${
       usual || r.v.slice(0, -1).some(x => x) ? html`<span class="${Math.abs(d) < 5 ? 'neutral' : d > 0 ? 'ink' : 'down'}">${
@@ -592,12 +592,12 @@ function budgetsMini(budgets: FFBudget[], limits: Record<string, BudgetLimit>, a
     }</section>`;
 }
 // Where the money went by who was paid (Firefly's expense accounts), against last month
-function payeesPanel(now: FFInsight[], prev: FFInsight[], future: boolean, all: boolean, count = 8, compare = true) {
-  const before = Object.fromEntries(prev.map(x => [String(x.id), absDiff(x)]));
-  const rows = now.map(x => ({ id: String(x.id), name: x.name, amt: absDiff(x), prev: before[String(x.id)] || 0 })).filter(x => x.amt > 0);
+function payeesPanel(now: FFInsight[], prev: FFInsight[], later: Map<string, number>, future: boolean, all: boolean, count = 8, compare = true) {
+  const before = Object.fromEntries(prev.map(x => [String(x.id), rowSum(x)]));
+  const rows = now.map(x => ({ id: String(x.id), name: x.name, amt: rowSum(x), prev: before[String(x.id)] || 0 }));
   const total = rows.reduce((t, x) => t + x.amt, 0);
   const items = rows.map(x => {
-    const d = x.amt - x.prev;
+    const d = x.amt - (later.get(x.id) || 0) - x.prev;
     const vs = all || !compare ? '' : !x.prev ? ' · ' + t('new') : Math.abs(d) < 1 ? ' · ' + t('same') : html` · <span class="${d > 0 ? 'ink' : 'down'}">${money0(Math.abs(d))} ${t(d > 0 ? 'more' : 'less')}</span>`;
     return { name: x.name, v: x.amt, href: '#/account/' + x.id, sub: html`${money0(x.amt)}${vs}` };
   });
@@ -605,7 +605,7 @@ function payeesPanel(now: FFInsight[], prev: FFInsight[], future: boolean, all: 
   return html`<section class="panel">${panelHead('Top payees', html`Who you paid the most ${all ? 'of all time' : 'this month'}`)}${chart || html`${emptyNote(html`${future ? 'This month hasn’t started yet.' : 'No spending recorded ' + (all ? 'yet.' : 'this month.')}`)}`}</section>`;
 }
 function incomePanel(sources: FFInsight[], all: boolean) {
-  const rows = sources.map(x => ({ id: String(x.id), name: x.name, v: absDiff(x) })).filter(x => x.v > 0);
+  const rows = sources.map(x => ({ id: String(x.id), name: x.name, v: rowSum(x) }));
   const total = rows.reduce((t, x) => t + x.v, 0);
   const chart = shareChart(rows.map(x => ({ name: x.name, v: x.v, href: '#/account/' + x.id, sub: money(x.v) })), html`<span class="eyebrow">Earned</span><strong class="num">${money0(total)}</strong>`, 'Income by source', { go: txHref({ type: 'deposit' }) });
   return html`<section class="panel">${panelHead('Income sources', html`Where your money came from ${all ? 'of all time' : 'this month'}`)}${chart || html`${emptyNote(html`No income recorded ${all ? 'yet.' : 'this month.'}`)}`}</section>`;

@@ -8,7 +8,7 @@ import { raw } from './support/raw';
 import type { FFGroup } from '../app/src/core/firefly';
 
 const refund = (x: Partial<Refund> = {}): Refund => ({ jid: '9', date: '2026-10-10', amount: 30, category: 'Shopping', payee: 'Amazon', budgetId: '2', budget: 'Fun', known: true, ...x });
-const entry = (v: number) => ({ name: 'USD', difference: v.toFixed(2), difference_float: v });
+const entry = (v: number) => ({ id: '', name: 'USD', v });
 const range = { start: '2026-10-01', end: '2026-10-31' };
 const wd = (id: string, date: string, amount: number) => ({ id, attributes: { transactions: [{ transaction_journal_id: id, type: 'withdrawal', date, amount: String(amount), description: 'x' }] } });
 
@@ -17,7 +17,7 @@ describe('Spent agrees across widgets', () => {
   it('day-by-day views net refunds like the insight total', () => {
     const days = lessRefundTx(tx, rs)!.map(normGroup).reduce((s, g) => s + g.total, 0);
     expect(days).toBe(170);
-    expect(-(netted('/insight/expense/total', range, [entry(-200)], rs)[0].difference_float as number)).toBe(170);
+    expect(netted('/insight/expense/total', range, [entry(200)], rs)[0].v).toBe(170);
     const buys = lessRefundTx(tx, rs)!.map(normGroup).flatMap(g => g.splits.map(x => ({ date: String(x.date), amount: x.amount })));
     expect(activityDays(buys, '2026-10-08', '2026-10-14', '2026-10-14', 2000).reduce((s, d) => s + d.v, 0)).toBe(170);
   });
@@ -28,7 +28,7 @@ describe('Spent agrees across widgets', () => {
   });
   it('a transfer changes neither earned nor spent', () => {
     // transfers are neither deposits nor withdrawals, so the insight totals (and these) never see them
-    expect(netted('/insight/expense/total', range, [entry(-200)], [])[0].difference_float).toBe(-200);
+    expect(netted('/insight/expense/total', range, [entry(200)], [])[0].v).toBe(200);
     expect(lessRefundTx(tx, [])).toBe(tx);
   });
 });
@@ -36,9 +36,9 @@ describe('Spent agrees across widgets', () => {
 describe('one-offs', () => {
   const one = refund({ jid: '5', amount: 800, oneOff: true });
   it('come off spending but never off income', () => {
-    expect(netted('/insight/expense/total', range, [entry(-1000)], [one])[0].difference_float).toBe(-200);
-    expect(netted('/insight/income/total', range, [entry(3000)], [one])[0].difference_float).toBe(3000);
-    expect(netted('/insight/income/category', range, [entry(3000)], [{ ...one, category: 'USD' }])[0].difference_float).toBe(3000);
+    expect(netted('/insight/expense/total', range, [entry(1000)], [one])[0].v).toBe(200);
+    expect(netted('/insight/income/total', range, [entry(3000)], [one])[0].v).toBe(3000);
+    expect(netted('/insight/income/category', range, [entry(3000)], [{ ...one, category: 'USD' }])[0].v).toBe(3000);
   });
 });
 

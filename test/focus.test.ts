@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, S, money0, monthRange } from '../app/src/core/base';
-import { CACHE, PAGES } from '../app/src/core/api';
+import { CACHE, DATA, PAGES } from '../app/src/core/api';
 import { NAV } from '../app/src/core/dom';
 import { FOCUS_VIEWS, VIEWS, focusOn, loadFocus, route, viewFor } from '../app/src/core/router';
 import { lists } from '../app/src/core/lists';
@@ -136,7 +136,7 @@ describe('every page in Focus mode', () => {
     expect(S.all).toBe(false); expect(flat(view().querySelector('.month'))).toContain('October 2026');
   });
   it('shows what it can when a figure can’t be read, and the usual message when Firefly is down', async () => {
-    refuse = p => p.startsWith('/insight'); CACHE.clear();
+    refuse = p => p.startsWith('/tags/'); DATA.rev++; CACHE.clear();
     await open('transactions'); expect(all('tr[data-gid]').length).toBeGreaterThan(3); expect(all('.fm-top')).toHaveLength(0);
     refuse = () => true; CACHE.clear(); PAGES.clear(); S.pageKey = '';
     history.replaceState(null, '', '#/budgets'); await route(); await until(() => view().querySelector('.error'));

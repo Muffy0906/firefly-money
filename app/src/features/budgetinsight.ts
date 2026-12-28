@@ -44,10 +44,12 @@ export function budgetInsight(months: BMonth[], today: string, alertPct: number,
   const curves = learn.map(m => cum(m.daily)), usual = curves.length ? Array.from({ length: len }, (_, d) => curves.reduce((s, c) => s + (c[Math.min(d, c.length - 1)] || 0), 0) / curves.length) : [];
   const last = months.length > 1 ? months[months.length - 2] : null, lastCum = last && used(last) ? cum(last.daily) : [];
   const spent = cur.spent, limit = cur.limit, at = Math.max(1, gone) - 1;
-  const vsUsual = live && usual.length ? spent - usual[Math.min(at, usual.length - 1)] : null;
-  const vsLast = live && lastCum.length ? spent - lastCum[Math.min(at, lastCum.length - 1)] : null;
-  const o = live ? budgetOutlook(spent, gone, len, learn.slice().reverse().map(m => m.daily), cur.daily) : null;
-  const ahead = o ? o.ahead : null, lo = o ? o.lo : null, hi = o ? o.hi : null, expected = o && limit ? o.share * limit : null;
+  // What is dated after today counts as spent, but not in how the days so far compare or where they lead
+  const later = live ? cur.daily.slice(gone).reduce((s, x) => s + x, 0) : 0, sofar = spent - later, most = (v: number | null) => v == null ? null : later > 0 ? Math.max(v, spent) : v;
+  const vsUsual = live && usual.length ? sofar - usual[Math.min(at, usual.length - 1)] : null;
+  const vsLast = live && lastCum.length ? sofar - lastCum[Math.min(at, lastCum.length - 1)] : null;
+  const o = live ? budgetOutlook(sofar, gone, len, learn.slice().reverse().map(m => m.daily), cur.daily) : null;
+  const ahead = o ? most(o.ahead) : null, lo = o ? most(o.lo) : null, hi = o ? most(o.hi) : null, expected = o && limit ? o.share * limit : null;
   const range = lo != null && hi != null && hi - lo >= 1 ? ' (likely ' + money0(lo) + ' to ' + money0(hi) + ')' : '';
   const daysLeft = live ? len - gone : 0, safeDaily = live && limit > spent ? (limit - spent) / (daysLeft + 1) : null;
   let streak: BInsight['streak'] = null;

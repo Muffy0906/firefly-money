@@ -2,16 +2,15 @@ import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll } from '../core/api';
 import { arrive, waitBox, waitNum } from '../core/arrive';
 import { busy, showLogin } from '../core/auth';
-import { App, S, arr, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type Period, viewPeriod, spentSum } from '../core/base';
+import { App, S, arr, cents, el, fmtDate, fmtDay, money, money0, monthRange, num, sumDiff, todayIso, type Period, viewPeriod, spentSum, type Field } from '../core/base';
 import { inPrimary, isForeign } from '../core/fx';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, emptyState } from '../core/dom';
-import { invalidate, lists, type Lists } from '../core/lists';
+import { invalidate, lists, type Lists, budgetOrder } from '../core/lists';
 import { VIEWS, hashWith, route } from '../core/router';
-import { budgetsLessRefunds, insight, refundsIn } from '../features/refunds';
+import { budgetsIn, insight, refundsIn, spentRows } from '../features/refunds';
 import { pairBars, ring } from '../features/charts';
 import { type BMonth, budgetCard, budgetInsight } from '../features/budgetinsight';
-import { normGroup } from '../core/feed';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
 import { emptyNote, foldOnPhone, kpi } from '../core/ui';
 import { PACE_TEXT, budgetOutlook, paceStatus, pickMonths } from '../features/budgetpredict';
@@ -90,20 +89,19 @@ export async function budgetHistory(y: number, m: number, n: number, L: Lists) {
     Object.keys(parts).forEach(k => delete parts[k]);
     await Promise.all(L.budgets.map(b => getAll<FFLimit>('/budgets/' + b.id + '/limits', { start, end }).then(ls => ls.forEach(x => take(b.id, x)))));
   });
-  const [txs, , rs] = await Promise.all([getAll('/transactions', { start, end, type: 'withdrawal' }), limitsP, refundsIn(start, end)]);
+  const [bought] = await Promise.all([spentRows(start, end), limitsP]);
   const days = per.map(p => daysBetween(p.start, p.end) + 1), daily: Record<string, number[][]> = {};
   const slot = (bid: string) => daily[bid] || (daily[bid] = days.map(d => Array(d).fill(0)));
   const add = (bid: string, date: string, v: number) => {
     const d = date.slice(0, 10), k = per.findIndex(p => d >= p.start && d <= p.end);
     if (k >= 0 && bid) slot(bid)[k][daysBetween(per[k].start, d)] += v;
   };
-  txs.map(normGroup).forEach(g => g.splits.forEach(s => { if (s.type === 'withdrawal' && s.budget_id) add(s.budget_id, String(s.date), s.amount); }));
-  rs.forEach(r => add(r.budgetId, r.date, -r.amount));
+  bought.forEach(s => add(s.budget_id, s.date, s.amount));
   const out: Record<string, BMonth[]> = {};
   new Set([...Object.keys(daily), ...Object.keys(parts)]).forEach(bid => {
     out[bid] = per.map((p, k) => {
       const dd = slot(bid)[k], total = dd.reduce((a, v) => a + v, 0);
-      return { start: p.start, end: p.end, label: p.label, short: p.short, daily: dd.map(v => Math.max(0, v)), spent: Math.max(0, Math.round(total * 100) / 100), limit: parts[bid] ? limitTotal(parts[bid], p) : 0 };
+      return { start: p.start, end: p.end, label: p.label, short: p.short, daily: dd, spent: cents(total), limit: parts[bid] ? limitTotal(parts[bid], p) : 0 };
     });
   });
   return out;
@@ -122,7 +120,7 @@ VIEWS.budgets = async (r, paint) => {
   const live = !all && t0 >= cur.start && t0 <= cur.end, needHist = showHist || (live && !r.at && !!pageOpt('budgets', 'pace'));
   // The amounts and the history are the slow ones: Firefly adds up what was spent against every amount in those months
   const parts = {
-    res: Promise.all([api('/budgets', { params: { start: cur.start, end: cur.end } }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur)),
+    res: budgetsIn({ start: cur.start, end: cur.end }, rs),
     lims: (all ? {} : budgetLimits(cur, L)) as Promise<Record<string, BudgetLimit>>,
     noBudget: insight('/insight/expense/no-budget', { start: cur.start, end: cur.end }, rs).catch(() => null),
     avail: (all ? { data: [] } : api('/available-budgets', { params: { start: cur.start, end: cur.end } }).catch(() => ({ data: [] }))) as Promise<Page<FFAvailable>>,
@@ -132,8 +130,8 @@ VIEWS.budgets = async (r, paint) => {
   const limits = lims || {}, noAmounts = !lims;      // noAmounts: not in yet
   const available = arr(avail).reduce((s, x) => s + inPrimary(x.attributes.amount, x.attributes.currency_code), 0);
   const showInactive = r.q.inactive === '1';
-  const bs = arr(res).map(b => normBudget(b, limits));
-  const visible = bs.filter(b => b.active || showInactive), t = todayIso(), alertPct = budgetAlert();
+  const bs = budgetOrder(arr(res)).map(b => normBudget(b, limits));
+  const visible = bs.filter(b => b.active || showInactive || Math.abs(b.spent) >= .005), t = todayIso(), alertPct = budgetAlert();
   // Customize: the order, the today marker, and a chart of the month above the list
   const sort = pageOpt('budgets', 'sort'), usedOf = (b: typeof bs[0]) => b.lim && b.lim.amount ? b.spent / b.lim.amount : -1, leftOf = (b: typeof bs[0]) => b.lim ? b.lim.amount - b.spent : -Infinity;
   if (sort === 'name') visible.sort((a, b) => a.name.localeCompare(b.name));
@@ -168,7 +166,7 @@ VIEWS.budgets = async (r, paint) => {
     return html`<tr${b.active ? '' : html` style="opacity:.5"`}><td class="namecol"><a class="desc" href="#/transactions?budget=${
       b.id}" style="text-decoration:none">${b.name}</a>${
       b.lim ? html`<div class="track pace" style="max-width:360px"><div class="fill ${
-          pct > 100 ? 'over' : pace && pace.tone === 'warn' ? 'warn' : 'good'}" style="width:${Math.min(100, pct).toFixed(1)}%"></div>${
+          pct > 100 ? 'over' : pace && pace.tone === 'warn' ? 'warn' : 'good'}" style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></div>${
           pace && showPace ? html`<i class="today" style="left:${(pace.at * 100).toFixed(1)}%" title="Today"></i>` : ''
           }</div><div class="sub-s"><span class="show-s">${
           money(b.spent)} spent · </span>${
@@ -190,7 +188,7 @@ VIEWS.budgets = async (r, paint) => {
       }<td class="act"><button class="btn small" data-onclick="App.budgetForm('${
       b.id}')">Edit</button></td></tr>`;
   }));
-  const inactiveCount = bs.filter(b => !b.active).length;
+  const inactiveCount = bs.filter(b => !b.active && Math.abs(b.spent) < .005).length;
   const nHist = pageOpt('budgets', 'months') as number;
   const cards = showHist && history ? visible.map(b => { const ms = history[b.id]; return ms && ms.some(m => m.limit > 0 || m.spent > 0) ? budgetCard(b, budgetInsight(ms, t, alertPct, picked), alertPct) : ''; }).filter(Boolean) : [];
   // The earlier months predictions learn from: tap to leave one out
@@ -288,12 +286,20 @@ async function budgetForm(id?: string) {
       })()
       }<label>Notes<textarea id="b-notes" rows="3">${
       b ? b.notes : ''}</textarea></label>${
+      b && L.budgets.length > 1 ? html`<label>Position in the list<input type="number" step="1" min="1" max="${L.budgets.length}" id="b-order" value="${L.budgets.indexOf(b) + 1}"></label>` : ''}${
       id ? html`<label class="check"><input type="checkbox" id="b-active"${b!.active ? ' checked' : ''}> Active</label>` : ''
       }<button type="submit" hidden></button></form>`,
     html`${
       id ? html`<button class="btn danger" data-onclick="App.deleteThing('budgets','${id}','budget')">Delete</button>` : ''
       }<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Cancel</button><button class="btn primary" id="budSave" data-onclick="App.submit('budForm')">${
       id ? 'Save' : 'Create budget'}</button>`);
+}
+// The place typed under Edit: the others keep their order around it
+function placeBudget(id: string) {
+  const ids = (S.lists?.budgets || []).map(b => b.id), from = ids.indexOf(id), to = parseInt(el<Field>('b-order')?.value, 10) - 1;
+  if (from < 0 || !(to >= 0) || to === from) return;
+  ids.splice(from, 1); ids.splice(to, 0, id);
+  LS.set('budgetOrder', ids);
 }
 async function saveBudget() {
   const id = S.form.id, name = el<HTMLInputElement>('b-name').value.trim();
@@ -304,7 +310,7 @@ async function saveBudget() {
     if (auto !== 'none' && !(autoAmt > 0)) throw new Error('Set the monthly amount for the auto-budget.');
     body.auto_budget_type = auto;
     if (auto !== 'none') { body.auto_budget_amount = String(autoAmt); body.auto_budget_period = el<HTMLSelectElement>('b-autoper').value; body.auto_budget_currency_code = S.currency; }
-    if (id) { body.active = el<HTMLInputElement>('b-active').checked; await api('/budgets/' + id, { method: 'PUT', body }); }
+    if (id) { body.active = el<HTMLInputElement>('b-active').checked; await api('/budgets/' + id, { method: 'PUT', body }); placeBudget(String(id)); }
     else {
       const res = await api('/budgets', { method: 'POST', body: { ...body, active: true } });
       const amt = num(el<HTMLInputElement>('b-amount').value), cur = monthRange(S.y, S.m);

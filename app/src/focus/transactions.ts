@@ -1,7 +1,7 @@
 import { type Html, html } from '../core/html';
 import { READ_MS, api, getAll, sleep } from '../core/api';
 import { arrive } from '../core/arrive';
-import { App, PAGE_SIZE, S, arr, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
+import { App, PAGE_SIZE, S, arr, cents, fmtD, fmtDate, fmtDay, money, money0, monthOf, parseIso, todayIso, viewPeriod, viewYM } from '../core/base';
 import { backLink, head as pageHead, onPhone } from '../core/dom';
 import { type Group, type Split, normGroup } from '../core/feed';
 import { FOCUS_VIEWS, hashWith, loadLazy, type Paint, type RouteInfo } from '../core/router';
@@ -9,7 +9,8 @@ import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, billsWindow, lists } from '../core/lists';
 import { amountQuery } from '../features/amountquery';
 import { nameRow } from '../features/namesearch';
-import { refundsIn } from '../features/refunds';
+import { movesIn } from '../features/flows';
+import { refundsIn, spentRows } from '../features/refunds';
 import { billAmount, billOnce, nextBillDate } from '../pages/bills';
 import type { BMonth } from '../features/budgetinsight';
 import { type BudgetLimit, budgetHistory, budgetLimits } from '../pages/budgets';
@@ -69,21 +70,31 @@ async function onePage(r: RouteInfo, paint: Paint, L: Lists, sc: TxScope) {
   // Its last twelve months, up to the one in view, are asked for at once: the bars add them up and the list is cut from them
   const range = r.at ? null : txRange(r.q), cur = range ? rangePeriod(range.start, range.end) : viewPeriod(r), [vy, vm] = range ? monthOf(parseIso(range.end)) : viewYM(r);
   const ms = monthsTo(vy, vm, 12), known = sc.name !== '#' + sc.id, budget = sc.kind === 'budget' && known, per = monthsTo(vy, vm, 1)[0];
+  // What it came to is added up as everywhere else: refunds off spending, and one-offs left out when Settings says so. What comes in counts apart
+  const from = cur.start < ms[0].start ? cur.start : ms[0].start, to = cur.end > ms[11].end ? cur.end : ms[11].end;
+  const mine = (s: Split) => !known || (sc.kind === 'category' ? s.category === sc.name : sc.kind === 'budget' ? s.budget_id === sc.id : sc.kind === 'bill' ? s.bill_id === sc.id : s.tags.includes(sc.name));
+  const flows = sc.kind === 'bill' || !known ? null : (async () => {
+    const rs = refundsIn(from, to), [spent, got, back] = await Promise.all([spentRows(from, to, '', rs), sc.kind === 'budget' ? [] : movesIn('deposit', from, to), rs]), refund = new Set(back.map(x => x.jid));
+    if (!got) return null;      // (more than can be loaded: the list's own sum then)
+    return { spent: spent.filter(mine), got: got.filter(s => mine(s) && !refund.has(s.jid)) };
+  })();
   const parts = {
-    res: getAll<FFGroup>(sc.endpoint, { start: cur.start < ms[0].start ? cur.start : ms[0].start, end: cur.end > ms[11].end ? cur.end : ms[11].end }),
+    flows, res: getAll<FFGroup>(sc.endpoint, { start: cur.start < ms[0].start ? cur.start : ms[0].start, end: cur.end > ms[11].end ? cur.end : ms[11].end }),
     bill: (sc.kind === 'bill' && known ? getAll('/bills', billsWindow()).then(bs => bs.find(b => String(b.id) === sc.id) || null).catch(() => null) : null) as Promise<FFBill | null>,
     history: (budget ? budgetHistory(vy, vm, 6, L).then(h => h[sc.id] || null).catch(() => null) : null) as Promise<BMonth[] | null>,
     limits: (budget ? budgetLimits(per, L).catch(() => null) : null) as Promise<Record<string, BudgetLimit> | null>,
   };
-  await arrive(r, paint, parts, ['res', 'bill'], ({ res, bill, history, limits }) => {
+  await arrive(r, paint, parts, ['res', 'bill', 'flows'], ({ res, bill, history, limits, flows }) => {
   const groups = res.map(normGroup).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   // Only this one's part of a transaction split over several
-  const mine = (s: Split) => !known || (sc.kind === 'category' ? s.category === sc.name : sc.kind === 'budget' ? s.budget_id === sc.id : sc.kind === 'bill' ? s.bill_id === sc.id : s.tags.includes(sc.name));
   const out = (gs: Group[]) => gs.reduce((t, g) => t + g.splits.reduce((k, s) => k + (mine(s) ? s.type === 'withdrawal' ? s.amount : s.type === 'deposit' ? -s.amount : 0 : 0), 0), 0);
   const inside = (x: { start: string, end: string }) => groups.filter(g => { const d = String(g.date).slice(0, 10); return d >= x.start && d <= x.end; });
-  const sums = ms.map(m => out(inside(m))), year = sums.reduce((t, v) => t + v, 0), inc = year < 0, v = (n: number) => inc ? -n : n;      // a category of income reads as money in
+  // A category or tag that money only comes in under reads as money in
+  const inc = flows ? !flows.spent.length && flows.got.length > 0 : ms.reduce((t, m) => t + out(inside(m)), 0) < 0, v = (n: number) => inc ? -n : n;
+  const come = (x: { start: string, end: string }) => flows ? cents(v((inc ? flows.got : flows.spent).filter(s => s.date >= x.start && s.date <= x.end).reduce((k, s) => k + s.amount, 0))) : out(inside(x));
+  const sums = ms.map(come), year = sums.reduce((t, v) => t + v, 0);
   const t = todayIso(), live = !range && cur.start <= t && t <= cur.end, lim = limits && limits[sc.id], at = bill && bill.attributes;
-  const now = v(out(inside(cur))), did = inc ? 'Received' : 'Spent', list = sc.kind === 'bill' ? groups : inside(cur);
+  const now = v(come(cur)), did = inc ? 'Received' : 'Spent', list = sc.kind === 'bill' ? groups : inside(cur);
   const usual = v(usualOf(sums));
   const chart = history === undefined ? waitChart : history && history.some(m => m.limit > 0)
     ? monthBars(history.map(m => ({ short: m.short, label: m.label, y: +m.start.slice(0, 4), m: +m.start.slice(5, 7) - 1, v: m.spent })),

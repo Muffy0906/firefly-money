@@ -28,9 +28,9 @@ export function chargesOf(groups: Group[]): Charge[] {
 }
 
 // The same charges with refunds (and one-offs, when they're left out) taken off the payee they came from, for adding up by merchant
-export function lessRefundCharges(cs: Charge[], rs: { jid: string, date: string, payee: string, category: string, amount: number }[]): Charge[] {
+export function lessRefundCharges(cs: Charge[], rs: { jid: string, date: string, payee: string, category: string, amount: number, back?: boolean }[]): Charge[] {
   const keys = new Map(cs.map(c => [c.payee.trim().toLowerCase(), c]));
-  return [...cs, ...rs.flatMap(r => { const c = keys.get(r.payee.trim().toLowerCase()); return c ? [{ ...c, id: 'refund-' + r.jid, date: r.date, cat: r.category, amount: -r.amount }] : []; })];
+  return [...cs, ...rs.filter(r => !r.back).flatMap(r => { const c = keys.get(r.payee.trim().toLowerCase()); return c ? [{ ...c, id: 'refund-' + r.jid, date: r.date, cat: r.category, amount: -r.amount }] : []; })];
 }
 
 const cents = (x: number) => Math.round(x * 100);

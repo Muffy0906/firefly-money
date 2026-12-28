@@ -1,12 +1,11 @@
 import { type Html, html } from '../core/html';
-import { api } from '../core/api';
 import { arrive } from '../core/arrive';
 import { S, arr, money0, sumDiff, todayIso, viewPeriod, viewYM } from '../core/base';
 import { emptyState } from '../core/dom';
 import { FOCUS_VIEWS } from '../core/router';
 import { budgetAlert, daysBetween } from '../core/helpers';
 import { lists } from '../core/lists';
-import { budgetsLessRefunds, insight, refundsIn } from '../features/refunds';
+import { budgetsIn, insight, refundsIn } from '../features/refunds';
 import { pickMonths } from '../features/budgetpredict';
 import { LS } from '../core/helpers';
 import { budgetHistory, budgetLimits, budgetPace, normBudget } from '../pages/budgets';
@@ -19,11 +18,11 @@ FOCUS_VIEWS.budgets = async (r, paint) => {
   const live = cur.start <= t && t <= cur.end, future = cur.start > t;
   // The amounts and the history are the slow ones (Firefly adds up what was spent against each amount)
   const parts = {
-    res: Promise.all([api('/budgets', { params: span(cur) }), rs]).then(([b, x]) => budgetsLessRefunds(arr(b), x, cur)), limits: budgetLimits(cur, L),
+    res: budgetsIn(span(cur), rs), limits: budgetLimits(cur, L),
     outside: insight('/insight/expense/no-budget', span(cur), rs).then(sumDiff).catch(() => 0), history: budgetHistory(vy, vm, 6, L).catch(() => null),
   };
   await arrive(r, paint, parts, ['res'], ({ res, limits, outside = 0, history }) => {
-  const all = arr(res).map(b => normBudget(b, limits || {})), on = all.filter(b => b.active), set = on.filter(b => b.lim && b.lim.amount), unset = on.filter(b => !b.lim || !b.lim.amount);
+  const all = arr(res).map(b => normBudget(b, limits || {})), on = all.filter(b => b.active || Math.abs(b.spent) >= .005), set = on.filter(b => b.lim && b.lim.amount), unset = on.filter(b => !b.lim || !b.lim.amount);
   if (paint.live) { if (limits) S.budgetLimits = limits; S.budgetCache = Object.fromEntries(all.map(b => [b.id, b])); }
   const add = { label: 'New budget', click: html`data-onclick="App.budgetForm()"` };
   if (!on.length)

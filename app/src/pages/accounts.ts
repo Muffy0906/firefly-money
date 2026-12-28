@@ -4,7 +4,8 @@ import { api, getAll } from '../core/api';
 import { catColors } from '../features/catcolors';
 import { arrive, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
 import { busy } from '../core/auth';
-import { absDiff, App, arr, el, type Field, fmtDate, fmtDay, isoDate, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, today, todayIso, viewYM } from '../core/base';
+import { ALL_START, cents, monthOf, sameName, rowSum, App, arr, el, type Field, fmtDate, fmtDay, money, money0, moneyIn, monthRange, nowMonth, num, parseIso, period, S, sumDiff, todayIso, viewYM } from '../core/base';
+import { t as tr } from '../core/spanish';
 import { closeDrawer, confirmBox, formError, head, monthNav, openDrawer, opt, toast, backLink } from '../core/dom';
 import { type Group, acctAmt, balanceMoves, catDot, fxEq, nameAvatar, nativeFor, normGroup, openingRepairs, txRows } from '../core/feed';
 import { sumPrimary } from '../core/fx';
@@ -13,8 +14,9 @@ import { LS, addDays, daysBetween } from '../core/helpers';
 import { type Account, invalidate, isAsset, isCard, isLiab, lists, normAccount, planText, stripPlan, withPlan } from '../core/lists';
 import { VIEWS, hashWith, route } from '../core/router';
 import { type LoanHistory, loanHistory } from './loans';
+import { parseLocation } from '../features/txform';
 import { INTEREST_RE, runway, runwayPanel } from '../features/moneyhealth';
-import { insight } from '../features/refunds';
+import { type Refund, insight, refundsIn } from '../features/refunds';
 import { emptyNote, panelHead, kpi } from '../core/ui';
 import type { At, FFAccount, FFGroup, FFInsight, One } from '../core/firefly';
 
@@ -51,14 +53,16 @@ VIEWS.accounts = async (r, paint) => {
   };
   await arrive(r, paint, parts, [], ({ hist, runwayHtml, flows }) => {
   const prog = hist || {}, sums: Record<string, number> = {};
-  for (const x of arr(flows)) sums[x.id] = (sums[x.id] || 0) + absDiff(x);
+  for (const x of arr(flows)) sums[x.id] = (sums[x.id] || 0) + rowSum(x);
   const show = r.q.inactive === '1';
   const sets: Record<string, Account[]> = {
     assets: L.accounts.filter(a => isAsset(a) && !isCard(a)), cards: L.accounts.filter(isCard), liabilities: L.accounts.filter(isLiab),
     expense: L.accounts.filter(a => a.type === 'expense'), revenue: L.accounts.filter(a => a.type === 'revenue'),
   };
   let items = sets[tab] || []; const inactiveCount = items.filter(a => !a.active).length;
-  if (!show) items = items.filter(a => a.active);
+  // (a payee that is switched off but was paid, or a loan paid down, is in what was spent, so it is in the list)
+  if (!show) items = items.filter(a => a.active || sums[a.id]);
+  if (flow) items = [...items, ...L.accounts.filter(a => sums[a.id] && !items.includes(a))];
   const tabLink = (k: string, label: string) => html`<a href="#/accounts?tab=${k}" class="${tab === k ? 'on' : ''}">${label} <span class="neutral">${sets[k].filter(a => a.active).length}</span></a>`;
   let cols: Html, row: (a: Account) => Html, total = '';
   if (tab === 'assets') {
@@ -93,7 +97,7 @@ VIEWS.accounts = async (r, paint) => {
     const used = items.filter(a => sums[a.id]).length, when = cur.all ? 'all time' : 'in ' + cur.label;
     cols = html`<th>Name</th><th class="r">${tab === 'expense' ? 'Spent' : 'Received'} ${cur.all ? 'all time' : 'in ' + cur.short}</th>`;
     row = a => html`<td class="desc"><span class="acct">${nameAvatar(a.name, 'sm')}${nameLink(a)}</span></td><td class="amt">${sums[a.id] ? money(sums[a.id]) : html`<span class="neutral">—</span>`}</td>`;
-    total = !flows ? '' : money(items.reduce((s, a) => s + (sums[a.id] || 0), 0)) + (tab === 'expense' ? ' spent at ' + used + ' of ' + items.length + ' payees ' : ' received from ' + used + ' of ' + items.length + ' income sources ') + when;
+    total = !flows ? '' : money(arr(flows).reduce((s, x) => s + rowSum(x), 0)) + (tab === 'expense' ? ' spent at ' + used + ' of ' + items.length + ' payees ' : ' received from ' + used + ' of ' + items.length + ' income sources ') + when;
   }
   // A real Firefly grows one payee per merchant: past 50 the biggest are listed and the rest are one tap away
   const ranked = [...items].sort((a, b) => (sums[b.id] || 0) - (sums[a.id] || 0) || a.name.localeCompare(b.name));
@@ -136,15 +140,17 @@ VIEWS.account = async (r, paint) => {
     : range === 'year' ? { start: addDays(todayIso(), -365), end: todayIso(), label: 'the last 12 months', short: '12 mo' }
     : { label: 'all time', short: 'all time' };
   // A payee or income source also gets its last twelve months summed up (see payeePanel)
-  const yearAgo = monthRange(today.getFullYear(), today.getMonth() - 11).start;
+  const [ny, nm] = nowMonth(), yearAgo = monthRange(ny, nm - 11).start;
   const own = isAsset(a) || isLiab(a);
   // Its name and balance show at once; the transactions, and what is worked out from them, follow
   const parts = {
     colors: catColors(),
     txs: getAll<FFGroup>('/accounts/' + r.id + '/transactions', { ...(period.start ? { start: period.start, end: period.end } : {}), ...(own ? { type: 'all' } : {}) }),      // 'all' has the adjustments too (see balanceMoves)
     year: (own ? null : getAll<FFGroup>('/accounts/' + r.id + '/transactions', { start: yearAgo, end: todayIso() }).catch(() => null)) as Promise<FFGroup[] | null>,
+    // What came back from a payee is an income of its own in Firefly: off what was spent there, as in Reports
+    back: (own ? [] : refundsIn(!period.start || period.start > yearAgo ? period.start ? yearAgo : ALL_START : period.start, !period.end || period.end < todayIso() ? todayIso() : period.end).then(rs => backAt(rs, a))) as Promise<Refund[]>,
   };
-  await arrive(r, paint, parts, ['colors'], ({ txs, year }) => {
+  await arrive(r, paint, parts, ['colors'], ({ txs, year, back }) => {
   const groups = balanceMoves((txs || []).map(normGroup)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   const n0 = (v: () => Html | string | number) => txs ? v() : waitNum(90);
   const kind = isCard(a) ? 'card' : isLiab(a) ? 'liability' : a.type;
@@ -203,6 +209,8 @@ VIEWS.account = async (r, paint) => {
         (s, g) => s + Math.max(0, -signed(g, a.id)), 0
       );
 
+  const offs = (back || []).filter(x => (!period.start || x.date >= period.start) && (!period.end || x.date <= period.end)), offIn = offs.reduce((s, x) => s + x.amount, 0), offRefund = offs.reduce((s, x) => s + (x.oneOff ? 0 : x.amount), 0);
+
   const subtitle = html`${cap(String(isCard(a) ? 'Credit card'
       : isLiab(a) ? (a.liabType || 'Liability')
       : a.type === 'expense' ? 'Payee'
@@ -234,12 +242,12 @@ VIEWS.account = async (r, paint) => {
         kpi(html`${isLiab(a) ? 'Paid' : 'In'} · ${period.short}`, n0(() => cm(inflow)), null, 'pos')}${
         kpi(html`${isLiab(a) ? 'Borrowed' : 'Out'} · ${period.short}`, n0(() => cm(outflow)), null)}`
       : html`${
-        kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, n0(() => money(a.type === 'revenue' ? outflow : inflow)), null,
+        kpi(html`${a.type === 'revenue' ? 'Received' : 'Spent'} · ${period.short}`, back ? n0(() => money((a.type === 'revenue' ? outflow : inflow) - offIn)) : waitNum(90), offRefund ? tr('Refund') + ' · ' + money(offRefund) : null,
           a.type === 'revenue' ? 'pos' : '')
         }`
       }${
       kpi('Transactions', n0(() => groups.length), null)}</div>${
-      year ? payeePanel(a, year.map(normGroup)) : year === undefined ? waitPanel(240, 'The last 12 months') : ''}${
+      year && back ? payeePanel(a, year.map(normGroup), back) : year === undefined || year && !back ? waitPanel(240, 'The last 12 months') : ''}${
       own ? html`<section class="panel chart" style="margin-bottom:var(--card-gap)"><h2>${
         owedStyle && isLiab(a) ? 'Amount owed' : 'Balance'} · ${period.label}</h2><p class="lead">After each transaction</p>${
         txs ? balanceChart(groups, a, range) : waitBox(190)}</section>` : ''
@@ -254,35 +262,38 @@ VIEWS.account = async (r, paint) => {
   });
 };
 /* ---------- A payee's (or income source's) year: monthly totals, how often, typical amount, categories ---------- */
-export function payeeStats(groups: Group[], id: string, t: string) {
+// The refunds (and one-offs that are left out) to take off what was spent at a payee, or came from a source
+export const backAt = (rs: Refund[], a: { id: string, name: string, type: string }) => rs.filter(r => (a.type === 'revenue' ? !r.oneOff : !r.back) && (r.payeeId === a.id || sameName(r.payee, a.name)));
+export function payeeStats(groups: Group[], id: string, t: string, back: Refund[] = []) {
   const charges = groups.flatMap(g => g.splits.filter(s => s.destination_id === id || s.source_id === id).map(s => ({ d: String(s.date).slice(0, 10), amt: s.amount, cat: s.category, bill: s.bill_name, gid: g.id })))
     .sort((x, y) => x.d.localeCompare(y.d));
-  const y = +t.slice(0, 4), m = +t.slice(5, 7) - 1;
-  const months = [...Array(12)].map((_, i) => { const mr = monthRange(y, m - 11 + i); return { key: mr.start.slice(0, 7), label: mr.short, v: 0, end: isoDate(new Date(+mr.start.slice(0, 4), +mr.start.slice(5, 7), 0)) }; });
-  const byKey = new Map(months.map(x => [x.key, x]));
-  charges.forEach(c => { const mo = byKey.get(c.d.slice(0, 7)); if (mo) mo.v += c.amt; });
-  const total = charges.reduce((s, c) => s + c.amt, 0), amts = charges.map(c => c.amt).sort((a, b) => a - b);
+  const [y, m] = monthOf(parseIso(t));
+  const months = [...Array(12)].map((_, i) => { const mr = monthRange(y, m - 11 + i); return { start: mr.start, end: mr.end, label: mr.short, v: 0 }; });
+  // What it came to: every charge, and what came back as one below zero
+  const net = [...charges, ...back.filter(r => r.date >= months[0].start && r.date <= months[11].end).map(r => ({ d: r.date, amt: -r.amount, cat: r.category }))];
+  net.forEach(c => { const mo = months.find(x => c.d >= x.start && c.d <= x.end); if (mo) mo.v += c.amt; });
+  const total = cents(net.reduce((s, c) => s + c.amt, 0)), amts = charges.map(c => c.amt).sort((a, b) => a - b);
   const gaps = charges.slice(1).map((c, i) => daysBetween(charges[i].d, c.d)).sort((a, b) => a - b);
-  const cats = new Map<string, number>(); charges.forEach(c => cats.set(c.cat || 'Uncategorized', (cats.get(c.cat || 'Uncategorized') || 0) + c.amt));
-  return { charges, months, total, perMonth: total / Math.max(1, 12 - months.findIndex(x => x.v > 0)), typical: amts.length ? amts[Math.floor(amts.length / 2)] : 0,
+  const cats = new Map<string, number>(); net.forEach(c => cats.set(c.cat || 'Uncategorized', (cats.get(c.cat || 'Uncategorized') || 0) + c.amt));
+  return { charges, net, months, total, perMonth: total / Math.max(1, 12 - Math.max(0, months.findIndex(x => x.v))), typical: amts.length ? amts[Math.floor(amts.length / 2)] : 0,
     every: gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0, first: charges[0], last: charges[charges.length - 1],
-    cats: [...cats].sort((a, b) => b[1] - a[1]), bill: charges.find(c => c.bill)?.bill || '' };
+    cats: [...cats].filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]), bill: charges.find(c => c.bill)?.bill || '' };
 }
 const howOften = (d: number) => d <= 1 ? 'about daily' : d <= 9 ? 'about every ' + d + ' days' : d <= 17 ? 'about every two weeks' : d <= 40 ? 'about monthly' : d <= 100 ? 'every few months' : 'now and then';
-function payeePanel(a: Account, groups: Group[]) {
-  const p = payeeStats(groups, a.id, todayIso()), inc = a.type === 'revenue';
+function payeePanel(a: Account, groups: Group[], back: Refund[]) {
+  const p = payeeStats(groups, a.id, todayIso(), back), inc = a.type === 'revenue';
   if (!p.charges.length) return html`<section class="panel" style="margin-bottom:var(--card-gap)"><h2>The last 12 months</h2>${emptyNote(html`Nothing ${inc ? 'received from' : 'spent at'} ${a.name} in the last year.`)}</section>`;
   const W = innerWidth < 600 ? 420 : 960, H = 130, pb = 22, max = Math.max(1, ...p.months.map(x => x.v)), bw = W / 12;
   const bars = htmlList(p.months.map((x, i) => {
-    const h = (H - pb - 8) * x.v / max;
+    const h = Math.max(0, (H - pb - 8) * x.v / max);
     return html`<g class="pt" data-tip="${x.label + ' · ' + money(x.v)}"${
-      x.v ? html` data-go="${'#/account/' + a.id + '?start=' + x.key + '-01&end=' + x.end}"` : ''}><rect x="${(i * bw).toFixed(1)}" y="0" width="${
+      x.v ? html` data-go="${'#/account/' + a.id + '?start=' + x.start + '&end=' + x.end}"` : ''}><rect x="${(i * bw).toFixed(1)}" y="0" width="${
       bw.toFixed(1)}" height="${H - pb}" fill="transparent"/><path class="bar" ${
       barAttrs(i * bw + bw * .18, H - pb - Math.max(h, x.v ? 2 : 0), bw * .64, Math.max(h, x.v ? 2 : 0))} fill="${inc ? 'var(--good)' : 'var(--spend)'}" opacity="${
       i === 11 ? 1 : .7}"/><text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${W < 960 ? x.label.slice(0, 1) : x.label}</text></g>`;
   }));
   const stat = (label: string, v: unknown) => html`<div><div class="eyebrow">${label}</div><div class="num" style="font-size:18px">${v}</div></div>`;
-  const cats = htmlList(p.cats.slice(0, 4).map(([c, v]) => html`<span class="chip">${catDot(c)}${c} · ${Math.round(v / p.total * 100)}%</span>`));
+  const cats = htmlList(p.cats.slice(0, 4).map(([c, v]) => html`<span class="chip">${catDot(c)}${c} · ${p.total > 0 ? Math.round(v / p.total * 100) : 100}%</span>`));
   return html`<section class="panel chart" style="margin-bottom:var(--card-gap)">${
     panelHead('The last 12 months',
       html`${p.charges.length} ${inc ? 'payment' : 'charge'}${p.charges.length === 1 ? '' : 's'}${
@@ -295,7 +306,8 @@ function payeePanel(a: Account, groups: Group[]) {
 function balanceChart(groups: Group[], a: Account, range: string) {
   const owed = isLiab(a);                       // loans read better as "amount owed" going down
   const pts: { d: string, v: number, desc: string, amt: number, gid: string }[] = [];
-  groups.flatMap(g => g.splits.map(s => ({ s, d: String(s.date), gid: String(g.id) }))).sort((x, y) => x.d.localeCompare(y.d)).forEach(({ s, d, gid }) => {
+  // (Firefly lists the newest first: turned round, so several on one day come in the order it worked their balances out)
+  groups.flatMap(g => g.splits.map(s => ({ s, d: String(s.date), gid: String(g.id) }))).reverse().sort((x, y) => x.d.localeCompare(y.d)).forEach(({ s, d, gid }) => {
     let after: number | null = null;
     if (s.source_id === a.id && s.sba != null) after = num(s.sba);
     else if (s.destination_id === a.id && s.dba != null) after = num(s.dba);
@@ -366,6 +378,14 @@ async function accountForm(id: string | null, kind: string) {
       open ? ob : ''}" placeholder="None"></label><label>Opening date<input type="date" id="a-opendate" value="${
       a!.openingDate ? String(a!.openingDate).slice(0, 10) : ''}"></label></div>`;
   }
+  if (k === 'asset' || k === 'card' || k === 'liability') {
+    f = html`${f}<details class="tx-more"${a && (a.iban || a.bic || a.virtual || a.lat != null) ? ' open' : ''}><summary>Bank details and more</summary><div class="grid2"><label>IBAN<input type="text" id="a-iban" value="${
+      a ? a.iban : ''}" autocapitalize="characters" spellcheck="false"></label><label>BIC<input type="text" id="a-bic" value="${
+      a ? a.bic : ''}" autocapitalize="characters" spellcheck="false"></label></div>${
+      k === 'liability' ? '' : html`<label>Virtual balance<input type="number" step="0.01" min="0" id="a-virtual" value="${a ? a.virtual : ''}" placeholder="None"></label><p class="hint">Firefly adds this to the balance it shows, for example a card’s limit.</p>`
+      }<label>Location<input type="text" id="a-location" value="${a && a.lat != null && a.lng != null ? a.lat + ', ' + a.lng : ''}" placeholder="Coordinates or Apple Maps link"></label>${
+      id ? html`<label>Position in the list<input type="number" step="1" min="1" id="a-order" value="${a!.order || ''}"></label>` : ''}</details>`;
+  }
   f = html`${f}<label>Website (for its logo)<input type="text" id="a-site" value="${
     a ? logoDomain(a.name) : ''
     }" placeholder="e.g. walmart.com" autocapitalize="off" spellcheck="false"></label><p class="hint">Filled in for well-known brands. Type any other website to use its logo, or clear it to show initials.</p>`;
@@ -398,6 +418,23 @@ async function saveAccount() {
     b.notes = withPlan(b.notes, { amount: num(v('a-pamt')), day: day || null, from: v('a-pfrom') }, v('a-cur') || (id && S.lists && S.lists.byId[id] ? S.lists.byId[id].currency : ''));
   }
   if (kind === 'expense' || kind === 'revenue') b.type = kind;
+  if (el('a-iban')) {
+    const was = id ? S.lists?.byId[id] : undefined, iban = v('a-iban').replace(/\s+/g, '').toUpperCase(), bic = v('a-bic').toUpperCase(), virtual = v('a-virtual'), spot = v('a-location');
+    if (iban !== (was?.iban || '')) b.iban = iban;
+    if (bic !== (was?.bic || '')) b.bic = bic;
+    if (el('a-virtual') && virtual !== (was?.virtual || '')) {
+      if (num(virtual) < 0) return formError('The virtual balance can’t be below zero.');
+      b.virtual_balance = num(virtual) ? String(num(virtual)) : '';
+    }
+    const spotWas = was && was.lat != null && was.lng != null ? was.lat + ', ' + was.lng : '';
+    if (spot !== spotWas) {
+      const at = spot ? parseLocation(spot) : null;
+      if (spot && !at) return formError('Enter a location as latitude, longitude or an Apple Maps link.');
+      Object.assign(b, at ? { ...at, zoom_level: 16 } : { latitude: null, longitude: null, zoom_level: null });
+    }
+    const order = parseInt(v('a-order'), 10);
+    if (order > 0 && order !== was?.order) b.order = order;
+  }
   if (id && el('a-open') && v('a-open') !== '') {
     const amt = Math.abs(num(v('a-open')));
     b.opening_balance = String(kind === 'card' || kind === 'liability' ? -amt : num(v('a-open')));

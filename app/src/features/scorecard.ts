@@ -79,7 +79,7 @@ const period = (months: string[], out: Tx[], inc: Tx[]): Period => {
 type Raw = { savings: number | null, consistency: number | null, bills: number | null, cushion: number | null, tidiness: number | null, debt: number | null };
 const rawOf = (p: Period, bills: BillCount | null, months: number | null): Pick<Raw, 'savings' | 'consistency' | 'tidiness' | 'bills' | 'cushion'> => {
   const inc = sum(p.income), spend = sum(p.spend), nonEmpty = p.spend.filter(v => v > 0);
-  const cat = p.out.length >= 20 ? p.out.filter(x => x.category).length / p.out.length * 100 : null;
+  const bought = p.out.filter(x => x.amount > 0), cat = bought.length >= 20 ? bought.filter(x => x.category).length / bought.length * 100 : null;
   const total = bills ? bills.paid + bills.late : 0;
   return {
     savings: p.months.length >= 2 && inc > 0 ? (inc - spend) / inc * 100 : null,

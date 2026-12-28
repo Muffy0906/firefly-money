@@ -500,7 +500,9 @@ export function createMockApi(now = new Date()) {
       return method === 'PUT' ? saveBill(m[1], body, q) : { data: billJson(BILLS[at], q) };
     }
     if ((m = path.match(/^\/bills\/(\d+)\/transactions$/))) return page(TX.filter(g => jd(g).bill_id === m![1] && inRange(g, q)), q);
-    if (path === '/link-types')
+    // (the demo's groups are the ones typed on its bills and piggy banks; renaming or deleting one is taken but not kept)
+    if (path === '/object-groups') return page([...new Set([...BILLS.map(b => billJson(b, q).attributes.object_group_title), ...PIGGIES.map(p => p.attributes.object_group_title)].filter(Boolean))].map((title, i) => ({ id: String(i + 1), type: 'object_groups', attributes: { title, order: i + 1 } })), q);
+    if (path === '/link-types' && method === 'GET')
       return page([['1', 'Related', 'relates to', 'relates to'], ['2', 'Refund', 'is (partially) refunded by', '(partially) refunds'],
         ['3', 'Paid', 'is (partially) paid for by', '(partially) pays for'], ['4', 'Reimbursement', 'is (partially) reimbursed by', '(partially) reimburses']]
       .map(([id, name, inward, outward]) => ({ id, type: 'link_types', attributes: { name, inward, outward, editable: false } })), q);

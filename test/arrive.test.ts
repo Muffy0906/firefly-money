@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, S } from '../app/src/core/base';
-import { CACHE, PAGES } from '../app/src/core/api';
+import { CACHE, DATA, PAGES } from '../app/src/core/api';
 import { arrive } from '../app/src/core/arrive';
 import { type Paint, type RouteInfo, route } from '../app/src/core/router';
 import { createMockApi } from '../app/src/demo/mockapi';
@@ -14,7 +14,7 @@ let handle: ReturnType<typeof createMockApi>, held: (path: string, q: URLSearchP
 const view = () => document.getElementById('view')!, flat = (n: Element | null | undefined) => (n?.textContent || '').replace(/\s+/g, ' ').trim();
 const until = (ok: () => unknown) => vi.waitFor(() => { if (!ok()) throw new Error('not yet: ' + location.hash + ' ' + flat(view()).slice(0, 400)); }, { timeout: 5000, interval: 15 });
 const waiting = () => view().querySelectorAll('.sk').length;
-function fresh() { CACHE.clear(); PAGES.clear(); S.pageKey = ''; S.pageLive = false; S.painted = false; S.listsAt = 0; view().innerHTML = ''; }
+function fresh() { DATA.rev++; CACHE.clear(); PAGES.clear(); S.pageKey = ''; S.pageLive = false; S.painted = false; S.listsAt = 0; view().innerHTML = ''; }
 const settled = async () => { await until(() => view().querySelector('.head h1') && !waiting()); return flat(view()); };
 function hold(match: typeof held) { let go!: () => void; held = match; gate = new Promise<void>(r => { go = r; }); return () => { held = () => false; go(); }; }
 
@@ -45,24 +45,25 @@ beforeEach(() => {
 
 afterEach(() => release());      // (a failed test must not leave requests hanging for the next)
 
-const amounts = (p: string) => p === '/budget-limits', months = (p: string, q: URLSearchParams) => p === '/transactions' && !!q.get('start');
+const amounts = (p: string) => p === '/budget-limits', months = (p: string, q: URLSearchParams) => p === '/transactions' && !!q.get('start'), before = (p: string, q: URLSearchParams) => p === '/accounts' && !!q.get('date');
 // The address, what is held back, and what is up regardless
 const PAGE: [string, typeof held, RegExp][] = [
   ['', amounts, /Where it wentSpending.*\$\d/],
-  ['', p => p === '/search/transactions' || p === '/summary/basic', /Budgets/],
+  ['', p => p === '/search/transactions' || p === '/piggy-banks', /Budgets/],
   ['budgets', amounts, /Spent in budgets\$\d/],
-  ['accounts', p => p.startsWith('/insight/'), /total.*Bank accounts/],
-  ['accounts?tab=expense', p => p.startsWith('/insight/'), /Payees/],
+  ['accounts', months, /total.*Bank accounts/],
+  ['accounts?tab=expense', months, /Payees/],
   ['accounts?tab=liabilities', p => /^\/accounts\/\d+\/transactions/.test(p), /owed in total/],
   ['account/1', p => /^\/accounts\/\d+\/transactions/.test(p), /Current balance\$\d/],
-  ['categories', p => p === '/insight/income/category', /Where your spending|Categories/],
-  ['reports', months, /Earned.*\$\d.*Spent.*\$\d/],
-  ['reports?preset=last-3&cmp=prev', p => /^\/insight\/(transfer|expense\/(tag|budget))/.test(p), /Spent.*\$\d/],
+  ['categories', (p, q) => months(p, q) && q.get('type') === 'deposit', /Where your spending|Categories/],
+  ['reports', before, /Earned.*\$\d.*Spent.*\$\d/],
+  ['reports?preset=last-3&cmp=prev', before, /Spent.*\$\d/],
   ['settings?s=about', p => p === '/about', /What’s new/],
 ];
+// (Categories, Reports and Year in Money add everything up from one read of the transactions, so there is nothing to wait for apart)
 const FOCUS: [string, typeof held, RegExp][] = [
-  ['', months, /Spent so far\$\d/], ['budgets', amounts, /Your budgets/], ['categories', months, /Spent so far\$\d/], ['accounts?tab=expense', months, /Spent so far\$\d/],
-  ['reports', months, /Kept/], ['year', months, /Kept/], ['bills', months, /Still to pay\$\d/], ['piggy', p => p.endsWith('/events'), /Saved so far\$\d/], ['transactions?budget=1', amounts, /Spent/],
+  ['', before, /Spent so far\$\d/], ['budgets', amounts, /Your budgets/],
+  ['bills', months, /Still to pay\$\d/], ['piggy', p => p.endsWith('/events'), /Saved so far\$\d/], ['transactions?budget=1', amounts, /Spent/],
 ];
 describe.each([['the usual pages', false, PAGE], ['Focus mode', true, FOCUS]] as const)('%s', (_, focus, list) => {
   it.each(list as [string, typeof held, RegExp][])('#/%s is up before its slow answers, and ends the same', async (hash, slow, shows) => {

@@ -14,7 +14,7 @@ FOCUS_VIEWS.year = async (r, paint) => {
   await lists();
   const t = todayIso(), thisY = +t.slice(0, 4), y = Math.min(thisY, Math.max(1990, +r.q.y || thisY)), done = y < thisY, x = { start: y + '-01-01', end: done ? y + '-12-31' : t };
   const last = { start: y - 1 + '-01-01', end: done ? y - 1 + '-12-31' : y - 1 + (t.slice(5) === '02-29' ? '-02-28' : t.slice(4)) }, rs = refundsIn(last.start, x.end);
-  const ms = Array.from({ length: 12 }, (_, i) => ({ y, m: i, start: isoDate(new Date(y, i, 1, 12)), end: isoDate(new Date(y, i + 1, 0, 12)), short: fmtD(new Date(y, i, 15), { month: 'short' }), label: fmtD(new Date(y, i, 15), { month: 'long', year: 'numeric' }) }));
+  const ms = Array.from({ length: 12 }, (_, i) => ({ y, m: i, start: isoDate(new Date(y, i, 1, 12)), end: [isoDate(new Date(y, i + 1, 0, 12)), x.end].sort()[0], short: fmtD(new Date(y, i, 15), { month: 'short' }), label: fmtD(new Date(y, i, 15), { month: 'long', year: 'numeric' }) }));
   const parts = { earned: earnedIn(x, rs), spent: spentIn(x, rs), wasEarned: earnedIn(last, rs).catch(() => 0), wasSpent: spentIn(last, rs).catch(() => 0),
     earnedBy: sumsOf(ms, 'deposit').catch(() => null), spentBy: sumsOf(ms, 'withdrawal').catch(() => null), cats: sharesIn(x, [last], rs), places: sharesIn(x, [last], rs, BY_PAYEE).catch(() => []) };
   await arrive(r, paint, parts, ['earned', 'spent'], ({ earned, spent, wasEarned, wasSpent, earnedBy, spentBy, cats, places = [] }) => {
