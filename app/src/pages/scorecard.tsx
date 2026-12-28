@@ -3,7 +3,6 @@ import { Raw, render } from '../core/view';
 import { getAll } from '../core/api';
 import { App, todayIso } from '../core/base';
 import { drawNav, head } from '../core/dom';
-import { normGroup } from '../core/feed';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists, normAccount } from '../core/lists';
 import { VIEWS } from '../core/router';
@@ -13,6 +12,9 @@ import { scoreForShare } from '../features/scoreshare';
 import '../features/scoreshare';
 import type { Acct } from '../features/moneyhealth';
 import { panelHead } from '../core/ui';
+import { movesIn } from '../features/flows';
+import { countsThen } from '../features/networth';
+import { refundsIn, spentRows } from '../features/refunds';
 
 /* ================= Money scorecard =================
    Six plain-word ratings, a money personality and a picture to share, worked out on this device from the last 12 months
@@ -25,7 +27,9 @@ export async function loadScore(): Promise<Score | null> {
   try {
     const L = await lists(), today = todayIso(), months = lastMonths(today);
     const start = months[0] + '-01', curR = { start: months[6] + '-01', end: monthEnd(months[11]) }, prevR = { start: start, end: monthEnd(months[5]) };
-    const [wd, dp] = await Promise.all([getAll('/transactions', { start, end: today, type: 'withdrawal' }), getAll('/transactions', { start, end: today, type: 'deposit' })]);
+    // Spent less what came back, and earned without it, as everywhere else
+    const rs = refundsIn(start, today), [out, dp, back] = await Promise.all([spentRows(start, today, '', rs), movesIn('deposit', start, today), rs]), refund = new Set(back.map(r => r.jid));
+    if (!dp) return null;
     const optional = <T,>(p: Promise<T>) => p.then(v => v, () => null);
     const countBills = (r: { start: string, end: string }): Promise<BillCount | null> => optional(getAll('/bills', { start: billsFrom(r.start), end: r.end }).then(bs => {
       const all = Object.values(billDays(bs, today, r).days).flat();
@@ -33,16 +37,16 @@ export async function loadScore(): Promise<Score | null> {
     }));
     const [bc, bp, assetsThen, liabThen] = await Promise.all([countBills(curR), countBills(prevR),
       optional(getAll('/accounts', { type: 'asset', date: prevR.end })), optional(getAll('/accounts', { type: 'liabilities', date: prevR.end }))]);
-    const cash = (xs: ReturnType<typeof normAccount>[]): Acct[] => xs.filter(a => a.active && a.netWorth && isAsset(a) && !isCard(a));
+    const counts = new Set(L.accounts.filter(a => countsThen(a) && a.netWorth).map(a => a.id));      // (a loan paid off and closed since was owed then)
+    const cash = (xs: ReturnType<typeof normAccount>[]): Acct[] => xs.filter(a => counts.has(a.id) && isAsset(a) && !isCard(a));
     // Now: the debt Firefly reports. Six months ago: the dated balance, shifted by how far today's debt and balance differ (as the net worth tile does)
     const shift = Object.fromEntries(L.accounts.filter(isLiab).map(a => [a.id, a.debt - Math.abs(a.balance)]));
-    const owed = (xs: ReturnType<typeof normAccount>[], then = false) => xs.filter(a => a.active && a.netWorth && isLiab(a)).reduce((s, a) => s + (then ? Math.abs(a.balance) + (shift[a.id] || 0) : a.debt), 0);
-    const splits = (gs: typeof wd, type: string) => gs.map(normGroup).flatMap(g => g.splits.filter(x => x.type === type));
-    const out = splits(wd, 'withdrawal'), inc = splits(dp, 'deposit');
+    const owed = (xs: ReturnType<typeof normAccount>[], then = false) => xs.filter(a => counts.has(a.id) && isLiab(a)).reduce((s, a) => s + (then ? Math.abs(a.balance) + (shift[a.id] || 0) : a.debt), 0);
+    const inc = dp.filter(x => !refund.has(x.jid));
     const tx = (x: (typeof out)[number]): Tx => ({ date: String(x.date).slice(0, 10), amount: x.amount, category: x.category || '', desc: x.description || '', payee: x.destination_name || '' });
     const inp: ScoreIn = {
       today, out: out.map(tx), inc: inc.map(tx),
-      charges: out.map(x => ({ date: String(x.date).slice(0, 10), amount: x.amount, payeeId: x.destination_id, payee: x.destination_name || '', billId: x.bill_id || undefined })),
+      charges: out.filter(x => x.amount > 0).map(x => ({ date: String(x.date).slice(0, 10), amount: x.amount, payeeId: x.destination_id, payee: x.destination_name || '', billId: x.bill_id || undefined })),
       bills: bc && bp ? { cur: bc, prev: bp } : null,
       cash: { now: cash(L.accounts), ago: assetsThen ? cash(assetsThen.map(normAccount)) : null },
       debt: { now: owed(L.accounts), ago: liabThen ? owed(liabThen.map(normAccount), true) : null },

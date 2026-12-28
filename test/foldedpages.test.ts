@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, S } from '../app/src/core/base';
-import { CACHE } from '../app/src/core/api';
+import { CACHE, DATA } from '../app/src/core/api';
 import { VIEWS, route } from '../app/src/core/router';
 import { html } from '../app/src/core/html';
 import { createMockApi } from '../app/src/demo/mockapi';
@@ -142,7 +142,7 @@ describe('one month on Reports', () => {
   it('doesn’t hold what is dated later this month against the same days of the months before', async () => {
     await open('#/reports'); const [was, vs] = tile(1).split(/(?=[▲▼])/); expect(vs).toMatch(/vs usual$/);
     handle('/transactions', {}, 'POST', { transactions: [{ type: 'withdrawal', date: '2026-10-28', amount: '500.00', description: 'Flight', source_id: '3', destination_name: 'Flight', category_name: 'Travel' }] });
-    CACHE.clear(); S.dirtyAt = 1; await open('#/reports');
+    CACHE.clear(); DATA.rev++; S.dirtyAt = 1; await open('#/reports');
     const [now, still] = tile(1).split(/(?=[▲▼])/), n = (x: string) => +x.replace(/\D/g, ''); expect(n(now) - n(was)).toBe(500); expect(still).toBe(vs);
   });
   it('counts only your pay once you say which sources that is', async () => {

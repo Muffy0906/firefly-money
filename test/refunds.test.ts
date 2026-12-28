@@ -1,43 +1,42 @@
 import { describe, expect, it, vi } from 'vitest';
 import { blankSplit, refundForm, type TxForm } from '../app/src/features/txform';
 import { FX } from '../app/src/core/fx';
-import { budgetsLessRefunds, netted, once, perRow, type Refund } from '../app/src/features/refunds';
+import { netted, once, perRow, type Refund } from '../app/src/features/refunds';
 
 const refund = (x: Partial<Refund>): Refund => ({ jid: '9', date: '2026-10-10', amount: 30, category: 'Shopping', payee: 'Amazon', budgetId: '2', budget: 'Fun', known: true, ...x });
-const entry = (name: string, v: number) => ({ name, difference: v.toFixed(2), difference_float: v, currency_code: 'USD' });
+const entry = (name: string, v: number) => ({ id: '', name, v });
 const range = { start: '2026-10-01', end: '2026-10-31' };
 
 describe('refunds come off spending', () => {
   it('nets totals, categories, payees and budgets', () => {
     const rs = [refund({}), refund({ jid: '10', amount: 5, category: '', payee: 'Target', budgetId: '', budget: '' })];
-    expect(netted('/insight/expense/total', range, [entry('USD', -200)], rs)[0].difference_float).toBe(-165);
-    expect(netted('/insight/income/total', range, [entry('USD', 1035)], rs)[0].difference_float).toBe(1000);
-    expect(netted('/insight/expense/category', range, [entry('Shopping', -80), entry('Food', -50)], rs).map((x: { difference_float: number }) => x.difference_float)).toEqual([-50, -50]);
-    expect(netted('/insight/income/category', range, [entry('Shopping', 30)], rs)[0].difference_float).toBe(0);
-    expect(netted('/insight/expense/no-category', range, [entry('USD', -20)], rs)[0].difference_float).toBe(-15);
-    expect(netted('/insight/expense/budget', range, [entry('Fun', -100)], rs)[0].difference_float).toBe(-70);
-    expect(netted('/insight/expense/no-budget', range, [entry('USD', -40)], rs)[0].difference_float).toBe(-35);
-    expect(netted('/insight/expense/expense', range, [entry('Amazon', -90), entry('Target', -3)], rs).map((x: { difference_float: number }) => x.difference_float)).toEqual([-60, -0]);
+    const v = (path: string, rows: ReturnType<typeof entry>[]) => netted(path, range, rows, rs).map(x => [x.name, x.v]);
+    expect(v('/insight/expense/total', [entry('USD', 200)])).toEqual([['USD', 165]]);
+    expect(v('/insight/income/total', [entry('USD', 1035)])).toEqual([['USD', 1000]]);
+    expect(v('/insight/expense/category', [entry('Shopping', 80), entry('Food', 50)])).toEqual([['Shopping', 50], ['Food', 50]]);
+    expect(v('/insight/income/category', [entry('Shopping', 30)])).toEqual([]);
+    expect(v('/insight/expense/no-category', [entry('USD', 20)])).toEqual([['USD', 15]]);
+    expect(v('/insight/expense/budget', [entry('Fun', 100)])).toEqual([['Fun', 70]]);
+    expect(v('/insight/expense/no-budget', [entry('USD', 40)])).toEqual([['USD', 35]]);
+    // (more came back from Target than was spent there: below zero, so the rows still add up to the total)
+    expect(v('/insight/expense/expense', [entry('Amazon', 90), entry('Target', 3)])).toEqual([['Amazon', 60], ['Target', -2]]);
   });
-  it('only counts refunds in the range, and never goes below zero', () => {
-    expect(netted('/insight/expense/total', range, [entry('USD', -10)], [refund({ date: '2026-09-30' })])[0].difference_float).toBe(-10);
-    expect(netted('/insight/expense/total', range, [entry('USD', -10)], [refund({})])[0].difference_float).toBe(-0);
+  it('only counts refunds in the range, and says so when more came back than was spent', () => {
+    expect(netted('/insight/expense/total', range, [entry('USD', 10)], [refund({ date: '2026-09-30' })])[0].v).toBe(10);
+    expect(netted('/insight/expense/total', range, [entry('USD', 10)], [refund({})])[0].v).toBe(-20);
+    expect(netted('/insight/expense/category', range, [], [refund({})]).map(x => [x.name, x.v])).toEqual([['Shopping', -30]]);
   });
-  it('leaves no-budget alone when the purchase is unknown', () => {
-    expect(netted('/insight/expense/no-budget', range, [entry('USD', -40)], [refund({ known: false, budgetId: '', budget: '' })])[0].difference_float).toBe(-40);
+  it('takes a refund of an unknown purchase off what has no budget', () => {
+    expect(netted('/insight/expense/no-budget', range, [entry('USD', 40)], [refund({ known: false, budgetId: '', budget: '' })])[0].v).toBe(10);
   });
-  it('takes refunds off a budget’s spending without changing the cached answer', () => {
-    const b = { id: '2', attributes: { name: 'Fun', spent: [{ sum: '-100', currency_code: 'USD' }] } };
-    const [out] = budgetsLessRefunds([b], [refund({})], range);
-    expect(out.attributes.spent!.reduce((s, x) => s + +x.sum, 0)).toBe(-70);
-    expect(b.attributes.spent).toHaveLength(1);
-    expect(budgetsLessRefunds([b], [refund({ amount: 500 })], range)[0].attributes.spent!.reduce((s, x) => s + +x.sum, 0)).toBe(0);
-    expect(budgetsLessRefunds([b], [refund({ date: '2026-09-30' })], range)).toEqual([b]);      // another month's
+  it('leaves a refund of a left-out one-off out of spending, and still off income', () => {
+    expect(netted('/insight/expense/total', range, [entry('USD', 200)], [refund({ back: true })])[0].v).toBe(200);
+    expect(netted('/insight/income/total', range, [entry('USD', 230)], [refund({ back: true })])[0].v).toBe(200);
   });
   it('doesn’t say what a budget spent when it can’t tell which budget a refund is for', () => {
     const rs = [refund({ budgetId: '', budget: '', known: false, lost: true })];
-    expect(() => budgetsLessRefunds([], rs, range)).toThrow(); expect(() => netted('/insight/expense/no-budget', range, [entry('USD', -40)], rs)).toThrow();
-    expect(netted('/insight/expense/total', range, [entry('USD', -100)], rs)[0].difference_float).toBe(-70);      // (the total doesn't need it)
+    expect(() => netted('/insight/expense/budget', range, [], rs)).toThrow(); expect(() => netted('/insight/expense/no-budget', range, [entry('USD', 40)], rs)).toThrow();
+    expect(netted('/insight/expense/total', range, [entry('USD', 100)], rs)[0].v).toBe(70);      // (the total doesn't need it)
   });
 });
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FX, FX_TTL, type FxFetch, convertFromPrimary, convertMinor, convertToPrimary, fromMinor, fxEnsure, fxSetup, fxStatus, inPrimary, readRates, sumPrimary, toMinor } from '../app/src/core/fx';
-import { S, absDiff, moneyIn, spentSum, sumDiff } from '../app/src/core/base';
+import { S, rowSum, moneyIn, spentSum, sumDiff } from '../app/src/core/base';
 import { normAccount, withPlan } from '../app/src/core/lists';
 import { nativeFor, normGroup, openingRepairs, signed, signedNative } from '../app/src/core/feed';
 import { raw } from './support/raw';
@@ -187,8 +187,8 @@ describe('where amounts enter the app', () => {
   });
   it('insight totals in several currencies become one figure', () => {
     const rows = [{ difference: '-100.00', difference_float: -100, currency_code: 'USD' }, { difference: '-8390.00', difference_float: -8390, currency_code: 'INR' }];
-    expect(absDiff(rows[1])).toBe(100);
-    expect(sumDiff(rows)).toBe(200);
+    expect(rowSum(rows[1])).toBe(-100);      // (its sign stays: money that came back is not money spent)
+    expect(sumDiff(rows)).toBe(-200);
     expect(spentSum(raw({ attributes: { spent: [{ sum: '-50.00', currency_code: 'USD' }, { sum: '-839.00', currency_code: 'INR' }] } }))).toBe(60);
   });
   it('a transaction is added in the main currency and edited in its own', () => {

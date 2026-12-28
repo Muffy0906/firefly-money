@@ -228,10 +228,11 @@ export async function eachLimited<T>(items: T[], n: number, fn: (item: T, i: num
 export const PAGE_ROWS = 500, MAX_ROWS = window.MONEY_DEMO ? 20000 : 6000, MAX_PAGES = MAX_ROWS / PAGE_ROWS, CAP = { at: 0 };
 export const capNote = (n = MAX_ROWS) => 'Showing the latest ' + n.toLocaleString('en-US') + '.';
 // fresh: skip the saved answer (even an out-of-date one that would be shown first and updated later)
-async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }): Promise<unknown[]> {
+// whole: a list too long to load all of is null, and only its first page is read
+async function getAllDirect(path: string, params: ApiOpts['params'], fresh: boolean, cap: { at: number }, whole?: boolean): Promise<unknown[] | null> {
   const first = await api<Page<unknown>>(path, { params: { ...params, page: 1, limit: PAGE_ROWS }, fresh });
   const total = (first && first.meta && first.meta.pagination && first.meta.pagination.total_pages) || 1, pages = Math.min(MAX_PAGES, total);
-  if (total > MAX_PAGES) cap.at = Date.now();
+  if (total > MAX_PAGES) { cap.at = Date.now(); if (whole) return null; }
   progPages(path, pages);
   const out = [...arr(first)];
   for (let p = 2; p <= pages; p += 6) {      // remaining pages, six at a time
@@ -250,10 +251,17 @@ export function getAll<P extends keyof FFLists>(path: P, params?: ApiOpts['param
 export function getAll<T = unknown>(path: string, params?: ApiOpts['params'], fresh?: boolean, noCover?: boolean): Promise<T[]>;
 export async function getAll(path: string, params: ApiOpts['params'] = {}, fresh = false, noCover = false): Promise<unknown[]> {
   const cover = noCover ? null : baseCover(path, params, p => cachedPage(path, p));
-  if (!cover) return getAllDirect(path, params, fresh, CAP);
-  const cap = { at: 0 }, rows = await getAllDirect(path, cover.params, fresh, cap);
-  if (cap.at) { baseTooBig(); return getAllDirect(path, params, fresh, CAP); }      // the standard window is longer than we load: ask for exactly this one
+  if (!cover) return (await getAllDirect(path, params, fresh, CAP))!;
+  const cap = { at: 0 }, rows = await getAllDirect(path, cover.params, fresh, cap, true);
+  if (!rows) { baseTooBig(); return (await getAllDirect(path, params, fresh, CAP))!; }      // the standard window is longer than we load: ask for exactly this one
   return cover.slice(rows);
+}
+// The same, for adding up: every row there is, or null when there are more than we load (a sum of the latest ones would be wrong)
+export async function getWhole<T = unknown>(path: string, params: NonNullable<ApiOpts['params']>): Promise<T[] | null> {
+  const cover = baseCover(path, params, p => cachedPage(path, p)), rows = cover && await getAllDirect(path, cover.params, false, { at: 0 }, true);
+  if (rows) return cover!.slice(rows) as T[];
+  if (cover) baseTooBig();
+  return getAllDirect(path, params, false, { at: 0 }, true) as Promise<T[] | null>;
 }
 // is page 1 of this read saved or on its way? (a small window is only widened to the standard one when that costs nothing)
 function cachedPage(path: string, params: NonNullable<ApiOpts['params']>) {

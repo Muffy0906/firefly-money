@@ -1,6 +1,6 @@
 import { Html, html, htmlList } from './html';
 import { approx, fmtD, fmtDay, money, moneyIn, num, parseIso, S, todayIso } from './base';
-import { convertToPrimary, isForeign } from './fx';
+import { convertToPrimary, fxOn, isForeign } from './fx';
 import { LS, daysBetween } from './helpers';
 import { logoImg } from './logo';
 import { dropRows } from './motion';
@@ -13,7 +13,7 @@ import type { FFGroup } from './firefly';
 export type Split = { dates?: Partial<Record<DateKey, string>>,
   jid: string, type: string, date: string, amount: number, description: string,
   source_id: string, source_name: string, source_type: string, destination_id: string, destination_name: string, destination_type: string,
-  category: string, budget_id: string, budget_name: string, bill_id: string, bill_name: string, tags: string[], notes: string,
+  category: string, category_id?: string, budget_id: string, budget_name: string, bill_id: string, bill_name: string, tags: string[], notes: string,
   sba: string | null | undefined, dba: string | null | undefined,      // source/destination balance after, when Firefly sends it
   fa: string, fc: string, reconciled: boolean,                         // foreign amount and currency
   lat: number | null, lng: number | null,                              // where it was paid, when known
@@ -33,11 +33,13 @@ function datesOf(t: Partial<Record<DateKey, string | null>>): { dates?: Partial<
 }
 export function normGroup(g: FFGroup): Group {
   const a: Partial<FFGroup['attributes']> = g.attributes || {};
-  const splits: Split[] = (a.transactions || []).map(t => { const foreign = isForeign(t.currency_code), conv = foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
+  // (paid in another currency with the main-currency amount noted on it: that is what it really came to, not today's rate)
+  const splits: Split[] = (a.transactions || []).map(t => { const foreign = isForeign(t.currency_code), noted = foreign && !!t.foreign_currency_code && !isForeign(t.foreign_currency_code) && num(t.foreign_amount),
+    conv = noted && fxOn() ? Math.abs(noted) : foreign ? convertToPrimary(t.amount, t.currency_code) : num(t.amount); return {
     jid: String(t.transaction_journal_id), type: t.type, date: t.date, amount: conv ?? 0, native: num(t.amount), cur: foreign ? String(t.currency_code).toUpperCase() : '', ...(conv == null ? { unconv: true } : {}), description: t.description || '',
     source_id: String(t.source_id || ''), source_name: t.source_name || '', source_type: t.source_type || '',
     destination_id: String(t.destination_id || ''), destination_name: t.destination_name || '', destination_type: t.destination_type || '',
-    category: t.category_name || '', budget_id: t.budget_id ? String(t.budget_id) : '', budget_name: t.budget_name || '',
+    category: t.category_name || '', category_id: t.category_id ? String(t.category_id) : '', budget_id: t.budget_id ? String(t.budget_id) : '', budget_name: t.budget_name || '',
     bill_id: t.bill_id ? String(t.bill_id) : '', bill_name: t.bill_name || '', tags: t.tags || [], notes: t.notes || '',
     sba: t.source_balance_after, dba: t.destination_balance_after,
     fa: t.foreign_amount != null && t.foreign_amount !== '' ? String(num(t.foreign_amount)) : '', fc: t.foreign_currency_code || '', reconciled: !!t.reconciled,
@@ -85,13 +87,19 @@ export function signedNative(g: Group, accountId?: string) {
 }
 // A split's amount in an account's own currency: what Firefly has, or its foreign amount when that is the account's
 // currency (a transfer between two currencies is kept in the source's, with the other side as the foreign amount)
-export const nativeFor = (s: Split, code: string) => code && code !== (s.cur || S.currency) && s.fc === code && s.fa ? num(s.fa) : s.native;
+export const nativeFor = (s: Split, code: string) => code && code !== (s.cur || S.currency) ? s.fc === code && s.fa ? Math.abs(num(s.fa)) : code === S.currency ? s.amount : s.native : s.native;
 // Under a foreign amount: what it is in the main currency, or that it couldn't be converted (and so isn't in any total)
 export const fxEq = (v: number, unconv?: boolean) => unconv ? html`<span class="fx-eq fx-no" title="No exchange rate, so this is left out of totals">not converted</span>` : html`<span class="fx-eq">${approx(Math.abs(v))}</span>`;
 // An account's own figure: in its currency, with the main-currency figure under it when it's a foreign one
 export const acctAmt = (a: { nat?: unknown, currency: string, unconv?: boolean }, native: number, conv: number, fmt: (n: number) => string = money) => a.nat ? html`${moneyIn(native, a.currency)}${fxEq(conv, a.unconv)}` : fmt(conv);
 function amountCell(g: Group, accountId?: string) {
-  const v = signed(g, accountId);
+  const v = signed(g, accountId), own = accountId && S.lists?.byId[accountId]?.currency;
+  // On an account's own page everything is in that account's currency, like its balance
+  if (own) {
+    if (own === S.currency) return html`<td class="amt ${v < 0 ? 'neg' : v > 0 ? 'pos' : 'neutral'}">${amtInner(v)}</td>`;
+    const nv = g.splits.reduce((s, x) => s + (x.source_id === accountId ? -1 : x.destination_id === accountId ? 1 : 0) * nativeFor(x, own), 0);
+    return html`<td class="amt fx ${!nv ? 'neutral' : nv < 0 ? 'neg' : 'pos'}"><span>${nv > 0 ? '+' : ''}${moneyIn(nv, own)}</span>${fxEq(v, g.unconv)}</td>`;
+  }
   if (g.cur) {
     const nv = signedNative(g, accountId), xfer = !accountId && g.type === 'transfer';
     return html`<td class="amt fx ${xfer || !nv ? 'neutral' : nv < 0 ? 'neg' : 'pos'}"><span>${!xfer && nv > 0 ? '+' : ''}${moneyIn(xfer ? g.nativeTotal || 0 : nv, g.cur)}</span>${fxEq(xfer ? g.total : v, g.unconv)}</td>`;

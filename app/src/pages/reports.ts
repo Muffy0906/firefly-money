@@ -2,7 +2,7 @@ import { type Html, html, htmlList, raw } from '../core/html';
 import { t as tr } from '../core/spanish';
 import { getAll } from '../core/api';
 import { apart, arrive, gone, sorry, waitBox, waitNum, waitPanel } from '../core/arrive';
-import { absDiff, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRange, noneHref, nowMonth, parseIso, type Range, S, sumDiff, todayIso, txHref, weekdayOf } from '../core/base';
+import { rowSum, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRange, noneHref, nowMonth, parseIso, type Range, S, sumDiff, todayIso, txHref, weekdayOf } from '../core/base';
 import { head, ICON_DOWN, ICON_X, light, monthNav, openMenu, opt, toast } from '../core/dom';
 import { LS, addDays, daysBetween, saveBlob } from '../core/helpers';
 import { type Account, isAsset, isLiab, normAccount } from '../core/lists';
@@ -10,16 +10,18 @@ import { reveal, still, swap } from '../core/motion';
 import { SETTLE, VIEWS, hashWith, parseHash, route } from '../core/router';
 import { cashFlow } from './overview';
 import { catColors } from '../features/catcolors';
-import { insight, lessRefundTx, refundsIn } from '../features/refunds';
+import { movesIn } from '../features/flows';
+import { countsThen } from '../features/networth';
+import { type Refund, insight, refundsIn, spentRows } from '../features/refunds';
 import { activityPanel, activityWeeks, barChart, pairBars, shareChart, twoLines, type LinePoint } from '../features/charts';
 import { customizeButton, pageCard, pageOpt } from '../features/pageopts';
-import { catColor, normGroup } from '../core/feed';
+import { catColor } from '../core/feed';
 import { feesIn, feesPanel, lastTwelve, type Fees } from '../features/moneyhealth';
 import { trendsHtml } from '../features/trends';
 import { type Month, loadMonth, monthReport, monthSince, paidBy, payLink, paySources } from '../features/monthreport';
 import { panelHead } from '../core/ui';
 import { overData, overMonths, overPanel, reportOverTime, reportOverTimeAdd, reportOverTimeDrop } from '../features/overtime';
-import type { FFGroup, FFInsight, FFTotal } from '../core/firefly';
+import type { FFInsight, FFTotal } from '../core/firefly';
 
 // Each account's balance on one day, from two list requests (assets, liabilities) rather than one per account.
 // The net worth chart asks for the same lists, so they're often already saved.
@@ -86,19 +88,18 @@ function vsLine(now: number, was: number | undefined, upGood: boolean) {
 type ShareRow = { name: string, v: number, href?: string, sub?: Html, color?: string };
 // (a category is the same colour here as everywhere)
 const inColor = (rows: ShareRow[]): ShareRow[] => rows.map(x => ({ ...x, color: catColor(x.name) }));
-// Earned and spent through a one-month period, day by day and adding up. Taken from the transactions, then scaled so
-// each line ends on the period's total (which nets refunds off spending, see refunds.ts).
-async function dailyRunning(start: string, end: string, path: string): Promise<LinePoint[]> {
-  const gs = (await getAll<FFGroup>(path, { start, end, type: 'all' })).map(normGroup), inc: Record<string, number> = {}, out: Record<string, number> = {};
-  gs.forEach(g => { const d = String(g.date).slice(0, 10); if (g.type === 'deposit') inc[d] = (inc[d] || 0) + g.total; if (g.type === 'withdrawal') out[d] = (out[d] || 0) + g.total; });
-  const last = end > todayIso() ? todayIso() : end, pts: LinePoint[] = [];
+// Earned and spent through a one-month period, day by day and adding up: to today, or to the last day something is already
+// entered for, so each line ends on the period's total.
+async function dailyRunning(start: string, end: string, acct: string, refunds: Promise<Refund[]>): Promise<LinePoint[]> {
+  const [got, went, rs] = await Promise.all([movesIn('deposit', start, end), spentRows(start, end, acct, refunds), refunds]), inc: Record<string, number> = {}, out: Record<string, number> = {};
+  if (!got) throw new Error('Too many transactions to add up.');
+  const back = new Set(rs.map(r => r.jid));
+  got.filter(s => !back.has(s.jid) && (!acct || s.destination_id === acct)).forEach(s => { inc[s.date] = (inc[s.date] || 0) + s.amount; });
+  went.forEach(s => { out[s.date] = (out[s.date] || 0) + s.amount; });
+  const last = [end > todayIso() ? todayIso() : end, ...Object.keys(inc), ...Object.keys(out)].sort().pop()!, pts: LinePoint[] = [];
   let a = 0, b = 0;
   for (let d = start; d <= last; d = addDays(d, 1)) { a += inc[d] || 0; b += out[d] || 0; pts.push({ label: fmtDay(d), a, b, go: txHref({}, { start: d, end: d }) }); }
   return pts;
-}
-function scaleTo(pts: LinePoint[], earned: number, spent: number) {
-  const n = pts[pts.length - 1], ka = n && n.a ? earned / n.a : 1, kb = n && n.b ? spent / n.b : 1;
-  return pts.map(p => ({ label: p.label, a: p.a * ka, b: p.b * kb, go: p.go }));
 }
 // Earned vs. spent as lines (day by day for a month, else month by month), beside where the spending went
 // (Customize: the lines, bars of each month (a week for a one-month report), or what was kept of each)
@@ -127,20 +128,22 @@ const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], WD_LONG = ['Monday
 // Spending by the day of the week: the total each weekday, and the average for one of them
 function weekdayPanel(buys: Buy[], start: string, end: string) {
   const tot = Array(7).fill(0), count = Array(7).fill(0), last = end > todayIso() ? todayIso() : end;
-  buys.forEach(b => { tot[weekdayOf(parseIso(b.date.slice(0, 10)))] += b.amount; });
+  buys = buys.filter(b => b.date <= last);      // (what is entered for later has no days to average over yet)
+  buys.forEach(b => { tot[weekdayOf(parseIso(b.date))] += b.amount; });
   for (let d = start, i = 0; d <= last && i < 1200; d = addDays(d, 1), i++) count[weekdayOf(parseIso(d))]++;
   if (!buys.length) return '';
   const avg = tot.map((v, i) => count[i] ? v / count[i] : 0), top = avg.indexOf(Math.max(...avg));
   return html`<section class="panel chart">${panelHead('Spending by weekday', html`Most on ${WD_LONG[top]}: about ${money0(avg[top])} each`)}${barChart(avg.map((v, i) => ({ label: WD[i], v })), v => money0(v), 'Average spending on each day of the week', { w: 320, h: 180 }, true)}</section>`;
 }
 // A typical day: the average, how many days had no purchases, and the biggest days
-function dailyPanel(buys: Buy[], start: string, end: string, spent: number) {
+function dailyPanel(buys: Buy[], start: string, end: string) {
   const last = end > todayIso() ? todayIso() : end, days = Math.max(1, daysBetween(start, last) + 1), by = new Map<string, number>();
-  buys.forEach(b => { const d = b.date.slice(0, 10); by.set(d, (by.get(d) || 0) + b.amount); });
+  buys = buys.filter(b => b.date <= last);      // (so far: what is entered for later isn't part of a day that has been)
+  buys.forEach(b => by.set(b.date, (by.get(b.date) || 0) + b.amount));
   if (!by.size) return '';
-  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3), free = Math.max(0, days - by.size);
+  const top = [...by].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), free = Math.max(0, days - new Set(buys.filter(b => b.amount > 0).map(b => b.date)).size);
   return html`<section class="panel">${panelHead('Average day', html`Over ${days} day${days === 1 ? '' : 's'}`)}<div class="total num">${
-    money0(spent / days)}</div><div class="list"><div class="row"><span class="name">${tr('Days with no purchases')}</span><span class="num">${
+    money0(buys.reduce((s, b) => s + b.amount, 0) / days)}</div><div class="list"><div class="row"><span class="name">${tr('Days with no purchases')}</span><span class="num">${
     free}</span></div>${
     htmlList(top.map(([d, v], i) => html`<a class="row" href="${txHref({ type: 'withdrawal' }, { start: d, end: d })}"><span class="name">${
       i ? tr('Next biggest') : tr('Biggest day')} · ${fmtDay(d)}</span><span class="num">${money0(v)}</span></a>`))
@@ -186,7 +189,7 @@ type Split = { card: string, label: string, title: string, mid: string, rows: Sh
 const picked: Record<string, string> = {};     // how each card is split now, until the app closes
 function splitCard(id: 'went' | 'came', title: string, good: boolean, splits: Split[]) {
   const on = splits.flatMap(w => {
-    const rows = w.rows && w.rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v);
+    const rows = w.rows && w.rows.filter(r => Math.abs(r.v) >= .005).sort((a, b) => b.v - a.v);
     if (w.lost) csvRows.push([w.title, NOT_LOADED]);
     else if (rows) csvRows.push(...rows.map(r => [w.title, r.name, r.v, ...(w.prev ? [w.prev.get(r.name) || 0] : [])]));
     if (!pageCard('reports', w.card)) return [];      // (one taken off under Customize still goes in the CSV)
@@ -226,17 +229,17 @@ const folds = (q: string) => document.querySelectorAll<HTMLDetailsElement>('#vie
 addEventListener('beforeprint', () => folds(':not([open])').forEach(d => { d.open = true; d.dataset.paper = ''; }));
 addEventListener('afterprint', () => folds('[data-paper]').forEach(d => { d.open = false; delete d.dataset.paper; }));
 // Fees and interest over the last 12 months, whatever dates the report covers. Nothing is shown if Firefly can't say.
-async function feesData(path: string): Promise<Fees | null> {
+async function feesData(acct: string): Promise<Fees | null> {
   try {
-    const t = todayIso(), gs = (await getAll<FFGroup>(path, { start: lastTwelve(t)[0].key + '-01', end: t, type: 'withdrawal' })).map(normGroup);
-    return feesIn(gs.flatMap(g => g.splits.map(x => ({ type: x.type, date: String(x.date), amount: x.amount, description: x.description, category: x.category || '', destination_id: x.destination_id, destination_name: x.destination_name }))), t);
+    const t = todayIso();
+    return feesIn(await spentRows(lastTwelve(t)[0].key + '-01', t, acct), t);
   } catch (e) { return null; }
 }
 VIEWS.reports = async (r, paint) => {
   const each = apart(paint), read = each.read, L = await each.lists();      // one read that fails takes only its own cards with it
   // One account of your own, or all of them. Totals take it as a filter (span), transaction lists come from the account itself
   const accounts = L.accounts.filter(a => isAsset(a) || isLiab(a)), one1 = accounts.find(a => a.id === r.q.acct), acct = one1?.id || '';
-  const span: { 'accounts[]'?: string } = acct ? { 'accounts[]': acct } : {}, txPath = acct ? '/accounts/' + acct + '/transactions' : '/transactions';
+  const span: { 'accounts[]'?: string } = acct ? { 'accounts[]': acct } : {};
   const refunds = (start: string, end: string) => refundsIn(start, end).then(x => acct ? x.filter(f => f.account === acct) : x);
   const R = reportRange(r.q), M = R.month, t = todayIso(), p = { start: R.start, end: R.end, ...span }, cmp = r.q.cmp || '', C0 = compareRange(R.start, R.end, cmp), C = C0 && { ...C0, ...span };
   const saved = LS.get('savedReports', []) as SavedReport[];
@@ -282,36 +285,32 @@ VIEWS.reports = async (r, paint) => {
   for (let [yy, mm] = monthOf(parseIso(R.start)), mr = monthRange(yy, mm); mr.start <= R.end && months.length < 36; mr = monthRange(mr.y, mr.m + 1)) {
     months.push({ ...span, start: mr.start < R.start ? R.start : mr.start, end: mr.end > R.end ? R.end : mr.end, label: mr.short + (months.length === 0 || mr.m === 0 ? ' ’' + String(mr.y).slice(2) : '') });
   }
-  const own = one1 ? [one1] : accounts.filter(a => a.active);
+  const own = one1 ? [one1] : accounts.filter(countsThen);
   const rs = refunds(M ? monthSince(M) : R.start, R.end), crs = C ? refunds(C.start, C.end) : undefined;     // taken off spending (see refunds.ts)
   const g = (path: string) => read(insight(path, p, rs));
   const daily = months.length === 1;
   // Purchases one by one, only for the weekday and average-day cards (weekday and average day are off unless picked under Customize)
   const wantBuys = pageCard('reports', 'weekday') || pageCard('reports', 'daily');
-  const buysIn = async (start: string, end: string, taken = refunds(start, end)): Promise<Buy[]> => {
-    const [tx, back] = await Promise.all([getAll<FFGroup>(txPath, { start, end, type: 'withdrawal' }), taken]);
-    return (lessRefundTx(tx, back) || [])     // net refunds off, so this matches Earned/Spent and the KPIs above
-      .map(normGroup).flatMap(gr => gr.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: String(x.date), amount: x.amount })));
-  };
+  const buysIn = (start: string, end: string, taken?: Promise<Refund[]>): Promise<Buy[]> => spentRows(start, end, acct, taken);     // (net of refunds, as Spent is)
   // The activity grid needs a run of weeks to say anything, so a short report shows the year up to its end instead
   const gridEnd = R.end > t ? t : R.end, grid = { start: daysBetween(R.start, gridEnd) < 90 ? addDays(gridEnd, 1 - activityWeeks() * 7) : R.start, end: gridEnd };
   // The comparison period's totals and breakdowns, by name (null: no comparison, or it couldn't be read)
   const gc = (path: string) => C ? insight(path, C, crs).catch(() => null) : null;
   const list = (...paths: string[]) => Promise.all(paths.map(g));
-  const feesGot = pageCard('reports', 'fees') ? feesData(txPath) : Promise.resolve(null), withTrends = ['creep', 'yoy', 'rhythm'].some(k => pageCard('reports', k));     // (shown with the trends, which cover the same months)
+  const feesGot = pageCard('reports', 'fees') ? feesData(acct) : Promise.resolve(null), withTrends = ['creep', 'yoy', 'rhythm'].some(k => pageCard('reports', k));     // (shown with the trends, which cover the same months)
   const parts = {
     main: list('/insight/income/total', '/insight/expense/total', '/insight/expense/category', '/insight/expense/no-category', '/insight/income/revenue'),
     rest: list('/insight/transfer/total', '/insight/expense/budget', '/insight/expense/no-budget', '/insight/expense/tag', '/insight/expense/expense', '/insight/income/category', '/insight/income/no-category'),
     before: Promise.all(['/insight/income/total', '/insight/expense/total', '/insight/expense/category', '/insight/expense/no-category', '/insight/expense/budget', '/insight/expense/no-budget',
       '/insight/expense/expense', '/insight/income/revenue', '/insight/income/category', '/insight/income/no-category', '/insight/expense/tag'].map(gc)),
     trend: read(Promise.all(months.map(mo => Promise.all([insight('/insight/income/total', mo, rs), insight('/insight/expense/total', mo, rs)])
-      .then(([i, e]) => ({ label: mo.label, income: sumDiff(i), spend: sumDiff(e), go: 'report:' + mo.start + ':' + mo.end }))))),
+      .then(([i, e]) => ({ label: mo.label, income: sumDiff(i), spend: sumDiff(e), go: 'report:' + mo.start + ':' + mo.end, end: mo.end }))))),
     bals: read(Promise.all([balancesOn(own, addDays(R.start, -1)), balancesOn(own, R.end > t ? t : R.end)])),
-    days: (daily && R.start <= t ? read(dailyRunning(R.start, R.end, txPath)) : []) as Promise<LinePoint[]>,
+    days: (daily && R.start <= t ? read(dailyRunning(R.start, R.end, acct, rs)) : []) as Promise<LinePoint[]>,
     buys: (wantBuys ? read(buysIn(R.start, R.end, rs)) : []) as Promise<Buy[]>, dayBuys: (pageCard('reports', 'activity') ? read(buysIn(grid.start, grid.end)) : []) as Promise<Buy[]>,
     over: (pageCard('reports', 'overtime') ? read(overData(overMonths(months).map(m => ({ ...m, ...span })), refunds)) : null) as Promise<Awaited<ReturnType<typeof overData>> | null>,
     fees: feesGot as Promise<Awaited<ReturnType<typeof feesData>> | null>, colors: catColors(),
-    trends: trendsHtml({ creep: pageCard('reports', 'creep'), yoy: pageCard('reports', 'yoy'), rhythm: pageCard('reports', 'rhythm') }, feesGot.then(f => f ? feesPanel(f) : ''), txPath),     // the last 12 months, whatever the report's dates (features/trends.ts)
+    trends: trendsHtml({ creep: pageCard('reports', 'creep'), yoy: pageCard('reports', 'yoy'), rhythm: pageCard('reports', 'rhythm') }, feesGot.then(f => f ? feesPanel(f) : ''), acct),     // the last 12 months, whatever the report's dates (features/trends.ts)
     more: (M && !acct ? loadMonth(M, rs, read) : null) as Promise<Awaited<ReturnType<typeof loadMonth>> | null>,      // (the usual-month cards are about all accounts together)
   };
   // Earned, spent and where it went come first; every other card fills in as its numbers arrive (core/arrive.ts)
@@ -319,10 +318,10 @@ VIEWS.reports = async (r, paint) => {
   const [inc, exp, byCat, noCat, bySrc] = main, [xfer, byBud, noBud, byTag, byPayee, byIncCat, noIncCat] = rest || [], [balStart = [], balEnd = []] = bals || [];
   const [cInc, cExp, cCat, cNoCat, cBud, cNoBud, cPayee, cSrc, cIncCat, cNoIncCat, cTag] = before || [];
   // Another period's amounts by name, with what has none (extra: what that is called, and its total)
-  const byName = (res: FFInsight[] | null, extra = '', none: FFTotal[] | null = []) => res == null || none == null ? undefined : new Map([...arr(res).map(x => [x.name, absDiff(x)] as [string, number]), ...(extra ? [[extra, sumDiff(none)] as [string, number]] : [])]);
+  const byName = (res: FFInsight[] | null, extra = '', none: FFTotal[] | null = []) => res == null || none == null ? undefined : new Map([...arr(res).map(x => [x.name, rowSum(x)] as [string, number]), ...(extra ? [[extra, sumDiff(none)] as [string, number]] : [])]);
   const cEarned = cInc == null ? undefined : sumDiff(cInc), cSpent = cExp == null ? undefined : sumDiff(cExp);
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
-  const linePts = daily ? days && scaleTo(days, earned, spent) : trend && trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go }));
+  const linePts = daily ? days : trend && trend.map(t => ({ label: t.label, a: t.income, b: t.spend, go: t.go }));
   const csv = (v: number, ...of: unknown[]) => gone(...of) ? NOT_LOADED : v;
   // The sources picked as your pay, if any: the first number then counts only those
   const pay = paySources(), paid = paidBy(bySrc, pay), cPaid = cSrc == null ? undefined : paidBy(cSrc, pay);
@@ -333,7 +332,7 @@ VIEWS.reports = async (r, paint) => {
     ['Totals', 'Net', csv(net, inc, exp), ...(cEarned != null && cSpent != null ? [cEarned - cSpent] : [])]];
   if (fees) csvRows.push(...fees.sources.map(x => ['Fees and interest, last 12 months', x.name, x.v]));
   // Each row opens its transactions over the report's dates (a payee or source opens its page for them)
-  const rowsOf = (res: FFInsight[], link: string): ShareRow[] => arr(res).map(x => ({ name: x.name, v: absDiff(x), href: !link || !x.id || acct ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));      // (with one account picked, a list of every account's would not add up to the row)
+  const rowsOf = (res: FFInsight[], link: string): ShareRow[] => arr(res).map(x => ({ name: x.name, v: rowSum(x), href: !link || !x.id || acct ? '' : link === '#/account/' ? link + x.id + '?start=' + R.start + '&end=' + R.end : txHref({ [link]: String(x.id) }, R) }));      // (with one account picked, a list of every account's would not add up to the row)
   const oneSoon = !!M && !acct && !(more && rest), catRows = inColor([...rowsOf(byCat, 'category'), { name: 'Uncategorized', v: sumDiff(noCat), href: acct ? '' : noneHref('category', R) }]);
   const one = M && more && rest ? monthReport(M, more, { earned, spent, net: gone(inc, exp) ? null : net, cats: gone(byCat, noCat) ? [] : catRows, payees: byPayee }) : null, usual = one && !C ? one : null;     // usual: set against a usual month, unless another comparison is picked
   if (usual) catRows.forEach(x => { x.sub = usual.catSub(x); });
@@ -392,7 +391,7 @@ VIEWS.reports = async (r, paint) => {
     pageCard('reports', 'overtime') ? !over ? waitPanel(240) : gone(over) ? lostCard('Category over time') : overPanel(over) : ''}<div class="flow report-cols">${
     came}${one ? one.cards : oneSoon ? html`${waitPanel(200, '', '')}${waitPanel(200, '', '')}` : ''}${
     pageCard('reports', 'weekday') ? !buys ? waitPanel(180, '', '') : gone(buys) ? lostCard('Spending by weekday') : weekdayPanel(buys, R.start, R.end) : ''}${
-    pageCard('reports', 'daily') ? !buys ? waitPanel(180, '', '') : gone(buys, exp) ? lostCard('Average day') : dailyPanel(buys, R.start, R.end, spent) : ''}${
+    pageCard('reports', 'daily') ? !buys ? waitPanel(180, '', '') : gone(buys) ? lostCard('Average day') : dailyPanel(buys, R.start, R.end) : ''}${
     withTrends ? '' : fees ? feesPanel(fees) : fees === undefined && pageCard('reports', 'fees') ? waitPanel(160, '', '') : ''}</div>${
     months.length > 1 && pageCard('reports', 'months') ? !trend ? waitPanel(240) : gone(trend) ? lostCard('Cash flow')
       : html`<section class="panel chart" style="margin-bottom:var(--card-gap)">${

@@ -1,6 +1,6 @@
 import { type Html, html, htmlList } from '../core/html';
 import { api } from '../core/api';
-import { ALL_START, absDiff, App, arr, fmtD, money0, monthRange, nowMonth, S, shortMoney, sumDiff, todayIso } from '../core/base';
+import { ALL_START, rowSum, App, arr, fmtD, money0, monthRange, nowMonth, S, shortMoney, sumDiff, todayIso } from '../core/base';
 import { head } from '../core/dom';
 import { type Account, isAsset, isLiab, lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
@@ -8,7 +8,6 @@ import { catDot } from '../core/feed';
 import { catColors } from '../features/catcolors';
 import { insight, refundsIn } from '../features/refunds';
 import { type NetWorthPoint, netWorthOn } from '../features/networth';
-import type { FFInsight } from '../core/firefly';
 
 /* ================= Timeline =================
    Your money as a story, one month at a time down a line: the newest month on top, and older ones load as you
@@ -52,11 +51,11 @@ async function load(k: number, n: number): Promise<Month[]> {
   const rs = refundsIn(oldest.start, ranges[0].end);
   const [pts, flows] = await Promise.all([
     netWorthOn([...ends, prevEnd]),
-    Promise.all(ranges.map(r => Promise.all([insight('/insight/income/total', r, rs), insight('/insight/expense/total', r, rs), insight('/insight/expense/category', r, rs).catch((): FFInsight[] => [])]))),
+    Promise.all(ranges.map(r => Promise.all([insight('/insight/income/total', r, rs), insight('/insight/expense/total', r, rs), insight('/insight/expense/category', r, rs), insight('/insight/expense/no-category', r, rs)]))),
   ]);
   return ranges.map((r, i) => {
-    const [inc, exp, cats] = flows[i], earned = sumDiff(inc), spent = sumDiff(exp), nw = pts[i], before = pts[i + 1];
-    const best = arr(cats).map(c => [String(c.name || 'Uncategorized'), absDiff(c)] as [string, number]).sort((a, b) => b[1] - a[1])[0] || null;
+    const [inc, exp, cats, none] = flows[i], earned = sumDiff(inc), spent = sumDiff(exp), nw = pts[i], before = pts[i + 1];
+    const best = [...arr(cats).map(c => [c.name, rowSum(c)] as [string, number]), ['Uncategorized', sumDiff(none)] as [string, number]].sort((a, b) => b[1] - a[1])[0] || null;
     return { k: k + i, y: r.y, m: r.m, label: r.label, soFar: r.end >= t, earned, spent, top: best && best[1] >= 1 ? best : null, nw, before,
       moments: momentsOf({ start: r.start, end: r.end, earned, spent, nw, before, accounts: own }) };
   });
@@ -77,8 +76,8 @@ function card(mo: Month, fresh: boolean) {
       : html`<span class="neutral">no change</span>`
     }</div>
     <div class="tl-flow">
-      <div><span class="eyebrow">Earned</span><span class="num">${money0(mo.earned)}</span><i style="--w:${(mo.earned / top * 100).toFixed(1)}%;background:var(--income)"></i></div>
-      <div><span class="eyebrow">Spent</span><span class="num">${money0(mo.spent)}</span><i style="--w:${(mo.spent / top * 100).toFixed(1)}%;background:var(--spend)"></i></div>
+      <div><span class="eyebrow">Earned</span><span class="num">${money0(mo.earned)}</span><i style="--w:${(Math.max(0, mo.earned) / top * 100).toFixed(1)}%;background:var(--income)"></i></div>
+      <div><span class="eyebrow">Spent</span><span class="num">${money0(mo.spent)}</span><i style="--w:${(Math.max(0, mo.spent) / top * 100).toFixed(1)}%;background:var(--spend)"></i></div>
       <div><span class="eyebrow">Kept</span><span class="num ${kept < 0 ? 'neg' : ''}">${money0(kept)}</span>${mo.earned > 0 ? html`<span class="sub-s">${Math.round(kept / mo.earned * 100)}%<span class="tl-of"> of income</span></span>` : ''}</div>
     </div>
     ${mo.top ? html`<p class="tl-top" data-ctx="category:${mo.top[0]}">Most went to ${catDot(mo.top[0])}<strong>${mo.top[0]}</strong> · <span class="num">${money0(mo.top[1])}</span></p>` : ''}

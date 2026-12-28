@@ -1,6 +1,6 @@
 // What the December 2026 review found that saved wrong data, lost it or showed it. All on made-up demo data.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CACHE, PAGES } from '../app/src/core/api';
+import { CACHE, DATA, PAGES } from '../app/src/core/api';
 import { createMockApi } from '../app/src/demo/mockapi';
 import { App, S } from '../app/src/core/base';
 import { txRows } from '../app/src/core/feed';
@@ -113,14 +113,12 @@ it('marks amounts inside sentences while amounts are hidden', async () => {
 });
 
 const tile = (k: string) => text(view().querySelector('#dash .w[data-w="' + k + '"]'));
-const asked = (path: string) => sent.filter(x => x.path === path).map(x => x.q.start + ' ' + x.q.end);
 const billOf = (id: string, name: string, more: Record<string, unknown> = {}) => ({ id, attributes: { name, amount_min: '500', amount_max: '500', currency_code: 'USD', repeat_freq: 'monthly', active: true, date: '2026-01-05', pay_dates: [], paid_dates: [], ...more } });
 
 describe('numbers that mislead', () => {
   it('compares a month that is under way with the same days of earlier ones', async () => {
     LS.set('dash', { v: 3, order: ['trends'], hidden: [], shown: ['trends'] });
     await open(''); expect(tile('trends')).toContain('compared up to the same day');
-    expect(asked('/insight/expense/category')).toContain('2026-09-01 2026-09-20');
     await open('categories'); expect(text(view())).toContain('vs Sep by day 20');
   });
   it('counts a bill in another currency, and says when it can’t', async () => {
@@ -190,29 +188,29 @@ describe('what couldn’t be read isn’t shown as $0', () => {
   // An answer that fails only for some dates
   const only = (path: string, when: (q: Record<string, string>) => boolean) => on('GET ' + path, x => when(x.q) ? fail(500) : demo(path, x.q));
   // What was read before no longer counts
-  let clock = 0; const later = () => { clock += 60e3; vi.setSystemTime(+NOW + clock); S.freshAfter = +NOW + clock; CACHE.clear(); PAGES.clear(); }; beforeEach(later); afterEach(() => { S.freshAfter = 0; });
+  let clock = 0; const later = () => { clock += 60e3; vi.setSystemTime(+NOW + clock); S.freshAfter = +NOW + clock; DATA.rev++; CACHE.clear(); PAGES.clear(); }; beforeEach(later); afterEach(() => { S.freshAfter = 0; });
+  const noSpending = () => only('/transactions', q => q.type === 'withdrawal');
   const csv = async () => {
     let b: Blob | undefined; URL.createObjectURL = x => { b = x as Blob; return 'blob:x'; }; URL.revokeObjectURL = () => {};
     HTMLAnchorElement.prototype.click = () => {}; App.reportCsv();
     return new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsText(b!); });
   };
   it('in a report, on its cards and in its CSV', async () => {
-    on('GET /insight/expense/total', () => fail(500)); on('GET /insight/expense/tag', () => fail(500)); on('GET /accounts', x => x.q.date ? fail(500) : demo('/accounts', x.q));
+    noSpending(); on('GET /accounts', x => x.q.date ? fail(500) : demo('/accounts', x.q));
     await open('reports'); expect(kpi('Earned')).toMatch(/\$\d/);
     for (const k of ['Spent', 'Net']) expect(kpi(k)).toBe(k + '—can’t be loaded right now');
-    const by = (k: string) => text(document.getElementById('went-' + k)); expect(by('tag')).toContain('Couldn’t load this.'); expect(by('bycat')).toContain('Dining'); expect(by('bud')).toContain('Food');
+    const by = (k: string) => text(document.getElementById('went-' + k)); expect(by('tag')).toContain('Couldn’t load this.'); expect(by('bycat')).toContain('Couldn’t load this.');
     expect(kpi('Balance change')).toBe(''); expect(panel('Earned vs. spent')).toContain('Couldn’t load this.'); expect(panel('Account balances')).toContain('Couldn’t load this.');
     const out = await csv(); expect(out).toContain('Totals,Spent,Not loaded'); expect(out).toContain('Totals,Net,Not loaded'); expect(out).toContain('Spending by tag,Not loaded'); expect(out).toMatch(/Totals,Earned,\d/); expect(out).not.toMatch(/Spent,0\.00/);
   });
   it('in a month’s recap: nobody is a new payee, and no category is new, when the months before are missing', async () => {
-    const before = (q: Record<string, string>) => q.start < '2026-10-01';
-    only('/insight/expense/expense', before); only('/insight/expense/category', before); on('GET /bills', () => fail(500));
+    noSpending(); on('GET /bills', () => fail(500));
     await open('reports'); expect(panel('New payees')).toContain('Couldn’t load this.'); expect(panel('Bills')).toContain('Couldn’t load this.'); expect(text(view())).not.toMatch(/\d+ new payees?,/);
-    expect(panel('Where it went')).toContain('Dining'); expect(panel('Where it went')).not.toContain('new');
+    expect(panel('Where it went')).not.toContain('new');
   });
   it('in a comparison: there is none, and the report says so', async () => {
-    only('/insight/expense/total', q => q.start < '2026-10-01');
-    await open('reports?cmp=prev'); expect(kpi('Spent')).toMatch(/^Spent\$[\d,]+$/); expect(kpi('Earned')).toContain('vs $'); expect(view().querySelector('.sorry')).not.toBeNull();
+    only('/transactions', q => q.type === 'withdrawal' && q.start < '2025-01-01');
+    S.y = 2025; S.m = 11; await open('reports?cmp=year'); expect(kpi('Spent')).toMatch(/^Spent\$[\d,]+$/); expect(kpi('Earned')).toContain('vs $'); expect(view().querySelector('.sorry')).not.toBeNull();
   });
   it('refunds that can’t be read: what was spent isn’t known then (no Refund tag is another matter)', async () => {
     on('GET /tags/Refund/transactions', () => fail(404)); await open('budgets'); expect(kpi('Spent in budgets')).toContain('$');
@@ -228,15 +226,15 @@ describe('what couldn’t be read isn’t shown as $0', () => {
   });
   it('in Focus mode: no category is called new, or unchanged, when the time before is missing', async () => {
     const { changeRows, shareRows, sharesIn } = await import('../app/src/focus/data');
-    const was = { start: '2026-09-01', end: '2026-09-20' }, now = { start: '2026-10-01', end: '2026-10-20' }, moves = async () => changeRows(await sharesIn(now, [was]), () => '', 'Before ');
-    expect((await moves()).length).toBeGreaterThan(0); later(); only('/insight/expense/category', q => q.start < '2026-10-01');
+    const was = { start: '2024-09-01', end: '2024-09-20' }, now = { start: '2026-10-01', end: '2026-10-20' }, moves = async () => changeRows(await sharesIn(now, [was]), () => '', 'Before ');
+    expect((await moves()).length).toBeGreaterThan(0); later(); only('/transactions', q => q.start < '2025-01-01');
     expect(await moves()).toEqual([]); expect(shareRows(await sharesIn(now, [was]), () => '').map(r => String(r.note) + r.value).join()).toMatch(/^\$[\d,]+,\$/);
   });
   it('in Budgets, Accounts, the days above Transactions and Year in Money', async () => {
-    on('GET /insight/expense/no-budget', () => fail(500)); await open('budgets'); expect(kpi('Spent outside budgets')).toContain('—'); expect(kpi('Spent outside budgets')).not.toContain('$');
-    on('GET /insight/expense/expense', () => fail(500)); await open('accounts?tab=expense'); expect(text(view())).toContain('Couldn’t load this.'); expect(text(view())).not.toContain('$0');
-    only('/transactions', q => q.type === 'withdrawal'); await open('transactions'); await until(() => !all('.dbars').length && /Spent\$\d/.test(text($('txsum'))), 'the month without its days');
-    history.replaceState(null, '', '#/year'); S.pageKey = ''; on('GET /insight/income/total', () => fail(500)); await route(); expect(text(view())).toContain('Couldn’t load this page.');
+    noSpending(); await open('accounts?tab=expense'); expect(text(view())).toContain('Couldn’t load this.'); expect(text(view())).not.toContain('$0');
+    await open('transactions'); await until(() => all('tr[data-gid]').length && !document.getElementById('txsum'), 'the list without its month');
+    for (const p of ['budgets', 'year']) { history.replaceState(null, '', '#/' + p); S.pageKey = ''; await route(); expect(text(view())).toContain('Couldn’t load this page.'); }
+    history.replaceState(null, '', '#/year'); S.pageKey = ''; await route(); expect(text(view())).toContain('Couldn’t load this page.');
   });
 });
 

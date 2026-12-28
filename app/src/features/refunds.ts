@@ -1,10 +1,11 @@
-import { type ApiError, DATA, api, getAll, hideClosed } from '../core/api';
-import { S, arr } from '../core/base';
-import type { FFBudget, FFGroup, FFInsight, FFLink, FFLinkType, FFTotal, One } from '../core/firefly';
-import { inPrimary, sumPrimary } from '../core/fx';
+import { type ApiError, DATA, api, getAll } from '../core/api';
+import { S, arr, cents, rowSum } from '../core/base';
+import type { FFBudget, FFGroup, FFSplit, FFInsight, FFLink, FFLinkType, FFTotal, One } from '../core/firefly';
+import { sumPrimary } from '../core/fx';
 import { lists } from '../core/lists';
 import { normGroup } from '../core/feed';
-import { LS } from '../core/helpers';
+import { LS, addDays } from '../core/helpers';
+import { type Move, type Row, asInsight, flowRows, movesIn, shared, willNeed } from './flows';
 
 /* ================= Refunds =================
    A refund is an income transaction (deposit) tagged "Refund", into the account the purchase was paid from, with the
@@ -14,7 +15,7 @@ import { LS } from '../core/helpers';
    purchase it's linked to. When they can't be read, neither can what was spent: a figure without them would be too high. */
 export const REFUND_TAG = 'Refund';
 export const isRefundTag = (t: string) => t.trim().toLowerCase() === REFUND_TAG.toLowerCase();
-export type Refund = { jid: string, date: string, amount: number, category: string, payee: string, account?: string, budgetId: string, budget: string, known: boolean, lost?: boolean, oneOff?: boolean };      // lost: which budget it belongs to couldn't be read
+export type Refund = { jid: string, date: string, amount: number, category: string, categoryId?: string, payee: string, payeeId?: string, tags?: string[], account?: string, budgetId: string, budget: string, known: boolean, lost?: boolean, big?: boolean, oneOff?: boolean, back?: boolean };      // lost: which budget it belongs to couldn't be read; back: for a one-off that is left out, so there is no spending for it to come off
 
 // Firefly's "Refund" link type (it comes with Firefly; it can be renamed or deleted)
 export async function refundLinkType(): Promise<FFLinkType | null> {
@@ -23,7 +24,7 @@ export async function refundLinkType(): Promise<FFLinkType | null> {
 }
 // The purchase a refund is linked to: its budget, and whether one was found at all
 // (kept until something is changed here, since links and budgets can change)
-const ORIGINAL = new Map<string, Promise<{ budgetId: string, budget: string, known: boolean, lost?: boolean }>>();
+const ORIGINAL = new Map<string, Promise<{ budgetId: string, budget: string, known: boolean, lost?: boolean, big?: boolean }>>();
 let originalAt = 0, originalRev = 0;
 function originalOf(jid: string) {
   if (originalAt < S.dirtyAt || originalRev !== DATA.rev) { ORIGINAL.clear(); originalAt = Date.now(); originalRev = DATA.rev; }
@@ -35,62 +36,35 @@ function originalOf(jid: string) {
     if (!l) return { budgetId: '', budget: '', known: false };
     const other = String(String(l.attributes.outward_id) === jid ? l.attributes.inward_id : l.attributes.outward_id);
     const g = normGroup((await api<One<FFGroup>>('/transaction-journals/' + other)).data), s = g.splits.find(x => x.jid === other) || g.splits[0];
-    return s && s.type === 'withdrawal' ? { budgetId: s.budget_id, budget: s.budget_name, known: true } : { budgetId: '', budget: '', known: false };
+    return s && s.type === 'withdrawal' ? { budgetId: s.budget_id, budget: s.budget_name, known: true, big: s.tags.some(isOneOffTag) } : { budgetId: '', budget: '', known: false };
   })().catch(e => { ORIGINAL.delete(jid); return { budgetId: '', budget: '', known: false, lost: e.status !== 404 }; }));
   return ORIGINAL.get(jid)!;
 }
 // Big one-off purchases (a laptop, a flight) can be left out of Spent, the trends and the pace: tag them "One-off" and
 // switch "Leave out one-offs" on in Settings. They come off spending the way refunds do, but never off income.
 export const ONEOFF_TAG = 'One-off';
+const isOneOffTag = (t: string) => t.trim().toLowerCase() === ONEOFF_TAG.toLowerCase();
 export const skipOneOffs = () => !!LS.get('skipOneOffs', false);
 // A tag that doesn't exist has nothing on it; any other failure is one
 const noTag = (e: ApiError): FFGroup[] => { if (e.status === 404) return []; throw e; };
 async function oneOffsIn(start: string, end: string): Promise<Refund[]> {
   const gs = await getAll<FFGroup>('/tags/' + encodeURIComponent(ONEOFF_TAG) + '/transactions', { start, end, type: 'withdrawal' }).catch(noTag);
-  return gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'withdrawal' && s.tags.some(t => t.trim().toLowerCase() === ONEOFF_TAG.toLowerCase()))
-    .map(s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.destination_name, account: s.source_id, budgetId: s.budget_id, budget: s.budget_name, known: true, oneOff: true }));
+  return gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'withdrawal' && s.tags.some(isOneOffTag))
+    .map(s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, categoryId: s.category_id, payee: s.destination_name, payeeId: s.destination_id, tags: s.tags, account: s.source_id, budgetId: s.budget_id, budget: s.budget_name, known: true, oneOff: true }));
 }
-// The refunds dated start..end (and the one-offs, when they're left out)
-// A range asked for while an earlier, wider ask for the same thing is still current is cut out of that one (a page asks
-// for the chart's months, then this month, then the last three, and so on: one set of tag requests instead of six).
-// Used only while nothing has changed: a write (S.dirtyAt), a refresh or return to the app (S.freshAfter), a change of
-// the settings that alter the answer, or REFUND_TTL passing sends the next ask to Firefly.
-type Ask<T> = { start: string, end: string, at: number, key: string, p: Promise<T[]> };
-export const REFUND_TTL = 30000;
-const askKey = () => (skipOneOffs() ? 'o' : '-') + (hideClosed() ? 'h' : '-');
-function shared<T extends { date: string }>(fetch: (start: string, end: string) => Promise<T[]>) {
-  let asks: Ask<T>[] = [];
-  return (start: string, end: string): Promise<T[]> => {
-    const key = askKey();
-    asks = asks.filter(a => a.at >= S.freshAfter && a.at > S.dirtyAt && Date.now() - a.at < REFUND_TTL);
-    const hit = asks.find(a => a.key === key && a.start <= start && a.end >= end);
-    if (hit) {
-      const p = hit.p.then(xs => hit.start === start && hit.end === end ? xs : xs.filter(x => x.date >= start && x.date <= end));
-      p.catch(() => {});      // (whoever waits for it hears of a failure; a page that no longer needs it isn't a problem to report)
-      return p;
-    }
-    const ask: Ask<T> = { start, end, key, at: Date.now(), p: fetch(start, end) };
-    ask.p.catch(() => { asks = asks.filter(a => a !== ask); });
-    asks.push(ask);
-    return ask.p;
-  };
-}
-export const refundsIn = shared(refundsFetch);
+// The refunds dated start..end (and the one-offs, when they're left out). A page asks for its widest range first, and
+// everything narrower is cut out of that (features/flows.ts), the payments themselves too.
+const readRefunds = shared<Refund, Refund[]>(refundsFetch, () => skipOneOffs() ? 'o' : '-');
+export function refundsIn(start: string, end: string) { willNeed(start, end); return readRefunds(start, end); }
 async function refundsFetch(start: string, end: string): Promise<Refund[]> {
+  await lists().catch(() => {});      // (the rates, before anything is converted)
   const [rs, one] = await Promise.all([refundsOnly(start, end), skipOneOffs() ? oneOffsIn(start, end) : []]);
-  return [...rs, ...one];
+  return skipOneOffs() ? [...rs.map(r => r.big ? { ...r, back: true } : r), ...one] : rs;
 }
 async function refundsOnly(start: string, end: string): Promise<Refund[]> {
   const gs = await getAll<FFGroup>('/tags/' + encodeURIComponent(REFUND_TAG) + '/transactions', { start, end, type: 'deposit' }).catch(noTag);
   const splits = gs.map(normGroup).flatMap(g => g.splits).filter(s => s.type === 'deposit' && s.tags.some(isRefundTag));
-  return Promise.all(splits.map(async s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, payee: s.source_name, account: s.destination_id, ...await originalOf(s.jid) })));
-}
-export const refundTotal = (rs: Refund[], start = '', end = '9999') => rs.filter(r => r.date >= start && r.date <= end).reduce((s, r) => s + r.amount, 0);
-// Refund amounts added up by name (category, payee or budget)
-export function refundsBy(rs: Refund[], key: (r: Refund) => string) {
-  const m = new Map<string, number>();
-  rs.forEach(r => { const k = key(r); if (k) m.set(k, (m.get(k) || 0) + r.amount); });
-  return m;
+  return Promise.all(splits.map(async s => ({ jid: s.jid, date: String(s.date).slice(0, 10), amount: Math.abs(s.amount), category: s.category, categoryId: s.category_id, payee: s.source_name, payeeId: s.source_id, tags: s.tags.filter(t => !isRefundTag(t)), account: s.destination_id, ...await originalOf(s.jid) })));
 }
 // Firefly answers with a row for each currency, so money spent in two shows one category (payee, tag…) twice. This makes
 // them one row, in the main currency. A total's rows have no id, and become one too.
@@ -103,57 +77,44 @@ export function perRow<T extends FFTotal & { id?: unknown }>(res: T[]): T[] {
     return { ...xs[0], difference: String(total), difference_float: total, currency_code: S.currency };
   });
 }
-// An /insight/… answer with refunds taken off its entries, matched by name; never below zero
-export function lessRefunds<T extends FFTotal & { name?: string }>(res: T[], by: Map<string, number>): T[] {
-  return arr(res).map(x => {
-    const r = by.get(x.name!); if (!r) return x;
-    const v = inPrimary(x.difference ?? x.difference_float, x.currency_code), left = Math.sign(v) * Math.max(0, Math.abs(v) - r);
-    return { ...x, difference: left.toFixed(2), difference_float: left, currency_code: S.currency };      // refunds are in the main currency, so the row is too
-  });
-}
-// A one-entry /insight/… total (or no-category, no-budget) less an amount
-export function lessTotal<T extends FFTotal>(res: T[], amount: number): T[] {
-  const xs = arr(res); if (!amount || !xs.length) return xs;
-  const v = inPrimary(xs[0].difference ?? xs[0].difference_float, xs[0].currency_code), left = Math.sign(v) * Math.max(0, Math.abs(v) - amount);
-  return [{ ...xs[0], difference: left.toFixed(2), difference_float: left, currency_code: S.currency }, ...xs.slice(1)];
-}
 // What a budget spent needs to know which one each refund belongs to
 const placed = (rs: Refund[]) => { if (rs.some(r => r.lost)) throw new Error('Couldn’t load which budget a refund belongs to.'); return rs; };
-// Budgets (from /budgets for these dates) with refunds of their purchases taken off what they spent. rs may cover a longer range.
-export function budgetsLessRefunds(budgets: FFBudget[], rs: Refund[], range: { start: string, end: string }): FFBudget[] {
-  const by = refundsBy(placed(rs.filter(r => r.date >= range.start && r.date <= range.end)), r => r.budgetId);
-  if (!by.size) return budgets;
-  return budgets.map(b => {
-    const r = by.get(String(b.id)); if (!r) return b;
-    const spent = b.attributes.spent || [], sum = spent.reduce((s, x) => s + inPrimary(x.sum, x.currency_code), 0);
-    const back = Math.min(r, Math.max(0, -sum));
-    return { ...b, attributes: { ...b.attributes, spent: [...spent, { sum: back.toFixed(2), currency_code: S.currency }] } };
-  });
-}
-// An /insight/… answer for start..end with the refunds in rs (which may cover a longer range) taken off spending, and off
-// income too, since Firefly counted them there. Answers this doesn't know are returned as they are.
-export function netted<T extends FFTotal & { name?: string }>(path: string, range: { start: string, end: string }, res: T[], rs: Refund[]): T[] {
-  rs = rs.filter(r => r.date >= range.start && r.date <= range.end);
-  if (!rs.length) return res;
-  switch (path) {
-    case '/insight/expense/total': return lessTotal(res, refundTotal(rs));
-    case '/insight/income/total': return lessTotal(res, refundTotal(rs.filter(r => !r.oneOff)));
-    case '/insight/expense/category': return lessRefunds(res, refundsBy(rs, r => r.category));
-    case '/insight/income/category': return lessRefunds(res, refundsBy(rs.filter(r => !r.oneOff), r => r.category));
-    case '/insight/expense/no-category': return lessTotal(res, refundTotal(rs.filter(r => !r.category)));
-    case '/insight/expense/budget': return lessRefunds(res, refundsBy(placed(rs), r => r.budget));
-    case '/insight/expense/no-budget': return lessTotal(res, refundTotal(placed(rs).filter(r => r.known && !r.budgetId)));
-    case '/insight/expense/expense': return lessRefunds(res, refundsBy(rs, r => r.payee));
-    case '/insight/income/revenue': return lessRefunds(res, refundsBy(rs.filter(r => !r.oneOff), r => r.payee));
-    default: return res;
+// The rows each refund (or one-off) comes off, for the rows of an /insight/… path: [id, name]
+const OFF: Record<string, (r: Refund) => [string, string][]> = {
+  '/insight/expense/total': () => [['', '']], '/insight/income/total': () => [['', '']],
+  '/insight/expense/category': r => r.category ? [[r.categoryId || '', r.category]] : [], '/insight/expense/no-category': r => r.category ? [] : [['', '']],
+  '/insight/income/category': r => r.category ? [[r.categoryId || '', r.category]] : [], '/insight/income/no-category': r => r.category ? [] : [['', '']],
+  // (a refund whose purchase isn't known is for no budget)
+  '/insight/expense/budget': r => r.budgetId ? [[r.budgetId, r.budget]] : [], '/insight/expense/no-budget': r => r.budgetId ? [] : [['', '']],
+  '/insight/expense/expense': r => [['', r.payee]], '/insight/income/revenue': r => [[r.payeeId || '', r.payee]],
+  '/insight/expense/tag': r => (r.tags || []).map(t => ['', t]),
+};
+// Rows for start..end with the refunds in rs (which may cover a longer range) taken off spending, and off income too, since
+// Firefly has them there. A refund with nothing spent under its name that month is a row below zero: money that came back,
+// so the rows still add up to the total.
+export function netted(path: string, range: { start: string, end: string }, rows: Row[], rs: Refund[]): Row[] {
+  rs = rs.filter(r => r.date >= range.start && r.date <= range.end && !(path.startsWith('/insight/income/') ? r.oneOff : r.back));
+  if (!rs.length || !OFF[path]) return rows;
+  if (path.endsWith('budget')) placed(rs);
+  const out = rows.map(x => ({ ...x })), one = /\/(total|no-\w+)$/.test(path);
+  for (const r of rs) for (const [id, name] of OFF[path](r)) {
+    let x = one ? out[0] : id && out.find(o => o.id === id) || out.find(o => o.name === name);
+    if (!x) out.push(x = { id: one ? '' : id || (path === '/insight/expense/expense' ? S.lists?.expense.find(a => a.name === name)?.id || r.payeeId || '' : S.lists?.tags.find(t => t.name === name)?.id || ''), name: one ? S.currency : name, v: 0 });
+    x.v -= r.amount;
   }
+  return out.map(x => ({ ...x, v: cents(x.v) })).filter(x => one || x.v).sort((a, b) => b.v - a.v);
 }
-/* ---------- Money that changed currency ----------
+// Every budget with what was spent on it in a period, less refunds of its purchases
+export async function budgetsIn(range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFBudget[]> {
+  const [budgets, rows] = await Promise.all([getAll('/budgets'), insight('/insight/expense/budget', range, rs)]), by = new Map(rows.map(x => [String(x.id), rowSum(x)]));
+  return budgets.map(b => ({ ...b, attributes: { ...b.attributes, spent: [{ sum: String(0 - (by.get(String(b.id)) || 0)), currency_code: S.currency }] } }));
+}
+/* ---------- Money that changed currency (only for a period too long to add up here) ----------
    For a payment made in one currency with the amount in another noted on it, some of Firefly's insight answers count both:
    the payment in its own currency and the other amount as if it were more money spent. The app's lists count the payment
    once, so the other amount is taken back out. Totals, budgets and income by category count it once already. */
 export type Doubled = { date: string, type: string, amount: number, code: string, category: string, budgetId: string, payee: string, source: string, account: string };
-const doubledIn = shared(async (start: string, end: string): Promise<Doubled[]> => {
+const doubledIn = shared<Doubled, Doubled[]>(async (start: string, end: string): Promise<Doubled[]> => {
   const query = `foreign_amount_more:0 date_after:${start} date_before:${end}`;
   const gs = await getAll<FFGroup>('/search/transactions', { query, search: query });
   return gs.map(normGroup).flatMap(g => g.splits).filter(x => Number(x.fa) && x.fc)
@@ -185,21 +146,48 @@ export async function once<T extends FFInsight>(path: string, range: { start: st
     return left > 0 ? [{ ...x, difference: String(Math.sign(v) * left), difference_float: Math.sign(v) * left }] : [];
   });
 }
-// api() for an /insight/… answer, with one row for each name and refunds netted as above. rs: the refunds, when the caller has them for a longer range.
+// What was spent or earned in a period, by the /insight/… path that names the rows, refunds netted as above: one row for each
+// name, in the main currency, added up from the transactions. rs: the refunds, when the caller has them for a longer range.
+// Only a period with more transactions than can be loaded is Firefly's own sum.
 export async function insight(path: `/insight/${string}/total` | `/insight/${string}/no-${string}`, range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFTotal[]>;
 export async function insight(path: string, range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFInsight[]>;
-export async function insight(path: string, range: { start: string, end: string }, rs?: Promise<Refund[]>) {
-  const [res, r] = await Promise.all([api<FFInsight[]>(path, { params: range }), rs || refundsIn(range.start, range.end)]);
-  const rows = await once(path, range, res);
-  if (perRow(rows).length < arr(rows).length) await lists().catch(() => {});      // the rates, before adding currencies up
-  return netted(path, range, perRow(rows), r);
+export async function insight(path: string, range: { start: string, end: string, 'accounts[]'?: string }, rs?: Promise<Refund[]>) {
+  const only = range['accounts[]'];
+  const [rows, r] = await Promise.all([flowRows(path, range).then(x => x || fireflyRows(path, range)), rs || refundsIn(range.start, range.end).then(x => only ? x.filter(f => f.account === only) : x)]);
+  return netted(path, range, rows, r).map(asInsight);
+}
+// The part of the same rows dated after today, in a period under way (nothing for any other). A month that is still going is
+// compared with the same days of another, and what is entered ahead of its day isn't part of those days yet.
+export const laterIn = (path: string, x: { start: string, end: string }, today: string): Promise<FFInsight[]> =>
+  x.start <= today && x.end > today ? insight(path, { start: addDays(today, 1), end: x.end }).catch(() => []) : Promise.resolve([]);
+async function fireflyRows(path: string, range: { start: string, end: string }): Promise<Row[]> {
+  const rows = perRow(await once(path, range, await api<FFInsight[]>(path, { params: range })));
+  return rows.map(x => ({ id: String(x.id ?? ''), name: x.name || S.currency, v: Math.abs(rowSum(x)) }));
 }
 
+// Every purchase start..end with what came back as purchases below zero on the day it did, and without the one-offs that are
+// left out: they add up to the same Spent as the totals, on any days. acct: only what one account paid. A period with more than
+// can be loaded has its latest ones, as its list does.
+export async function spentRows(start: string, end: string, acct = '', refunds?: Promise<Refund[]>): Promise<Move[]> {
+  const rs = refunds || refundsIn(start, end);
+  const [all, back] = await Promise.all([movesIn('withdrawal', start, end).then(async x => x || (await getAll('/transactions', { start, end, type: 'withdrawal' })).flatMap(g => normGroup(g).splits)), rs]);
+  const gone = new Set(back.filter(r => r.oneOff).map(r => r.jid));
+  return [...all.filter(s => !gone.has(s.jid) && (!acct || s.source_id === acct)),
+    ...back.filter(r => !r.oneOff && !r.back && r.date >= start && r.date <= end && (!acct || r.account === acct)).map((r): Move => ({ ...BLANK, jid: r.jid, date: r.date, amount: -r.amount, native: -r.amount,
+      category: r.category, category_id: r.categoryId, destination_id: r.payeeId || '', destination_name: r.payee, source_id: r.account || '', budget_id: r.budgetId, budget_name: r.budget, tags: r.tags || [] }))];
+}
+const BLANK = normGroup({ id: '', attributes: { transactions: [{ type: 'withdrawal', description: 'Refund' } as FFSplit] } }).splits[0];
+
 // Withdrawals (raw /transactions groups) with the refunds in rs taken off, as one negative "withdrawal" per refund dated
-// on its day, so the day-by-day views (heatmap, pace, activity) add up to the same Spent as the insight totals.
-// null (Firefly not answering) stays null.
+// on its day, and without the one-offs, so the day-by-day views (heatmap, pace, activity) add up to the same Spent as the
+// totals. null (Firefly not answering) stays null.
 export const REFUND_ROW = 'refund-net';
 export function lessRefundTx(tx: FFGroup[] | null, rs: Refund[]): FFGroup[] | null {
   if (!tx || !rs.length) return tx;
-  return [...tx, ...rs.map(r => ({ id: REFUND_ROW, attributes: { transactions: [{ transaction_journal_id: r.jid, type: 'withdrawal', date: r.date, amount: String(-r.amount), description: r.oneOff ? 'One-off' : 'Refund', category_name: r.category }] } }))];
+  const gone = new Set(rs.filter(r => r.oneOff).map(r => r.jid));
+  const kept = !gone.size ? tx : tx.flatMap(g => {
+    const all = g.attributes?.transactions || [], on = all.filter(t => !gone.has(String(t.transaction_journal_id)));
+    return on.length === all.length ? [g] : on.length ? [{ ...g, attributes: { ...g.attributes, transactions: on } }] : [];
+  });
+  return [...kept, ...rs.filter(r => !r.oneOff && !r.back).map(r => ({ id: REFUND_ROW, attributes: { transactions: [{ transaction_journal_id: r.jid, type: 'withdrawal', date: r.date, amount: String(-r.amount), description: 'Refund', category_name: r.category, destination_name: r.payee }] } }))];
 }

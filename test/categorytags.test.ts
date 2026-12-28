@@ -1,30 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const groups: any[] = [];
-vi.mock('../app/src/core/api', async orig => ({ ...(await orig<object>()), getAll: vi.fn(async () => groups) }));
+vi.mock('../app/src/core/api', async orig => ({ ...(await orig<object>()), getAll: vi.fn(async () => groups), getWhole: vi.fn(async () => groups) }));
 
+import { DATA } from '../app/src/core/api';
 import { categoryTagBreakdown, shareChart } from '../app/src/features/charts';
 
 const tx = (category: string, amount: string, tags: string[] = [], type = 'withdrawal') => ({ attributes: { transactions: [{ transaction_journal_id: String(Math.random()), type, amount, category_name: category, tags, date: '2026-10-05' }] } });
 
 describe('category tag breakdown', () => {
   it('splits a purchase evenly across its tags, and keeps untagged spending under the category name', async () => {
-    groups.length = 0; groups.push(tx('Food', '30', ['Work', 'Trip']), tx('Food', '10'), tx('Food', '20', ['Work']), tx('Fun', '5', [], 'deposit'));
+    groups.length = 0; DATA.rev++; groups.push(tx('Food', '30', ['Work', 'Trip']), tx('Food', '10'), tx('Food', '20', ['Work']), tx('Fun', '5', [], 'deposit'));
     const t = await categoryTagBreakdown('2026-10-01', '2026-10-31', [{ name: 'Food', v: 60 }]);
     expect([...t.get('Food')!]).toEqual([['Work', 35], ['Trip', 15], ['Food', 10]]);
     expect(t.has('Fun')).toBe(false);                       // deposits never count
   });
   it('scales tags down to the category total the insight reports, and tops it up when raw movements fall short', async () => {
-    groups.length = 0; groups.push(tx('Food', '100', ['Work']));
-    const less = await categoryTagBreakdown('a', 'b', [{ name: 'Food', v: 80 }]);
+    groups.length = 0; DATA.rev++; groups.push(tx('Food', '100', ['Work']));
+    const less = await categoryTagBreakdown('2026-10-01', '2026-10-31', [{ name: 'Food', v: 80 }]);
     expect(less.get('Food')!.get('Work')).toBe(80);
-    const more = await categoryTagBreakdown('a', 'b', [{ name: 'Food', v: 130 }, { name: 'Empty', v: 12 }]);
+    const more = await categoryTagBreakdown('2026-10-01', '2026-10-31', [{ name: 'Food', v: 130 }, { name: 'Empty', v: 12 }]);
     expect(more.get('Food')!.get('Food')).toBe(30);
     expect([...more.get('Empty')!]).toEqual([['Empty', 12]]);
   });
   it('groups uncategorised spending', async () => {
-    groups.length = 0; groups.push(tx('', '8', ['Gift']));
-    expect([...(await categoryTagBreakdown('a', 'b', [])).get('Uncategorized')!]).toEqual([['Gift', 8]]);
+    groups.length = 0; DATA.rev++; groups.push(tx('', '8', ['Gift']));
+    expect([...(await categoryTagBreakdown('2026-10-01', '2026-10-31', [])).get('Uncategorized')!]).toEqual([['Gift', 8]]);
   });
 });
 

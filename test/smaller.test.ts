@@ -1,8 +1,10 @@
 // Reports for one account, a split recurring transaction, the extra fields of transactions, accounts and budgets, and the groups and link types.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, S } from '../app/src/core/base';
+import { App, S, money0 } from '../app/src/core/base';
+import { getAll } from '../app/src/core/api';
+import { normGroup } from '../app/src/core/feed';
 import { ndomMoment } from '../app/src/features/recurring';
-import { $, confirm, drawer, fill, freshApp, on, open, sent, startApp, stopApp, text, until, view, writes, LSget } from './support/app';
+import { $, confirm, drawer, fill, freshApp, on, open, startApp, stopApp, text, until, view, writes, LSget } from './support/app';
 
 beforeAll(startApp);
 beforeEach(freshApp);
@@ -15,10 +17,11 @@ describe('reports for one account', () => {
   it('asks for that account’s totals and transactions only', async () => {
     await open('reports?acct=1');
     expect(text(view())).toContain('Only Everyday Checking');
-    const totals = sent.filter(x => x.path.startsWith('/insight/') && x.q.start !== '2025-10-20');      // (the category colours are the same whatever is picked)
-    expect(totals.length).toBeGreaterThan(0);
-    expect(totals.filter(x => x.q['accounts[]'] !== '1')).toEqual([]);
-    expect(sent.some(x => x.path === '/accounts/1/transactions')).toBe(true);
+    const kpi = (label: string) => text([...view().querySelectorAll('.kpi')].find(k => text(k.querySelector('.eyebrow')) === label)!.querySelector('.val'));
+    const all = (await getAll('/transactions', { type: 'all', start: '2026-10-01', end: '2026-10-31' })).map(normGroup).flatMap(g => g.splits), sum = (xs: typeof all) => money0(xs.reduce((s, x) => s + x.amount, 0));
+    const back = (x: typeof all[number]) => x.tags.includes('Refund'), out = all.filter(x => x.type === 'withdrawal' && x.source_id === '1'), got = all.filter(x => x.type === 'deposit' && x.destination_id === '1');
+    expect(out.length).toBeGreaterThan(0); expect(got.length).toBeGreaterThan(0);
+    expect(kpi('Spent')).toBe(sum([...out, ...got.filter(back).map(x => ({ ...x, amount: -x.amount }))])); expect(kpi('Earned')).toBe(sum(got.filter(x => !back(x))));
   });
 });
 

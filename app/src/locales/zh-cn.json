@@ -2508,7 +2508,7 @@
   "Nothing was spent {period}.": "{period}没有任何支出。",
   "Withdrawals from {start} to {end}.": "从 {start} 到 {end} 的取款。",
   "Payday spotted from deposits that repeat ({payday}). Bills, recurring payments, card payoffs and loan payments due from {account} before then are counted.": "根据重复入账发现发薪日（{payday}）。在此之前来自 {account} 的账单、定期付款、信用卡还款和贷款还款。",
-  "Expenses in the {kind} “{name}” from {start} to {end}, summed by Firefly.": "{kind}“{name}”在 {start} 到 {end} 的支出，由 Firefly 汇总。",
+  "Expenses in the {kind} “{name}” from {start} to {end}.": "{kind}“{name}”在 {start} 到 {end} 的支出。",
   "on": "于",
   "Action": "操作",
   "Setting": "设置",
@@ -4304,5 +4304,7 @@
   "Link type deleted": "关联类型已删除",
   "Groups": "分组",
   "Rename, order or delete bill and piggy bank groups": "重命名、排序或删除账单和存钱罐分组",
-  "The wording for linking two transactions": "关联两笔交易时使用的表述"
+  "The wording for linking two transactions": "关联两笔交易时使用的表述",
+  "{amount} dated later": "{amount} 日期在今天之后",
+  "Refunds": "退款"
 }

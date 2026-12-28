@@ -2508,7 +2508,7 @@
   "Nothing was spent {period}.": "No hubo gastos {period}.",
   "Withdrawals from {start} to {end}.": "Gastos entre el {start} y el {end}.",
   "Payday spotted from deposits that repeat ({payday}). Bills, recurring payments, card payoffs and loan payments due from {account} before then are counted.": "Se ha detectado el día de cobro a partir de ingresos periódicos ({payday}). Se incluyen las facturas, pagos recurrentes, liquidaciones de tarjetas y cuotas del préstamo de {account} hasta esa fecha.",
-  "Expenses in the {kind} “{name}” from {start} to {end}, summed by Firefly.": "Gastos de {name} ({kind}) entre el {start} y el {end}, según la suma de Firefly.",
+  "Expenses in the {kind} “{name}” from {start} to {end}.": "Gastos de {name} ({kind}) entre el {start} y el {end}.",
   "on": "en",
   "Action": "Acción",
   "Setting": "Ajuste",
@@ -4304,5 +4304,7 @@
   "Link type deleted": "Tipo de vínculo eliminado",
   "Groups": "Grupos",
   "Rename, order or delete bill and piggy bank groups": "Renombra, ordena o elimina grupos de facturas y huchas",
-  "The wording for linking two transactions": "Las palabras para vincular dos transacciones"
+  "The wording for linking two transactions": "Las palabras para vincular dos transacciones",
+  "{amount} dated later": "{amount} con fecha posterior",
+  "Refunds": "Reembolsos"
 }

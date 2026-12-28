@@ -24,9 +24,9 @@ export async function loanHistory(loans: Account[], strict = false) {
     const pays: Pay[] = [];
     let borrowed = Math.abs(l.opening), repaid = 0, charged = 0;
     groups.forEach(g => g.splits.forEach(s => {
-      if (s.type === 'opening balance') return;
+      if (s.type === 'opening balance' || String(s.date).slice(0, 10) > todayIso()) return;      // (a payment entered for later isn't off what is owed yet)
       // Money charged as interest never reached the borrower, so it isn't counted as borrowed (only as "charged")
-      if (s.source_id === l.id) { if (INTEREST_RE.test(s.description) || INTEREST_RE.test(s.destination_name)) charged += s.amount; else borrowed += s.amount; }
+      if (s.source_id === l.id) { if (INTEREST_RE.test(s.description) || INTEREST_RE.test(s.destination_name) || INTEREST_RE.test(s.category || '')) charged += s.amount; else borrowed += s.amount; }
       else if (s.destination_id === l.id) { repaid += s.amount; pays.push({ d: String(s.date).slice(0, 10), a: s.amount, from: s.source_id, bill: s.bill_id }); }
     }));
     pays.sort((a, b) => a.d.localeCompare(b.d));

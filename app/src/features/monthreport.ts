@@ -1,7 +1,7 @@
 import { Html, html, htmlList, joinHtml } from '../core/html';
 import { t as tr } from '../core/spanish';
 import { getAll } from '../core/api';
-import { App, absDiff, arr, fmtDay, money, money0, monthRange, type Range, sumDiff, todayIso, txHref } from '../core/base';
+import { App, rowSum, arr, fmtDay, money, money0, monthRange, type Range, sumDiff, todayIso, txHref } from '../core/base';
 import { closeDrawer, openDrawer } from '../core/dom';
 import { gone, sorry } from '../core/arrive';
 import { catDot, keepTx, nameAvatar, normGroup } from '../core/feed';
@@ -9,7 +9,7 @@ import { LS, addDays, daysBetween } from '../core/helpers';
 import { lists } from '../core/lists';
 import { route } from '../core/router';
 import { billDays } from '../pages/bills';
-import { type Refund, insight } from './refunds';
+import { type Refund, insight, lessRefundTx } from './refunds';
 import { barChart } from './charts';
 import { pageCard, pageOpt } from './pageopts';
 import { type Mover, chargesOf, lessRefundCharges, trends } from './unusual';
@@ -33,7 +33,7 @@ const soFarOf = (cur: Month) => { const t = todayIso(), soFar = cur.end >= t; re
 // Income sources picked for the first tile ("Earned" counts every deposit; picking only your pay shows what it really is).
 // Saved on this device; none picked = every deposit.
 export const paySources = () => new Set((LS.get('recapSources', []) as unknown[]).map(String));
-export const paidBy = (res: Listed<FFInsight>, on: Set<string>) => arr(res).filter(x => on.has(String(x.id))).reduce((a, x) => a + absDiff(x), 0);
+export const paidBy = (res: Listed<FFInsight>, on: Set<string>) => arr(res).filter(x => on.has(String(x.id))).reduce((a, x) => a + rowSum(x), 0);
 export const payLink = (n: number) => html`<button type="button" class="link" data-onclick="App.payForm()">${n ? n + ' source' + (n === 1 ? '' : 's') : 'Count only my pay'}</button>`;
 async function payForm() {
   const L = await lists(), on = paySources();
@@ -56,7 +56,7 @@ type MonthData = { before: FFInsight[], sources: FFInsight[], past: [FFInsight[]
 export async function loadMonth(cur: Month, rs: Promise<Refund[]>, read: <T>(p: Promise<T>) => Promise<T>): Promise<MonthData> {
   const k = usualOver(), { soFar, days } = soFarOf(cur), last = addDays(cur.start, -1), before = { start: monthRange(cur.y, cur.m - k).start, end: last };
   const g = (path: string, p: Range) => insight(path, p, rs), quiet = (path: string, p: Range) => g(path, p).catch(() => []);      // quiet: no comparison without it
-  const wins = soFar ? Array.from({ length: k }, (_, i) => { const m = monthRange(cur.y, cur.m - 1 - i), e = addDays(m.start, days - 1); return { start: m.start, end: e < m.end ? e : m.end }; }) : [before];
+  const wins = Array.from({ length: k }, (_, i) => { const m = monthRange(cur.y, cur.m - 1 - i), e = addDays(m.start, days - 1); return { start: m.start, end: soFar && e < m.end ? e : m.end }; });
   const [inc, sources, past, payees, spends, bills, refunds] = await Promise.all([
     quiet('/insight/income/total', before), paySources().size ? quiet('/insight/income/revenue', before) : [],
     Promise.all(wins.map(w => Promise.all([g('/insight/expense/category', w), g('/insight/expense/no-category', w)]).catch(() => null))),
@@ -64,7 +64,7 @@ export async function loadMonth(cur: Month, rs: Promise<Refund[]>, read: <T>(p: 
     // (the merchants card needs the months before too: the same request then covers both)
     read(getAll('/transactions', { start: shows('merchants') ? monthRange(cur.y, cur.m - 5).start : cur.start, end: cur.end, type: 'withdrawal' })),
     shows('bills') || shows('notes') ? read(getAll('/bills', { start: cur.start, end: cur.end })) : [],
-    shows('merchants') ? read(rs) : [],
+    read(rs),
   ]);
   return { before: inc, sources, past: past.filter(x => x !== null), payees, spends, bills, refunds };
 }
@@ -80,13 +80,14 @@ const vsUsual = (now: number, then: number, up = 'up') => {
 type CatRow = { name: string, v: number };
 // (net: null when what was earned or spent couldn't be read)
 export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats, payees }: { earned: number, spent: number, net: number | null, cats: CatRow[], payees: FFInsight[] }) {
-  const t = todayIso(), k = usualOver(), { soFar, days } = soFarOf(cur), groups = D.spends.map(normGroup);
-  const splits = groups.flatMap(g => g.splits.filter(s => s.type === 'withdrawal').map(s => ({ ...s, gid: g.id, day: String(s.date).slice(0, 10) }))).filter(s => s.day >= cur.start && s.day <= cur.end);
+  const t = todayIso(), k = usualOver(), { soFar, days } = soFarOf(cur), groups = D.spends.map(normGroup), rs = gone(D.refunds) ? [] : D.refunds;
+  // (what came back is a purchase below zero, and the one-offs that are left out aren't here, so these add up to Spent)
+  const splits = (lessRefundTx(D.spends, rs) || []).map(normGroup).flatMap(g => g.splits.filter(s => s.type === 'withdrawal').map(s => ({ ...s, gid: g.id, day: String(s.date).slice(0, 10) }))).filter(s => s.day >= cur.start && s.day <= cur.end);
   // Months with no spending don't pull the average down. Income isn't compared until the month is over: paydays come in lumps, so half a month says little.
-  const past = D.past.map(([c, none]) => ({ cats: arr(c), none: sumDiff(none) })).map(h => ({ ...h, total: h.cats.reduce((a, x) => a + absDiff(x), 0) + h.none }));
-  const div = soFar ? Math.max(1, past.filter(h => h.total > 0).length) : k, usual = new Map<string, number>(), later = new Map<string, number>();
+  const past = D.past.map(([c, none]) => ({ cats: arr(c), none: sumDiff(none) })).map(h => ({ ...h, total: h.cats.reduce((a, x) => a + rowSum(x), 0) + h.none }));
+  const div = Math.max(1, past.filter(h => h.total > 0).length), usual = new Map<string, number>(), later = new Map<string, number>();
   const add = (m: Map<string, number>, name: string, v: number) => { if (v) m.set(name, (m.get(name) || 0) + v); };
-  past.forEach(h => { h.cats.forEach(x => add(usual, x.name, absDiff(x) / div)); add(usual, 'Uncategorized', h.none / div); });
+  past.forEach(h => { h.cats.forEach(x => add(usual, x.name, rowSum(x) / div)); add(usual, 'Uncategorized', h.none / div); });
   // Spending already entered for later this month isn't set against the same days of the months before
   if (soFar) splits.filter(s => s.day > t).forEach(s => add(later, s.category || 'Uncategorized', s.amount));
   const over = (x: CatRow) => x.v - (later.get(x.name) || 0) - (usual.get(x.name) || 0);
@@ -99,17 +100,17 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
   };
   const pay = paySources();
   const income = (now: number) => {
-    const then = (pay.size ? paidBy(D.sources, pay) : sumDiff(D.before)) / k;
+    const then = (pay.size ? paidBy(D.sources, pay) : sumDiff(D.before)) / (past.length < k ? k : div);
     const vs = soFar ? then && 'usually ' + money0(then) + ' a month' + (pay.size ? '' : ', all deposits') : vsUsual(now, then, 'down');
     return html`${vs ? html`${vs} · ` : ''}${payLink(pay.size)}`;
   };
 
   // The biggest purchases, and the day with the most spending
-  const buys = [...splits].sort((a, b) => b.amount - a.amount).slice(0, pageOpt('reports', 'top')), shown = new Set(buys.map(s => s.gid)), byDay = new Map<string, number>();
+  const bought = splits.filter(s => s.amount > 0), buys = [...bought].sort((a, b) => b.amount - a.amount).slice(0, pageOpt('reports', 'top')), shown = new Set(buys.map(s => s.gid)), byDay = new Map<string, number>();
   splits.forEach(s => add(byDay, s.day, s.amount));
   const bigDay = [...byDay].sort((a, b) => b[1] - a[1])[0];
   // Payees paid this month and not once in the twelve months before
-  const seen = new Set(arr(D.payees).map(x => String(x.id))), fresh = arr(payees).filter(x => !seen.has(String(x.id)) && absDiff(x) > 0).sort((a, b) => absDiff(b) - absDiff(a));
+  const seen = new Set(arr(D.payees).map(x => String(x.id))), fresh = arr(payees).filter(x => !seen.has(String(x.id)) && rowSum(x) > 0).sort((a, b) => rowSum(b) - rowSum(a));
   // A bill can be paid or due on several days (in two parts, every week): it counts once, and as paid when nothing of it is left
   const { days: billOn, sum: billSum } = billDays(D.bills, t, cur), onDays = Object.values(billOn).flat();
   const bills = [...new Set(onDays.map(x => x.key))].map(k => onDays.filter(x => x.key === k)), late = bills.flatMap(xs => xs.find(x => x.state === 'late') || []);
@@ -119,16 +120,16 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
   if (earned && net !== null && !shows('kpis')) notes.push(net >= 0 ? said('You kept {n} of what came in ({amount}).', Math.round(net / earned * 100) + '%', { amount: money0(net) }) : said('You spent {n} more than came in.', money0(-net)));
   const mover = cats.filter(x => usual.get(x.name)).sort((a, b) => Math.abs(over(b)) - Math.abs(over(a)))[0];
   if (mover && Math.abs(over(mover)) >= 25) notes.push(said(over(mover) > 0 ? '{name} was {n} above usual.' : '{name} was {n} below usual.', money0(Math.abs(over(mover))), { name: mover.name === 'Uncategorized' ? tr('Uncategorized') : mover.name }));
-  if (bigDay) notes.push(html`Your biggest day was ${fmtDay(bigDay[0])}: ${money0(bigDay[1])}.`);
+  if (bigDay && bigDay[1] > 0) notes.push(html`Your biggest day was ${fmtDay(bigDay[0])}: ${money0(bigDay[1])}.`);
   if (fresh.length && !noNew) notes.push(html`${fresh.length} new payee${fresh.length === 1 ? '' : 's'}, starting with ${fresh[0].name}.`);
   if (late.length) notes.push(html`<span class="up">${late.length} bill${late.length === 1 ? ' is' : 's are'} overdue.</span>`);
 
   groups.filter(g => shown.has(g.id)).forEach(keepTx);
   const cards = [
-    shows('weeks') && html`<section class="panel chart">${panelHead('Week by week', 'What you spent each week')}${gone(D.spends) ? sorry() : weekBars(splits, cur, days) || emptyNote('No purchases.')}</section>`,
+    shows('weeks') && html`<section class="panel chart">${panelHead('Week by week', 'What you spent each week')}${gone(D.spends, D.refunds) ? sorry() : weekBars(splits, cur, days) || emptyNote('No purchases.')}</section>`,
     shows('buys') && gone(D.spends) ? html`<section class="panel"><h2>Biggest purchases</h2>${sorry()}</section>`
       : shows('buys') && html`<section class="panel">${
-        panelHead('Biggest purchases', html`${splits.length} purchase${splits.length === 1 ? '' : 's'} in all`)}${
+        panelHead('Biggest purchases', html`${bought.length} purchase${bought.length === 1 ? '' : 's'} in all`)}${
         buys.length ? html`<div class="list">${
             htmlList(buys.map(s => html`<button type="button" class="row" data-onclick="App.editTx('${s.gid}')">${
               who(s.destination_name || s.description,
@@ -138,11 +139,11 @@ export function monthReport(cur: Month, D: MonthData, { earned, spent, net, cats
             }</div>`
           : emptyNote('No purchases.')
         }</section>`,
-    shows('merchants') && !gone(D.spends, D.refunds) && merchants(trends(lessRefundCharges(chargesOf(groups), D.refunds), soFar ? t : cur.end), soFar),
+    shows('merchants') && !gone(D.spends, D.refunds) && merchants(trends(lessRefundCharges(chargesOf(groups), rs), soFar ? t : cur.end), soFar),
     shows('fresh') && html`<section class="panel">${panelHead('New payees', 'Paid this month and not in the year before')}${
       noNew ? sorry()
         : fresh.length ? listMore('moreFresh',
-          fresh.map(x => html`<a class="row" href="#/account/${x.id}">${who(x.name)}<span class="num">${money(absDiff(x))}</span></a>`), 4)
+          fresh.map(x => html`<a class="row" href="#/account/${x.id}">${who(x.name)}<span class="num">${money(rowSum(x))}</span></a>`), 4)
         : emptyNote('No new payees. Same places as always.')
       }</section>`,
     shows('bills') && html`<section class="panel"><div class="panel-head"><h2>Bills</h2><a class="link" href="#/bills?view=calendar">Calendar</a></div>${

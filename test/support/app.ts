@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { vi } from 'vitest';
 import { App, S } from '../../app/src/core/base';
-import { CACHE, PAGES } from '../../app/src/core/api';
+import { CACHE, DATA, PAGES } from '../../app/src/core/api';
 import { route } from '../../app/src/core/router';
 import { createMockApi } from '../../app/src/demo/mockapi';
 
@@ -43,7 +43,7 @@ export async function startApp() {
     sent.push(x);
     const own = special.find(([p]) => typeof p === 'string' ? p === x.method + ' ' + path : p.test(x.method + ' ' + path));
     try {
-      const out = own ? own[1](x) : path.startsWith('/api/fx/') ? { base: 'USD', rates: { INR: 95.24 } } : at < 0 ? fail(404) : handle(path, x.q, x.method, x.body);
+      const out = own ? await own[1](x) : path.startsWith('/api/fx/') ? { base: 'USD', rates: { INR: 95.24 } } : at < 0 ? fail(404) : handle(path, x.q, x.method, x.body);
       return out instanceof Response ? out : out === null ? new Response(null, { status: 204 }) : new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } catch { return fail(404, 'Not found'); }
   });
@@ -55,7 +55,7 @@ export async function startApp() {
 const FEATURES = import.meta.glob('../../app/src/features/*.{ts,tsx}');
 export function freshApp() {
   vi.setSystemTime(NOW); localStorage.clear(); handle = createMockApi(NOW); special = []; sent.length = 0;
-  CACHE.clear(); PAGES.clear();
+  DATA.rev++; CACHE.clear(); PAGES.clear();
   Object.assign(S, { warmed: true, pageKey: '', pageLive: false, painted: false, listsAt: 0, lists: null, all: false, y: 2026, m: 9, form: null, dashEdit: false, signedIn: true });
   document.documentElement.removeAttribute('data-theme'); $('app').hidden = false; $('login').hidden = true; App.closeDrawer(); view().innerHTML = ''; $('toast').textContent = '';
 }

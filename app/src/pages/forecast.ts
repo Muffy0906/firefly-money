@@ -2,7 +2,7 @@ import { html, htmlList, type Html } from '../core/html';
 import { AuthError, getAll } from '../core/api';
 import { App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, num, parseIso, S, sameName, todayIso, weekOrder } from '../core/base';
 import { head, ICON_X, opt, toast } from '../core/dom';
-import { type Group, catDot, normGroup } from '../core/feed';
+import { type Group, type Split, catDot, normGroup } from '../core/feed';
 import { catColors } from '../features/catcolors';
 import { LS, addDays, bizDay, daysBetween, monthsFrom } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
@@ -10,6 +10,7 @@ import { convertToPrimary, inPrimary, isForeign } from '../core/fx';
 import { VIEWS, hashWith, route } from '../core/router';
 import { billAmount, billDatesTo, billsFrom, recentSpending } from './bills';
 import { loanHistory } from './loans';
+import { isRefundTag } from '../features/refunds';
 import { findRecurring, payeeKey } from '../features/subs';
 import { cashBands } from '../features/predict';
 import { CAL_DAYS, cashCalendar } from '../features/cashcal';
@@ -17,14 +18,14 @@ import { projectMonthly, usualDay, type Hist } from '../features/projections';
 import { leavesOut, panelHead } from '../core/ui';
 import { bigLimit, cardEstimates, dayProfile, chosenMonths, spendMonths, typicalMonth, weeklySpend } from '../features/everyday';
 import { median } from '../features/predict';
-import type { At, FFBill, FFSplit } from '../core/firefly';
+import type { At, FFBill, FFGroup, FFSplit } from '../core/firefly';
 
 /* ================= Safe-to-spend forecast ================= */
 type Income = { name: string, amount: number, p: { kind: 'semimonthly', days: [number, number] } | { kind: 'every', n: number } | { kind: 'monthly', day: number }, last: string, salary: boolean };
 function detectIncome(groups: Group[], accIds: string[], months: string[] = []) {
   const by: Record<string, { name: string, list: { d: string, a: number, cat: string }[] }> = {};
   groups.forEach(g => g.splits.forEach(s => {
-    if (s.type !== 'deposit' || !accIds.includes(s.destination_id)) return;
+    if (s.type !== 'deposit' || s.tags.some(isRefundTag) || !accIds.includes(s.destination_id)) return;
     const src = S.lists!.byId[s.source_id]; if (src && isLiab(src)) return;          // loan money isn't income
     (by[s.source_id] = by[s.source_id] || { name: s.source_name, list: [] }).list.push({ d: String(s.date).slice(0, 10), a: s.amount, cat: s.category });
   }));
@@ -79,11 +80,12 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   const only = used.custom ? used.months : [];
   // Deposits reach back to the earliest picked month, so its pay amounts can be used
   const depStart = only.length && only[0] + '-01' < addDays(from, -120) ? only[0] + '-01' : addDays(from, -120);
-  const [deps, recs, bills, xfers] = await Promise.all([
+  const [deps, recs, bills, xfers, ahead] = await Promise.all([
     getAll('/transactions', { type: 'deposit', start: depStart, end: from }),
     getAll('/recurrences'),
     getAll('/bills', { start: billsFrom(from), end: to }),     // from the 1st, to see bills still unpaid from earlier this month
     getAll('/transactions', { type: 'transfer', start: addDays(from, -400), end: from }),     // card payments, for projecting the next ones
+    getAll<FFGroup>('/transactions', { type: 'all', start: addDays(from, 1), end: to }),     // what is entered already, dated later: not in today's balance
     catColors(),
   ]);
   const depGroups = deps.map(normGroup);
@@ -148,7 +150,8 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   });
   const billNames = new Set(bills.map(b => String(b.attributes.name).trim().toLowerCase())), hidden = new Set(LS.get('subsHidden', []));
   const charges = spending.flatMap(g => g.splits.filter(x => x.type === 'withdrawal').map(x => ({ date: x.date, amount: x.amount, payeeId: x.destination_id, payee: x.destination_name, billId: x.bill_id, src: x.source_id })));
-  const monthly = findRecurring(charges, from).filter(r => r.freq === 'monthly' && !r.skip && !hidden.has(payeeKey(r)) && !billNames.has(r.payee.trim().toLowerCase()));
+  const toLoan = (x: { destination_id: string }) => !!L.byId[x.destination_id] && isLiab(L.byId[x.destination_id]);      // (its payments are planned above, up to what is still owed)
+  const monthly = findRecurring(charges, from).filter(r => r.freq === 'monthly' && !r.skip && !toLoan({ destination_id: r.payeeId }) && !hidden.has(payeeKey(r)) && !billNames.has(r.payee.trim().toLowerCase()));
   monthly.forEach(r => {
     const cs = charges.filter(c => c.payeeId === r.payeeId).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const hist = cs.map(c => ({ date: String(c.date).slice(0, 10), amount: c.amount }));
@@ -157,7 +160,6 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
   // Day-to-day spending: the usual month of the chosen months, without one-offs and the categories left out.
   // Counted: what leaves the accounts in view other than payments already scheduled, and everything on the cards they pay
   const splits = spending.flatMap(g => g.splits.filter(x => x.type === 'withdrawal')).map(x => ({ ...x, date: String(x.date).slice(0, 10) }));
-  const toLoan = (x: { destination_id: string }) => !!L.byId[x.destination_id] && isLiab(L.byId[x.destination_id]);
   const limit = bigLimit(splits.filter(x => !toLoan(x)).map(x => x.amount)), skipCats = new Set<string>(LS.get('fcSkipCats', []));
   const billed = new Set(splits.filter(x => x.bill_id).map(x => x.destination_id)), projected = new Set(monthly.map(r => r.payeeId));
   const recTo = new Set(recs.map(r => String(((r.attributes.transactions || [])[0] || {}).destination_id)));
@@ -187,6 +189,7 @@ export async function forecastModel(sel: string, horizon: number, withWhatIfs = 
       cardEstimates(t.amount, from, days.filter(d => d > after && d <= to), dayProfile(usual.filter(x => x.source_id === c.id), used.months)).forEach(p => add(p.date, 'Pay off ' + c.name + ' (new spending)', 'Everyday', -p.amount, 'card' + c.id, 'estimate', ratios(t)));
     });
   }
+  enterAhead(ev, ahead.flatMap(g => normGroup(g).splits), accIds, from, to);
   // Your what-ifs: a purchase, a raise, a new subscription... (only on the Forecast page, not in the Overview's card)
   const whatIfs: WhatIf[] = withWhatIfs ? LS.get('fcWhatIf', []) : [];
   whatIfs.forEach(w => whatIfDates(w, from, to).forEach(d => add(d, w.label, 'What if', w.amount, 'whatif' + w.id)));
@@ -224,6 +227,23 @@ export const eventCtx = (e: { kind: string, key: string }) => {
   const id = e.key.slice(e.key.indexOf(':') + 1), n = id.replace(/^[a-z]+/, '');
   return ({ Bill: '#/transactions?bill=' + n, Card: '#/account/' + n, Loan: '#/account/' + n, Recurring: 'recur:' + n, Payday: 'payee:' + id, Income: 'payee:' + id } as Record<string, string>)[e.kind] || '';
 };
+/* What is entered in Firefly already with a later date takes its day in the forecast, in place of the bill, pay or usual
+   payment it was entered for: the nearest one of the same kind within ten days. */
+export function enterAhead(ev: FcEvent[], splits: Split[], accIds: string[], from: string, to: string) {
+  const fits = (e: FcEvent, s: Split, amount: number) => {
+    const id = e.key.slice(e.key.indexOf(':') + 1), called = (x: string) => sameName(e.label, x);
+    if (e.amount > 0 !== amount > 0) return false;
+    return e.kind === 'Bill' ? id === 'bill' + s.bill_id || !s.bill_id && (called(s.description) || called(s.destination_name)) : e.kind === 'Loan' ? id === 'loan' + s.destination_id : e.kind === 'Card' ? id === 'card' + s.destination_id
+      : e.kind === 'Projected' ? id === 'pay' + s.destination_id || id === 'card' + s.destination_id : e.kind === 'Recurring' ? called(s.description) : e.kind === 'Payday' || e.kind === 'Income' ? id === s.source_name : false;
+  };
+  splits.forEach(s => {
+    const date = String(s.date).slice(0, 10), out = accIds.includes(s.source_id), into = accIds.includes(s.destination_id), amount = out === into ? 0 : out ? -Math.abs(s.amount) : Math.abs(s.amount);
+    if (!amount || date <= from || date > to) return;
+    const away = (e: FcEvent) => Math.abs(daysBetween(date, e.date)), it = ev.filter(e => away(e) <= 10 && fits(e, s, amount)).sort((a, b) => away(a) - away(b))[0];
+    if (it) ev.splice(ev.indexOf(it), 1);
+    ev.push({ date, label: s.description || s.destination_name, kind: 'Upcoming', amount, key: 'Upcoming:tx' + s.jid });
+  });
+}
 type Scheduled = { date: string, label: string, kind: string, amount: number, series: string };
 const norm = (s: unknown) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function loanBills(loans: FcLoan[], bills: FFBill[]) {

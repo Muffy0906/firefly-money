@@ -1,4 +1,4 @@
-import { absDiff, arr, S, sumDiff, todayIso } from '../core/base';
+import { rowSum, arr, S, sumDiff, todayIso } from '../core/base';
 import { LS, addDays } from '../core/helpers';
 import { insight } from './refunds';
 
@@ -22,7 +22,7 @@ export function catColors(): Promise<void> {
 async function seed() {
   const end = todayIso(), year = { start: addDays(end, -365), end };
   const [cats, none] = await Promise.all([insight('/insight/expense/category', year), insight('/insight/expense/no-category', year)]);
-  const rows = [...arr(cats).map(x => ({ name: String(x.name), v: absDiff(x) })), { name: NONE, v: sumDiff(none) }];
+  const rows = [...arr(cats).map(x => ({ name: String(x.name), v: rowSum(x) })), { name: NONE, v: sumDiff(none) }];
   fill(rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v).map(r => r.name), true);
 }
 // A category renamed here keeps its colour

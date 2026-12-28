@@ -7,7 +7,8 @@ import { addDays } from '../core/helpers';
 import { type Account, isAsset, isCard, isLiab, lists, normAccount } from '../core/lists';
 import { FOCUS_VIEWS, type Paint, type RouteInfo } from '../core/router';
 import { type NetWorthPoint, nwWords } from '../features/networth';
-import { payeeStats } from '../pages/accounts';
+import { refundsIn } from '../features/refunds';
+import { backAt, payeeStats } from '../pages/accounts';
 import { rangePeriod, txRange } from '../pages/transactions';
 import { card, cards, delta, editBtn, feed, head, line, month, monthsTo, more, none, type Num, numbers, type Row, rows, short } from './parts';
 import { BY_PAYEE, BY_SOURCE, inList, monthBars, nextDay, shareRows, worthLine } from './data';
@@ -94,16 +95,17 @@ FOCUS_VIEWS.account = async (r, paint) => {
       }`);
 
   if (!mine) {
-    const inc = a.type === 'revenue', p = payeeStats(inside(year), a.id, t), did = inc ? 'Received' : 'Spent', sum = range ? payeeStats(list, a.id, t).total : p.total;
+    const back = backAt(await refundsIn(first, last), a), inc = a.type === 'revenue', p = payeeStats(inside(year), a.id, t, back), did = inc ? 'Received' : 'Spent';
+    const sum = range ? payeeStats(list, a.id, t).total - back.filter(x => x.date >= cur.start && x.date <= cur.end).reduce((s, x) => s + x.amount, 0) : p.total;
     return page([
       { key: 'year', label: range ? did : 'Last 12 months', value: money0(sum), count: sum, sub: range ? cur.label : '',
-        chart: p.total ? monthBars(ms.map(m => ({ ...m, v: p.charges.filter(c => c.d >= m.start && c.d <= m.end).reduce((s, c) => s + c.amt, 0) })),
+        chart: p.total ? monthBars(ms.map(m => ({ ...m, v: p.net.filter(c => c.d >= m.start && c.d <= m.end).reduce((s, c) => s + c.amt, 0) })),
           v => did + ' ' + money0(v), did + ' each month', inList(ms)) : '' },
       ...(p.total ? [{ key: 'usual', label: 'Usual month', value: money0(p.perMonth), count: p.perMonth }, { key: 'each', label: inc ? 'Usual payment' : 'Usual charge', value: money0(p.typical), count: p.typical, sub: p.last ? 'Last on ' + fmtDate(p.last.d) : '' }] : []),
     ]);
   }
   // What each transaction did to it, in its own currency
-  const n = own(a), foreign = !!a.nat, fmt = (v: number) => foreign ? moneyIn(Math.round(v), a.currency) : money0(v), unit = foreign ? shortIn(a.currency) : undefined;
+  const n = own(a), foreign = !!a.nat, fmt = (v: number) => foreign ? moneyIn(v, a.currency, 0) : money0(v), unit = foreign ? shortIn(a.currency) : undefined;
   const signed = (g: Group) => g.splits.reduce((s, x) => s + (x.source_id === a.id ? -nativeFor(x, a.currency) : x.destination_id === a.id ? nativeFor(x, a.currency) : 0), 0);
   const moves = groups.map(g => ({ d: day(g), v: signed(g) })), side = owed(a) ? -1 : 1, today = side * (isLiab(a) ? -n.debt : n.balance);
   const on = (d: string) => today - side * moves.filter(m => m.d > d && m.d <= t).reduce((s, m) => s + m.v, 0);

@@ -1,13 +1,13 @@
 import { type Html, html, htmlList, raw } from '../core/html';
 import { type Snap, morph, morphOk, snapshot } from '../core/morph';
-import { api, getAll, sleep } from '../core/api';
+import { api, getAll, getWhole, sleep } from '../core/api';
 import { waitNum } from '../core/arrive';
 import { App, arr, el, fmtD, fmtDate, fmtDay, money, money0, monthOf, monthRange, PAGE_SIZE, parseIso, period, type Period, S, sumDiff, todayIso, viewPeriod } from '../core/base';
 import { head, icon, monthNav, onPhone, toast } from '../core/dom';
 import { catColor, normGroup, signed, txRows } from '../core/feed';
-import { addDays, ceiling, daysBetween } from '../core/helpers';
+import { LS, addDays, ceiling, daysBetween } from '../core/helpers';
 import { catColors } from '../features/catcolors';
-import { insight, refundsIn } from '../features/refunds';
+import { insight, refundsIn, skipOneOffs, spentRows } from '../features/refunds';
 import { draftsPanel } from '../features/txform';
 import { amountQuery } from '../features/amountquery';
 import { nameRow } from '../features/namesearch';
@@ -46,7 +46,7 @@ VIEWS.transactions = async (r, paint) => {
   const load = (pg: number) => search ? api('/search/transactions', { params: { query, search: query, page: pg, limit: PAGE_SIZE } })
     : api<Page<FFGroup>>(endpoint, { params: { start: cur.start, end: cur.end, type, page: pg, limit: PAGE_SIZE } });
   // The month strip loads on its own and is filled in when it's ready, so it never holds up the list
-  const stripOn = !search && !scope && !range && !cur.all && pageCard('transactions', 'strip'), stripKey = cur.start + '|' + cur.end + '|' + pageOpt('transactions', 'bars');
+  const stripOn = !search && !scope && !range && !cur.all && pageCard('transactions', 'strip'), stripKey = cur.start + '|' + cur.end + '|' + pageOpt('transactions', 'bars') + '|' + skipOneOffs() + '|' + LS.get('hideInactive', false);      // (its own strip for each way of counting)
   // Another month's strip that isn't ready yet: keep showing the one on screen (dimmed) so it can change in place
   const prev = paint.live && shown ? STRIPS.get(shown.k) : null;
   const strip = !stripOn ? '' : STRIPS.get(stripKey)?.html || (prev ? raw(String(prev.html).replace(/ data-k="[^"]*" data-n="\d+"/, ` data-k="${stripKey}" data-n="0"`).replace('class="panel txsum"', 'class="panel txsum wait"'))
@@ -57,11 +57,11 @@ VIEWS.transactions = async (r, paint) => {
   const groups = arr(res).map(normGroup), pg: Partial<NonNullable<NonNullable<Page<FFGroup>['meta']>['pagination']>> = (res && res.meta && res.meta.pagination) || {};
   if (paint.live) S.txPage = groups;
   const found = search ? nameRow(search, L) : '';
-  const pages = pg.total_pages || 1, total = pg.total ?? groups.length;
+  const pages = pg.total_pages || 1, total = pages > 1 ? pg.total ?? groups.length : groups.length;      // (Firefly counts every part of a split receipt; the list has one row for it)
   // Filtered by a tag, budget, category or bill: the net of every transaction in the period (all pages, not just this one)
   // Adding them up can take every page of them, so the list doesn't wait for it: the total lands in its place when it is ready
-  const netP = !(scope && !search && groups.length) ? null : (pages > 1 ? getAll<FFGroup>(endpoint, { start: cur.start, end: cur.end, type }).then(a => a.map(normGroup)) : Promise.resolve(groups))
-    .then(every => every.reduce((t, g) => t + signed(g), 0)).catch(() => null);
+  const netP = !(scope && !search && groups.length) ? null : (pages > 1 ? getWhole<FFGroup>(endpoint, { start: cur.start, end: cur.end, type }).then(a => a && a.map(normGroup)) : Promise.resolve(groups))
+    .then(every => every && every.reduce((t, g) => t + signed(g), 0)).catch(() => null);
   const hold = paint.wait ?? 250, net = !netP ? null : !paint.live || hold === Infinity ? await netP : await Promise.race([netP, sleep(hold).then(() => undefined)]);
   const netHtml = (v: number | null | undefined) => html`<span id="txnet">${v === undefined ? html`${waitNum(110)} · ` : v === null ? '' : html`<strong class="num${v > 0 ? ' pos' : ''}">Total ${v > 0 ? '+' : ''}${money(v)}</strong> · `}</span>`;
   if (paint.live) S.feed = { next: page + 1, pages: pg.total_pages || 1, opts: { select: true }, more: async n => arr(await load(n)).map(normGroup) };
@@ -83,7 +83,7 @@ VIEWS.transactions = async (r, paint) => {
       page < pages ? html`<div class="more" id="feedMore"><span class="spin"></span>Loading older transactions…</div>` : ''}</section>`);
   const drawnTok = S.tok;
   if (net === undefined) void netP!.then(v => { const box = el('txnet'); if (box && drawnTok === S.tok) box.outerHTML = String(netHtml(v)); });
-  if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { const box = el('txsum'); if (box && box.dataset.k === stripKey && !box.childElementCount) box.remove(); });
+  if (stripOn) monthStrip(cur, stripKey).then(h => { keepStrip(stripKey, h); fillStrip(); }).catch(() => { STRIPS.delete(stripKey); NOSTRIP.add(stripKey); fillStrip(); });      // (not the numbers read before, over a list that may be newer)
 };
 // Search and the four kinds of transaction, over the list. extra: what goes at its end
 export function txBar(search: string, type: string, extra: Html | '' = '') {
@@ -119,7 +119,9 @@ export function rangePeriod(start: string, end: string): Period {
 // The month strips drawn so far (by period), so going back to a month shows its strip straight away
 const STRIPS = new Map<string, { n: number, html: Html }>();
 let stripN = 0;
+const NOSTRIP = new Set<string>();      // months whose numbers couldn't be read: no strip, rather than an empty one
 function keepStrip(key: string, h: { n: number, html: Html }) {
+  NOSTRIP.delete(key);
   // the same numbers again (a refresh, or loading ahead then opening it): keep the version that may be on screen, so
   // it isn't swapped for an identical copy halfway through changing into place
   const was = STRIPS.get(key), bare = (x: { html: Html }) => String(x.html).replace(/ data-n="\d+"/, '');
@@ -136,6 +138,7 @@ function fillStrip() {
   let box = el('txsum');
   const k = box && box.dataset.k, s = k ? STRIPS.get(k) : null;
   if (!box || !k) { if (!document.querySelector('#view .daycards')) shown = null; return; }
+  if (!s && NOSTRIP.has(k)) { box.remove(); return; }      // (with it, another month's numbers dimmed in its place)
   // What it changes from: the strip on screen (or its dimmed stand-in), else the last month's strip seen
   let from = shown && shown.k !== k ? shown : null;
   if (s && box.dataset.n !== String(s.n)) {
@@ -173,10 +176,10 @@ function changeStrip(box: HTMLElement, from: Seen) {
 async function monthStrip(cur: Period, key: string) {
   const p = { start: cur.start, end: cur.end }, rs = refundsIn(cur.start, cur.end), days = daysBetween(cur.start, cur.end) + 1;
   const [inc, exp, spends] = await Promise.all([insight('/insight/income/total', p, rs), insight('/insight/expense/total', p, rs),
-    days <= 45 ? getAll('/transactions', { ...p, type: 'withdrawal' }, false, true).catch(() => null) : null, catColors()]);      // (null: no bars, rather than days with nothing spent)
+    days <= 45 ? spentRows(cur.start, cur.end, '', rs).catch(() => null) : null, catColors()]);      // (null: no bars, rather than days with nothing spent)
   const earned = sumDiff(inc), spent = sumDiff(exp), net = earned - spent;
   const byDay: Record<string, number> = {}, nDay: Record<string, number> = {};
-  arr(spends).map(normGroup).forEach(g => { const d = String(g.date).slice(0, 10); byDay[d] = (byDay[d] || 0) + g.total; nDay[d] = (nDay[d] || 0) + 1; });
+  (spends || []).forEach(s => { byDay[s.date] = (byDay[s.date] || 0) + s.amount; if (s.amount > 0) nDay[s.date] = (nDay[s.date] || 0) + 1; });
   const today = todayIso(), list = spends ? Array.from({ length: days }, (_, i) => addDays(cur.start, i)) : [];
   // Customize: each day's spending, or the month adding up day by day
   const running = pageOpt('transactions', 'bars') === 'running', cum: Record<string, number> = {};
@@ -190,7 +193,7 @@ async function monthStrip(cur: Period, key: string) {
     return d > today
       ? html`<button type="button" class="db fut" style="--v:0" aria-label="${fmt(d)}" disabled><i></i></button>`
       : html`<button type="button" class="db${d === today ? ' now' : ''}${top && v > top ? ' cut' : ''}" tabindex="${d === stop ? 0 : -1}" data-day="${
-        d}" data-onclick="App.txDay(this.dataset.day)" style="--v:${Math.min(1, (running ? cum[d] : v) / most).toFixed(3)}" data-tip="${tip}" aria-label="${
+        d}" data-onclick="App.txDay(this.dataset.day)" style="--v:${Math.min(1, Math.max(0, running ? cum[d] : v) / most).toFixed(3)}" data-tip="${tip}" aria-label="${
         label}"><i></i></button>`;
   }));
   return { n: ++stripN, html: html`<section class="panel txsum" id="txsum" data-selfmorph data-k="${key}" data-n="${

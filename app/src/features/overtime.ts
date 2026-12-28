@@ -4,7 +4,7 @@ import { barAttrs } from '../core/barshape';
 import { SERIES, catColor } from '../core/feed';
 import { ICON_X } from '../core/dom';
 import { t as tr } from '../core/spanish';
-import { absDiff, arr, el, money0, monthOf, monthRange, noneHref, parseIso, shortMoney, sumDiff, todayIso, txHref } from '../core/base';
+import { rowSum, arr, el, money0, monthOf, monthRange, noneHref, parseIso, shortMoney, sumDiff, todayIso, txHref } from '../core/base';
 import { insight, refundsIn } from './refunds';
 import { barChart, niceMax, smoothPath, twoLines } from './charts';
 import { pageOpt } from './pageopts';
@@ -32,8 +32,8 @@ export async function overData(months: Span[], refunds = refundsIn): Promise<Ove
       const it = items.get(key) || { name, v: months.map(() => 0) };
       it.v[i] += v; items.set(key, it);     // (a row per currency, so they add up)
     };
-    arr(cats).forEach(x => put('c:' + x.id, x.name, absDiff(x)));
-    arr(tags).forEach(x => put('t:' + x.id, x.name, absDiff(x)));
+    arr(cats).forEach(x => put('c:' + x.id, x.name, rowSum(x)));
+    arr(tags).forEach(x => put('t:' + x.id, x.name, rowSum(x)));
     put('c:0', 'Uncategorized', sumDiff(none));
   }));
   return { months, items };
@@ -64,7 +64,7 @@ function compareChart(on: [string, Item][], line: boolean) {
   const { months } = data!, t = todayIso(), cs = colors(on), n = months.length;
   const W = innerWidth < 600 ? 360 : 640, H = innerWidth < 600 ? 220 : 260, pl = 46, pr = 8, pt = 10, base = H - 26;
   const max = niceMax(Math.max(100, ...on.flatMap(([, it]) => it.v)) / 4) * 4, slot = (W - pl - pr) / (line ? Math.max(1, n - 1) : n);
-  const x = (i: number) => line ? pl + (n < 2 ? (W - pl - pr) / 2 : slot * i) : pl + slot * i + slot / 2, y = (v: number) => pt + (base - pt) * (1 - v / max);
+  const x = (i: number) => line ? pl + (n < 2 ? (W - pl - pr) / 2 : slot * i) : pl + slot * i + slot / 2, y = (v: number) => pt + (base - pt) * (1 - Math.max(0, v) / max);
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const every = Math.max(1, Math.ceil(n / Math.floor((W - pl) / 52))), label = (i: number) => W < 600 ? months[i].label.split(' ’')[0] : months[i].label;
   const tick = (i: number) => (n - 1 - i) % every ? '' : html`<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="${line && i === n - 1 ? 'end' : line && !i ? 'start' : 'middle'}">${label(i)}</text>`;

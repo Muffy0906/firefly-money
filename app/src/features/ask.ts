@@ -1,13 +1,13 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
-import { absDiff, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
-import { type Split, catDot, keepTx, normGroup } from '../core/feed';
+import { cents, noneHref, txHref, rowSum, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
+import { type Split, catDot, normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, lists } from '../core/lists';
 import { fcHorizon, forecastModel, horizonText, shortText } from '../pages/forecast';
 import { samePoint } from '../pages/overview';
 import { compareRange, monthSpan } from '../pages/reports';
-import { insight } from './refunds';
+import { insight, laterIn } from './refunds';
 import { netWorthOn } from './networth';
 import { t } from '../core/spanish';
 import { said } from '../core/ui';
@@ -141,9 +141,13 @@ const row = (name: Html | string, value: Html | string, href?: string) => href
   : html`<div class="row"><span class="name">${name}</span><span class="num">${value}</span></div>`;
 const catName = (name: string) => html`${catDot(name)}${name}`;
 const rangeQ = (r: Range) => 'start=' + r.start + '&end=' + r.end;
-const linkFor = (t: Target) => t.kind === 'payee' ? '#/account/' + t.id : '#/transactions?' + t.kind + '=' + t.id;
+// (with the dates the answer is about, so what it opens adds up to it)
+const linkFor = (t: Target, r?: { start: string, end: string }) => t.kind === 'payee' ? '#/account/' + t.id + (r ? '?start=' + r.start + '&end=' + r.end : '') : txHref({ [t.kind]: t.id }, r);
+const catLink = (id: string, r: { start: string, end: string }) => id ? txHref({ category: id }, r) : noneHref('category', r);
+// What was spent by category, with what has none as a row of its own, so the rows add up to the total
+const catsIn = (p: { start: string, end: string }) => Promise.all([insight('/insight/expense/category', p), insight('/insight/expense/no-category', p)]).then(([xs, none]) => { const v = sumDiff(none); return v ? [...xs, { id: '', name: 'Uncategorized', difference: v.toFixed(2), difference_float: v } as FFInsight] : xs; });
 const INSIGHT: Record<string, string> = { category: '/insight/expense/category', payee: '/insight/expense/expense', tag: '/insight/expense/tag', budget: '/insight/expense/budget' };
-const sumOf = (res: FFInsight[], t: Target) => arr(res).filter(x => String(x.id) === t.id || x.name === t.name).reduce((s, x) => s + absDiff(x), 0);
+const sumOf = (res: FFInsight[], t: Target) => arr(res).filter(x => String(x.id) === t.id || x.name === t.name).reduce((s, x) => s + rowSum(x), 0);
 const pctText = (now: number, was: number) => was ? (now >= was ? '+' : '−') + Math.abs(Math.round((now - was) / was * 100)) + '%' : 'new';
 
 // "How much do I spend a month?" From whole months only, as this one isn't over: those of the period asked about, else the last
@@ -166,19 +170,19 @@ async function average(q: Question): Promise<Answer> {
   return { title: said(q.income ? 'You earn about {n} {each}.' : target ? 'You spend about {n} {each} on {name}.' : 'You spend about {n} {each}.', money0(sum / by), { each: t('a ' + unit), name: target?.name || '' }),
     lines: unit === 'month' && !target ? months.map((x, i) => row(x.label, money0(each[first + i]), '#/reports?start=' + x.start + '&end=' + x.end)).reverse() : [],
     how: money0(sum) + ' from ' + fmtDate(span.start) + ' to ' + fmtDate(span.end) + ', divided by ' + by + ' ' + unit + (by === 1 ? '' : 's') + '.',
-    more: target ? { label: 'See the transactions', href: linkFor(target) } : { label: 'Open the report', href: '#/reports?start=' + span.start + '&end=' + span.end } };
+    more: target ? { label: 'See the transactions', href: linkFor(target, span) } : { label: 'Open the report', href: '#/reports?start=' + span.start + '&end=' + span.end } };
 }
 async function answer(q: Question, L: Lists): Promise<Answer> {
   const r = q.range, p = { start: r.start, end: r.end };
   if (q.intent === 'spentOn' && q.target) {
     // This month is compared with the same days of last month
     const about = q.target, cur = monthRange(...nowMonth()), last = cur.start === r.start ? samePoint(cur, monthRange(nowMonth()[0], nowMonth()[1] - 1), todayIso()) : null;
-    const [now, before] = await Promise.all([insight(INSIGHT[about.kind], p), last ? insight(INSIGHT[about.kind], last).catch(() => null) : null]);
+    const [now, before, later] = await Promise.all([insight(INSIGHT[about.kind], p), last ? insight(INSIGHT[about.kind], last).catch(() => null) : null, last ? laterIn(INSIGHT[about.kind], p, todayIso()) : []]);
     const v = sumOf(now, about), b = before ? sumOf(before, about) : null;
     return { title: said('You spent {n} on {name} {period}.', money(v), { name: about.name, period: r.label }),
-      lines: b != null ? [row(t('The same days last month'), money(b) + ' (' + pctText(v, b) + ')')] : [],
-      how: 'Expenses in the ' + about.kind + ' “' + about.name + '” from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', summed by Firefly.',
-      more: { label: 'See the transactions', href: linkFor(about) } };
+      lines: b != null ? [row(t('The same days last month'), money(b) + ' (' + pctText(v - sumOf(later, about), b) + ')')] : [],
+      how: 'Expenses in the ' + about.kind + ' “' + about.name + '” from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.',
+      more: { label: 'See the transactions', href: linkFor(about, r) } };
   }
   if (q.intent === 'beyond') return { title: html`I can’t work with “${q.beyond}” yet, so I can’t answer that.`, hint: 'Try one of the examples below.',
     more: q.target ? { label: 'See the transactions', href: linkFor(q.target) } : { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
@@ -192,9 +196,9 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
       more: { label: 'Search transactions for “' + what + '”', href: '#/transactions?search=' + encodeURIComponent(what) } };
   }
   if (q.intent === 'spent' || q.intent === 'income') {
-    const kind = q.intent === 'income' ? 'income' : 'expense', [res, top] = await Promise.all([insight('/insight/' + kind + '/total', p), insight(kind === 'income' ? '/insight/income/revenue' : '/insight/expense/category', p).catch((): FFInsight[] => [])]), v = sumDiff(res);
+    const kind = q.intent === 'income' ? 'income' : 'expense', [res, top] = await Promise.all([insight('/insight/' + kind + '/total', p), (kind === 'income' ? insight('/insight/income/revenue', p) : catsIn(p)).catch((): FFInsight[] => [])]), v = sumDiff(res);
     return { title: said(kind === 'income' ? 'You earned {n} {period}.' : 'You spent {n} {period}.', money(v), { period: r.label }),
-      lines: arr(top).sort((a, b) => absDiff(b) - absDiff(a)).slice(0, 5).map(x => row(kind === 'income' ? x.name : catName(x.name), money0(absDiff(x)), kind === 'income' ? '#/account/' + x.id : '#/transactions?category=' + x.id)),
+      lines: arr(top).sort((a, b) => rowSum(b) - rowSum(a)).slice(0, 5).map(x => row(kind === 'income' ? x.name : catName(x.name), money0(rowSum(x)), kind === 'income' ? '#/account/' + x.id + '?' + rangeQ(r) : catLink(x.id, r))),
       how: 'All ' + (kind === 'income' ? 'deposits' : 'withdrawals') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '; transfers between your own accounts don’t count. Biggest ' + (kind === 'income' ? 'sources' : 'categories') + ' below.',
       more: { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
   }
@@ -203,31 +207,31 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const t = todayIso(), cmp = compareRange(r.start, r.end, 'prev')!, sofar = r.start <= t && r.end > t;
     if (sofar) { const gone = daysBetween(r.start, t); p.end = t; cmp.end = addDays(cmp.start, gone) < cmp.end ? addDays(cmp.start, gone) : cmp.end; }
     const before = cmp, n = daysBetween(p.start, p.end) + 1, againstLabel = monthSpan(r.start, r.end) ? (sofar ? 'the same days last month' : 'the month before') : 'the ' + n + ' days before';
-    const why = q.intent === 'why', [cNow, cWas, tNow, tWas] = await Promise.all([insight('/insight/expense/category', p), why ? insight('/insight/expense/category', before) : [] as FFInsight[],
+    const why = q.intent === 'why', [cNow, cWas, tNow, tWas] = await Promise.all([catsIn(p), why ? catsIn(before) : [] as FFInsight[],
       insight('/insight/expense/total', p), why ? insight('/insight/expense/total', before) : []]);
     const now = sumDiff(tNow), was = sumDiff(tWas), names = new Map<string, { id: string, now: number, was: number }>();
-    arr(cNow).forEach(x => names.set(x.name, { id: x.id, now: absDiff(x), was: 0 }));
-    arr(cWas).forEach(x => { const e = names.get(x.name) || { id: x.id, now: 0, was: 0 }; e.was = absDiff(x); names.set(x.name, e); });
+    arr(cNow).forEach(x => names.set(x.name, { id: x.id, now: rowSum(x), was: 0 }));
+    arr(cWas).forEach(x => { const e = names.get(x.name) || { id: x.id, now: 0, was: 0 }; e.was = rowSum(x); names.set(x.name, e); });
     const list = [...names.entries()].map(([name, e]) => ({ name, ...e, d: e.now - e.was }));
     if (q.intent === 'where') {
       return { title: html`You spent <strong>${money(now)}</strong> ${r.label}. Here’s where it went.`,
-        lines: list.sort((a, b) => b.now - a.now).filter(x => x.now > 0).slice(0, 8).map(x => row(catName(x.name), money0(x.now) + (now ? ' · ' + Math.round(x.now / now * 100) + '%' : ''), '#/transactions?category=' + x.id)),
+        lines: list.sort((a, b) => b.now - a.now).filter(x => x.now > 0).slice(0, 8).map(x => row(catName(x.name), money0(x.now) + (now ? ' · ' + Math.round(x.now / now * 100) + '%' : ''), catLink(x.id, r))),
         how: 'Withdrawals by category from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.', more: { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
     }
     const up = now >= was, movers = list.sort((a, b) => up ? b.d - a.d : a.d - b.d).filter(x => up ? x.d > 0 : x.d < 0).slice(0, 5);
     const title = Math.abs(now - was) < 1 ? html`You spent about the same ${r.label}${sofar ? ' so far' : ''} as ${againstLabel} (${money0(now)}).`
       : html`You spent <strong>${money0(Math.abs(now - was))} ${up ? 'more' : 'less'}</strong> ${r.label}${sofar ? ' so far' : ''} than ${againstLabel}: ${
         money0(now)} vs ${money0(was)}.${movers.length ? html` Mostly ${up ? 'from' : 'in'} ${movers.slice(0, 2).map(x => x.name).join(' and ')}.` : ''}`;
-    return { title, lines: movers.map(x => row(catName(x.name), html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'ink' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, '#/transactions?category=' + x.id)),
+    return { title, lines: movers.map(x => row(catName(x.name), html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'ink' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, catLink(x.id, r))),
       how: 'Spending by category ' + fmtDay(p.start) + ' – ' + fmtDay(p.end) + ' compared with ' + fmtDay(before.start) + ' – ' + fmtDay(before.end) + ', biggest changes first.',
       more: { label: 'Compare in Reports', href: '#/reports?' + rangeQ(r) + '&cmp=prev' } };
   }
   if (q.intent === 'biggest') {
     const of = q.target, mine = (x: Split) => !of || (of.kind === 'category' ? x.category === of.name : of.kind === 'budget' ? String(x.budget_id) === of.id : of.kind === 'tag' ? x.tags.includes(of.name) : x.destination_id === of.id);
-    const txs = (await getAll('/transactions', { type: 'withdrawal', ...p })).map(normGroup).filter(g => g.splits.some(mine)).sort((a, b) => b.total - a.total).slice(0, 5), top = txs[0], name = of?.name || '';
+    const txs = (await getAll('/transactions', { type: 'withdrawal', ...p })).map(normGroup).filter(g => g.splits.some(mine)).map(g => ({ ...g, total: cents(g.splits.filter(mine).reduce((s, x) => s + x.amount, 0)) })).sort((a, b) => b.total - a.total).slice(0, 5), top = txs[0], name = of?.name || '';
     if (!txs.length) return { title: t(of ? 'Nothing was spent on {name} {period}.' : 'Nothing was spent {period}.', { name, period: r.label }), how: 'Withdrawals from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.' };
     return { title: said(of ? 'Your biggest expense on {name} {period} was {n}: {description} on {date}.' : 'Your biggest expense {period} was {n}: {description} on {date}.', money(top.total), { name, period: r.label, description: top.title || top.splits[0].description, date: fmtDay(top.date) }),
-      lines: txs.map(keepTx).map(g => html`<button type="button" class="row link" data-onclick="App.editTx('${g.id}')"><span class="name">${g.title || g.splits[0].description} <span class="sub-s">${fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></button>`),
+      lines: txs.map(g => html`<button type="button" class="row link" data-onclick="App.editTx('${g.id}')"><span class="name">${g.title || g.splits[0].description} <span class="sub-s">${fmtDay(g.date)}</span></span><span class="num">${money(g.total)}</span></button>`),
       how: 'Every withdrawal' + (of ? ' on ' + name : '') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + ', largest first.' };
   }
   if (q.intent === 'bills' || q.intent === 'safe') {
