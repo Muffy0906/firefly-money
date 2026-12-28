@@ -4348,12 +4348,11 @@ html.theme-edit .palette-box { max-height: 100%; }
   #themeDock .te-own { gap: 16px; }
   #themeDock .te-own p { flex: 0 1 auto; min-width: 0; line-height: 1.4; }
 }
-/* the genie: the app's picture is its own layer, so the switcher stays live under it */
+/* a new theme spreads over the app's picture alone, so the switcher stays live beside it */
 html.theme-edit:is(.vt-theme, .vt-cancel) { view-transition-name: none; }
 html.theme-edit:is(.vt-theme, .vt-cancel) body { view-transition-name: te-app; }
 html.theme-edit::view-transition { pointer-events: none; }
-html.theme-edit.vt-theme::view-transition-group(te-app) { animation-duration: .66s; }
+html.theme-edit.vt-theme::view-transition-group(te-app) { animation-duration: .52s; }
 html.theme-edit.vt-theme::view-transition-old(te-app), html.theme-edit.vt-theme::view-transition-new(te-app) { animation: none; mix-blend-mode: normal; }
-html.theme-edit.vt-theme::view-transition-new(te-app) { transform-origin: 0 0; }
 html.theme-edit.vt-cancel::view-transition-group(te-app) { animation-duration: .18s; }
 @media print { #themeDock { display: none; } }

@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../app/src/core/base';
 import '../app/src/core/events';
-import { genieFrames } from '../app/src/core/themeedit';
 import { $, LSget, startApp, stopApp, until } from './support/app';
 
 const dock = () => $<HTMLElement>('themeDock'), root = document.documentElement;
@@ -38,12 +37,5 @@ describe('changing the theme', () => {
   it('leaves the time-of-day theme on when nothing was picked', async () => {
     App.autoSet('on', true); App.editTheme(); App.saveTheme(); expect(LSget('autoTheme').on).toBe(true);
     await gone(); App.editTheme(); App.tryTheme('nord'); App.saveTheme(); expect(LSget('autoTheme').on).toBe(false); expect(localStorage.getItem('moneyTheme')).toBe('nord');
-  });
-  it('pours the new theme out of the swatch until it fills the frame', () => {
-    const f = genieFrames(400, 800, 100, 830), last = f[f.length - 1], size = (k: Keyframe) => /scale\((.+), (.+)\)/.exec(String(k.transform))!.slice(1).map(Number);
-    expect(size(f[0])[0]).toBeLessThan(.05); expect(String(f[0].transform)).toContain('translate(94.0px, 818.0px)');
-    expect(last.transform).toBe('translate(0.0px, 0.0px) scale(1.0000, 1.0000)');
-    expect(new Set(f.map(k => String(k.clipPath).split(',').length)).size).toBe(1);
-    f.reduce((a, b) => { expect(size(b)[0]).toBeGreaterThanOrEqual(size(a)[0]); return b; });
   });
 });

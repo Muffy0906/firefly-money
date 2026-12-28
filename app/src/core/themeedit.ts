@@ -36,36 +36,20 @@ export function setTheme(k: string, save = true) {
   if (k === currentTheme() && shownAs(k) === shownTheme()) return;
   if (save) keep(k);
   const t = vt('theme', () => wear(k)); if (!t) return;
-  // Picked from the search: the new theme grows as a circle from where you tapped
-  const x = S.lastPtr ? S.lastPtr.x : innerWidth / 2, y = S.lastPtr ? S.lastPtr.y : innerHeight / 2, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  t.ready.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  // Picked from the search: from where you tapped
+  t.ready.then(() => circle('root', innerWidth, innerHeight, S.lastPtr ? S.lastPtr.x : innerWidth / 2, S.lastPtr ? S.lastPtr.y : innerHeight / 2)).catch(() => {});
 }
-
-/* ---------- The genie: the app in its new theme pours out of the color you picked and fills the frame ----------
-   The browser holds a picture of the app before and after (a view transition). The new one starts as a sliver at the
-   swatch: its top edge races up and widens while its foot is still in the bar, so its sides curve in like a funnel, and
-   then the foot follows. Each step is a stretch of the picture plus an outline cut from it, worked out here. */
-const EASE = (t: number) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const span = (t: number, a: number, b: number) => EASE(Math.max(0, Math.min(1, (t - a) / (b - a))));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-export function genieFrames(w: number, h: number, x: number, y: number, steps = 30, rows = 14): Keyframe[] {
-  const r = 6;
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps, up = span(t, 0, .72), foot = span(t, .34, 1);
-    const top = mix(y - 2 * r, 0, up), bottom = mix(y, h, foot), left = mix(x - r, 0, up), right = mix(x + r, w, up);
-    const footL = mix(x - r, 0, foot), footR = mix(x + r, w, foot), wide = right - left;
-    const edge = (a: number, b: number) => Array.from({ length: rows + 1 }, (_n, j) => { const v = j / rows; return [(mix(a, b, v * v * (3 - 2 * v)) - left) / wide * 100, v * 100]; });
-    const line = [...edge(left, footL), ...edge(right, footR).reverse()].map(([a, b]) => `${a.toFixed(2)}% ${b.toFixed(2)}%`).join(', ');
-    return { transform: `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) scale(${(wide / w).toFixed(4)}, ${((bottom - top) / h).toFixed(4)})`, clipPath: `polygon(${line})`, opacity: Math.min(1, t * 12) };
-  });
+// The new theme shows through a circle that grows from x, y until it covers the w by h picture of the page (or of the app in its frame)
+function circle(name: string, w: number, h: number, x: number, y: number) {
+  const r = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+  root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: `::view-transition-new(${name})` });
 }
-function genie(k: string) {
+// In the switcher: from the color you picked, over the app only, so the switcher stays live
+function spread(k: string) {
   const t = vt('theme', () => wear(k)); if (!t) return;
   t.ready.then(() => {
-    const b = document.body.getBoundingClientRect(), s = b.width / document.body.offsetWidth || 1, bar = dock!.getBoundingClientRect();
-    const d = dock!.querySelector<HTMLElement>(`[data-k="${k}"]`)?.getBoundingClientRect(), x = d && d.left > bar.left && d.right < bar.right ? d.left + d.width / 2 : bar.left + bar.width / 2;
-    const y = d ? d.top + d.height / 2 : bar.top + bar.height / 2;
-    root.animate(genieFrames(b.width / s, b.height / s, (x - b.left) / s, (y - b.top) / s), { duration: 640, pseudoElement: '::view-transition-new(te-app)' });
+    const b = document.body.getBoundingClientRect(), s = b.width / document.body.offsetWidth || 1, d = (dock!.querySelector(`[data-k="${k}"]`) || dock!).getBoundingClientRect();
+    circle('te-app', b.width / s, b.height / s, (d.left + d.width / 2 - b.left) / s, (d.top + d.height / 2 - b.top) / s);
   }).catch(() => {});
 }
 
@@ -157,7 +141,7 @@ function editTheme() {
 function tryTheme(k: string) {
   if (!edit) { const was = currentTheme(); editTheme(); edit!.base = was; edit!.pick = k; wear(k); draw(); return; }
   if (k === edit.pick) return;
-  edit.pick = k; mark(k); buzz(8); center(dock!.querySelector(`[data-k="${k}"]`), false); genie(k);
+  edit.pick = k; mark(k); buzz(8); center(dock!.querySelector(`[data-k="${k}"]`), false); spread(k);
 }
 const ownChanged = (e: Edit) => OWN.filter(x => JSON.stringify(LS.get(x, null)) !== JSON.stringify(e.kept[x]));
 function saveTheme() {
