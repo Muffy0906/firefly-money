@@ -56,13 +56,13 @@ describe('Pre-release audit: contrast and labels', () => {
   };
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
   it('keeps text colours at 4.5:1 on their surface in the themes that were short', () => {
-    expect(ratio('#a85a38', '#f6f5f1')).toBeGreaterThanOrEqual(4.5);   // Calm light spend
-    expect(ratio('#4f7260', '#f6f5f1')).toBeGreaterThanOrEqual(4.5);   // Calm light good
+    expect(ratio('#a64d2a', '#f6f5f1')).toBeGreaterThanOrEqual(4.5);   // Calm light over
+    expect(ratio('#3f6b54', '#f6f5f1')).toBeGreaterThanOrEqual(4.5);   // Calm light good
     expect(ratio('#ffffff', '#6d4cf5')).toBeGreaterThanOrEqual(4.5);   // Midnight accent
-    expect(ratio('#d99278', '#2e3440')).toBeGreaterThanOrEqual(4.5);   // Nord spend
+    expect(ratio('#d99278', '#2e3440')).toBeGreaterThanOrEqual(4.5);   // Nord over
     expect(ratio('#ff5c95', '#2a2a30')).toBeGreaterThanOrEqual(4.5);   // Carbon spend
     expect(ratio('#ffffff', '#c9431d')).toBeGreaterThanOrEqual(4.5);   // Frosted accent
-    for (const c of ['#a85a38', '#4f7260', '#6d4cf5', '#d99278', '#ff5c95', '#c9431d', '#4b4037']) expect(css).toContain(c);
+    for (const c of ['#a64d2a', '#3f6b54', '#6d4cf5', '#d99278', '#ff5c95', '#c9431d', '#4b4037']) expect(css).toContain(c);
   });
   it('labels every Forecast field for screen readers', () => {
     const src = readFileSync('app/src/pages/forecast.ts', 'utf8');

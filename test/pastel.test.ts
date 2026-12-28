@@ -24,12 +24,12 @@ describe('Pastel themes', () => {
     expect(modeOf('frosted')).toBe('frosted');
   });
   it('uses the agreed page, card and accent colours', () => {
-    const want: Record<string, string[]> = { sakura: ['#fff5f7', '#e8a0b4'], mint: ['#f2fbf6', '#8fd3b0'], lavender: ['#f6f3fd', '#b7a6e8'], peach: ['#fff6ef', '#f4b393'], sky: ['#f1f7fd', '#9cc6ee'], butter: ['#fbfaee', '#a9c7a0'] };
+    const want: Record<string, string[]> = { sakura: ['#fff5f7', '#a04b67'], mint: ['#f2fbf6', '#2f7a57'], lavender: ['#f6f3fd', '#6a55b5'], peach: ['#fff6ef', '#a44e27'], sky: ['#f1f7fd', '#2f6da6'], butter: ['#fbfaee', '#4e7044'] };
     for (const k of PASTEL) {
       const b = block(k);
       expect(v(b, 'bg')).toBe(want[k][0]);
       expect(v(b, 'panel')).toBe('#ffffff');
-      expect(v(b, 'income')).toBe(want[k][1]);
+      expect(v(b, 'accent')).toBe(want[k][1]);
     }
   });
   it('keeps text, buttons and amounts at 4.5:1 on the page, the cards and the tinted rows', () => {
@@ -51,7 +51,7 @@ describe('Spatial glass theme', () => {
   });
   it('keeps text, muted text and the accent at 4.5:1 on the page and on the brightest card glass', () => {
     for (const surface of [v(b, 'bg'), '#444e5c']) {
-      for (const c of ['text', 'muted', 'accent', 'good', 'alarm', 'warn']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
+      for (const c of ['text', 'muted', 'accent', 'good-t', 'alarm-t', 'warn-t']) expect(ratio(v(b, c), surface), c + ' on ' + surface).toBeGreaterThanOrEqual(4.5);
     }
     expect(ratio(v(b, 'on-accent'), v(b, 'accent'))).toBeGreaterThanOrEqual(4.5);
   });

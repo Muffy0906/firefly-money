@@ -2,7 +2,8 @@ import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
 import { absDiff, App, arr, fmtD, fmtDate, fmtDay, fmtNum, isoDate, money, money0, parseIso, sumDiff, todayIso } from '../core/base';
 import { head, toast } from '../core/dom';
-import { nameAvatar, normGroup } from '../core/feed';
+import { catColor, nameAvatar, normGroup } from '../core/feed';
+import { catColors } from '../features/catcolors';
 import { buzz } from '../core/haptics';
 import { addDays, daysBetween } from '../core/helpers';
 import { isAsset, isLiab, lists, normAccount } from '../core/lists';
@@ -71,7 +72,7 @@ VIEWS.year = async (r, paint) => {
     insight('/insight/expense/category', p, rs), insight('/insight/expense/no-category', p, rs),
     getAll('/transactions', { start, end, type: 'withdrawal' }),
     Promise.all(months.map(m => insight('/insight/expense/total', m, rs).then(sumDiff))),
-    netOn(addDays(start, -1)).catch(() => null), netOn(end).catch(() => null),      // (without these there is no net worth card)
+    netOn(addDays(start, -1)).catch(() => null), netOn(end).catch(() => null), catColors(),      // (without these there is no net worth card)
   ]);
   const earned = sumDiff(inc), spent = sumDiff(exp), kept = earned - spent;
   // Purchases only: cash taken out still counts in what you spent, but isn't a purchase, a place or a day you bought something
@@ -119,7 +120,7 @@ VIEWS.year = async (r, paint) => {
           Math.round(c0.v / spent * 100)}% of everything you spent</p>`)
         }${
         line(2, html`<div class="st-bars">${
-          htmlList(catRows.slice(0, 5).map((c, i) => html`<div class="st-bar" data-ctx="category:${c.name}" style="--w:${(c.v / max * 100).toFixed(1)}%;--j:${i}"><span>${
+          htmlList(catRows.slice(0, 5).map((c, i) => html`<div class="st-bar" data-ctx="category:${c.name}" style="--w:${(c.v / max * 100).toFixed(1)}%;--j:${i};--cat:${catColor(c.name)}"><span>${
             c.name}</span><b class="num">${money0(c.v)}</b></div>`))
           }</div>`)
         }`));

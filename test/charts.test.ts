@@ -96,7 +96,7 @@ describe('legend swatches match the plotted series', () => {
     const t = twoLines([{ label: 'a', a: 1, b: 2 }, { label: 'b', a: 2, b: 3 }] as never, ['A', 'B'], ['#111', '#222'], 'x');
     expect(String(t)).toContain('class="lg-ln" style="--c:#111;--w:2.6px"'); expect(String(t)).toContain('class="lg-ln" style="--c:#222;--w:2.2px"');
     const p = String(paceChart([1, 2, 3], [1, 2, 3], 30, ['This', 'Last']));
-    expect(p).toContain('--c:var(--accent);--w:2.6px'); expect(p).toContain('--c:var(--muted);--w:2px;--o:.7');
+    expect(p).toContain('--c:var(--accent);--w:2.6px'); expect(p).toContain('--c:var(--muted);--w:2px;--o:.5');
   });
 });
 

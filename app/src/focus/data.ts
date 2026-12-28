@@ -1,7 +1,8 @@
 import { html } from '../core/html';
 import { getAll } from '../core/api';
 import { absDiff, arr, fmtD, fmtDate, fmtDay, isoDate, money0, sumDiff, todayIso, txHref } from '../core/base';
-import { normGroup } from '../core/feed';
+import { catColor, normGroup } from '../core/feed';
+import { catColors } from '../features/catcolors';
 import { addDays, daysBetween } from '../core/helpers';
 import { t } from '../core/spanish';
 import { insight, lessRefundTx, type Refund, refundsIn } from '../features/refunds';
@@ -52,7 +53,7 @@ export const dayPoints = (sum: number[], x: Span, tip: (day: string, v: number, 
   sum.map((v, i) => { const d = addDays(x.start, i); return { label: '', v, tip: tip(d, v, i), go: txHref({ type: 'withdrawal' }, { start: d, end: d }) }; });
 
 /* ---------- What it went on ---------- */
-export type Share = { name: string, id: string, v: number, was: number };
+export type Share = { name: string, id: string, v: number, was: number, color?: string };     // color: a category's own
 // Which names to add it up by, and where what has none is counted
 export type By = { path: string, none?: string };
 export const BY_CAT: By = { path: '/insight/expense/category', none: '/insight/expense/no-category' }, BY_PAYEE: By = { path: '/insight/expense/expense' }, BY_SOURCE: By = { path: '/insight/income/revenue' };
@@ -66,12 +67,13 @@ export async function sharesIn(x: Span, was: Span[], rs?: Promise<Refund[]>, by:
   put(now[0], 'v'); then.forEach(p => put(p[0], 'was', used));
   const un = sumDiff(now[1]), unWas = then.reduce((s, p) => s + sumDiff(p[1]), none) / used;
   if (un || unWas) m.set('', { name: t('Uncategorized'), id: '', v: un, was: unWas });
+  if (by === BY_CAT) { await catColors(); m.forEach(c => { c.color = catColor(c.id ? c.name : 'Uncategorized'); }); }
   return [...m.values()].sort((a, b) => b.v - a.v);
 }
 // They are listed with a bar against the biggest and, when it moved, by how much
 export const shareRows = (xs: Share[], href: (x: Share) => string, o: { upBad?: boolean, still?: boolean, most?: number } = {}): Row[] => {
   const most = o.most || Math.max(1, ...xs.map(x => x.v));
-  return xs.map(x => ({ name: x.name, value: money0(x.v), note: o.still ? '' : moved(x.v, x.was, o.upBad), pct: x.v / most * 100, href: href(x) }));
+  return xs.map(x => ({ name: x.name, value: money0(x.v), note: o.still ? '' : moved(x.v, x.was, o.upBad), pct: x.v / most * 100, href: href(x), color: x.color }));
 };
 export const catHref = (r: Span | null) => (x: Share) => x.id ? txHref({ category: x.id }, r || undefined) : '#/review';
 // "↑ $120 vs. usual": how far a number is from what it is set against, in as few words as a narrow column holds
@@ -82,7 +84,7 @@ export const moved = (v: number, was: number, upBad = true) => was && Math.abs(v
 // The names that moved the most against before, each with how much and what it was
 export const changeRows = (xs: Share[], href: (x: Share) => string, before: string): Row[] =>
   xs.filter(c => Math.abs(c.v - c.was) >= Math.max(15, c.was * .1)).sort((a, b) => Math.abs(b.v - b.was) - Math.abs(a.v - a.was)).slice(0, 5)
-    .map(c => ({ name: c.name, sub: money0(c.v) + ' · ' + (c.was >= 1 ? before + money0(c.was) : 'New'), value: html`${arrow(c.v > c.was, c.v > c.was)}${money0(Math.abs(c.v - c.was))}`, href: href(c) }));
+    .map(c => ({ name: c.name, sub: money0(c.v) + ' · ' + (c.was >= 1 ? before + money0(c.was) : 'New'), value: html`${arrow(c.v > c.was, c.v > c.was)}${money0(Math.abs(c.v - c.was))}`, href: href(c), color: c.color }));
 
 /* ---------- Words ---------- */
 // A month still to come has nothing to show yet

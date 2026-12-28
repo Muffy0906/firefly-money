@@ -144,16 +144,19 @@ export function avatarHtml(g: Group, cls = '') {
 export const nameAvatar = (name: string, cls = '') => html`<span class="av ${cls}" style="--h:${hueOf(name)}" aria-hidden="true">${monogram(name)}${logoImg(name)}</span>`;
 
 /* ---------- Category colours ---------- */
-// Colors for the parts of a whole (a donut's slices and their legend), from the theme so they suit every theme
-// (not --text or --good: some themes' accent is the text color or the same green)
-export const SERIES = ['var(--accent)', 'var(--s2)', 'var(--warn)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--muted)'];
-// A category is the same colour in every month and on every page: its place in the saved order (features/catcolors.ts) says
-// which. The first six are the theme's own; the ones after them step around the colour wheel, so neighbours are never alike
+// The colours for things drawn side by side (a donut's slices, categories compared), the most different ones first. Each keeps its hue
+// in every theme and in light and dark, and none is the accent, green or red of anything else (--s1 to --s24 in money.css)
+export const SERIES = Array.from({ length: 24 }, (_, i) => 'var(--s' + (i + 1) + ')');
+// A category is the same colour in every month and on every page: its place in the saved order (features/catcolors.ts) says which.
+// Past the 24th they start again, deeper (paler in the dark). Without an order yet, the name picks one
 export function catColor(name: string) {
   if (!name) return '';
-  const i = (LS.get('catOrder', []) as string[]).indexOf(name), hue = i < 0 ? hueOf(name) : Math.round((130 + (i - 6) * 137.5) % 360);
-  return i >= 0 && i < 6 ? SERIES[i] : 'hsl(' + hue + ' 50% 55%)';
+  const i = (LS.get('catOrder', []) as string[]).indexOf(name), n = SERIES.length;
+  if (i < 0) return SERIES[hueOf(name) % n];
+  return i < n ? SERIES[i] : 'color-mix(in oklab, ' + SERIES[i % n] + ', var(--text) ' + Math.min(70, 35 * Math.floor(i / n)) + '%)';
 }
+// The dot that goes before a category's name where nothing else there has its colour
+export const catDot = (name: string) => name ? html`<i class="cat-dot" style="--cat:${catColor(name)}" aria-hidden="true"></i>` : '';
 
 /* ---------- Day labels for the grouped feed ---------- */
 export function dayLabel(iso: string) {

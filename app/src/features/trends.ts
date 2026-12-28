@@ -145,7 +145,7 @@ export function rhythm(txs: TTx[], months: TMonth[], fixed = fixedPayees(txs, mo
 
 /* ---------- Drawing ---------- */
 const niceMax = (v: number) => { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
-export const CREEP_COLORS = ['var(--income)', 'var(--s2)', 'var(--spend)'];
+export const CREEP_COLORS = ['var(--income)', 'var(--s6)', 'var(--spend)'];
 // Income, fixed and everyday spending by month as three lines (the same drawing and text rules as the other line charts)
 export function creepChart(rows: CreepRow[], label: string) {
   const W = innerWidth < 600 ? 360 : 640, H = innerWidth < 600 ? 220 : 280, pl = 46, pr = 8, pt = 10, pb = 26, n = rows.length, base = H - pb;
@@ -179,7 +179,7 @@ export function creepCard(c: Creep, rows: CreepRow[]): Html {
     c.enough ? foldOnPhone('trCreep', html`${creepChart(rows, 'Income, fixed bills and everyday spending over the last 12 months')}${stats}`) : ''}</section>`;
 }
 export function yoyCard(y: Yoy): Html {
-  const chg = y.enough ? changeBars(y.rows.map(r => ({ ...r, ctx: 'category:' + r.name })), 6) : '';
+  const chg = y.enough ? changeBars(y.rows.map(r => ({ ...r, ctx: 'category:' + r.name })), 6, true) : '';
   return html`<section class="panel tr-card">${panelHead('Year over year', y.title)}${verdict(y.head, y.tone, y.text)}${
     y.enough ? foldOnPhone('trYoy',
       html`<div class="tr-vs"><span class="num">${money0(y.now)}</span><span class="sub-s">vs. ${money0(y.prev)} a year ago</span></div>${

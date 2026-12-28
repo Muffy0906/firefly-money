@@ -155,7 +155,7 @@ VIEWS.budgets = async (r, paint) => {
           pct > 100 ? html`<span class="up">${money0(b.spent - b.lim!.amount)} over</span>` : money0(b.lim!.amount - b.spent) + ' left'}</span></a>`;
       }))
       }</div>`
-    : pairBars(set.map(b => ({ label: b.name, tip: b.name, a: b.lim!.amount, b: b.spent, go: '#/transactions?budget=' + b.id })), ['Budgeted', 'Spent'], ['color-mix(in srgb, var(--muted) 40%, transparent)', 'var(--spend)'], 'Each budget’s amount and what was spent')}</section>`;
+    : pairBars(set.map(b => ({ label: b.name, tip: b.name, a: b.lim!.amount, b: b.spent, go: '#/transactions?budget=' + b.id })), ['Budgeted', 'Spent'], ['color-mix(in srgb, var(--muted) 30%, transparent)', 'var(--spend)'], 'Each budget’s amount and what was spent')}</section>`;
   // left of what's planned: spending in a budget with no amount isn't taken off it
   const totLim = visible.reduce((s, b) => s + (b.lim ? b.lim.amount : 0), 0), totSpent = visible.reduce((s, b) => s + b.spent, 0), unb = sumDiff(noBudget),
     left = totLim - visible.reduce((s, b) => s + (b.lim && b.lim.amount ? b.spent : 0), 0);

@@ -5,7 +5,7 @@ import { busy, showLogin, withAuth } from '../core/auth';
 import { App, S, absDiff, arr, el, money, money0, monthRange, todayIso, type Period, viewPeriod, viewYM, txHref } from '../core/base';
 import { closeDrawer, confirmBox, formError, head, ICON_EDIT, monthNav, openDrawer, toast, emptyState } from '../core/dom';
 import { daysBetween } from '../core/helpers';
-import { catColor } from '../core/feed';
+import { catColor, catDot } from '../core/feed';
 import { invalidate, lists } from '../core/lists';
 import { VIEWS, route } from '../core/router';
 import { catColors, renameCat } from '../features/catcolors';
@@ -25,7 +25,7 @@ VIEWS.categories = async (r, paint) => {
   const spNowP = insight('/insight/expense/category', p(cur)), kind = pageOpt('categories', 'chart'), named = (res: FFInsight[]) => { const v = Object.fromEntries(arr(res).map(x => [String(x.id), absDiff(x)])); return L.categories.map(x => ({ name: x.name, v: v[x.id] || 0 })); };
   const parts = {
     spNow: spNowP, spPrev: (all ? [] : insight('/insight/expense/category', part ? samePoint(cur, prev, t0) : p(prev))) as Promise<FFInsight[]>,
-    inNow: insight('/insight/income/category', p(cur)).catch(() => null), colors: kind === 'donut' || kind === 'bars' ? catColors() : Promise.resolve(),
+    inNow: insight('/insight/income/category', p(cur)).catch(() => null), colors: catColors(),
     // (the donut's outer ring: loading a month ahead leaves it out)
     tags: (kind === 'donut' && !r.at ? spNowP.then(x => categoryTagBreakdown(cur.start, cur.end, named(x))).catch(() => new Map()) : new Map()) as Promise<Map<string, Map<string, number>>>,
   };
@@ -41,7 +41,7 @@ VIEWS.categories = async (r, paint) => {
   const href = (x: { id: string }) => '#/transactions?category=' + x.id;
   const tagTotals = tagsIn || new Map<string, Map<string, number>>();
   const spentAll = cats.reduce((t, x) => t + x.now, 0);
-  const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : !spPrev ? waitBox(220) : changeBars(cats.map(x => ({ name: x.name, now: x.now, prev: x.prev, href: href(x) }))))
+  const pic = kind === 'none' ? '' : kind === 'change' ? (all ? '' : !spPrev ? waitBox(220) : changeBars(cats.map(x => ({ name: x.name, now: x.now, prev: x.prev, href: href(x) })), 8, true))
     : shareChart(cats.map(x => ({ name: x.name, v: x.now, color: catColor(x.name), href: href(x), sub: money0(x.now),
         children: [...(tagTotals.get(x.name) || new Map())].map(([name, v]) => ({ name, v })) })),
       html`<span class="eyebrow">Spent</span><strong class="num">${money0(spentAll)}</strong>`, 'Spending by category',
@@ -56,7 +56,7 @@ VIEWS.categories = async (r, paint) => {
       pic || html`${emptyNote(html`${kind === 'change' ? 'Nothing changed.' : 'Nothing spent.'}`)}`}</section>`;
   const rows = htmlList(listed.map(x => {
     const d = x.now - x.prev;
-    return html`<tr><td><a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${
+    return html`<tr><td>${catDot(x.name)}<a class="desc" href="#/transactions?category=${x.id}" style="text-decoration:none">${x.name}</a></td><td class="amt">${
       x.now ? money(x.now) : html`<span class="neutral">—</span>`}</td>${
       !cmp ? '' : html`<td class="r hide-s sub-s">${
         !spPrev ? waitNum(80)

@@ -3,7 +3,7 @@ import { barAttrs } from '../core/barshape';
 import { activityTrends, weekdayTrends } from './agtrends';
 import { getAll } from '../core/api';
 import { absDiff, App, fmtD, fmtDate, fmtDay, isoDate, leadDays, money, money0, parseIso, type Period, shortMoney, todayIso, txHref, weekOrder } from '../core/base';
-import { SERIES, normGroup, signed, type Group } from '../core/feed';
+import { SERIES, catColor, catDot, normGroup, signed, type Group } from '../core/feed';
 import { addDays, LS, daysBetween } from '../core/helpers';
 import type { Account } from '../core/lists';
 import { panelHead } from '../core/ui';
@@ -208,12 +208,12 @@ export function paceChart(days: number[], before: number[], dim: number, label: 
     }" role="img" aria-label="Spending this month against last month"><defs><linearGradient id="lg-pace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><g class="grid">${
     grid}</g>${
     lb ? html`<path class="draw" pathLength="1" d="${
-      lb}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="1" stroke-linecap="round" opacity=".7"/>` : ''
+      lb}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="1" stroke-linecap="round" opacity=".5"/>` : ''
     }${
     area ? html`<path class="area" d="${area}" fill="url(#lg-pace)" style="color:var(--accent)"/>` : ''}${
     la ? html`<path class="draw late" pathLength="1" d="${la}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>` : ''}${dot}${
     ticks}${hits}</svg><div class="legend"><span><i class="lg-ln" style="--c:var(--accent);--w:2.6px"></i>${
-    label[0]}</span><span><i class="lg-ln" style="--c:var(--muted);--w:2px;--o:.7"></i>${label[1]}</span></div>`;
+    label[0]}</span><span><i class="lg-ln" style="--c:var(--muted);--w:2px;--o:.5"></i>${label[1]}</span></div>`;
 }
 
 /* ---------- Bars: one value a month (the savings rate), below the line when negative ---------- */
@@ -247,12 +247,11 @@ export function pairBars(pts: (LinePoint & { tip?: string })[], names: [string, 
   const grid = htmlList([0, 1, 2, 3, 4].map(k => { const v = max * k / 4, yy = y(v).toFixed(1); return html`<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" class="ax-amt">${shortMoney(v)}</text>`; }));
   const bars = htmlList(pts.map((p, i) => {
     const cx = pl + slot * i + slot / 2, gap = Math.min(3, bw / 4),
-      bar = (v: number, x: number, c: string, j: number) => html`<path class="bar" style="--j:${i}" ${barAttrs(x, y(v), bw, Math.max(v > 0 ? 1.5 : 0, base - y(v)))} fill="${c}"${
-        j ? raw(' opacity=".85"') : ''}/>`;
+      bar = (v: number, x: number, c: string) => html`<path class="bar" style="--j:${i}" ${barAttrs(x, y(v), bw, Math.max(v > 0 ? 1.5 : 0, base - y(v)))} fill="${c}"/>`;
     const lab = p.label.length > 10 ? p.label.slice(0, 9) + '…' : p.label;
     return html`<g data-tip="${(p.tip || p.label) + '\n' + names[0] + ' ' + money0(p.a) + '\n' + names[1] + ' ' + money0(p.b)}"${
       p.go ? html` data-go="${p.go}"` : ''}><rect x="${(pl + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${base}" fill="transparent"/>${
-      bar(p.a, cx - bw - gap, colors[0], 0)}${bar(p.b, cx + gap, colors[1], 1)}${
+      bar(p.a, cx - bw - gap, colors[0])}${bar(p.b, cx + gap, colors[1])}${
       i % every ? '' : html`<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${lab}</text>`}</g>`;
   }));
   return html`<svg class="lines pairbars" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${
@@ -301,7 +300,7 @@ export function budgetPaceChart(now: number[], usual: number[], limit: number, l
     }"/>`));
   return html`<svg class="lines bpace" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><g class="grid">${grid}</g>${
     limit ? html`<line class="lim" x1="${pl}" x2="${W - pr}" y1="${y(limit).toFixed(1)}" y2="${y(limit).toFixed(1)}"/>` : ''}${
-    lu ? html`<path d="${lu}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8"/>` : ''}${
+    lu ? html`<path d="${lu}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" opacity=".6"/>` : ''}${
     ahead && i >= 0 ? html`<line class="ahead" x1="${x(i).toFixed(1)}" y1="${y(now[i]).toFixed(1)}" x2="${x(n - 1).toFixed(1)}" y2="${
       y(ahead).toFixed(1)}"/>` : ''
     }${
@@ -310,15 +309,16 @@ export function budgetPaceChart(now: number[], usual: number[], limit: number, l
 }
 
 /* ---------- Change bars: how much each part moved against before, out from a middle line (less to the left) ---------- */
+// dots: the rows are categories, each with the dot of its colour
 export type Change = { name: string, now: number, prev: number, href?: string, ctx?: string };      // ctx: see features/menuitems.ts
-export function changeBars(rows: Change[], limit = 8) {
+export function changeBars(rows: Change[], limit = 8, dots = false) {
   const moved = rows.map(r => ({ ...r, d: r.now - r.prev })).filter(r => Math.abs(r.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, limit);
   if (!moved.length) return '';
   const most = Math.max(...moved.map(r => Math.abs(r.d)));
   return html`<div class="chg">${
     htmlList(moved.map(r => html`<div class="chg-row" data-tip="${r.name + '\nNow ' + money0(r.now) + '\nBefore ' + money0(r.prev)}"${
       r.href ? html` data-go="${r.href}"` : ''}${r.ctx ? html` data-ctx="${r.ctx}"` : ''}><span class="name">${
-      r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}</span><span class="chg-bar"><i class="${r.d > 0 ? 'chg-up' : 'chg-dn'}" style="width:${
+      dots ? catDot(r.name) : ''}${r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name}</span><span class="chg-bar"><i class="${r.d > 0 ? 'chg-up' : 'chg-dn'}" style="width:${
       (Math.abs(r.d) / most * 50).toFixed(1)}%"></i></span><span class="num ${r.d > 0 ? 'ink' : 'down'}">${
       r.d > 0 ? '+' : '−'}${money0(Math.abs(r.d))}</span></div>`))
     }</div><div class="legend"><span><i style="background:var(--good)"></i>Less than before</span><span><i style="background:var(--spend)"></i>More than before</span></div>`;
@@ -507,14 +507,14 @@ function heatmapPanel(cur: Period, groups: Group[]) {
 // The chart is laid out at the width it is shown at (one SVG unit = one pixel), so the labels keep their real
 // font size and spacing instead of being scaled up on a wide screen or down on a phone. On a narrow card (a phone)
 // the bars sit at the edges and the labels go inside, over the bands, so the chart gets the card's whole width.
-type FlowNode = { name: string, v: number, id?: string, kind?: string };
+type FlowNode = { name: string, v: number, id?: string, kind?: string, cat?: string };     // cat: a category's name, for its colour
 type LaidNode = FlowNode & { h: number, slot: number, x: number, y: number, ly: number };
 type Flow = { left: FlowNode[], right: FlowNode[], inc: number, spend: number };
 function sankeyPanel(sources: FFInsight[], income: number, cats: { name: string, amt: number, id?: string }[], cur: Period) {
   let left: FlowNode[] = sources.map(x => ({ name: x.name, v: absDiff(x), id: x.id ? String(x.id) : undefined })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   if (!left.length && income > 0) left = [{ name: 'Income', v: income }];
   if (left.length > 4) { const rest = left.slice(3); left = left.slice(0, 3); left.push({ name: rest.length + ' other sources', v: rest.reduce((s, x) => s + x.v, 0) }); }
-  let right: FlowNode[] = cats.map(c => ({ name: c.name, v: c.amt, id: c.id })).sort((a, b) => b.v - a.v);
+  let right: FlowNode[] = cats.map(c => ({ name: c.name, v: c.amt, id: c.id, cat: c.name })).sort((a, b) => b.v - a.v);
   if (right.length > 7) { const rest = right.slice(6); right = right.slice(0, 6); right.push({ name: rest.length + ' other categories', v: rest.reduce((s, x) => s + x.v, 0) }); }
   const inc = left.reduce((s, x) => s + x.v, 0), spend = right.reduce((s, x) => s + x.v, 0);
   if (!inc && !spend) return '';
@@ -581,7 +581,7 @@ function sankeySvg(d: Flow, W: number, fill = 0, minRows = 0) {
   const xl = ox + LW, xm = W / 2 - NW / 2, xr = ox + CW - LW - NW;
   stack(left, xl); stack(right, xr);
   const mh = total * k, my = (H - mh) / 2;
-  const col = (n: LaidNode) => ({ in: 'var(--income)', save: 'var(--warn)', out: 'var(--spend)', kept: 'var(--good)' } as Record<string, string>)[n.kind!];
+  const col = (n: LaidNode) => n.cat ? catColor(n.cat) : ({ in: 'var(--income)', save: 'var(--warn)', out: 'var(--muted)', kept: 'var(--good)' } as Record<string, string>)[n.kind!];
   const band = (x0: number, y0: number, x1: number, y1: number, h: number) => {
     const c = (x0 + x1) / 2;
     return 'M' + x0 + ',' + y0 + 'C' + c + ',' + y0 + ' ' + c + ',' + y1 + ' ' + x1 + ',' + y1 + 'L' + x1 + ',' + (y1 + h) + 'C' + c + ',' + (y1 + h) + ' ' + c

@@ -7,7 +7,7 @@ import { paceForecast } from '../features/projections';
 import { monthEnd } from '../features/predict';
 import { ALL_START, App, S, absDiff, arr, el, fmtDate, fmtDay, isoDate, money, money0, monthRange, noneHref, nowMonth, num, sumDiff, todayIso, txHref, type Period, viewPeriod, viewYM, spentSum } from '../core/base';
 import { head, monthNav, toast } from '../core/dom';
-import { type Group, acctAmt, catColor, normGroup, txRows } from '../core/feed';
+import { type Group, acctAmt, catColor, catDot, normGroup, txRows } from '../core/feed';
 import { LS, addDays, budgetAlert, daysBetween } from '../core/helpers';
 import { type Account, billsWindow, isAsset, isCard, isLiab } from '../core/lists';
 import { finish, places, resettle } from '../core/motion';
@@ -125,7 +125,7 @@ VIEWS[''] = async (r, paint) => {
     })() : none,
     // Repeating charges come from the past year's spending (from Firefly only, a note when it can't be reached)
     subAudit: on('subs') ? subCharges().then(cs => auditSubs(cs, t0, dismissedSubs())).catch(() => null) : none,
-    colors: on('spending', 'recent') ? catColors().then(() => true) : none,
+    colors: on('spending', 'recent', 'flow', 'trends') ? catColors().then(() => true) : none,
     // The scorecard works from the last 12 months and shows nothing when Firefly is down
     scoreData: scorecardShown() ? loadScore() : none,
     // Habits work from the last 13 weeks of purchases, whatever month is showing (from Firefly only, nothing when it is down)
@@ -174,7 +174,7 @@ VIEWS[''] = async (r, paint) => {
       ['cards', balancesPanel('Credit cards', 'Current balances owed', cardsShown, a => Math.max(0, -a.balance), true, tileOpt('cards', 'sparks') ? sparks : {})],
       ['loans', loansShown.length ? wait('loans', prog) ?? loansPanel(loansShown, prog) : loansPanel(loansShown, {})], ['bills', wait('bills', bills) ?? billsMini(arr(bills), tileOpt('bills', 'days'), 4)],
       ['heatmap', monthOnly ? idle('heatmap') : wait('heatmap', dayTx) ?? App.heatmapPanel(cur, dayTx!.map(normGroup))],
-      ['flow', future ? idle('flow') : wait('flow', incomeSrc, trend, allTot, ...catsIn) ?? App.sankeyPanel(arr(incomeSrc), last.income, [...cats.values()].filter(c => c.amt > 0), cur)],
+      ['flow', future ? idle('flow') : wait('flow', incomeSrc, trend, allTot, ...catsIn, colors) ?? App.sankeyPanel(arr(incomeSrc), last.income, [...cats.values()].filter(c => c.amt > 0), cur)],
       ['payees', wait('payees', payNow, payPrev) ?? payeesPanel(arr(payNow), arr(payPrev), future, all, tileOpt('payees', 'count'), tileOpt('payees', 'compare'))],
       ['income', future ? idle('income') : wait('income', incomeSrc) ?? incomePanel(arr(incomeSrc), all)],
       ['goals', !tileOn('goals') ? 'off' : wait('goals', piggies) ?? goalsPanel(piggies, tileOpt('goals', 'done'))],     // (empty without its data, so offered as is)
@@ -188,7 +188,7 @@ VIEWS[''] = async (r, paint) => {
       // (one just added in Customize has no score to draw yet: it is asked for next)
       ['scorecard', scoreCard('scorecard', scoreData !== undefined && asked.has('scorecard'), () => scorecardTile(scoreData as Score | null))],
       ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, scoreData !== undefined && asked.has(k), () => scoreTile(g, scoreData as Score | null))]),
-      ['trends', wait('trends', monthCats, monthCatsBy) ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months, underWay ? monthCatsBy! : null)],
+      ['trends', wait('trends', monthCats, monthCatsBy, colors) ?? trendsPanel(months.map(mo => mo.short), monthCats || [], months, underWay ? monthCatsBy! : null)],
     ];
     // off: not drawn, only offered under Add cards; a card that was off when the data was asked for waits for its own
     W.forEach(w => { if (w[1]) { if (!tileOn(w[0])) w[1] = 'off'; else if (!asked.has(w[0])) w[1] = skeletonPanel(w[0]); } });
@@ -544,7 +544,7 @@ function trendsPanel(labels: string[], months: (FFInsight[] | null)[], ranges: P
   const rows = htmlList(top.map(r => {
     const now = r.v[r.v.length - 1], usual = r.usual >= .5 ? r.usual : 0, d = usual ? (now - usual) / usual * 100 : now >= 1 ? 100 : 0;      // (no usual yet: most of it comes later in the month)
     const name = r.id ? html`<a href="#/transactions?category=${r.id}" style="text-decoration:none">${r.name}</a>` : r.name;
-    return html`<div class="trend-row"><span class="name">${name}<span class="sub-s">${
+    return html`<div class="trend-row" style="--cat:${catColor(r.name)}"><span class="name">${catDot(r.name)}${name}<span class="sub-s">${
       usual || r.v.slice(0, -1).some(x => x) ? html`<span class="${Math.abs(d) < 5 ? 'neutral' : d > 0 ? 'ink' : 'down'}">${
         Math.abs(d) < 5 ? t('about usual') : !usual ? t('more than usual')
           : t('{percentage}% {direction} usual', { percentage: Math.round(Math.abs(d)), direction: t(d > 0 ? 'above' : 'below') })

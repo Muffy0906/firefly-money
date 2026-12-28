@@ -71,6 +71,7 @@ describe('the Focus mode switch', () => {
   });
   it('keeps nothing of its own but the switch and whether its menu is folded', async () => {
     for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
+    await open('categories');      // (the first page with categories works out their colours, in either mode)
     const before = settings();
     await App.focusMode(true); expect(root.classList.contains('side-mini')).toBe(true);
     App.toggleSide(); expect([root.classList.contains('side-mini'), localStorage.getItem('money.focusSide'), localStorage.getItem('money.sideMini')]).toEqual([false, 'false', 'false']);

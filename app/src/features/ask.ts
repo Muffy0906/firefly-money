@@ -1,7 +1,7 @@
 import { type Html, html, htmlList } from '../core/html';
 import { getAll } from '../core/api';
 import { absDiff, App, arr, fmtDate, fmtDay, money, money0, monthRange, nowMonth, parseAmount, parseIso, type Period, sumDiff, todayIso, weekdayOf } from '../core/base';
-import { type Split, keepTx, normGroup } from '../core/feed';
+import { type Split, catDot, keepTx, normGroup } from '../core/feed';
 import { addDays, daysBetween } from '../core/helpers';
 import { type Lists, lists } from '../core/lists';
 import { fcHorizon, forecastModel, horizonText, shortText } from '../pages/forecast';
@@ -139,6 +139,7 @@ type Answer = { title: Html | string, lines?: Html[], how?: string, hint?: strin
 const row = (name: Html | string, value: Html | string, href?: string) => href
   ? html`<a class="row" href="${href}"><span class="name">${name}</span><span class="num">${value}</span></a>`
   : html`<div class="row"><span class="name">${name}</span><span class="num">${value}</span></div>`;
+const catName = (name: string) => html`${catDot(name)}${name}`;
 const rangeQ = (r: Range) => 'start=' + r.start + '&end=' + r.end;
 const linkFor = (t: Target) => t.kind === 'payee' ? '#/account/' + t.id : '#/transactions?' + t.kind + '=' + t.id;
 const INSIGHT: Record<string, string> = { category: '/insight/expense/category', payee: '/insight/expense/expense', tag: '/insight/expense/tag', budget: '/insight/expense/budget' };
@@ -193,7 +194,7 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
   if (q.intent === 'spent' || q.intent === 'income') {
     const kind = q.intent === 'income' ? 'income' : 'expense', [res, top] = await Promise.all([insight('/insight/' + kind + '/total', p), insight(kind === 'income' ? '/insight/income/revenue' : '/insight/expense/category', p).catch((): FFInsight[] => [])]), v = sumDiff(res);
     return { title: said(kind === 'income' ? 'You earned {n} {period}.' : 'You spent {n} {period}.', money(v), { period: r.label }),
-      lines: arr(top).sort((a, b) => absDiff(b) - absDiff(a)).slice(0, 5).map(x => row(x.name, money0(absDiff(x)), kind === 'income' ? '#/account/' + x.id : '#/transactions?category=' + x.id)),
+      lines: arr(top).sort((a, b) => absDiff(b) - absDiff(a)).slice(0, 5).map(x => row(kind === 'income' ? x.name : catName(x.name), money0(absDiff(x)), kind === 'income' ? '#/account/' + x.id : '#/transactions?category=' + x.id)),
       how: 'All ' + (kind === 'income' ? 'deposits' : 'withdrawals') + ' from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '; transfers between your own accounts don’t count. Biggest ' + (kind === 'income' ? 'sources' : 'categories') + ' below.',
       more: { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
   }
@@ -210,14 +211,14 @@ async function answer(q: Question, L: Lists): Promise<Answer> {
     const list = [...names.entries()].map(([name, e]) => ({ name, ...e, d: e.now - e.was }));
     if (q.intent === 'where') {
       return { title: html`You spent <strong>${money(now)}</strong> ${r.label}. Here’s where it went.`,
-        lines: list.sort((a, b) => b.now - a.now).filter(x => x.now > 0).slice(0, 8).map(x => row(x.name, money0(x.now) + (now ? ' · ' + Math.round(x.now / now * 100) + '%' : ''), '#/transactions?category=' + x.id)),
+        lines: list.sort((a, b) => b.now - a.now).filter(x => x.now > 0).slice(0, 8).map(x => row(catName(x.name), money0(x.now) + (now ? ' · ' + Math.round(x.now / now * 100) + '%' : ''), '#/transactions?category=' + x.id)),
         how: 'Withdrawals by category from ' + fmtDate(r.start) + ' to ' + fmtDate(r.end) + '.', more: { label: 'Open the report', href: '#/reports?' + rangeQ(r) } };
     }
     const up = now >= was, movers = list.sort((a, b) => up ? b.d - a.d : a.d - b.d).filter(x => up ? x.d > 0 : x.d < 0).slice(0, 5);
     const title = Math.abs(now - was) < 1 ? html`You spent about the same ${r.label}${sofar ? ' so far' : ''} as ${againstLabel} (${money0(now)}).`
       : html`You spent <strong>${money0(Math.abs(now - was))} ${up ? 'more' : 'less'}</strong> ${r.label}${sofar ? ' so far' : ''} than ${againstLabel}: ${
         money0(now)} vs ${money0(was)}.${movers.length ? html` Mostly ${up ? 'from' : 'in'} ${movers.slice(0, 2).map(x => x.name).join(' and ')}.` : ''}`;
-    return { title, lines: movers.map(x => row(x.name, html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'ink' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, '#/transactions?category=' + x.id)),
+    return { title, lines: movers.map(x => row(catName(x.name), html`${money0(x.was)} → ${money0(x.now)} <span class="${x.d > 0 ? 'ink' : 'pos'}">${x.d > 0 ? '+' : '−'}${money0(Math.abs(x.d))}</span>`, '#/transactions?category=' + x.id)),
       how: 'Spending by category ' + fmtDay(p.start) + ' – ' + fmtDay(p.end) + ' compared with ' + fmtDay(before.start) + ' – ' + fmtDay(before.end) + ', biggest changes first.',
       more: { label: 'Compare in Reports', href: '#/reports?' + rangeQ(r) + '&cmp=prev' } };
   }
