@@ -4,10 +4,15 @@
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
 import { Invalid, NotFound, createMockApi } from './mockapi';
 
-// The demo looks like a fresh install with the Soft theme: the default Overview, nothing else changed. It starts over on every page load, for every
+// The demo is the Soft theme with a fuller Overview than a fresh install's (DEMO_DASH), to show what there is. It starts over on every page load, for every
 // visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
 // (this runs before boot.js reads the theme), and the data is made up in memory, so a reload always shows the same starting point.
 window.MONEY_DEMO = true;
+// The demo's Overview, in rows on a wide screen: the dot grid, alerts, five small figures, budgets, then three cards to a row
+const DEMO_ORDER = ['activity', 'insights', 'scorecard', 'networth', 'earned', 'spent', 'safe', 'budgets', 'cash', 'cards', 'bills',
+  'spending', 'payees', 'income', 'trends', 'loans', 'goals', 'pace', 'flow', 'cashflow', 'recent', 'heatmap', 'habits', 'savings'];
+const DEMO_DASH = { v: 3, order: DEMO_ORDER, shown: DEMO_ORDER, size: { scorecard: 's', networth: 's', safe: 's', budgets: 'l', bills: 'm', flow: 'm', cashflow: 'm', heatmap: 'm' },
+  opts: { activity: { range: 'all' }, bills: { days: 14 } } };
 // The phone preview is this same page in a phone-sized frame. It shares the visitor's storage, so it leaves it as it is and opens with their theme and language
 const framed = window.self !== window.top && window.name === 'money-phone';
 let lang: string | null = null, skh: string | null = null;
@@ -22,6 +27,7 @@ if (!framed) {
     if (lang) localStorage.setItem('money.lang', lang);
     if (skh) localStorage.setItem('money.skh', skh);
     localStorage.setItem('moneyTheme', 'soft');   // the demo opens in Soft; an install still follows your system
+    localStorage.setItem('money.dash', JSON.stringify(DEMO_DASH));
   } catch (e) { /* storage blocked */ }
 }
 
