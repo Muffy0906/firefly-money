@@ -102,7 +102,7 @@ document.addEventListener('input', clearBad); document.addEventListener('change'
 // Charts are drawn for the pointer: each bar or point shows its amount on hover (data-tip). The same text is offered as a
 // table under the chart ("Show as table", like the income flow already has), so a keyboard or screen reader user gets the
 // numbers too. Charts with more than 60 points (the activity grid) keep their summary label instead.
-function chartTables() {
+export function chartTables() {
   document.querySelectorAll<SVGSVGElement>('#view svg[role="img"][aria-label]').forEach(svg => {
     // Share charts already have a visible category/payee list with the same values. Adding a separate table toggle
     // inside the donut/list grid creates a third column and pushes the list below the ring.

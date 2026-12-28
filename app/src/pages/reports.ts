@@ -6,7 +6,7 @@ import { absDiff, App, arr, el, fmtDate, fmtDay, money, money0, monthOf, monthRa
 import { head, ICON_DOWN, ICON_X, light, monthNav, openMenu, opt, toast } from '../core/dom';
 import { LS, addDays, daysBetween, saveBlob } from '../core/helpers';
 import { type Account, isAsset, isLiab, normAccount } from '../core/lists';
-import { reveal, swap } from '../core/motion';
+import { reveal, still, swap } from '../core/motion';
 import { SETTLE, VIEWS, hashWith, parseHash, route } from '../core/router';
 import { cashFlow } from './overview';
 import { catColors } from '../features/catcolors';
@@ -196,7 +196,7 @@ function splitCard(id: 'went' | 'came', title: string, good: boolean, splits: Sp
   const now = on.find(w => w.card === picked[id]) || on[0];
   const chart = ({ rows, prev, mid, title: what, all, card }: Split) => shareChart(rows!.map(r => ({ ...r, sub: prev ? html`${money0(r.v)} · ${delta(r.v - (prev.get(r.name) || 0), good)}` : r.sub || money0(r.v) })),
     html`<span class="eyebrow">${mid}</span><strong class="num">${money0(rows!.reduce((s, r) => s + r.v, 0))}</strong>`, what, { limit: pageOpt('reports', 'rows'), ring: pageOpt('reports', 'share') !== 'bars', go: all, more: 'more-' + card });
-  return html`<section class="panel splits" id="${id}"><h2>${title}</h2>${
+  return html`<section class="panel splits" id="${id}" data-wide><h2>${title}</h2>${
     on.length > 1 ? html`<div class="seg" role="group" aria-label="${title}">${
       htmlList(on.map(w => html`<button type="button" class="${w === now ? 'on' : ''}" aria-pressed="${
         w === now ? 'true' : 'false'}" data-onclick="App.reportBy('${id}','${w.card}')">${w.label}</button>`))
@@ -214,6 +214,12 @@ function reportBy(id: string, card: string) {
   box.querySelectorAll<HTMLDetailsElement>('[hidden] details[open]').forEach(d => { d.open = false; });
   light(seg, all.findIndex(w => !w.hidden)); delete seg.dataset.picked;      // (features/pill.ts would put a press back when the page is left)
 }
+// Beside the chart, "Everything else" opens inside the card, which scrolls (money.css): bring what opened into view
+document.addEventListener('toggle', e => {
+  const d = e.target as HTMLDetailsElement, box = d.matches?.('.report-top .part-more') && d.parentElement;
+  if (!box || !d.open || 'paper' in d.dataset || box.scrollHeight <= box.clientHeight) return;
+  box.scrollTo({ top: box.scrollTop + d.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior: still() ? 'auto' : 'smooth' });
+}, true);
 // On paper there is nothing to tap: what is folded on the page is printed open
 const folds = (q: string) => document.querySelectorAll<HTMLDetailsElement>('#view :is(.part-more, .tx-more)' + q);
 addEventListener('beforeprint', () => folds(':not([open])').forEach(d => { d.open = true; d.dataset.paper = ''; }));

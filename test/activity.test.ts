@@ -57,8 +57,8 @@ describe('Overview activity grid', () => {
 });
 
 describe('Reports layout', () => {
-  it('has a gap under the activity grid and keeps the share cards in the justified flow', () => {
-    expect(css).toMatch(/\.report-gap:not\(:empty\) \{ margin-bottom: 20px/);
+  it('has a gap under the activity grid and keeps the share cards in the tiled flow', () => {
+    expect(css).toMatch(/\.report-gap:not\(:empty\) \{ margin-bottom: var\(--card-gap\)/);
     expect(reports).toContain('<div class="flow report-cols">');
     expect(reports).toContain('class="report-gap"');
   });

@@ -29,6 +29,7 @@ const GZIP = new Set(['.js', '.css', '.svg', '.json', '.webmanifest', '.html', '
 export const MAX_UPLOAD = 50 * 2 ** 20, MAX_CONNECTIONS = 1024, MAX_PER_ADDRESS = 256;
 // A dashboard password with fewer characters than this gets a warning, in the log and in Settings → Devices
 export const SHORT_PASSWORD = 12;
+const BUSY = new Set([429, 502, 503, 504]), BUSY_RETRY = [200, 600, 1500];
 const HERE = new URL('.', import.meta.url).pathname;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 
@@ -52,10 +53,18 @@ export function createGateway(o: Options): Server {
     '/manifest.webmanifest': ['application/manifest+json', read(join(HERE, 'static/manifest.webmanifest'))],
     '/icon.svg': ['image/svg+xml', read(join(HERE, 'static/icon.svg'))], '/sw.js': ['application/javascript', read(join(HERE, 'static/sw.js'))],
   };
-  const ff: Firefly = async (method, path, query, body) => {
+  const once: Firefly = async (method, path, query, body) => {
     const r = await (o.fetchImpl || fetch)(o.firefly.replace(/\/$/, '') + '/api/v1' + path + (query ? '?' + query : ''), { method, body: body || undefined, signal: AbortSignal.timeout(30000),
       headers: { Authorization: 'Bearer ' + o.token, Accept: 'application/vnd.api+json', 'Content-Type': 'application/json' } });
     return { status: r.status, text: await r.text(), date: r.headers.get('date') };
+  };
+  // A busy Firefly gets a read asked again, like the app's own reads. A change is sent once.
+  const ff: Firefly = async (method, path, query, body) => {
+    for (let i = 0; ; i++) {
+      const r = await once(method, path, query, body);
+      if (method !== 'GET' || i >= BUSY_RETRY.length || !BUSY.has(r.status)) return r;
+      await new Promise(done => setTimeout(done, BUSY_RETRY[i]));
+    }
   };
   const batched = limiter(BATCH_AT_ONCE);
   const filer = new AutoFiler(ff, text => log.line(text)); filer.start();
