@@ -64,6 +64,10 @@ describe('/api/money-filing', () => {
     expect(await (await ask({ undo: [g.id + '0'] })).json()).toMatchObject({ undone: 1, log: [], no: [g.id + '0'] });
     expect(f.cat(g)).toEqual([null]); expect(lines.some(l => l.endsWith('Filed 1 transaction by habit'))).toBe(true);
   });
+  it('asks again when a busy Firefly refuses a read', async () => {
+    let n = 0; f.refuse = () => n++ ? undefined : 502;
+    expect((await ask({ on: false })).status).toBe(200); expect(n).toBeGreaterThan(1);
+  });
   it('turns down nonsense, and says so when Firefly is down', async () => {
     expect([(await ask('{')).status, (await ask('[]')).status, (await ask('null')).status, (await ask({ file: [{ g: '../x' }] })).status]).toEqual([400, 400, 400, 400]);
     f.refuse = () => 503; const r = await ask({ on: true }); expect(r.status).toBe(502); expect((await r.json()).message).toContain('Firefly III didn’t take that');
