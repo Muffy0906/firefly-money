@@ -3861,7 +3861,9 @@ html[data-theme="soft"] :is(.side kbd, .side-tg) { border-radius: 999px; }
 }
 
 /* phone bar: lighter than the page with a deep shadow */
-html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); }
+/* Solid, so it has no blur: Chrome on a computer lets a blur past the mask and fills the gaps around the + */
+html[data-theme="soft"] .tabbar { background: color-mix(in srgb, var(--panel) 55%, var(--hi)); border: 1px solid var(--rim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="soft"][data-ink] .tabbar { background: var(--panel); }
 html[data-theme="soft"] .tabbar :is(a, button.more) { justify-content: center; text-align: center; border-radius: 999px; }
 html[data-theme="soft"] .tabbar :is(a, button.more).on { color: var(--text); font-weight: 600; }
 /* Its shadow is drawn under it by the box around it: the bar's mask cuts off its own, and iPhones drop a filter's.
