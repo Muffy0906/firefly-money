@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { blankSplit, refundForm, type TxForm } from '../app/src/features/txform';
 import { FX } from '../app/src/core/fx';
-import { budgetsLessRefunds, netted, perRow, type Refund } from '../app/src/features/refunds';
+import { budgetsLessRefunds, netted, once, perRow, type Refund } from '../app/src/features/refunds';
 
 const refund = (x: Partial<Refund>): Refund => ({ jid: '9', date: '2026-10-10', amount: 30, category: 'Shopping', payee: 'Amazon', budgetId: '2', budget: 'Fun', known: true, ...x });
 const entry = (name: string, v: number) => ({ name, difference: v.toFixed(2), difference_float: v, currency_code: 'USD' });
@@ -59,5 +59,19 @@ describe('an insight answer in two currencies', () => {
     const out = perRow([row('1', '-30.00', 'USD'), row('2', '-5.00', 'USD'), row('1', '-10.00', 'EUR')]);
     expect(out.map(x => [x.name, +x.difference!, x.currency_code])).toEqual([['Cat 1', -50, 'USD'], ['Cat 2', -5, 'USD']]);
     delete FX.rates.EUR;
+  });
+});
+
+describe('a payment with its amount noted in a second currency', () => {
+  it('is counted once, and real spending in that currency stays', async () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    vi.stubGlobal('dispatchEvent', () => true);
+    const split = { type: 'withdrawal', date: '2026-03-04', amount: '40.00', currency_code: 'USD', foreign_amount: '900.00', foreign_currency_code: 'EUR', category_name: 'Cat 1', transaction_journal_id: '1' };
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify({ data: [{ id: '1', attributes: { transactions: [split] } }], meta: { pagination: { total_pages: 1 } } }), { status: 200 })));
+    const row = (id: string, difference: string, currency_code: string) => ({ id, name: 'Cat ' + id, difference, difference_float: +difference, currency_code });
+    const range = { start: '2026-03-01', end: '2026-03-31' };
+    const out = await once('/insight/expense/category', range, [row('1', '-40.00', 'USD'), row('1', '-900.00', 'EUR'), row('2', '-5.00', 'EUR')]);
+    expect(out.map(x => [x.id, +x.difference!, x.currency_code])).toEqual([['1', -40, 'USD'], ['2', -5, 'EUR']]);
+    vi.unstubAllGlobals();
   });
 });

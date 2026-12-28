@@ -55,24 +55,27 @@ async function oneOffsIn(start: string, end: string): Promise<Refund[]> {
 // for the chart's months, then this month, then the last three, and so on: one set of tag requests instead of six).
 // Used only while nothing has changed: a write (S.dirtyAt), a refresh or return to the app (S.freshAfter), a change of
 // the settings that alter the answer, or REFUND_TTL passing sends the next ask to Firefly.
-type RefundAsk = { start: string, end: string, at: number, key: string, p: Promise<Refund[]> };
-let ASKS: RefundAsk[] = [];
+type Ask<T> = { start: string, end: string, at: number, key: string, p: Promise<T[]> };
 export const REFUND_TTL = 30000;
 const askKey = () => (skipOneOffs() ? 'o' : '-') + (hideClosed() ? 'h' : '-');
-export function refundsIn(start: string, end: string): Promise<Refund[]> {
-  const key = askKey();
-  ASKS = ASKS.filter(a => a.at >= S.freshAfter && a.at > S.dirtyAt && Date.now() - a.at < REFUND_TTL);
-  const hit = ASKS.find(a => a.key === key && a.start <= start && a.end >= end);
-  if (hit) {
-    const p = hit.p.then(rs => hit.start === start && hit.end === end ? rs : rs.filter(r => r.date >= start && r.date <= end));
-    p.catch(() => {});      // (whoever waits for it hears of a failure; a page that no longer needs it isn't a problem to report)
-    return p;
-  }
-  const ask: RefundAsk = { start, end, key, at: Date.now(), p: refundsFetch(start, end) };
-  ask.p.catch(() => { ASKS = ASKS.filter(a => a !== ask); });
-  ASKS.push(ask);
-  return ask.p;
+function shared<T extends { date: string }>(fetch: (start: string, end: string) => Promise<T[]>) {
+  let asks: Ask<T>[] = [];
+  return (start: string, end: string): Promise<T[]> => {
+    const key = askKey();
+    asks = asks.filter(a => a.at >= S.freshAfter && a.at > S.dirtyAt && Date.now() - a.at < REFUND_TTL);
+    const hit = asks.find(a => a.key === key && a.start <= start && a.end >= end);
+    if (hit) {
+      const p = hit.p.then(xs => hit.start === start && hit.end === end ? xs : xs.filter(x => x.date >= start && x.date <= end));
+      p.catch(() => {});      // (whoever waits for it hears of a failure; a page that no longer needs it isn't a problem to report)
+      return p;
+    }
+    const ask: Ask<T> = { start, end, key, at: Date.now(), p: fetch(start, end) };
+    ask.p.catch(() => { asks = asks.filter(a => a !== ask); });
+    asks.push(ask);
+    return ask.p;
+  };
 }
+export const refundsIn = shared(refundsFetch);
 async function refundsFetch(start: string, end: string): Promise<Refund[]> {
   const [rs, one] = await Promise.all([refundsOnly(start, end), skipOneOffs() ? oneOffsIn(start, end) : []]);
   return [...rs, ...one];
@@ -145,13 +148,50 @@ export function netted<T extends FFTotal & { name?: string }>(path: string, rang
     default: return res;
   }
 }
+/* ---------- Money that changed currency ----------
+   For a payment made in one currency with the amount in another noted on it, some of Firefly's insight answers count both:
+   the payment in its own currency and the other amount as if it were more money spent. The app's lists count the payment
+   once, so the other amount is taken back out. Totals, budgets and income by category count it once already. */
+export type Doubled = { date: string, type: string, amount: number, code: string, category: string, budgetId: string, payee: string, source: string };
+const doubledIn = shared(async (start: string, end: string): Promise<Doubled[]> => {
+  const query = `foreign_amount_more:0 date_after:${start} date_before:${end}`;
+  const gs = await getAll<FFGroup>('/search/transactions', { query, search: query });
+  return gs.map(normGroup).flatMap(g => g.splits).filter(x => Number(x.fa) && x.fc)
+    .map(x => ({ date: String(x.date).slice(0, 10), type: x.type, amount: Math.abs(Number(x.fa)), code: x.fc.toUpperCase(), category: x.category, budgetId: x.budget_id, payee: x.destination_id, source: x.source_id }));
+});
+// Which rows of each answer hold that second amount: the kind of transaction, and what a row is matched on
+const DOUBLES: Record<string, [string, ((d: Doubled) => string | null), ((x: FFInsight) => string)?]> = {
+  '/insight/expense/category': ['withdrawal', d => d.category || null, x => x.name!],
+  '/insight/expense/no-category': ['withdrawal', d => d.category ? null : ''],
+  '/insight/expense/no-budget': ['withdrawal', d => d.budgetId && d.budgetId !== '0' ? null : ''],
+  '/insight/expense/expense': ['withdrawal', d => d.payee, x => String(x.id)],
+  '/insight/income/revenue': ['deposit', d => d.source, x => String(x.id)],
+};
+export async function once<T extends FFInsight>(path: string, range: { start: string, end: string }, res: T[]): Promise<T[]> {
+  // Firefly's tag answer lists the second amount as rows of its own, with no tag named
+  if (path === '/insight/expense/tag') return arr(res).filter(x => x.id);
+  // A second amount only shows as a second currency in the answer
+  if (!DOUBLES[path] || new Set(arr(res).map(x => x.currency_code)).size < 2) return res;
+  const [type, of, rowKey] = DOUBLES[path], by = new Map<string, number>();
+  (await doubledIn(range.start, range.end)).forEach(d => {
+    const k = d.type === type ? of(d) : null;
+    if (k !== null) by.set(k + '|' + d.code, (by.get(k + '|' + d.code) || 0) + d.amount);
+  });
+  return arr(res).flatMap(x => {
+    const extra = by.get((rowKey ? rowKey(x) : '') + '|' + x.currency_code);
+    if (!extra) return [x];
+    const v = Number(x.difference ?? x.difference_float), left = Math.round((Math.abs(v) - extra) * 1e6) / 1e6;
+    return left > 0 ? [{ ...x, difference: String(Math.sign(v) * left), difference_float: Math.sign(v) * left }] : [];
+  });
+}
 // api() for an /insight/… answer, with one row for each name and refunds netted as above. rs: the refunds, when the caller has them for a longer range.
 export async function insight(path: `/insight/${string}/total` | `/insight/${string}/no-${string}`, range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFTotal[]>;
 export async function insight(path: string, range: { start: string, end: string }, rs?: Promise<Refund[]>): Promise<FFInsight[]>;
 export async function insight(path: string, range: { start: string, end: string }, rs?: Promise<Refund[]>) {
   const [res, r] = await Promise.all([api<FFInsight[]>(path, { params: range }), rs || refundsIn(range.start, range.end)]);
-  if (perRow(res).length < arr(res).length) await lists().catch(() => {});      // the rates, before adding currencies up
-  return netted(path, range, perRow(res), r);
+  const rows = await once(path, range, res);
+  if (perRow(rows).length < arr(rows).length) await lists().catch(() => {});      // the rates, before adding currencies up
+  return netted(path, range, perRow(rows), r);
 }
 
 // Withdrawals (raw /transactions groups) with the refunds in rs taken off, as one negative "withdrawal" per refund dated
