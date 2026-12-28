@@ -15,7 +15,6 @@ type Group = Row<{ title: string, order?: number }>;
 const loading = (title: string) => openDrawer(title, html`<p class="sub-s">Loading…</p>`);
 const shut = () => html`<span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Close</button>`;
 const item = (name: string, sub: string, edit: Html | string) => html`<div class="row"><span class="name"><span data-user-content>${name}</span>${sub ? html`<br><span class="sub-s">${sub}</span>` : ''}</span>${edit}</div>`;
-const editBtn = (call: string) => html`<button type="button" class="link" data-onclick="${call}">Edit</button>`;
 
 let groups: Group[] = [], types: FFLinkType[] = [];
 async function manageGroups() {
@@ -23,7 +22,7 @@ async function manageGroups() {
   try { groups = (await getAll<Group>('/object-groups', {}, true)).sort((a, b) => (a.attributes.order || 0) - (b.attributes.order || 0)); }
   catch (e) { return openDrawer('Bill and piggy bank groups', html`<div class="form-err">${(e as Error).message}</div>`, shut()); }
   openDrawer('Bill and piggy bank groups', groups.length
-    ? html`<div class="list">${htmlList(groups.map(g => item(g.attributes.title, '', editBtn(`App.editGroup('${g.id}')`))))}</div><p class="hint">To make a new group, type its name in the Group box of a bill or piggy bank.</p>`
+    ? html`<div class="list">${htmlList(groups.map(g => item(g.attributes.title, '', html`<button type="button" class="link" data-onclick="App.editGroup('${g.id}')">Edit</button>`)))}</div><p class="hint">To make a new group, type its name in the Group box of a bill or piggy bank.</p>`
     : html`${emptyNote('No groups yet. Type a name in the Group box of a bill or piggy bank to make one.')}`, shut());
 }
 function editGroup(id: string) {
@@ -51,7 +50,7 @@ async function manageLinks() {
   try { types = await getAll('/link-types', {}, true); }
   catch (e) { return openDrawer('Link types', html`<div class="form-err">${(e as Error).message}</div>`, shut()); }
   openDrawer('Link types', html`<div class="list">${htmlList(types.map(t => item(t.attributes.name, t.attributes.outward + ' / ' + t.attributes.inward,
-    t.attributes.editable ? editBtn(`App.editLinkType('${t.id}')`) : html`<span class="sub-s">Built in</span>`)))}</div><p class="hint">Used under Linked transactions on a saved transaction.</p>`,
+    t.attributes.editable ? html`<button type="button" class="link" data-onclick="App.editLinkType('${t.id}')">Edit</button>` : html`<span class="sub-s">Built in</span>`)))}</div><p class="hint">Used under Linked transactions on a saved transaction.</p>`,
     html`<button class="btn" type="button" data-onclick="App.editLinkType('')">+ New link type</button><span class="grow"></span><button class="btn" data-onclick="App.closeDrawer()">Close</button>`);
 }
 function editLinkType(id: string) {
