@@ -463,6 +463,10 @@ export function createMockApi(now = new Date()) {
       if (kind === 'budgets') Object.keys(BUDGETS).forEach(n => { if (BUDGETS[n] === i) delete BUDGETS[n]; });
       return null;
     }
+    if (path === '/autocomplete/transactions') {
+      const want = (q.query || '').toLowerCase();
+      return TX.filter(g => jd(g).description.toLowerCase().includes(want)).slice(0, +(q.limit || 10)).map(g => ({ id: g.id, name: jd(g).description, description: jd(g).description }));
+    }
     if (path === '/about') return { data: { version: '6.2.0' } };
     if (path === '/accounts') {
       const kind = q.type === 'liabilities' ? 'liability' : q.type, list = !kind || kind === 'all' ? ACC : ACC.filter(a => a.attributes.type === kind);

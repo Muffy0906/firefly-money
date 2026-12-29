@@ -12,6 +12,7 @@ import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
 import { arrive, fly, restRect, still } from '../core/motion';
 import { route } from '../core/router';
 import { countAdded } from './quirks';
+import { score } from './namesearch';
 import { decimalsOf } from '../core/fx';
 import { fromUnits, leftOver, shareTax, toUnits } from './splitmath';
 import { MAX_FILE, sendFile } from './attachments';
@@ -63,6 +64,42 @@ function useRecent(i: number) {
   if (r.p) void App.payeeFill(0, r.p);
   el('drawerBody').querySelector<HTMLInputElement>('[data-k=amount]')?.select();
 }
+/* ---------- Description: earlier ones that match what's typed, from Firefly III (so ones entered elsewhere count too) ---------- */
+let descFound: string[] = [], descAsk = 0, descWait = 0;
+const descClear = () => { descAsk++; clearTimeout(descWait); document.querySelectorAll('#txForm .dsugg').forEach(b => { b.innerHTML = ''; }); };
+function descType(input: HTMLInputElement, i: number) {
+  descClear();
+  const q = input.value.trim(), ask = descAsk, box = input.closest('.split')?.querySelector('.dsugg');
+  if (!box || q.length < 2) return;
+  descWait = window.setTimeout(async () => {
+    const res = await api<{ description: string }[]>('/autocomplete/transactions', { params: { query: q, limit: 30 } }).catch((): { description: string }[] => []);
+    if (ask !== descAsk || !input.isConnected) return;      // typed on, or moved to another field, while it was on its way
+    // Firefly III answers one row per transaction, so the same words come back many times
+    const seen = new Map(res.map(r => [r.description.toLowerCase(), r.description]));
+    const low = q.toLowerCase();      // the ones that start with it, or have a word that does, come first
+    descFound = [...seen.values()].filter(d => d !== input.value).sort((a, b) => score(b, low) - score(a, low)).slice(0, 6);
+    box.innerHTML = String(htmlList(descFound.map((d, k) => html`<button type="button" class="chip" data-onclick="App.descPick(${i},${k})" data-onkeydown="App.descKey(event)">${d}</button>`)));
+  }, 200);
+}
+function descPick(i: number, k: number) {
+  const input = document.querySelector<HTMLInputElement>('#txForm .split[data-i="' + i + '"] [data-k=description]');
+  if (!input || !descFound[k]) return;
+  input.value = descFound[k]; input.focus(); descClear();
+}
+// Arrow keys go from the box into the suggestions and back
+function descKey(e: KeyboardEvent) {
+  const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+  const at = e.target as HTMLElement, split = at.closest('.split');
+  if (!step || !split || (at.tagName === 'INPUT' && e.key !== 'ArrowDown')) return;
+  const list = [split.querySelector<HTMLElement>('[data-k=description]')!, ...split.querySelectorAll<HTMLElement>('.dsugg button')];
+  const to = list[list.indexOf(at) + step];
+  if (to) { e.preventDefault(); e.stopPropagation(); to.focus(); }
+}
+// Moving to another field puts them away. (A tap on one leaves the focus where it was, on an iPhone too.)
+document.addEventListener('focusin', e => {
+  const t = e.target as Element;
+  if (!t.matches('#txForm [data-k=description], #txForm .dsugg button')) descClear();
+});
 const NL_HINTS = ['Describe it — e.g. starbucks 5.40 amex yesterday #Food @Work', 'Try: coffee 4.50 #Dining', 'Try: uber 18 yesterday @Work', 'Try: salary 3000 income'];
 const nlHint = () => NL_HINTS[new Date().getDate() % NL_HINTS.length];
 const recentChips = (f: TxForm) => {
@@ -199,7 +236,8 @@ export function renderTxForm() {
       multi ? html`<div class="split-head"><span>Split ${i + 1}</span><button type="button" class="link" data-onclick="App.removeSplit(${
         i})">Remove</button></div>` : ''
       }<label>Description<input type="text" data-k="description" value="${
-      s.description}" required></label><div class="grid2"><label>Amount<input type="number" data-k="amount" value="${
+      s.description}" required${f.id ? '' : html` autocomplete="off" data-oninput="App.descType(this,${i})" data-onkeydown="App.descKey(event)"`}></label>${
+      f.id ? '' : html`<div class="recents dsugg" role="group" aria-label="Description"></div>`}<div class="grid2"><label>Amount<input type="number" data-k="amount" value="${
       s.amount}" step="0.01" min="0.01" inputmode="decimal" required data-oninput="App.splitCalc(${i})"></label>${
       f.type !== 'transfer' ? html`<label>${
           f.type === 'withdrawal' ? 'Paid to' : 'Received from'}<input type="text" data-k="counter" list="dl-counter" value="${
@@ -772,6 +810,9 @@ const methods = {
   deleteTx,
   closeDrawerAsk,
   useRecent,
+  descType,
+  descPick,
+  descKey,
   txFiles,
   txFileOut,
   txAnother: (on: boolean) => { another = on; },

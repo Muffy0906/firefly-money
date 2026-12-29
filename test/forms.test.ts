@@ -48,6 +48,29 @@ describe('piggy banks', () => {
   });
 });
 
+describe('description suggestions', () => {
+  const box = () => drawer().querySelector<HTMLInputElement>('[data-k=description]')!;
+  const chips = () => [...drawer().querySelectorAll<HTMLButtonElement>('.dsugg button')];
+  const type = (v: string) => { box().focus(); box().value = v; App.descType(box(), 0); };
+  const found = () => on('GET /autocomplete/transactions', () => ['Garden hose', 'garden hose', 'Garden seeds'].map((description, i) => ({ id: String(i), description })));
+  // the sheet puts the cursor in its first box a moment after it opens
+  const start = async () => { await open('overview'); found(); App.newTx(); await new Promise(r => setTimeout(r, 600)); };
+  it('offers each matching one once, and a tap fills it in', async () => {
+    await start(); type('gar');
+    await until(() => chips().length, 'suggestions');
+    expect(chips().map(text)).toEqual(['garden hose', 'Garden seeds']);
+    expect(sent.find(x => x.path === '/autocomplete/transactions')!.q.query).toBe('gar');
+    App.descPick(0, 1);
+    expect(box().value).toBe('Garden seeds'); expect(chips()).toEqual([]);
+  });
+  it('puts them away on moving to another field', async () => {
+    await start(); type('gar');
+    await until(() => chips().length, 'suggestions');
+    drawer().querySelector<HTMLInputElement>('[data-k=amount]')!.focus();
+    expect(chips()).toEqual([]);
+  });
+});
+
 describe('budgets and categories', () => {
   it('creates a budget with this month’s amount, and one that refills itself', async () => {
     await open('budgets'); on('POST /budgets', () => ({ data: { id: '9' } }));
