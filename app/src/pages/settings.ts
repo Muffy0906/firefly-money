@@ -14,6 +14,7 @@ import { setTheme } from '../core/themeedit';
 import { THEMES, themeLabel, themeSwatch } from '../core/themepick';
 import { applyCustom, applyLook, AUTO_DEFAULT, autoThemeNow, CORNERS, SIDE_POS, type AutoTheme, TEXT_SIZES, currentTheme, shownTheme, type Custom, isHex, KEY, lum, PHOTO_KEY, readCustom, SCENES } from '../core/themevars';
 import { type Account, invalidate, isAsset, isLiab, lists, ordinal } from '../core/lists';
+import { coloring } from '../core/coloring';
 import { reveal } from '../core/motion';
 import { VIEWS, focusOn, route } from '../core/router';
 import { fxStatus } from '../core/fx';
@@ -411,7 +412,7 @@ function drawThemeCustom() {
 function saveCustom(k: keyof Custom, v: string | number | boolean) {
   const t = shownTheme(), all = readCustom(), had = !!all[t];
   all[t] = { ...all[t], [k]: v };
-  LS.set(KEY, all); applyCustom(t);
+  coloring(); LS.set(KEY, all); applyCustom(t);
   document.querySelectorAll<HTMLElement>('.te-own .te-reset').forEach(e => { e.hidden = false; });
   if (!had) drawThemeCustom();        // shows the Reset button (the colour well being dragged stays: same value)
 }

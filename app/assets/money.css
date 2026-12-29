@@ -3907,6 +3907,7 @@ html[data-theme="soft"] .panel.stat .io-t i { box-shadow: 3px 4px 6px color-mix(
 html[data-theme="soft"] .track > .fill { border-radius: 999px; background-image: linear-gradient(rgba(255, 255, 255, .34), transparent 50%, rgba(20, 28, 39, .2)); box-shadow: 2px 1px 4px rgba(35, 50, 72, .4); }
 html[data-theme="soft"] .ag-c:is(.l1, .l2, .l3, .l4) { box-shadow: 1px 2px 3px var(--lo), -1px -1px 2px var(--hi); }
 html[data-theme="soft"] .ag-c:not(.l1, .l2, .l3, .l4, .pad, .fut) { box-shadow: var(--in-s); }
+html:is([data-theme="soft"], [data-theme="glass"]) .ag-grid.flat .ag-c { box-shadow: none; }      /* while a color is being dragged (core/coloring.ts) */
 
 /* trends pop: clear green, red and amber, with arrows and status pills on a tint of their own colour */
 html[data-theme="soft"] .fill { opacity: 1; }

@@ -103,7 +103,12 @@ if (view) {
   window.addEventListener('pageshow', later); window.addEventListener('load', later); window.addEventListener('orientationchange', later);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
   view.addEventListener('animationend', settleSoon);
-  new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-scene', 'style', 'class'] });
+  // (your own color being dragged changes the style many times a second: the controls are measured once it rests)
+  let styled = 0;
+  new MutationObserver(ms => {
+    if (ms.some(m => m.attributeName !== 'style')) return later();
+    clearTimeout(styled); styled = window.setTimeout(later, 160);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-scene', 'style', 'class'] });
   if (document.fonts) document.fonts.ready.then(later);
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(later), watch = () => document.querySelectorAll(SEGS).forEach(c => ro.observe(c));

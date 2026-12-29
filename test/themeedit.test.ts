@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../app/src/core/base';
+import { release } from '../app/src/core/coloring';
 import '../app/src/core/events';
 import { $, LSget, startApp, stopApp, until } from './support/app';
 
@@ -40,6 +41,16 @@ describe('changing the theme', () => {
     App.themeVar('accent', '#ff8800'); expect(LSget('themeCustom').glass.accent).toBe('#ff8800');
     App.cancelTheme(); expect(LSget('themeCustom').glass.accent).toBe('#112233'); expect(root.style.getPropertyValue('--accent')).toBe('#112233');
     await gone(); App.editTheme(); App.themeVar('accent', '#ff8800'); App.saveTheme(); expect(LSget('themeCustom').glass.accent).toBe('#ff8800');
+  });
+  it('while a color is dragged, what is out of sight stands still, and comes back on the next touch', () => {
+    const view = $('view'), was = view.innerHTML, box = (top: number) => ({ top, bottom: top + 100, left: 0, right: 100, width: 100, height: 100 }) as DOMRect;
+    view.innerHTML = '<div class="pg"><section class="panel" id="seen"><i></i></section><section class="panel" id="below"><i></i></section></div><div class="ag-grid"></div>';
+    $('seen').getBoundingClientRect = () => box(10); $('below').getBoundingClientRect = () => box(innerHeight + 50); view.querySelector('.pg')!.getBoundingClientRect = () => box(0);
+    const still = () => ['seen', 'below'].filter(id => $(id).style.getPropertyValue('content-visibility') === 'hidden'), flat = () => !!view.querySelector('.ag-grid.flat');
+    release(); for (const c of ['#112233', '#112234']) App.themeVar('accent', c);
+    expect([still(), flat()]).toEqual([['below'], true]);
+    window.dispatchEvent(new Event('pointerdown')); expect([still(), flat(), $('below').getAttribute('style')]).toEqual([[], false, '']);
+    view.innerHTML = was;
   });
   it('leaves the time-of-day theme on when nothing was picked', async () => {
     App.autoSet('on', true); App.editTheme(); App.saveTheme(); expect(LSget('autoTheme').on).toBe(true);
