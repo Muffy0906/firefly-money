@@ -45,6 +45,7 @@ import './pages/overview';
 import './pages/transactions';
 import './pages/accounts';
 import './pages/categories';
+import './core/themeedit';
 import './core/login';
 import './pages/reports';
 import './pages/scorecard';

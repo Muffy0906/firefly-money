@@ -39,7 +39,7 @@ It's a small static web app (TypeScript bundled into one script) served by a sma
 
 ### One page in each theme
 
-Pick a mode (Auto, Light, Dark or a glass look) plus an accent in Settings → Appearance, and tweak each theme's colors. Auto follows your system's light or dark mode. **Interstellar** is a live sky behind dark glass cards: sun, moon, stars, and optionally your local weather. The pages below show a few of them.
+Press **Change** next to Theme in Settings → Appearance: the app shrinks into a frame with every theme along its bottom edge, plus your own colors, so you can try them on any page. Auto follows your system's light or dark mode. **Interstellar** is a live sky behind dark glass cards: sun, moon, stars, and optionally your local weather. The pages below show a few of them.
 
 | | | |
 |:-:|:-:|:-:|

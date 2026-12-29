@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { THEMES, MODES, ACCENTS, modeOf, themeButtons } from '../app/src/core/themepick';
+import { THEMES, GROUPS } from '../app/src/core/themepick';
 import { activityDays, activityPanel } from '../app/src/features/charts';
 
 const css = readFileSync('app/assets/money.css', 'utf8');
@@ -13,15 +13,15 @@ const PASTEL = ['sakura', 'mint', 'lavender', 'peach', 'sky', 'butter'];
 const block = (k: string) => { const at = css.indexOf('html[data-theme="' + k + '"] { --bg: #'); return css.slice(at, css.indexOf('}', at)); };
 const v = (b: string, name: string) => new RegExp('--' + name + ': (#[0-9a-f]{6})', 'i').exec(b)![1].toLowerCase();
 
+const groupOf = (name: string) => GROUPS.find(g => g[0] === name)![1];
+
 describe('Pastel themes', () => {
-  it('has 24 themes plus Auto, and Soft’s dark and Auto, each reachable as a mode or an accent', () => {
+  it('has 24 themes plus Auto, and Soft’s dark and Auto, each in one group of the switcher', () => {
     expect(THEMES).toHaveLength(27);
-    const reach = [...MODES.map(m => m[0]), ...Object.values(ACCENTS).flat().map(a => a[0])];
-    expect(new Set(reach)).toEqual(new Set(THEMES.map(t => t[0])));
-    expect(MODES.map(m => m[0]).filter(k => ['light', 'dark'].includes(k))).toHaveLength(2);
-    for (const k of PASTEL) expect(modeOf(k)).toBe('light');
-    for (const k of ['carbon', 'midnight', 'neon', 'ocean', 'forest', 'nord']) expect(modeOf(k)).toBe('dark');
-    expect(modeOf('frosted')).toBe('frosted');
+    const all = GROUPS.flatMap(g => g[1]);
+    expect(all).toHaveLength(THEMES.length);
+    expect(new Set(all)).toEqual(new Set(THEMES.map(t => t[0])));
+    expect(groupOf('Pastel')).toEqual(expect.arrayContaining(PASTEL));
   });
   it('uses the agreed page, card and accent colours', () => {
     const want: Record<string, string[]> = { sakura: ['#fff5f7', '#a04b67'], mint: ['#f2fbf6', '#2f7a57'], lavender: ['#f6f3fd', '#6a55b5'], peach: ['#fff6ef', '#a44e27'], sky: ['#f1f7fd', '#2f6da6'], butter: ['#fbfaee', '#4e7044'] };
@@ -46,7 +46,7 @@ describe('Pastel themes', () => {
 describe('Spatial glass theme', () => {
   const b = block('spatial');
   it('is in the Glass group with a swatch', () => {
-    expect(MODES.map(x => x[0])).toContain('spatial');
+    expect(groupOf('Glass')).toContain('spatial');
     expect(THEMES.find(t => t[0] === 'spatial')![2]).toContain('#9ac6ff');
   });
   it('keeps text, muted text and the accent at 4.5:1 on the page and on the brightest card glass', () => {
@@ -67,7 +67,7 @@ describe('Spatial glass theme', () => {
 describe('Matte glass theme', () => {
   const b = block('matte');
   it('is in the Glass group with a Storm Grey, Matte Black and Safety Orange swatch', () => {
-    expect(MODES.map(x => x[0])).toContain('matte');
+    expect(groupOf('Glass')).toContain('matte');
     const sw = THEMES.find(t => t[0] === 'matte')![2];
     for (const c of ['#3a3f47', '#14151a', '#ff5f00']) expect(sw).toContain(c);
     expect(v(b, 'accent')).toBe('#ff5f00');
@@ -91,7 +91,7 @@ describe('Matte glass theme', () => {
 describe('Polar glass theme', () => {
   const b = block('polar');
   it('is in the Glass group with a Polar White, Glacier Blue and Racing Red swatch', () => {
-    expect(MODES.map(x => x[0])).toContain('polar');
+    expect(groupOf('Glass')).toContain('polar');
     const sw = THEMES.find(t => t[0] === 'polar')![2];
     for (const c of ['#f5f8fb', '#b3d3e8', '#e4002b']) expect(sw).toContain(c);
     expect(v(b, 'accent')).toBe('#e4002b');
@@ -108,64 +108,6 @@ describe('Polar glass theme', () => {
     expect(css).not.toMatch(/html\[data-theme="polar"\][^{]*\{[^}]*url\(/);
     expect(css).toMatch(/html\[data-theme="polar"\] \.tabbar \{[^}]*background/);
     expect(css).toMatch(/html\[data-theme="polar"\] :is\(\.panel[^{]*\{ -webkit-backdrop-filter: none/);
-  });
-});
-
-describe('Theme picker', () => {
-  it('has a mode row and, for a pastel, an accent row, each one radio group with a single tab stop', () => {
-    document.documentElement.setAttribute('data-theme', 'mint');
-    const host = document.createElement('div'); host.innerHTML = String(themeButtons()); document.body.append(host);
-    const groups = [...host.querySelectorAll<HTMLElement>('[role=radiogroup]')];
-    expect(groups.map(g => g.getAttribute('aria-label'))).toEqual(['Mode', 'Accent']);
-    for (const g of groups) expect([...g.querySelectorAll<HTMLElement>('[role=radio]')].filter(r => r.tabIndex === 0)).toHaveLength(1);
-    const on = (g: HTMLElement) => [...g.querySelectorAll('[aria-checked=true]')].map(r => r.getAttribute('aria-label'));
-    expect(on(groups[0])).toEqual(['Calm light']);
-    expect(on(groups[1])).toEqual(['Mint Cream']);
-    for (const r of host.querySelectorAll('[role=radio]')) { expect(r.querySelector('.tp-sw')).not.toBeNull(); expect(r.querySelector('.tp-name')!.textContent).not.toBe(''); }
-    host.remove(); document.documentElement.removeAttribute('data-theme');
-  });
-  it('shows no accent row for the glass looks and keeps a saved theme selected', () => {
-    for (const k of ['frosted', 'interstellar', 'auto']) {
-      document.documentElement.setAttribute('data-theme', k);
-      const host = document.createElement('div'); host.innerHTML = String(themeButtons());
-      expect(host.querySelectorAll('[role=radiogroup]')).toHaveLength(1);
-    }
-    document.documentElement.removeAttribute('data-theme');
-  });
-  it('remembers the accent per mode when you switch away and back', () => {
-    localStorage.setItem('moneyAccent', JSON.stringify({ light: 'sakura' }));
-    document.documentElement.setAttribute('data-theme', 'dark');
-    const host = document.createElement('div'); host.innerHTML = String(themeButtons());
-    expect(host.querySelector('[aria-label="Calm light"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('sakura')");
-    document.documentElement.removeAttribute('data-theme'); localStorage.removeItem('moneyAccent');
-  });
-  it('gives Soft its own row: Auto, Light and Dark', () => {
-    const host = document.createElement('div'), groups = () => { host.innerHTML = String(themeButtons()); return [...host.querySelectorAll('[role=radiogroup]')]; };
-    // from another theme, Soft starts out following the device, or as you last had it
-    document.documentElement.setAttribute('data-theme', 'dark'); groups();
-    expect(host.querySelector('[aria-label="Soft"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('soft-auto')");
-    localStorage.setItem('moneyAccent', JSON.stringify({ soft: 'soft-dark' })); groups();
-    expect(host.querySelector('[aria-label="Soft"]')!.getAttribute('data-onclick')).toBe("App.tryTheme('soft-dark')");
-    // someone who already had Soft keeps the light one
-    document.documentElement.setAttribute('data-theme', 'soft');
-    const [modes, tones] = groups();
-    expect(modes.querySelector('[aria-checked=true]')!.getAttribute('data-onclick')).toBe("App.tryTheme('soft')");
-    expect(tones.getAttribute('aria-label')).toBe('Light or dark');
-    expect([...tones.querySelectorAll('.tp-name')].map(n => n.textContent)).toEqual(['Auto', 'Light', 'Dark']);
-    expect(tones.querySelector('[aria-checked=true]')!.getAttribute('aria-label')).toBe('Soft light');
-    document.documentElement.removeAttribute('data-theme'); localStorage.removeItem('moneyAccent');
-  });
-  it('moves between modes with the arrow keys', () => {
-    const host = document.createElement('div'); host.innerHTML = String(themeButtons()); document.body.append(host);
-    const first = host.querySelector<HTMLElement>('.tp')!; first.focus();
-    const clicked: string[] = []; host.addEventListener('click', e => clicked.push((e.target as HTMLElement).closest('.tp')!.getAttribute('data-onclick')!));
-    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    expect(clicked).toEqual(["App.tryTheme('light')"]);
-    host.remove();
-  });
-  it('keeps the chips 44px tall and two to a row at 320px', () => {
-    expect(css).toMatch(/\.tp \{[^}]*min-height: 44px/);
-    expect(css).toMatch(/\.tp-grid \{[^}]*minmax\(min\(100%, 138px\), 1fr\)/);
   });
 });
 
@@ -191,8 +133,8 @@ describe('Activity grid', () => {
     expect(h).toContain('role="img"');
     expect(h).toContain('class="sr-only"');
     expect(h).toContain('data-tip="');
-    expect(css).toMatch(/\.ag-grid \{[^}]*grid-auto-flow: column[^}]*repeat\(7, auto\)/);
-    expect(css).toMatch(/\.ag-grid \{[^}]*grid-auto-columns: var\(--agm\)/);
+    expect(css).toMatch(/\.ag-part \{[^}]*grid-auto-flow: column[^}]*repeat\(7, auto\)/);
+    expect(css).toMatch(/\.ag-part \{[^}]*grid-auto-columns: var\(--agm\)/);
     expect(css).toMatch(/\.ag-wrap \{[^}]*margin-right: auto/);
     expect(css).toMatch(/\.ag-scroll \{[^}]*display: flex; flex-direction: row-reverse; overflow-x: auto/);
   });
@@ -206,7 +148,7 @@ describe('Activity grid', () => {
 describe('Neumorphic coral theme', () => {
   const b = block('neumorph');
   it('is a dark accent with raised and pressed surfaces and a coral gradient', () => {
-    expect(ACCENTS.dark.map(x => x[0])).toContain('neumorph');
+    expect(groupOf('Bold')).toContain('neumorph');
     expect(v(b, 'accent')).toBe('#f4694a');
     expect(css).toMatch(/html\[data-theme="neumorph"\] \.track \{[^}]*--n-in/);
   });

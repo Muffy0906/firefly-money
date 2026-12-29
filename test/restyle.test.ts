@@ -20,4 +20,7 @@ describe('cheap page changes', () => {
     const calm = css.slice(css.indexOf('.st-card, .st-card.on { transition: opacity .2s'));
     expect(calm.slice(0, 500)).toMatch(/\.st-in \{ opacity: 1; transform: none; \}/);
   });
+  it('keeps accent-color off <html>, where every element inherits it and a new accent redraws the whole window', () => {
+    for (const m of css.matchAll(/([^{}]+)\{[^{}]*accent-color:/g)) expect(m[1].trim(), m[1]).toMatch(/input|progress|meter/);
+  });
 });

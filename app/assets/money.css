@@ -1819,8 +1819,7 @@
   }
   /* ---------- View Transitions (a change of theme, or of layout in Settings) ---------- */
   ::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-  html.vt-theme::view-transition-old(root), html.vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-  html.vt-theme::view-transition-group(root) { animation-duration: .52s; }
+  html.vt-theme::view-transition-old(root) { animation: none; mix-blend-mode: normal; }     /* (the hole in it: grow in core/themeedit.ts) */
   /* Printing (or saving as PDF): ink on white whatever the theme, no floating controls, and the coloured dots, bars and fills kept.
      Browsers drop background colours when printing unless told otherwise, and that's what the bars and legend dots are made of;
      Safari also prints a fading SVG gradient as a solid block, so chart fills become a flat tint of their colour (set on the path). */
@@ -3147,28 +3146,15 @@ html[data-theme="interstellar"] :is(.head, .head *, .set-h) { text-shadow: 0 0 1
 html[data-theme="interstellar"] .big { color: transparent; background: var(--hero-grad); -webkit-background-clip: text; background-clip: text; }
 @media (max-width: 900px) { html[data-theme="interstellar"] .tbl.feed tr.dayhead div { background: rgba(9, 12, 18, .97); } }
 
-/* ---------- Theme picker: grouped chips with a swatch preview, one tab stop, arrow keys to move ---------- */
-.tp-wrap { padding: 12px 0 16px; }
-.tp-title { font-size: var(--fs-md); margin-bottom: 12px; }
-.tpick { display: grid; gap: 16px; }
-.tp-head { font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; color: var(--muted); margin-bottom: 8px; }
-.tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 8px; }
-.tp { display: flex; align-items: center; gap: 12px; min-height: 44px; min-width: 0; padding: 8px 12px 8px 8px; border: 1.5px solid var(--line); border-radius: var(--r-lg);
-  background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; transition: border-color var(--t-hover), background var(--t-hover); }
-.tp:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.tp.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); font-weight: 600; }
-.tp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tp-sw { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 16%, transparent); }
-.tp-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
-.tp.on::after { content: ""; flex: none; margin-left: auto; width: 7px; height: 12px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: translate(-1px, -2px) rotate(45deg); }
-
 /* ---------- Activity grid: a year of days, a week to a column, stronger colour = more spent ---------- */
 html { --ag: var(--accent); }
 .ag-scroll { height: 166px; margin: -6px; overflow-y: hidden; box-sizing: border-box; align-items: flex-start; display: flex; flex-direction: row-reverse; overflow-x: auto; padding: 6px; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px); mask-image: linear-gradient(to right, transparent 0, #000 14px); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .ag-wrap { --agm: 14px; flex: none; margin-right: auto; min-width: 0; display: grid; gap: 4px; }
 .ag-months { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: var(--agm); gap: 4px; height: 12px; line-height: 12px; font-size: var(--fs-2xs); color: var(--muted); }
 .ag-months span { white-space: nowrap; overflow: visible; }
-.ag-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: var(--agm); gap: 4px; }
+.ag-grid { display: flex; gap: 4px; }
+/* half a year each (the far ones are empty until you scroll near them, so the size is given) */
+.ag-part { flex: none; box-sizing: content-box; width: calc(var(--w) * (var(--agm) + 4px) - 4px); height: calc(7 * var(--agm) + 24px); display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: var(--agm); gap: 4px; }
 .ag-c { aspect-ratio: 1; border-radius: 50%; background: var(--faint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent); }
 .ag-c[data-go] { cursor: pointer; }
 .ag-c.l1 { background: color-mix(in srgb, var(--ag) 28%, var(--panel)); }
@@ -3693,20 +3679,6 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 .recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
 .recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
 .recents .chip span { color: var(--muted); font-variant-numeric: tabular-nums; }
-  /* solid in every theme: the page colour under the panel colour, so the glass looks don't let the page text through */
-  #themeTry { position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; width: min(640px, calc(100vw - 24px)); padding: 12px; background-color: var(--bg); background-image: linear-gradient(var(--panel), var(--panel)); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow); font-size: var(--fs-sm); }
-  @media (max-width: 900px) { #themeTry { bottom: calc(var(--tb) + 86px); } }
-  #themeTry .tt-row { display: flex; align-items: center; gap: 8px; }
-  #themeTry .tt-msg { flex: 1; min-width: 0; display: grid; padding-left: 4px; line-height: 1.3; }
-  #themeTry .tt-msg strong { font-size: var(--fs-md); }
-  #themeTry .tt-msg span { color: var(--muted); font-size: var(--fs-xs); }
-  #themeTry .tt-sw { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-  @media (min-width: 901px) { #themeTry .tt-sw { flex-wrap: wrap; } }
-  #themeTry .tt-chip { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0; border: 1.5px solid transparent; border-radius: var(--r-pill); background: none; color: var(--text); font: inherit; cursor: pointer; }
-  #themeTry .tt-mode { padding: 0 12px 0 8px; border-color: var(--line); white-space: nowrap; }
-  #themeTry .tt-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
-  #themeTry .tt-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-  #themeTry .tt-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 16%, transparent); }
   /* Menu position (Settings → Appearance): right, top or bottom, on a computer. Phones keep the tab bar. */
   @media (min-width: 901px) {
     /* Right: the same floating card as the left, with its margin on the side facing the page and the toggle flipped */
@@ -3743,7 +3715,6 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     /* what floats at the bottom of the page stands above the menu there */
     html.side-bottom :is(.toast, .undo, .ld, .ff-alert) { bottom: 84px; }
     html.side-bottom .undo.over { bottom: 152px; }
-    html.side-bottom #themeTry { bottom: 72px; }
   }
   @media (min-width: 901px) and (max-width: 1599px) {
     html:is(.side-top, .side-bottom) .side #nav a:not(.on) > span { display: none; }
@@ -3786,7 +3757,9 @@ html[data-theme="soft"] { --bg: #d3d9e3; --text: #141c27; --muted: #364253; --ac
   --good: #00a85a; --spend: #5d7390; --warn: #ee8a00; --alarm: #e5203a; --good-t: #006b35; --alarm-t: #b80020; --warn-t: #8a4500;
   --up: 7px 7px 16px var(--lo), -7px -7px 16px var(--hi); --up-s: 3px 3px 7px var(--lo), -3px -3px 7px var(--hi); --in: inset 5px 5px 10px var(--lo), inset -5px -5px 10px var(--hi); --in-s: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi); --shadow: var(--up);
   --ts: 1.08; --card-pad: 28px; --card-gap: 28px; --display: "Outfit", var(--font); --mono: "JetBrains Mono", ui-monospace, monospace;
-  --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; accent-color: var(--accent); color-scheme: light; }
+  --font: "Atkinson Hyperlegible", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color-scheme: light; }
+/* on the controls, never on <html>: every element would inherit it, and a new accent would redraw the whole window */
+html[data-theme="soft"] :is(input, progress, meter) { accent-color: var(--accent); }
 /* Soft at night: the same light from the same corner, only dimmer. The lit side is a little lighter than the page, never a glow */
 html[data-theme="soft"][data-tone="dark"],
 html[data-theme="soft"][data-tone="dark"] .wn-soft { --bg: #1e242e; --text: #f2f5fc; --muted: #bbc8e2; --accent: #7db0ff; --on-accent: #0b1730;
@@ -3934,6 +3907,7 @@ html[data-theme="soft"] .panel.stat .io-t i { box-shadow: 3px 4px 6px color-mix(
 html[data-theme="soft"] .track > .fill { border-radius: 999px; background-image: linear-gradient(rgba(255, 255, 255, .34), transparent 50%, rgba(20, 28, 39, .2)); box-shadow: 2px 1px 4px rgba(35, 50, 72, .4); }
 html[data-theme="soft"] .ag-c:is(.l1, .l2, .l3, .l4) { box-shadow: 1px 2px 3px var(--lo), -1px -1px 2px var(--hi); }
 html[data-theme="soft"] .ag-c:not(.l1, .l2, .l3, .l4, .pad, .fut) { box-shadow: var(--in-s); }
+html:is([data-theme="soft"], [data-theme="glass"]) .ag-grid.flat .ag-c { box-shadow: none; }      /* while a color is being dragged (core/coloring.ts) */
 
 /* trends pop: clear green, red and amber, with arrows and status pills on a tint of their own colour */
 html[data-theme="soft"] .fill { opacity: 1; }
@@ -4321,3 +4295,68 @@ html :is(.dbars .db i, .st-months i, .wn-days i) { border-radius: var(--r-bar) v
 html .haptic-lid { all: unset; position: absolute; inset: 0; z-index: 9; border-radius: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html .haptic-lid.over { position: absolute; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); z-index: 1; }
 html .haptic-lid > input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }
+
+/* ---------- Changing the theme (core/themeedit.ts): the app shrinks into a thin frame and the switcher sits on its bottom edge.
+   The frame and the switcher are the same dark in every theme, so only the app changes. #themeDock is outside <body>. ---------- */
+.th-now { display: inline-flex; align-items: center; gap: 8px; }
+.th-sw { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent); }
+/* <html> stays as tall as the app was: an iPhone's Home Screen app makes the window shorter when the page gets shorter, which moved the switcher up */
+:root { --te-x: 12px; --te-d: 72px; }
+html.theme-edit { height: 100vh; height: max(100dvh, 100lvh); background: #111216; }
+/* everything here hangs off the same fixed box (the window), so the app always ends where the switcher starts; themeedit.ts sets the scale and height */
+html.theme-edit body { position: fixed; left: 0; top: 0; width: 100%; transform-origin: 0 0; background: var(--bg); }
+html.theme-edit .app { height: 100%; }
+html.theme-edit .palette-box { max-height: 100%; }
+@media (min-width: 901px) { html.theme-edit:not(.side-top, .side-bottom) .side { height: calc(100% - 32px); } }
+@media (max-width: 900px) { :root { --te-x: 8px; --te-d: calc(64px + var(--tb)); } html.theme-edit body { will-change: transform; } html.theme-edit .drawer { max-height: calc(100% - 12px); } html.theme-edit .palette-box { height: 100%; } }
+#themeRim { position: fixed; top: var(--te-x); left: var(--te-x); right: var(--te-x); bottom: var(--te-d); z-index: 1; transform-origin: 0 0; border-radius: var(--r-xl); box-shadow: 0 0 0 1px #333438, 0 0 0 40px #111216; pointer-events: none; }
+#themeDock { --te-line: rgba(255, 255, 255, .1); --te-dim: #b4b7c0; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; box-sizing: border-box; display: flex; align-items: center; gap: 16px; height: var(--te-d); padding: 0 16px;
+  background: #111216; box-shadow: 0 80px 0 #111216; color: #f2f3f5; color-scheme: dark; font: 500 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; }
+#themeDock button { flex: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#themeDock svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#themeDock .te-act, #themeDock .te-round { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: var(--r-pill); background: var(--te-line); }
+#themeDock .te-round { width: 40px; padding: 0; margin-right: 12px; }
+#themeDock .te-custom { padding: 0 16px 0 12px; }
+#themeDock .te-save { background: #fff; color: #111216; font-weight: 600; }
+#themeDock .te-mid { flex: 1; min-width: 0; display: flex; align-items: center; }
+#themeDock .te-scroll { --l: 0px; --r: 0px; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: safe center; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+#themeDock .te-scroll::-webkit-scrollbar { display: none; }
+#themeDock .te-scroll.more-l { --l: 32px; } #themeDock .te-scroll.more-r { --r: 32px; }
+#themeDock .te-group { flex: none; display: flex; align-items: center; height: 48px; padding: 0 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .06); }
+#themeDock .te-group > span { padding: 0 4px 0 12px; color: var(--te-dim); font-size: 13px; }
+#themeDock .te-dot { display: grid; place-items: center; width: 44px; height: 48px; }
+#themeDock .te-dot i { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+#themeDock .te-dot[aria-checked=true] i { outline: 2px solid #fff; outline-offset: 2px; }
+#themeDock .te-pill { flex: none; display: flex; padding: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .06); }
+#themeDock .te-pill button { height: 32px; padding: 0 8px; border-radius: var(--r-pill); color: var(--te-dim); font-size: 13px; position: relative; }
+#themeDock .te-pill button::before { content: ""; position: absolute; inset: -8px 0; }
+#themeDock .te-pill .on { background: rgba(255, 255, 255, .16); color: #fff; }
+#themeDock :is(button, input):focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+#themeDock .te-dot:focus-visible { outline: 0; } #themeDock .te-dot:focus-visible i { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+@media (hover: hover) { #themeDock .te-act:hover, #themeDock .te-round:hover { background: rgba(255, 255, 255, .18); } #themeDock .te-save:hover { background: #dfe1e6; } #themeDock .te-dot:hover i { transform: scale(1.1); } #themeDock .te-pill button:hover { color: #fff; } }
+/* your own colors, in the same row */
+#themeDock .te-own { gap: 24px; font-size: 13px; }
+#themeDock .te-own > * { flex: none; margin: 0; }
+#themeDock :is(.te-own label, .te-set, .scenes) { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; width: auto; color: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; }
+#themeDock .scenes { flex-wrap: nowrap; }
+#themeDock .te-own input[type=color] { -webkit-appearance: none; appearance: none; flex: none; width: 32px; height: 32px; margin: 4px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); overflow: hidden; cursor: pointer; }
+#themeDock .te-own input[type=color]::-webkit-color-swatch-wrapper { padding: 0; } #themeDock .te-own input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; } #themeDock .te-own input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+#themeDock .te-own input[type=range] { width: 120px; margin: 0; padding: 0; accent-color: #fff; background: none; border: 0; box-shadow: none; }
+#themeDock .te-own output { min-width: 36px; color: var(--te-dim); font-variant-numeric: tabular-nums; }
+#themeDock .te-own .switch { background: rgba(255, 255, 255, .2); box-shadow: none; } #themeDock .te-own .switch::after { background: #fff; } #themeDock .te-own .switch:checked { background: #34a872; }
+#themeDock .scenes button { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); margin: 4px; } #themeDock .scenes button.on { outline: 2px solid #fff; outline-offset: 2px; }
+#themeDock :is(.te-reset, .scenes .btn) { height: 32px; min-height: 0; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--te-line); box-shadow: none; color: inherit; font-size: 13px; }
+#themeDock :is(p, .tc-warn) { margin: 0; color: var(--te-dim); }
+@media (max-width: 900px) {
+  #themeDock { gap: 4px; padding: 0 8px calc(var(--tb) - 8px); }
+  #themeDock .te-act { width: 40px; padding: 0; }
+  #themeDock .te-round { margin-right: 4px; }
+  #themeDock .te-group { background: none; padding: 0; }
+  #themeDock .te-own { gap: 16px; }
+  #themeDock .te-own p { flex: 0 1 auto; min-width: 0; line-height: 1.4; }
+}
+/* the switcher stays live while a new theme spreads */
+html.theme-edit::view-transition { pointer-events: none; }
+html.vt-cancel::view-transition-old(root) { animation-duration: .18s; mix-blend-mode: normal; }
+@media print { #themeDock, #themeRim { display: none; } }

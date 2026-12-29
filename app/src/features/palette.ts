@@ -8,7 +8,7 @@ import { NAV, closeDrawer, errText } from '../core/dom';
 import { catDot, keepTx, normGroup, payeeOf, signed } from '../core/feed';
 import { LS } from '../core/helpers';
 import { isAsset, isCard, isLiab, lists } from '../core/lists';
-import { THEMES, setTheme } from '../core/login';
+import { THEMES } from '../core/themepick';
 import { loadLazy } from '../core/router';
 import { normPiggy } from '../pages/piggy';
 import { drafts, draftLabel } from './txform';
@@ -84,7 +84,8 @@ function baseItems(): PalItem[] {
     { label: 'Compact view', kind: 'Setting', keys: 'settings density compact spacing', run: () => App.toggleDensity() },
     { label: 'Focus mode', kind: 'Setting', keys: 'settings minimal simple clean declutter layout key numbers trends', run: () => App.focusMode() },
     { label: 'Sign out', kind: 'Setting', keys: 'log out', run: () => App.signOut() });
-  THEMES.forEach(([k, label]) => items.push({ label: 'Theme: ' + label, kind: 'Setting', keys: 'settings appearance dark light color', run: () => setTheme(k) }));
+  THEMES.forEach(([k, label]) => items.push({ label: 'Theme: ' + label, kind: 'Setting', keys: 'settings appearance dark light color', run: () => App.setTheme(k) }));
+  items.push({ label: 'Change theme', kind: 'Setting', keys: 'settings appearance dark light color look switcher', run: () => App.editTheme() });
   savedSearches().forEach(s => items.push({ label: s.name, kind: 'Saved search', go: '#/transactions?' + s.q }));
   drafts().forEach(d => items.push({ label: draftLabel(d), kind: 'Draft', keys: 'draft unfinished', run: () => App.openDraft(d.id) }));
   if (S.rules) Object.entries(S.rules).forEach(([id, r]) => items.push({ label: r.title, kind: 'Rule', run: () => { location.hash = '#/rules'; setTimeout(() => App.ruleForm(id), 500); }, low: true }));

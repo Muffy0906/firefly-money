@@ -39,7 +39,7 @@ beforeAll(async () => {
     catch { return new Response('{"message":"Not found"}', { status: 404, headers: json }); }
   });
   // (these look for parts of the page as they load)
-  await import('../app/src/features/palette'); await import('../app/src/features/txform'); await import('../app/src/features/focus'); await import('../app/src/features/polish');
+  await import('../app/src/core/login'); await import('../app/src/features/palette'); await import('../app/src/features/txform'); await import('../app/src/features/focus'); await import('../app/src/features/polish');
   for (const load of Object.values(import.meta.glob('../app/src/pages/*.{ts,tsx}'))) await load();
 }, 30000);
 afterAll(async () => { await new Promise(r => setTimeout(r, 300)); vi.useRealTimers(); vi.unstubAllGlobals(); root.className = ''; });

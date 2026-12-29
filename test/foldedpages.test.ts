@@ -32,7 +32,7 @@ beforeAll(async () => {
     catch { return new Response('{"message":"Not found"}', { status: 404, headers: json }); }
   });
   // (these look for parts of the page as they load)
-  await import('../app/src/features/palette'); await import('../app/src/features/txform');
+  await import('../app/src/core/login'); await import('../app/src/features/palette'); await import('../app/src/features/txform');
   await import('../app/src/pages/overview'); await import('../app/src/pages/transactions'); await import('../app/src/pages/bills'); await import('../app/src/pages/review'); await import('../app/src/pages/lazy');
 });
 afterAll(async () => { await new Promise(r => setTimeout(r, 300)); vi.useRealTimers(); vi.unstubAllGlobals(); });

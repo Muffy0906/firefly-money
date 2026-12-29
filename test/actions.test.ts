@@ -48,9 +48,9 @@ describe('settings', () => {
     const r = document.createElement('input'), wrap = document.createElement('div'); r.value = '40'; wrap.append(r, document.createElement('output')); App.themeRange('frost', r); expect(text(wrap)).toBe('40%');
     App.autoSet('on', true); expect(LSget('autoTheme')).toMatchObject({ on: true }); App.setTheme('rose'); expect(LSget('autoTheme').on).toBe(false);
   });
-  it('tries a theme on without keeping it, until saved', () => {
-    App.setTheme('light'); App.tryTheme('dark'); expect(look().dataset.theme).toBe('dark'); expect(localStorage.getItem('moneyTheme')).toBe('light'); expect($('themeTry')).toBeTruthy();
-    App.cancelTheme(); expect(look().dataset.theme).toBe('light'); expect($('themeTry')).toBeNull();
+  it('tries a theme on without keeping it, until saved', async () => {
+    App.setTheme('light'); App.tryTheme('dark'); expect(look().dataset.theme).toBe('dark'); expect(localStorage.getItem('moneyTheme')).toBe('light'); expect($('themeDock')).toBeTruthy(); expect(look().classList).toContain('theme-edit');
+    App.cancelTheme(); expect(look().dataset.theme).toBe('light'); await until(() => !$('themeDock'), 'switcher gone'); expect(look().classList).not.toContain('theme-edit');
     App.tryTheme('dark'); App.saveTheme(); expect(localStorage.getItem('moneyTheme')).toBe('dark');
   });
   it('copies a look and pastes it back', async () => {

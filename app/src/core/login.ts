@@ -1,14 +1,10 @@
-import { html } from './html';
-import { AuthError, PAGES, api, dropSavedCopies } from './api';
+import { AuthError, api, dropSavedCopies } from './api';
 import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signOut } from './auth';
 import { App, S, el, nowMonth } from './base';
 import { startBatching } from './batch';
-import { closeDrawer, toast, vt } from './dom';
+import { closeDrawer, toast } from './dom';
 import { lists } from './lists';
 import { hashWith, parseHash, route } from './router';
-import { applyCustom, autoThemeNow, currentTheme, shownAs, shownTheme, wearTheme } from './themevars';
-import { LS } from './helpers';
-import { THEMES, themeButtons, rememberAccent, tryRows } from './themepick';
 import { collectTx, newTx, renderTxForm } from '../features/txform';
 
 /* ================= Login / boot ================= */
@@ -45,77 +41,6 @@ el('loginForm').onsubmit = async ev => {
   catch (e) { el('loginErr').hidden = false; el('loginErr').textContent = (e as Error).message; }
   finally { btn.disabled = false; }
 };
-export { THEMES, themeButtons };
-// The theme picker on the Settings page (the focus goes back to the chosen theme after it's redrawn)
-function drawThemes() {
-  document.querySelectorAll('.tpick').forEach(t => {
-    const had = t.contains(document.activeElement);
-    t.outerHTML = String(themeButtons());
-    if (had) document.querySelector<HTMLElement>('.tpick .tp.on')?.focus();
-  });
-}
-// Choosing a theme yourself ends "Change theme by time of day", which would otherwise switch it back within a minute
-function autoOff() { const a = LS.get('autoTheme', null); if (a && a.on) { LS.set('autoTheme', { ...a, on: false }); if (App.drawAutoTheme) App.drawAutoTheme(); } }
-export function setTheme(k: string, save = true) {
-  if (k === currentTheme() && shownAs(k) === shownTheme()) return;
-  if (save) { rememberAccent(currentTheme()); rememberAccent(k); autoOff(); }
-  const apply = () => {
-    wearTheme(k);
-    applyCustom(k);
-    drawThemes();
-    // a Settings page kept for going back would still show the old theme's picker
-    [...PAGES.keys()].forEach(p => { if (p.startsWith('settings/')) PAGES.delete(p); });
-    if (App.drawThemeCustom) App.drawThemeCustom();
-  };
-  if (save) try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
-  const t = vt('theme', apply);
-  if (t) {           // reveal the new theme as a circle growing from where you tapped
-    const x = S.lastPtr ? S.lastPtr.x : innerWidth / 2, y = S.lastPtr ? S.lastPtr.y : innerHeight / 2;
-    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    t.ready.then(() => document.documentElement.animate({ clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
-      { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-  }
-}
-/* ---------- Try a theme on: browse any page in it, then Save or Cancel ----------
-   The picker previews without saving (a reload also drops it). The bar stays on every page until you choose. */
-let tryBase: string | null = null;
-const savedTheme = () => { try { return localStorage.getItem('moneyTheme') || 'auto'; } catch (e) { return 'auto'; } };
-const themeLabel = (k: string) => k === 'auto' ? 'Auto' : (THEMES.find(t => t[0] === k) || [k, k])[1];
-function tryBar(on: boolean, cur = currentTheme()) {
-  let b = document.getElementById('themeTry');
-  if (!on) { if (b) b.remove(); return; }
-  if (!b) { b = document.createElement('div'); b.id = 'themeTry'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Theme preview'); document.body.appendChild(b); }
-  // Redrawn on every pick: each row keeps its scroll, the chosen chip stays in sight and keeps the focus
-  const keep = [...b.querySelectorAll('.tt-sw')].map(r => r.scrollLeft), had = b.querySelector('.tt-sw')?.contains(document.activeElement) ? 0 : b.querySelectorAll('.tt-sw')[1]?.contains(document.activeElement) ? 1 : -1;
-  b.innerHTML = String(html`<div class="tt-row"><span class="tt-msg"><strong>${
-    themeLabel(cur)
-    }</strong><span>Preview. Browse, then save.</span></span><button type="button" class="btn small" data-onclick="App.cancelTheme()">Cancel</button><button type="button" class="btn small primary" data-onclick="App.saveTheme()">Save</button></div>${
-    tryRows(cur)}`);
-  b.querySelectorAll<HTMLElement>('.tt-sw').forEach((r, i) => {
-    r.scrollLeft = keep[i] || 0;
-    const on = r.querySelector<HTMLElement>('.on');
-    on?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (i === had) on?.focus();
-  });
-}
-function tryTheme(k: string) {
-  if (tryBase === null) tryBase = savedTheme();
-  if (k === tryBase) { cancelTheme(); return; }
-  setTheme(k, false); tryBar(true, k);
-}
-function saveTheme() {
-  const k = currentTheme(); tryBase = null; tryBar(false);
-  rememberAccent(k); autoOff(); try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
-  toast('Theme saved');
-}
-function cancelTheme() { const k = tryBase; tryBase = null; tryBar(false); if (k !== null) setTheme(k, false); }
-// Time-of-day theme: checked every minute (and when the app comes back), never while you are trying a theme on
-function autoTick() { const k = autoThemeNow(); if (k && tryBase === null && k !== currentTheme()) setTheme(k, false); }
-setInterval(autoTick, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) autoTick(); }); setTimeout(autoTick, 0);
-// Soft on Auto turns with the device (checked again when the app comes back, in case it changed while it was away)
-function followDevice() { if (currentTheme() === 'soft-auto') setTheme('soft-auto', false); }
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', followDevice); } catch (e) { /* an old browser: only when the app comes back */ }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) followDevice(); });
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
 // Remember which account name was clicked: it grows into the next page's title (core/turn.ts)
 document.addEventListener('click', e => {
@@ -147,10 +72,6 @@ const methods = {
   thisMonth: () => { if (S.all) { S.all = false; return route({ nav: true }); } const [y, m] = nowMonth(); S.vtDir = (S.y - y) * 12 + S.m - m > 0 ? 'prev' : 'next'; S.y = y; S.m = m; route(); },
   // (Reports shows this month while All time is picked, so stepping from there leaves All time)
   shiftMonth: (d: number) => { if (S.all) { S.all = false; [S.y, S.m] = nowMonth(); } S.vtDir = d > 0 ? 'next' : 'prev'; S.m += d; const x = new Date(S.y, S.m, 1); S.y = x.getFullYear(); S.m = x.getMonth(); route({ nav: true }); },
-  setTheme,
-  tryTheme,
-  saveTheme,
-  cancelTheme,
   signOut: async () => { if (await signOut()) showLogin(); else toast(SIGN_OUT_FAILED); },
   // Small steps that markup handlers used to write inline (see events.js)
   go: (h: string) => { location.hash = h; },

@@ -90,4 +90,13 @@ describe('Activity grid trend highlight', () => {
     expect(css).not.toMatch(/\.ag-(c|tr)[^{]*\{[^}]*(transition|opacity)/);
     expect(css).not.toMatch(/\.ag-wrap:has/);
   });
+  it('leaves years far out of sight out of the page until you scroll near them', async () => {
+    document.body.innerHTML = readFileSync('app/index.html', 'utf8').replace(/^[\s\S]*<body[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/g, '');
+    await import('../app/src/features/polish');
+    const box = document.createElement('div'); box.innerHTML = String(activityPanel(buys, '2010-01-01', '2026-11-07', { range: 'all' })); document.body.append(box);
+    const days = () => box.querySelectorAll('.ag-c:not(.pad)').length, all = activityDays(buys, '2010-01-01', '2026-11-07', '2026-11-07', 2000).length;
+    expect(days()).toBeLessThan(all / 2); expect(box.querySelector('.ag-part:last-child .today, .ag-part:last-child .ag-c')).not.toBeNull();
+    box.querySelector('.ag-scroll')!.dispatchEvent(new Event('scroll'));
+    expect(days()).toBeGreaterThanOrEqual(all); expect(box.querySelector('.far, template')).toBeNull(); box.remove();
+  });
 });

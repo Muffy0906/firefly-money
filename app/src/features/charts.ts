@@ -397,13 +397,14 @@ export function activityRange(key: string, today: string, first: string) {
   const start = key === '1m' ? back(1) : key === '3m' ? back(3) : key === '6m' ? back(6) : key === 'all' ? (first || today) : today.slice(0, 4) + '-01-01';
   return { start, end: today };
 }
+const PART = 26 * 7;
 export function activityPanel(buys: { date: string, amount: number }[], start: string, end: string, tile?: { range: string, weeks?: number } | null, heading: Html | string = '') {
   const days = activityDays(buys, start, end, todayIso(), tile ? 2000 : activityWeeks());
   if (!days.length || !buys.length) return tile ? html`<section class="panel chart ag-card" aria-label="Activity"><p class="ag-none">No spending in this range.</p></section>` : '';
   const lead = leadDays(parseIso(days[0].iso));    // blank cells before the first day, so each row is one weekday
   const t = todayIso();
-  let cells: Html | string = '';
-  for (let i = 0; i < lead; i++) cells = html`${cells}<b class="ag-c pad"></b>`;
+  const cells: Html[] = [];
+  for (let i = 0; i < lead; i++) cells.push(html`<b class="ag-c pad"></b>`);
   const trends = activityTrends(days, lead);
   const { runs, habit } = weekdayTrends(days, lead);
   const day = (i: number) => fmtD(days[i].iso, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -419,10 +420,17 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
     const at = trends.findIndex(x => i >= x.from && i <= x.to), tr = at < 0 ? '' : ' t' + at;
     const run = runs.findIndex(x => x.days.includes(i)), inRun = run < 0 ? '' : ' r' + run, inHabit = habit && (lead + i) % 7 === habit.row ? ' wd' : '';
     const tip = fmtD(d.iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (d.v ? ' · ' + money(d.v) + ' · ' + d.n + ' purchase' + (d.n === 1 ? '' : 's') : ' · nothing spent');
-    cells = html`${cells}<b class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${
+    cells.push(html`<b class="ag-c l${d.level}${tr}${inRun}${inHabit}${d.iso === t ? ' today' : ''}" data-tip="${
       run < 0 ? tip : tip + '\n' + rowTold[run]}"${run < 0 ? '' : html` data-hl="r${run}"`}${
-      d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></b>`;
+      d.v ? html` data-go="${txHref({ type: 'withdrawal' }, { start: d.iso, end: d.iso })}"` : ''}></b>`);
   });
+  // In parts of half a year. The ones far out of sight wait in a <template>, where they cost nothing, until you scroll near
+  // them (features/polish.ts): with years of days on the page, each change of color was slow
+  const n = Math.ceil(cells.length / PART), seen = Math.ceil(innerWidth / (26 * 18)) + 1;
+  const parts = htmlList(Array.from({ length: n }, (_, i) => {
+    const c = cells.slice(i * PART, (i + 1) * PART), w = Math.ceil(c.length / 7), all = htmlList(c);
+    return i < n - seen ? html`<div class="ag-part far" style="--w:${w}"><template>${all}</template></div>` : html`<div class="ag-part" style="--w:${w}">${all}</div>`;
+  }));
   // A month label over the column where each month's first week begins
   const cols = Math.ceil((lead + days.length) / 7);
   // The year goes on the first label and on every January, so a long range is never ambiguous
@@ -469,7 +477,7 @@ export function activityPanel(buys: { date: string, amount: number }[], start: s
   return html`<section class="panel chart ag-card" aria-label="Activity">${
     heading}<div class="ag-scroll"><div class="ag-wrap${habit ? ' has-habit' : ''}" style="--agm:${
     activityCell(cols)}px"><div class="ag-months" aria-hidden="true">${months}</div><div class="ag-body"><div class="ag-runs" aria-hidden="true">${
-    bands}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${cells}</div>${
+    bands}</div><div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: ${summary}">${parts}</div>${
     mark}</div><div class="ag-trends" aria-hidden="true">${lane}</div></div></div><div class="sr-only"><p>${summary}</p>${
     found.length ? html`<ul aria-label="Trends">${htmlList(found.map(x => html`<li>${x}</li>`))}</ul>` : ''
     }<table class="tbl"><caption>Spending by month</caption><thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Purchases</th><th scope="col">Spent</th></tr></thead><tbody>${

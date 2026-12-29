@@ -95,6 +95,14 @@ function placeTip(e: MouseEvent) {
   tip.style.top = (e.clientY + hgt + 20 > innerHeight ? e.clientY - hgt - 12 : e.clientY + 14) + 'px';
 }
 document.addEventListener('scroll', () => { const tip = el('tip'); if (tip.dataset.src === 'pt') tip.hidden = true; }, true);
+// Activity grid: the parts far to the left are empty (activityPanel, charts.ts) until you scroll near them, or the window gets wider
+function near() {
+  document.querySelectorAll('.ag-part.far').forEach(p => { const box = p.closest('.ag-scroll')!.getBoundingClientRect(); if (p.getBoundingClientRect().right < box.left - 700) return;
+    p.classList.remove('far'); const t = p.querySelector('template'); if (t) t.replaceWith(t.content);
+  });
+}
+document.addEventListener('scroll', e => { if (e.target instanceof Element && e.target.matches('.ag-scroll')) near(); }, { capture: true, passive: true });
+addEventListener('resize', near);
 // Activity grid: pointing at (or tapping) a trend keeps its days and flattens the rest, in the same frame
 document.addEventListener('pointerover', e => {
   const at = e.target instanceof Element ? e.target : null, key = at?.closest<HTMLElement>('[data-hl]')?.dataset.hl, wrap = at?.closest('.ag-wrap') || null;
