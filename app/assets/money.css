@@ -3954,6 +3954,14 @@ html[data-theme="soft"] .ff-pill.wide { padding-left: 16px; }
 html[data-theme="soft"] .side .nav a { padding-right: 4px; white-space: nowrap; }
 html[data-theme="soft"]:not(.side-mini) .side .nav a { gap: 8px; }
 html[data-theme="soft"] .side .nav a.on { letter-spacing: -.01em; }
+/* Top or bottom bar: one 40px row, so everything sits on one line and the highlight round a lone icon is a circle, not the sidebar's taller shapes */
+@media (min-width: 901px) {
+  html:is(.side-top, .side-bottom) .side .brand { margin: 0; }
+  html:is(.side-top, .side-bottom) .side :is(.side-search, .foot .nav a, .foot .toggles :is(button, a)) { width: 40px; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0; }
+  html:is(.side-top, .side-bottom) .side .side-search { margin: 0 8px 0 0; }
+  html:is(.side-top, .side-bottom) .side #nav a { height: 40px; min-height: 40px; min-width: 40px; box-sizing: border-box; padding-block: 0; justify-content: center; }
+  html[data-theme="soft"]:is(.side-top, .side-bottom) .side .foot .toggles :is(button, a) { border-radius: 999px; }
+}
 html[data-theme="soft"] input { text-overflow: ellipsis; }
 @media (max-width: 573px) {
   html[data-theme="soft"] :is(.seg button, .tabs a) { padding-inline: 16px; }
