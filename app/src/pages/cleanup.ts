@@ -81,7 +81,7 @@ VIEWS.cleanup = async (r, paint) => {
     }</div><button class="btn small" disabled>Delete selected</button></form></section>` : '';
   const boxes = () => [...document.querySelectorAll<HTMLInputElement>('#view .cleanup input[name=id]')], key = (b: HTMLInputElement) => b.form!.dataset.kind + ':' + b.value;
   const ticked = new Set(boxes().filter(b => b.checked).map(key));
-  paint(html`${backLink('#/settings?s=data', 'Data')}${
+  paint(html`${backLink('#/settings?s=data', 'Sync & data')}${
     head('Clean up', total ? total + ' unused item' + (total === 1 ? '' : 's') + ' found' : 'Nothing to clean up', '')}${
     total ? html`<p class="sub-s" style="margin:-10px 0 20px;max-width:640px">Nothing is selected until you pick it, and deleting asks first. Rules that mention a deleted item may need a look afterwards.</p><div class="cleanup-list" data-found>${
         htmlList(KINDS.map(section))}</div>`

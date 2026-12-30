@@ -111,7 +111,7 @@ export const spentSum = (b: FFBudget | null | undefined): number => 0 - (((b && 
 export const cents = (v: number) => Math.round(v * 100) / 100 || 0;
 export const sumDiff = (r: Listed<FFTotal>): number => cents(arr(r).reduce((s, x) => s + rowSum(x), 0));
 /* ---------- Regional formats ----------
-   Every amount and date goes through these, in the locale picked in Settings → Appearance → Number & date format
+   Every amount and date goes through these, in the locale picked in Settings → General → Number & date format
    ("Automatic" follows the browser). Interface text stays English; only how numbers and dates are written changes. */
 export const LOCALE_KEY = 'money.locale';
 let locCache: [string, string] | null = null;
@@ -123,10 +123,10 @@ export function locale() {
   if (locCache && locCache[0] === stamp) return locCache[1];
   let pick = '';
   try { pick = raw ? String(JSON.parse(raw) || '') : ''; } catch (e) { /* not JSON */ }
-  // With Spanish, German or Italian picked and no format chosen, dates and months follow that language too (es-US keeps $1,234.50 and month/day order)
+  // With Spanish, German, Italian or French picked and no format chosen, dates and months follow that language too (es-US keeps $1,234.50 and month/day order)
   const want = pick || (lang !== 'en' ? (typeof navigator !== 'undefined' && navigator.language.slice(0, 2).toLowerCase() === lang.slice(0, 2)
       ? navigator.language
-      : lang === 'es' ? 'es-US' : lang === 'it' ? 'it-IT' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE')
+      : lang === 'es' ? 'es-US' : lang === 'it' ? 'it-IT' : lang === 'fr' ? 'fr-FR' : lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'de-DE')
     : (typeof navigator !== 'undefined' && navigator.language) || 'en-US');
   let ok = 'en-US';
   try { ok = Intl.NumberFormat.supportedLocalesOf([want])[0] || 'en-US'; } catch (e) { /* not a locale tag */ }

@@ -297,19 +297,20 @@
   /* Settings: named groups of rows in one column, with rarely used forms folded away */
   .settings { max-width: 720px; }
   /* One category at a time (settings.ts). Wide screens: the title and the list of categories on the left, staying in
-     place (it sticks at main's top padding, where it starts, so it never moves). Phones: the list is the first screen. */
+     place (a sticky offset counts from inside the page's top padding, so 0 is where it starts). Phones: the list is the first screen. */
   .set-nav { display: none; }
   @media (min-width: 1100px) {
-    .set-layout { display: grid; grid-template-columns: 184px minmax(0, 720px); gap: 36px; align-items: start; }
-    .set-side { position: sticky; top: var(--head-gap); }
-    .set-nav { display: flex; flex-direction: column; gap: 2px; }
-    .set-nav a { padding: 8px 12px; border-radius: var(--r-md); color: var(--muted); font-size: var(--fs-md); font-weight: 500; text-decoration: none; transition: background var(--t-hover), color var(--t-hover); }
+    .set-layout { display: grid; grid-template-columns: 200px minmax(0, 720px); gap: 28px; align-items: start; }
+    .set-side { position: sticky; top: 0; }
+    .set-nav { display: flex; flex-direction: column; gap: 4px; }
+    .set-nav a { padding: 8px 12px; border-radius: var(--r-md); color: var(--muted); font-size: var(--fs-md); font-weight: 500; line-height: 1.4; text-decoration: none; transition: background var(--t-hover), color var(--t-hover); }
     .set-nav a:hover { background: var(--faint); color: var(--text); }
     .set-nav a.on { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
   }
   @media (max-width: 1099px) {
-    .settings > .set-group > .set-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the page title already names it */
+    .settings > .set-group > .set-h:not(.set-sub) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the page title already names it */
   }
+  .set-menu + .set-menu { margin-top: 20px; }
   .set-menu a.set-row { color: var(--text); text-decoration: none; }
   .set-menu .set-label { display: flex; flex-direction: column; gap: 1px; }
   .set-menu .chev { width: 16px; height: 16px; flex: none; color: var(--muted); }
@@ -317,6 +318,8 @@
   .set-back svg { width: 20px; height: 20px; flex: none; }
   .set-group { margin-bottom: 28px; }
   .set-h { font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; color: var(--muted); margin: 0 0 8px 4px; }
+  .set-sub:not(.set-h + .set-sub) { margin-top: 24px; }
+  .set-named > h2.set-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* its first panel has a heading of its own */
   .set-panel { padding: 0 20px; }
   .set-foot { font-size: var(--fs-xs); color: var(--muted); margin: 8px 4px 0; line-height: 1.45; }
   .set-row, .set-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; min-height: 50px; box-sizing: border-box; }
@@ -750,7 +753,9 @@
   .login p { margin: 0 0 24px; color: var(--muted); font-size: var(--fs-sm); }
   .login .login-foot { margin: 20px 0 0; text-align: center; font-size: var(--fs-xs); }
   .login .login-foot a { color: var(--muted); }
-  .login .btn { width: 100%; justify-content: center; padding: 12px; margin-top: 8px; }
+  .login .btn { width: 100%; justify-content: center; padding: 12px; margin-top: 8px; white-space: normal; }
+  .login .btn svg { flex: none; width: 20px; height: 20px; }
+  .login:not([hidden]) ~ :is(.fab, .tabwrap, .search-btn) { display: none; }      /* (they were left on screen after signing out) */
 
   /* ---------- Motion & snappiness ---------- */
   .btn, .round, .nav a, .tbl tr.click td, .seg button { transition: background var(--t-hover), border-color var(--t-hover), transform var(--dur-fast) var(--ease-out), opacity var(--t-hover); }
@@ -1337,15 +1342,21 @@
   .nlq { position: relative; margin-bottom: 20px; }
   .nlq > svg { position: absolute; left: 13px; top: 13px; width: 17px; height: 17px; color: var(--accent); pointer-events: none; }
   .nlq input { width: 100%; padding: 12px 16px 12px 40px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: var(--r-pill); background: var(--panel); font-size: var(--fs-base); color: var(--text); }
-  .nlchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .nlchips:empty { display: none; }
-  .nlchip { font-size: var(--fs-xs); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); color: var(--text); border-radius: var(--r-pill); padding: 4px 12px; animation: fadeUp .15s ease both; }
-  .nlchip em { font-style: normal; color: var(--muted); margin-right: 4px; }
-  /* one that may be read wrong opens a list: the list itself lies unseen over the chip */
-  .nlchip.tap { position: relative; cursor: pointer; }
-  .nlchip.tap svg { width: 10px; height: 10px; margin-left: 4px; color: var(--muted); }
-  .nlchip.tap:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .nlchip.tap select { position: absolute; inset: -4px 0; width: 100%; height: calc(100% + 8px); min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+  /* Chips in the text (features/nlfield.ts): a layer with the same line, unseen but for a tint over what was read and the
+     rest of a name after the cursor. Words stand a little further apart, so two chips side by side don't touch */
+  #nlq { word-spacing: 4px; }
+  #nlq::placeholder { word-spacing: normal; }
+  .nlover { position: absolute; display: flex; align-items: center; overflow: hidden; color: transparent; pointer-events: none; }
+  .nlline { flex: none; white-space: pre; }
+  .nlmark { position: relative; display: inline-block; line-height: 1.7; pointer-events: auto; }
+  .nlmark::before { content: ''; position: absolute; inset: 0 -3px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 16%, transparent); transition: background var(--t-hover, .15s); }      /* reaches past the words without moving them */
+  .nlmark:has(:focus-visible)::before { box-shadow: inset 0 0 0 2px var(--accent); }
+  .nlq .nlmark > :is(select, input, button) { position: absolute; inset: -8px -3px; width: calc(100% + 6px); height: calc(100% + 16px); min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+  #nlq:focus ~ .nlover .nlmark.now, #nlq:focus ~ .nlover .nlmark.now > :is(select, input, button) { pointer-events: none; }      /* being typed or edited: fainter, and a click puts the cursor in it */
+  #nlq:focus ~ .nlover .nlmark.now::before { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .nlghost { font: inherit; color: var(--muted); opacity: .75; pointer-events: auto; cursor: pointer; }
+  #nlq:not(:focus) ~ .nlover .nlghost, .nlover.mid .nlghost { display: none; }
+  @media (hover: hover) { .nlmark:hover::before { background: color-mix(in srgb, var(--accent) 28%, transparent); } }
   input.filled { box-shadow: 0 0 0 2px color-mix(in srgb, var(--good) 35%, transparent); }
   .grab { display: none; }
   /* Privacy: blur money everywhere (hover to peek on desktop). Bigger figures need a stronger blur, or they can still be made out.
@@ -3675,6 +3686,14 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
   @keyframes coin-flip { 0% { transform: rotateX(0); } 100% { transform: rotateX(720deg); } }
 }
 
+/* Description: earlier ones that match, in a list that drops over the fields under it */
+.dfield { position: relative; }
+.split:has(.dsugg:not([hidden])) { position: relative; z-index: 2; }
+.dsugg { position: absolute; z-index: 3; top: calc(100% + 4px); left: 0; right: 0; max-height: 264px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; background: linear-gradient(var(--panel), var(--panel)) var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.dsugg[hidden] { display: none; }
+.dsugg button { display: block; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.dsugg button[aria-selected="true"] { background: var(--faint); }
+@media (hover: hover) { .dsugg button:hover { background: var(--faint); } }
 /* Again: the last few expenses as one-tap chips under the quick-add line */
 .recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
 .recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }

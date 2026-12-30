@@ -4,6 +4,7 @@ import { PAGES } from '../core/api';
 import { ICON_X } from '../core/dom';
 import { LS, addDays, daysBetween } from '../core/helpers';
 import { route } from '../core/router';
+import { showCards } from './dashboard';
 
 /* ================= Habits: small wins and a short to-do on the Overview =================
    Streaks, this week's two challenges, a few things to do today and one fun fact, all worked out here from the past
@@ -15,7 +16,6 @@ export type Buy = { date: string, amount: number, category: string };
 export type NwPoint = { date: string, net: number };
 export type Goal = { name: string, target: number, current: number, active: boolean };
 const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
-export const habitsOn = () => LS.get('habits', true) !== false;
 export const habitsHiddenToday = () => LS.get('habitsHide', '') === todayIso();
 const mondayOf = (d: string) => addDays(d, -weekdayOf(parseIso(d)));
 const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -160,7 +160,7 @@ ${recapLine ? html`<p class="sub-s hb-recap">${recapLine}</p>` : ''}${note ? htm
 }
 
 function habitsHide() { LS.set('habitsHide', todayIso()); S.pageKey = ''; PAGES.clear(); route(); }
-function toggleHabits(on: boolean) { LS.set('habits', !!on); if (on) LS.set('habitsHide', ''); }
+function toggleHabits(on: boolean) { showCards('habits', !!on); if (on) LS.set('habitsHide', ''); }
 const methods = { habitsHide, toggleHabits };
 Object.assign(App, methods);
 type Methods = typeof methods;

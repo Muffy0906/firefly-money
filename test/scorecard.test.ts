@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { type Behaviour, type ScoreIn, type Tx, lastMonths, pickPersonality, rateOf, scorecard, trendOf } from '../app/src/features/scorecard';
 import { shareSvg } from '../app/src/features/scoreshare';
-import { SC_TILES, scoreTile, scorecardOn, scorecardPage, scorecardPageOn, scorecardTile } from '../app/src/pages/scorecard';
+import { SC_TILES, scoreTile, scorecardPage, scorecardPageOn, scorecardTile } from '../app/src/pages/scorecard';
 import es from '../app/src/locales/es.json';
 
 const css = readFileSync('app/assets/money.css', 'utf8');
@@ -172,10 +172,8 @@ describe('share picture', () => {
 describe('placement', () => {
   const s = scorecard(base());
   it('has a page of its own and a separate Overview card, both switchable in Settings; the card is added from Customize', () => {
-    expect(scorecardOn()).toBe(true);
     expect(scorecardPageOn()).toBe(true);
     localStorage.setItem('money.scorecard', 'false'); localStorage.setItem('money.scorecardPage', 'false');
-    expect(scorecardOn()).toBe(false);
     expect(scorecardPageOn()).toBe(false);
     expect(settings).toMatch(/data-onchange="App.toggleScorecard\(this.checked\)"/);
     expect(settings).toMatch(/data-onchange="App.toggleScorecardPage\(this.checked\)"/);

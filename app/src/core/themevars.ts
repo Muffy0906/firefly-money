@@ -1,4 +1,4 @@
-/* Your own colours on top of a theme (Settings → Appearance → Customize). Kept per theme in money.themeCustom,
+/* Your own colours on top of a theme (Settings → Appearance → Colors and glass). Kept per theme in money.themeCustom,
    e.g. { glass: { bg: '#07060f', glow1: '#ff4fd8', blur: 26 } } (Frosted glass takes the same glass fields, but not motion, which is off unless true), and laid on <html> as CSS variables, which beat the
    theme's own. boot.ts runs applyCustom before the first paint. No imports: boot.js bundles this file too. */
 const sysDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } };
@@ -118,7 +118,7 @@ export function applyLook() {
   SIDE_POS.forEach(x => r.toggle('side-' + x[0], x[0] === pos && pos !== 'left'));
   if (rs && rs[2] !== 1) d.setProperty('--rs', String(rs[2])); else d.removeProperty('--rs');
 }
-export const SIDE_POS: [string, string][] = [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']];
+export const SIDE_POS: [string, string][] = [['left', 'Left side'], ['right', 'Right side'], ['top', 'Top'], ['bottom', 'Bottom']];
 // Switch themes by the time of day: { on, day, night, from: 'HH:MM' night starts, to: 'HH:MM' day starts }. Never touches the theme you saved.
 export type AutoTheme = { on?: boolean, day?: string, night?: string, from?: string, to?: string };
 export const AUTO_DEFAULT = { day: 'light', night: 'dark', from: '19:00', to: '07:00' };

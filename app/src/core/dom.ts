@@ -54,9 +54,9 @@ export const NAV_GROUPS: [string, string[]][] = [['', ['', 'transactions', 'revi
 // Pages that became part of another one, and which: their old addresses lead there (router.ts), and so does a tab you had for one
 export const FOLDED: Record<string, string> = { inbox: 'review', places: 'review', unusual: 'review', recurring: 'bills', recap: 'reports', map: 'transactions', ask: '' };
 // The scorecard page can be switched off in Settings; it then leaves the menus (the address still works)
-// Pages you chose to hide from the menus (Settings → Appearance → Menu pages). Overview stays; the address and search still reach a hidden page.
+// Pages you chose to hide from the menus (Settings → Menu & cards → Menu pages). Overview stays; the address and search still reach a hidden page.
 export const navHidden = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navHidden') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x !== '') : []; } catch (e) { return []; } };
-// Your own order of the menu pages (Settings → Appearance → Menu pages), applied within each group
+// Your own order of the menu pages (Settings → Menu & cards → Menu pages), applied within each group
 export const navOrder = (): string[] => { try { const v = JSON.parse(localStorage.getItem('money.navOrder') || 'null'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
 // The three pages in the phone's tab bar (the + and More stay)
 export const TAB_DEFAULT = ['', 'transactions', 'budgets'];

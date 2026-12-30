@@ -12,7 +12,7 @@ export function same(a: string, b: string) {
   return d === 0;
 }
 export type Secrets = { password: string, token: string };
-const signingKey = (s: Secrets) => mac(s.token, 'money-session\n' + s.password);
+export const signingKey = (s: Secrets) => mac(s.token, 'money-session\n' + s.password);
 export const newId = () => randomBytes(12).toString('base64url');
 export const makeToken = (s: Secrets, exp: number, keep: boolean, id = '') => { const v = `${exp}.${keep ? 1 : 0}${id ? '.' + id : ''}`; return `${v}.${mac(signingKey(s), v)}`; };
 export type Session = { exp: number, keep: boolean, id: string };

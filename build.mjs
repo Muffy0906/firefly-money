@@ -9,7 +9,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const demo = process.argv.includes('--demo');
 const options = {
-  entryPoints: { boot: 'app/src/boot.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', it: 'app/src/locales/it.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
+  entryPoints: { boot: 'app/src/boot.ts', leaflet: 'app/src/vendor/leaflet.ts', es: 'app/src/locales/es.ts', de: 'app/src/locales/de.ts', it: 'app/src/locales/it.ts', fr: 'app/src/locales/fr.ts', 'zh-cn': 'app/src/locales/zh-cn.ts', 'zh-tw': 'app/src/locales/zh-tw.ts', ...(demo ? { demo: 'app/src/demo/demo.ts' } : {}) },
   outdir: demo ? 'site/assets/js' : 'app/assets/js',
   bundle: true,
   jsx: 'automatic', jsxImportSource: 'preact',      // .tsx components render to HTML strings (core/view.ts)
@@ -39,10 +39,12 @@ if (demo) {
   writeFileSync('site/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${home}</loc></url>\n<url><loc>${home}privacy.html</loc></url>\n</urlset>\n`);
   writeFileSync('site/404.html', readFileSync('app/404.html', 'utf8').replace('href="/icon.svg"', 'href="/firefly-money/icon.svg"').replace('<a href="/">', '<a href="/firefly-money/">'));
   writeFileSync('site/privacy.html', readFileSync('app/privacy.html', 'utf8').replace('href="/icon.svg"', 'href="icon.svg"').replace('href="/"', 'href="./"')
-    .replace('<!--DEMO-->', '<p>This demo runs entirely in your browser with made-up data. Nothing you do here is sent anywhere' + (process.env.GOATCOUNTER ? ', apart from a cookie-free page-view count (GoatCounter: no personal data, no cookies).' : '.') + '</p>'));
+    .replace('<!--DEMO-->', '<p>This demo runs entirely in your browser with made-up data. For today\'s exchange rates your browser asks Frankfurter, sending only currency codes. Nothing you do here is sent anywhere' + (process.env.GOATCOUNTER ? ', apart from a cookie-free page-view count (GoatCounter: no personal data, no cookies).' : '.') + '</p>'));
   // The server's Content-Security-Policy, so the demo runs under the same rules
   // (frame-ancestors only works as a header, so it's left out of the <meta> version)
   let csp = (await import('./gateway/csp.ts')).CSP.split('; ').filter(d => !d.startsWith('frame-ancestors')).join('; ');
+  // The demo has no server to relay exchange rates, so the browser asks Frankfurter itself (app/src/demo/demo.ts)
+  csp = csp.replace("connect-src 'self'", "connect-src 'self' https://api.frankfurter.dev");
   // Visitor stats: the script comes from gc.zgo.at and reports to <code>.goatcounter.com (by beacon, or an image if that fails)
   const gc = (process.env.GOATCOUNTER || '').trim().toLowerCase();
   if (gc && !/^[a-z0-9-]+$/.test(gc)) throw new Error(`GOATCOUNTER should be a site code like "my-site", not "${gc}"`);

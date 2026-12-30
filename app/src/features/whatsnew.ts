@@ -87,7 +87,7 @@ const NOTES: Record<string, Notes> = {
     ['sliders', 'Calmer and faster', 'Folding the sidebar no longer redraws the Overview, the page resizes with the rail, and the Budgets icon hover is smooth.'],
   ] },
   '2.7.0': { lead: 'German, a Money scorecard and Habits, Activity in 3D, and a lot of polish.', items: [
-    ['globe', 'German translation', 'Pick Deutsch in Settings → Appearance → Language. English stays the default. Thanks to Psykosoldier for the translation.'],
+    ['globe', 'German translation', 'Pick Deutsch in Settings → General → Language. English stays the default. Thanks to Psykosoldier for the translation.'],
     ['pulse', 'Money scorecard and Habits', 'A personality card and six rating cards for how you handle money, plus Habits. Add them from Customize.'],
     ['calendar', 'Activity in 3D', 'Tap the activity grid to open it in 3D in a slide-in drawer.'],
     ['phone', 'Apple Pay logging', 'Better quick-add parsing and tags, and tag drill-down on category charts.'],
@@ -96,7 +96,7 @@ const NOTES: Record<string, Notes> = {
     ['split', 'Cross-currency transfers', 'The foreign currency picker now includes your main currency and defaults to the destination account’s currency. Thanks to a1803244gav-blip for the fix.'],
   ] },
   '2.6.0': { lead: 'Spanish, any Net worth range, a cleaner look, and easier navigation and forms.', items: [
-    ['globe', 'Spanish translation', 'Pick Spanish in Settings → Appearance → Language. English stays the default. Thanks to GinesRico for the original translation.'],
+    ['globe', 'Spanish translation', 'Pick Spanish in Settings → General → Language. English stays the default. Thanks to GinesRico for the original translation.'],
     ['sliders', 'Modes and accents', 'Themes are now a mode (Auto, Light, Dark or a glass look) plus an accent. The pastel and bold themes became accents under Light and Dark, and your saved theme carries over.'],
     ['lens', 'Any Net worth range', 'Type any number of years, or choose All time, from the options menu on the Net worth card.'],
     ['sliders', 'A cleaner interface', 'Sentence-case labels, even spacing, lighter text weights, and no emoji or looping pulse.'],
@@ -135,7 +135,7 @@ const NOTES: Record<string, Notes> = {
     ['pulse', 'Know when Firefly is down', 'A status pill shows whether Firefly is reachable. When Firefly or Money is down, Money says so instead of showing old numbers.'],
     ['calendar', 'Months change in place', 'Cards keep their place and height, numbers roll and charts glide to the new month, with no flash of the old one.'],
     ['sliders', 'Customize every page', 'Reports, Budgets, Categories, Transactions and more have their own Customize sheet with extra charts to pick from.'],
-    ['globe', 'Your number and date format', 'Pick how amounts and dates are written in Settings → Appearance, or let your browser decide.'],
+    ['globe', 'Your number and date format', 'Pick how amounts and dates are written in Settings → General, or let your browser decide.'],
     ['print', 'Print in your theme', 'Print and Save as PDF keep your theme’s colours and background.'],
     ['lens', 'More trustworthy numbers', 'A full audit fixed Forecast, Bills, Loans, Budgets and Recap totals, and tightened layouts down to small phones.'],
   ] },

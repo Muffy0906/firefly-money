@@ -107,7 +107,7 @@ function amountCell(g: Group, accountId?: string) {
   if (!accountId && g.type === 'transfer') return html`<td class="amt neutral">${money(g.total)}</td>`;
   return html`<td class="amt ${v < 0 ? 'neg' : v > 0 ? 'pos' : 'neutral'}">${amtInner(v)}</td>`;
 }
-// A signed amount, and under money out the hours of work it cost when that lens is on (Settings → Appearance)
+// A signed amount, and under money out the hours of work it cost when that lens is on (Settings → Budgets & totals)
 export function amtInner(v: number) {
   const hrs = v < 0 && lensOn() ? hoursText(v, true) : '';
   if (v < 0 && lensOn() && !hrs) learnRate();

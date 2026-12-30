@@ -1,4 +1,4 @@
-// What a browser is called, from its user agent: in Settings → Devices (gateway/devices.ts) and next to the last sync (features/sync.ts)
+// What a browser is called, from its user agent: in Settings → Privacy & devices (gateway/devices.ts) and next to the last sync (features/sync.ts)
 export function deviceName(ua: string | undefined): string {
   const u = ua || '';
   const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /CrOS/.test(u) ? 'ChromeOS' : /Windows/.test(u) ? 'Windows' : /Macintosh|Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : '';

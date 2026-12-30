@@ -69,6 +69,7 @@ import './features/picker';
 import './features/keyboard';
 import './features/nldate';
 import './features/nlparse';
+import './features/nlfield';
 import './features/shell';
 import './features/contextmenu';
 import './features/whatsnew';

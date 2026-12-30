@@ -18,6 +18,9 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const ymd = (t: number) => { const d = new Date(t); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
 const utc = (y: number, m: number, d: number) => Date.UTC(y, m, d);
 
+// The demo's second currency: what one dollar buys in euros, the same rate demo.ts serves
+export const EUR_RATE = 0.92;
+
 export class NotFound extends Error {}
 // A refusal in Firefly's own words (a 422), by field
 export class Invalid extends Error {
@@ -31,7 +34,7 @@ type MockSplit = {
   source_id: string, source_name: string, source_type: string, destination_id: string, destination_name: string, destination_type: string,
   category_name: string | null, category_id: string | null, budget_id: string | null, budget_name: string | null, bill_id: string | null, bill_name: string | null, tags: string[], notes: string,
   foreign_amount: string | null, foreign_currency_code: string | null, reconciled: boolean, latitude: number | null, longitude: number | null,
-  source_balance_after: string | null, destination_balance_after: string | null,
+  source_balance_after: string | null, destination_balance_after: string | null, currency_code?: string,
 };
 type MockGroup = { id: string, type: 'transactions', attributes: { group_title: string | null, created_at: string, transactions: MockSplit[] } };
 
@@ -72,6 +75,9 @@ export function createMockApi(now = new Date()) {
   acc(152, 'Dental Care Associates', 'expense'); acc(153, 'Sunrise Bakery', 'expense');   // first seen this month (Unusual)
   acc(154, 'Everyday Bank', 'expense'); acc(155, 'Rewards Card issuer', 'expense');   // the fees below
   acc(149, 'Market gains', 'revenue'); acc(150, 'Market losses', 'expense'); acc(151, 'Design client', 'revenue');   // the brokerage's ups and downs, and some freelance work
+  // A second currency: an account in euros, opened a little over a year ago for trips, and who it pays
+  acc(180, 'Euro Savings', 'asset', 0, 'savingAsset', { currency_code: 'EUR' });
+  ['Hotel Miramar', 'Cafe Azul', 'City Tram', 'Lingua Online', 'Continental Rail'].forEach((n, i) => acc(181 + i, n, 'expense'));
   // Earlier chapters of the thirty years: two former employers, two former homes, and the big moments
   acc(160, 'Northwind Traders', 'revenue'); acc(161, 'Globex', 'revenue'); acc(162, 'Tax office', 'revenue'); acc(163, 'Family gifts', 'revenue');
   ['Birch Court Flats', 'Elm Grove Rentals', 'Mountain Lodge', 'Two Men Moving', 'Oak & Pine Furniture', 'Circuit City Center', 'Lakeview Gardens', 'Golden Fork Catering', 'Holiday Market'].forEach((n, i) => acc(170 + i, n, 'expense'));
@@ -142,11 +148,11 @@ export function createMockApi(now = new Date()) {
   let TX: MockGroup[] = [];
   // Every balance is worked out from the history, so it adds up whatever day it is: checking and savings start with
   // these amounts, and the cards and the car loan start at nothing
-  const BAL: Record<string, number> = { '1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0, '7': 0, '8': 0, '9': 0, '14': 0 };
-  const addTx = (d: number, type: string, amt: number, description: string, src: string, dst: string, cat: string | null = null, bud: string | null = null) => {
+  const BAL: Record<string, number> = { '1': 2000, '2': 6000, '3': 0, '4': 0, '5': 0, '7': 0, '8': 0, '9': 0, '14': 0, '180': 0 };
+  const addTx = (d: number, type: string, amt: number, description: string, src: string, dst: string, cat: string | null = null, bud: string | null = null, eur: number | null = null) => {      // eur: the euros on the other side of it, or noted on it
     const gid = String(TX.length + 1), s = ACC_BY[src].attributes, t = ACC_BY[dst].attributes;
     if (src in BAL) BAL[src] -= amt;
-    if (dst in BAL) BAL[dst] += amt;
+    if (dst in BAL) BAL[dst] += dst === '180' && eur ? eur : amt;
     const bill = type === 'withdrawal' ? BILL_OF[t.name] : null, spot = type === 'withdrawal' && +gid % 4 ? SPOTS[t.name] : undefined;
     TX.push({ id: gid, type: 'transactions', attributes: { group_title: null, created_at: iso(d) + 'T18:00:00-05:00', transactions: [{
       transaction_journal_id: gid, type, date: iso(d) + 'T12:00:00-05:00', amount: amt.toFixed(2), description,
@@ -154,7 +160,7 @@ export function createMockApi(now = new Date()) {
       category_name: cat, category_id: CAT_ID[cat ?? ''] ?? null, budget_id: BUDGETS[bud ?? ''] ?? null, budget_name: bud, bill_id: bill ? bill[0] : null,
       bill_name: bill ? bill[1] : null,
       tags: cat === 'Utilities' ? [t.name === 'City Power & Light' ? 'Electricity' : t.name === 'Mobile Co' ? 'Phone' : 'Internet'] : [], notes: '',
-      foreign_amount: null, foreign_currency_code: null, reconciled: false, latitude: spot ? spot[0] : null, longitude: spot ? spot[1] : null,
+      foreign_amount: eur ? eur.toFixed(2) : null, foreign_currency_code: eur ? 'EUR' : null, ...(src === '180' ? { currency_code: 'EUR' } : {}), reconciled: false, latitude: spot ? spot[0] : null, longitude: spot ? spot[1] : null,
       source_balance_after: src in BAL ? BAL[src].toFixed(2) : null, destination_balance_after: dst in BAL ? BAL[dst].toFixed(2) : null }] } });
   };
 
@@ -202,6 +208,13 @@ export function createMockApi(now = new Date()) {
   const lean = (d: number) => ago(d) > 10 ? 0.55 : 1;     // shorter trips when money was tighter
   const employer = (d: number) => ago(d) > 18 ? '160' : ago(d) > 8 ? '161' : '6';
   const yearsAgo = (y: number) => ty - y;
+  // Euros, by how many days ago: dollars changed into them, what they paid for, and a card charge the shop priced in euros
+  const EUROS: [number, string, number, string, string, string, string | null, number?][] = [
+    [420, 'transfer', 1630, 'Euros for trips', '2', '180', null, 1500], [150, 'transfer', 870, 'Euros for trips', '2', '180', null, 800], [20, 'transfer', 217, 'Euros for trips', '2', '180', null, 200],
+    [144, 'withdrawal', 480, 'Hotel Miramar', '180', '181', 'Travel'], [143, 'withdrawal', 18.4, 'Cafe Azul', '180', '182', 'Dining'], [142, 'withdrawal', 24, 'City Tram', '180', '183', 'Transport'],
+    [42, 'withdrawal', 9.5, 'Lingua Online', '180', '184', 'Subscriptions'], [12, 'withdrawal', 9.5, 'Lingua Online', '180', '184', 'Subscriptions'],
+    [35, 'withdrawal', 76.3, 'Continental Rail', '9', '185', 'Travel', 70],
+  ];
   for (let d = utc(sy, sm, 1); d <= TODAY; d += DAY) {
     const [y, m, day] = ymd(d), thisMonth = y === ty && m === tm, p = prices(d), last = d === utc(y, m + 1, 0);
     if (day === 1) {
@@ -286,6 +299,7 @@ export function createMockApi(now = new Date()) {
       const g = r2(BAL['8'] * uniform(-0.03, 0.04));
       if (g > 0) addTx(d, 'deposit', g, 'Market gains', '149', '8', 'Interest'); else if (g < 0) addTx(d, 'withdrawal', -g, 'Market losses', '8', '150');
     }
+    for (const [n, type, amt, name, src, dst, cat, eur] of EUROS) if ((TODAY - d) / DAY === n) addTx(d, type, amt, name, src, dst, cat, null, eur);
     if (day === 20 && ago(d) < 4) payCard(d, '9', 'Travel Card');
     if (day === 3) payCard(d, '3', 'Rewards Card');
     if (last) payCard(d, '4', 'Cashback Card');
@@ -313,6 +327,7 @@ export function createMockApi(now = new Date()) {
   byDate();
 
   function jd(g: MockGroup) { return g.attributes.transactions[0]; }
+  const usd = (t: MockSplit) => t.currency_code === 'EUR' ? +t.amount / EUR_RATE : +t.amount;
   type Query = Record<string, string>;
   const inRange = (g: MockGroup, q: Query) => { const dd = jd(g).date.slice(0, 10); return (!q.start || dd >= q.start) && (!q.end || dd <= q.end); };
   // Like in Firefly, an adjustment made while reconciling is listed only when every kind is asked for
@@ -331,13 +346,13 @@ export function createMockApi(now = new Date()) {
       if (t.type !== 'withdrawal' || !inRange(g, q)) continue;
       const c = t.category_name;
       if (nocat !== (c === null)) continue;
-      sums.set(c, (sums.get(c) || 0) + +t.amount);
+      sums.set(c, (sums.get(c) || 0) + usd(t));
     }
     if (nocat) return [...sums.values()].map(v => ({ difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
     return [...sums].map(([c, v]) => ({ id: CAT_ID[c!], name: c, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
   };
   const total = (q: Query, type: string) => {
-    const v = TX.filter(g => jd(g).type === type && inRange(g, q)).reduce((s, g) => s + +jd(g).amount, 0);
+    const v = TX.filter(g => jd(g).type === type && inRange(g, q)).reduce((s, g) => s + usd(jd(g)), 0);
     return [{ difference: v.toFixed(2), difference_float: v, currency_code: 'USD' }];
   };
   const incomeByCat = (q: Query, nocat = false) => {
@@ -347,7 +362,7 @@ export function createMockApi(now = new Date()) {
       if (t.type !== 'deposit' || !inRange(g, q)) continue;
       const c = t.category_name;
       if (nocat !== (c === null)) continue;
-      sums.set(c, (sums.get(c) || 0) + +t.amount);
+      sums.set(c, (sums.get(c) || 0) + usd(t));
     }
     if (nocat) return [...sums.values()].map(v => ({ difference: v.toFixed(2), difference_float: v, currency_code: 'USD' }));
     return [...sums].map(([c, v]) => ({ id: CAT_ID[c!], name: c, difference: v.toFixed(2), difference_float: v, currency_code: 'USD' }));
@@ -358,14 +373,14 @@ export function createMockApi(now = new Date()) {
       const t = jd(g);
       if (t.type !== 'withdrawal' || !inRange(g, q)) continue;
       if (nobudget !== (t.budget_id === null)) continue;
-      sums.set(t.budget_id, (sums.get(t.budget_id) || 0) + +t.amount);
+      sums.set(t.budget_id, (sums.get(t.budget_id) || 0) + usd(t));
     }
     if (nobudget) return [...sums.values()].map(v => ({ difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
     return [...sums].map(([b, v]) => ({ id: b, name: Object.keys(BUDGETS).find(n => BUDGETS[n] === b) || '', difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
   };
   const expenseByTag = (q: Query) => {
     const sums = new Map<string, number>();
-    for (const g of TX) { const t = jd(g); if (t.type !== 'withdrawal' || !inRange(g, q)) continue; for (const tag of t.tags) sums.set(tag, (sums.get(tag) || 0) + +t.amount); }
+    for (const g of TX) { const t = jd(g); if (t.type !== 'withdrawal' || !inRange(g, q)) continue; for (const tag of t.tags) sums.set(tag, (sums.get(tag) || 0) + usd(t)); }
     return [...sums].map(([tag, v]) => ({ id: tag, name: tag, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
   };
 
@@ -375,7 +390,7 @@ export function createMockApi(now = new Date()) {
     for (const g of TX) {      // newest first, so stop at the day
       const j = jd(g);
       if (j.date.slice(0, 10) <= day) break;
-      moved[j.destination_id] = (moved[j.destination_id] || 0) + +j.amount;
+      moved[j.destination_id] = (moved[j.destination_id] || 0) + +(j.destination_id === '180' && j.foreign_amount || j.amount);
       moved[j.source_id] = (moved[j.source_id] || 0) - +j.amount;
     }
     return moved;
@@ -463,6 +478,10 @@ export function createMockApi(now = new Date()) {
       if (kind === 'budgets') Object.keys(BUDGETS).forEach(n => { if (BUDGETS[n] === i) delete BUDGETS[n]; });
       return null;
     }
+    if (path === '/autocomplete/transactions') {
+      const want = (q.query || '').toLowerCase();
+      return TX.filter(g => jd(g).description.toLowerCase().includes(want)).slice(0, +(q.limit || 10)).map(g => ({ id: g.id, name: jd(g).description, description: jd(g).description }));
+    }
     if (path === '/about') return { data: { version: '6.2.0' } };
     if (path === '/accounts') {
       const kind = q.type === 'liabilities' ? 'liability' : q.type, list = !kind || kind === 'all' ? ACC : ACC.filter(a => a.attributes.type === kind);
@@ -481,7 +500,7 @@ export function createMockApi(now = new Date()) {
     if (path === '/categories') return page(CATS.map(c => ({ id: CAT_ID[c], attributes: { name: c } })), q);
     if (path === '/budgets') {
       return page(Object.entries(BUDGETS).map(([name, bid]) => {
-        const spent = q.start ? TX.filter(g => jd(g).budget_id === bid && inRange(g, q)).reduce((s, g) => s + +jd(g).amount, 0) : 0;
+        const spent = q.start ? TX.filter(g => jd(g).budget_id === bid && inRange(g, q)).reduce((s, g) => s + usd(jd(g)), 0) : 0;
         return { id: bid, attributes: { name, active: true, spent: [{ sum: '-' + spent.toFixed(2), currency_code: 'USD' }] } };
       }), q);
     }
@@ -522,7 +541,7 @@ export function createMockApi(now = new Date()) {
     }
     if (path === '/tags') return page([...new Set(TX.flatMap(g => jd(g).tags))].map(tag => ({ id: tag, type: 'tags', attributes: { tag, description: ABOUT.get(tag) ?? null } })), q);
     if (['/recurrences', '/webhooks', '/available-budgets'].includes(path)) return page([], q);
-    if (path === '/currencies') return page([{ id: '1', attributes: { code: 'USD', name: 'US Dollar', symbol: '$', enabled: true, primary: true } }], q);
+    if (path === '/currencies') return page([{ id: '1', attributes: { code: 'USD', name: 'US Dollar', symbol: '$', enabled: true, primary: true } }, { id: '2', attributes: { code: 'EUR', name: 'Euro', symbol: '€', enabled: true, primary: false } }], q);
     if (path === '/summary/basic') return { 'net-worth-in-USD': { monetary_value: ACC.filter(a => ['asset', 'liability'].includes(a.attributes.type)).reduce((s, a) => s + +a.attributes.current_balance, 0).toFixed(2) } };
     if (path === '/insight/expense/category') return expenseByCat(q);
     if (path === '/insight/expense/no-category') return expenseByCat(q, true);
@@ -536,12 +555,12 @@ export function createMockApi(now = new Date()) {
     if (path === '/insight/expense/tag') return expenseByTag(q);
     if (path === '/insight/income/revenue') {
       const sums = new Map<string, number>();
-      for (const g of TX) { const t = jd(g); if (t.type === 'deposit' && inRange(g, q)) sums.set(t.source_id, (sums.get(t.source_id) || 0) + +t.amount); }
+      for (const g of TX) { const t = jd(g); if (t.type === 'deposit' && inRange(g, q)) sums.set(t.source_id, (sums.get(t.source_id) || 0) + usd(t)); }
       return [...sums].map(([i, v]) => ({ id: i, name: ACC_BY[i].attributes.name, difference: v.toFixed(2), difference_float: v, currency_code: 'USD' }));
     }
     if (path === '/insight/expense/expense') {
       const sums = new Map();
-      for (const g of TX) { const t = jd(g); if (t.type === 'withdrawal' && inRange(g, q)) sums.set(t.destination_id, (sums.get(t.destination_id) || 0) + +t.amount); }
+      for (const g of TX) { const t = jd(g); if (t.type === 'withdrawal' && inRange(g, q)) sums.set(t.destination_id, (sums.get(t.destination_id) || 0) + usd(t)); }
       return [...sums].map(([i, v]) => ({ id: i, name: ACC_BY[i].attributes.name, difference: '-' + v.toFixed(2), difference_float: -v, currency_code: 'USD' }));
     }
     if (path.startsWith('/insight/')) return [];
@@ -578,9 +597,10 @@ export function createMockApi(now = new Date()) {
       const s = (q.query || '').toLowerCase(), op = (k: string) => s.match(new RegExp('(?:^| )' + k + ':("[^"]*"|[^ ]+)'))?.[1].replace(/"/g, ''), num = (k: string) => op(k) == null ? null : +op(k)!;
       const more = num('more'), less = num('less'), is = num('amount'), type = op('transaction_type'), not = op('-transaction_type'), after = op('date_after'), before = op('date_before'), added = op('created_at_after'), bare = op('has_no_category') === 'true';
       const words = s.replace(/(^| )-?[a-z_]+:("[^"]*"|[^ ]+)/g, ' ').replace(/"/g, '').split(' ').filter(Boolean), named = (['category', 'budget', 'bill'] as const).map(k => [k, op(k) ?? op(k + '_is')] as const).filter(x => x[1] != null), tag = op('tag') ?? op('tag_is');
+      const foreign = num('foreign_amount_more');
       return page(TX.filter(g => {
         const t = jd(g), v = +t.amount, d = t.date.slice(0, 10);
-        return words.every(w => t.description.toLowerCase().includes(w)) && named.every(([k, name]) => (t[`${k}_name`] || '').toLowerCase() === name)
+        return (foreign == null || Number(t.foreign_amount) > foreign) && words.every(w => t.description.toLowerCase().includes(w)) && named.every(([k, name]) => (t[`${k}_name`] || '').toLowerCase() === name)
           && (tag == null || t.tags.some(x => x.toLowerCase() === tag)) && (more == null || v > more) && (less == null || v < less) && (is == null || v === is)
           && (!type || t.type === type) && t.type !== not
           && (!bare || !t.category_name) && (!after || d >= after) && (!before || d <= before) && (!added || g.attributes.created_at.slice(0, 10) >= added);

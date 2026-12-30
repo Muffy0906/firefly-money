@@ -2,7 +2,7 @@
    app's /api/v1 calls in the browser with made-up data from mockapi.ts, so the demo needs no server at all.
    It's signed in from the start (nothing checks the session) and adds a small "Demo" badge that links to the repo.
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
-import { Invalid, NotFound, createMockApi } from './mockapi';
+import { EUR_RATE, Invalid, NotFound, createMockApi } from './mockapi';
 
 // The demo is the Soft theme with a fuller Overview than a fresh install's (DEMO_DASH), to show what there is. It starts over on every page load, for every
 // visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
@@ -48,14 +48,14 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (u.pathname.endsWith('/api/money-filing')) return new Response(null, { status: 404 });      // no server to do the filing: the To do page does it itself (features/filing.ts)
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
   const now = Math.floor(Date.now() / 1000);
-  if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Devices
+  if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Privacy & devices
     if (init.method === 'DELETE') { const b = JSON.parse(String(init.body)); signedOut.push(...(b.others ? ['b', 'c'] : [b.id])); return new Response('{"saved":true}', { status: 200, headers: json }); }
     const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true },
       { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false },
       { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
     return new Response(JSON.stringify({ devices: all.filter(d => !signedOut.includes(d.id)) }), { status: 200, headers: json });
   }
-  if (u.pathname.endsWith('/api/money-pages')) {      // Settings → Sync: most-used history
+  if (u.pathname.endsWith('/api/money-pages')) {      // Settings → Sync & data: most-used history
     if (init.method === 'DELETE') { visitsCleared = true; return new Response(null, { status: 204 }); }
     const list = visitsCleared ? [] : [{ p: 'overview', n: 42 }, { p: 'transactions', n: 31 }, { p: 'budgets', n: 18 }, { p: 'bills', n: 11 }, { p: 'reports', n: 6 }];
     return new Response(JSON.stringify({ top: list.slice(0, 3), list }), { status: 200, headers: json });
@@ -63,7 +63,16 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
     problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],
     slow: [{ t: (now - 900) * 1000, method: 'GET', path: '/api/v1/transactions', ms: 1840 }, { t: (now - 960) * 1000, method: 'GET', path: '/api/v1/insight/expense/category', ms: 720 }] }), { status: 200, headers: json });
-  if (/\/fx\/[ab]\//.test(u.pathname)) return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24 } }), { status: 200, headers: json });   // today's exchange rate, for the one bill in rupees
+  // Today's exchange rates, for the euro account and the bill in rupees: asked of Frankfurter (there's no server to ask it for the demo), with made-up ones when it can't be reached
+  const fx = u.pathname.match(/\/fx\/[ab]\/([A-Z]{3})(?:\/([A-Z,]+))?$/);
+  if (fx) {
+    const [, base, symbols] = fx;
+    try {
+      const r = await realFetch(`https://api.frankfurter.dev/v1/latest?base=${base}` + (symbols ? `&symbols=${symbols}` : ''), { signal: AbortSignal.timeout(4000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (r.ok) return r;
+    } catch (e) { /* offline or blocked */ }
+    return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24, EUR: EUR_RATE } }), { status: 200, headers: json });
+  }
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
   await new Promise(r => setTimeout(r, 60 + Math.random() * 120));   // feels like a real server

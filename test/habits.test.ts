@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { type Buy, habitStats, habitTodo, habitsOn, habitsPanel, nearGoal, nwMilestone } from '../app/src/features/habits';
+import { type Buy, habitStats, habitTodo, habitsPanel, nearGoal, nwMilestone } from '../app/src/features/habits';
+import { cardsOn } from '../app/src/features/dashboard';
 import es from '../app/src/locales/es.json';
 
 const css = readFileSync('app/assets/money.css', 'utf8');
@@ -95,15 +96,14 @@ describe('habits card', () => {
     expect(markup).not.toMatch(/\p{Extended_Pictographic}|🔥|streak broken|you failed|don.t break|keep it up|!/u);
   });
   it('is on unless switched off in Settings', () => {
-    expect(habitsOn()).toBe(true);
+    expect(cardsOn('habits')).toBe(true);
     localStorage.setItem('money.habits', 'false');
-    expect(habitsOn()).toBe(false);
+    expect(cardsOn('habits')).toBe(false);
     expect(settings).toMatch(/data-onchange="App.toggleHabits\(this.checked\)"/);
   });
   it('is on the Overview by default, draws nothing without Firefly, and is switchable', () => {
     expect(dash).toMatch(/DASH_DEFAULT = \[[^\]]*'habits'/);
     expect(overview).toMatch(/if \(!buys\) return quietPanel\('habits'/);
-    expect(overview).toContain("tileOn('habits') && habitsOn()");
   });
   it('lays out at every width and theme with tokens only', () => {
     const block = css.slice(css.indexOf('/* Habits card'), css.indexOf('/* Repeating charges on Bills'));

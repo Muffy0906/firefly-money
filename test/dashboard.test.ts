@@ -28,8 +28,8 @@ describe('which Overview cards are on', () => {
 describe('Add cards offers every card that is off', () => {
   it('marks habits and the scorecard "off" (not empty) so Customize lists them', () => {
     const src = readFileSync('app/src/pages/overview.ts', 'utf8');
-    expect(src).toContain("const scoreCard = (k: string, slow: unknown, card: () => Html) => !scorecardOn() ? '' : !tileOn(k) ? 'off' : slow ? card() : skeletonPanel(k)");
-    expect(src).toMatch(/\['habits', !habitsShown\(\) \? \(!tileOn\('habits'\) && habitsOn\(\) \? 'off' : ''\)/);
+    expect(src).toContain("const scoreCard = (k: string, slow: unknown, card: () => Html) => !tileOn(k) ? 'off' : slow ? card() : skeletonPanel(k)");
+    expect(src).toContain("['habits', !tileOn('habits') ? 'off' : ");
   });
   it('the scorecard is off by default but can be added', () => {
     expect(tileOn('scorecard')).toBe(false);

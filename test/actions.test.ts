@@ -34,12 +34,13 @@ describe('settings', () => {
     const p = App.deleteHook('1'); await confirm(); await p; expect(last()).toMatchObject({ method: 'DELETE', path: '/webhooks/1' });
   });
   it('keeps menu order, hidden pages, tabs, text size and corners, and resets them', async () => {
-    await open('settings?s=look'); App.toggleNavPage('forecast', false); expect(LSget('navHidden')).toEqual(['forecast']);
+    await open('settings?s=menu'); App.toggleNavPage('forecast', false); expect(LSget('navHidden')).toEqual(['forecast']);
     const g = NAV_GROUPS.map(x => x[1].filter(Boolean)).find(x => x.length > 1)!; App.moveNavPage(g[1], -1); expect(LSget('navOrder').slice(-g.length)).toEqual([g[1], g[0], ...g.slice(2)]);
     App.setTab('0', 'bills'); expect(LSget('tabs')[0]).toBe('bills');
     App.setLook('textSize', 'l'); App.setLook('corners', 'nonsense'); expect([LSget('textSize'), LSget('corners')]).toEqual(['l', null]);
     App.setSidePos('right'); expect(LSget('sidePos')).toBe('right');
-    App.resetLook(); expect([LSget('textSize'), LSget('sidePos'), LSget('navHidden')]).toEqual(['m', 'left', []]);
+    App.resetLook(); expect([LSget('textSize'), LSget('sidePos'), LSget('navHidden'), LSget('tabs')[0]]).toEqual(['m', 'right', ['forecast'], 'bills']);      // the menu stays
+    App.resetMenu(); expect([LSget('sidePos'), LSget('navHidden'), LSget('navOrder'), LSget('tabs')]).toEqual(['left', [], [], ['', 'transactions', 'budgets']]);
   });
   it('colours a theme, and puts it back', async () => {
     App.setTheme('dark'); await open('settings?s=look'); App.themeVar('accent', '#336699'); expect(LSget('themeCustom').dark).toEqual({ accent: '#336699' });

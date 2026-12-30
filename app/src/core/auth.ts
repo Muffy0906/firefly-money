@@ -1,6 +1,7 @@
 import { AuthError, CACHE, PAGES, dropSavedCopies } from './api';
 import { App, S, el } from './base';
 import { closeDrawer, errText, formError, toast } from './dom';
+import { passkeyHere, passkeyLabel, passkeyOffered, passkeyProof, setPasskeyHere } from './passkey';
 
 /* Signing in and out, and what happens when Firefly or the session check says no.
    The server keeps the session in an HttpOnly cookie that scripts can't read (see gateway/session.ts), so the page
@@ -10,10 +11,17 @@ const SESSION = '/api/money-session', FLAG = 'moneySignedIn';
 export function rememberedSignIn() { try { return localStorage.getItem(FLAG) === '1'; } catch (e) { return false; } }
 function setRemembered(on: boolean) { S.remember = on; try { if (on) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch (e) { /* storage blocked */ } }
 let signingOut: Promise<unknown> = Promise.resolve();
-export async function signIn(password: string, remember: boolean) {
+export const signIn = (password: string, remember: boolean) => enter(SESSION, { password }, remember, 'That password isn’t right.');
+// With the device's fingerprint, face or PIN (core/passkey.ts)
+export async function signInPasskey(remember: boolean) {
+  const proof = await passkeyProof();
+  try { await enter('/api/money-passkey', proof, remember, 'That no longer works here. Use the password, then set it up again in Settings.'); setPasskeyHere(proof.id); }
+  catch (e) { if (e instanceof AuthError) setPasskeyHere(''); throw e; }
+}
+async function enter(path: string, proof: Record<string, string>, remember: boolean, refused: string) {
   await signingOut;      // or the sign-out's cookie could land after this sign-in's
-  const r = await fetch(SESSION, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Money': '1' }, body: JSON.stringify({ password, remember: !!remember }) });
-  if (r.status === 401) throw new AuthError('That password isn’t right.');
+  const r = await fetch(path, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Money': '1' }, body: JSON.stringify({ ...proof, remember: !!remember }) });
+  if (r.status === 401) throw new AuthError(refused);
   if (r.status === 429) throw new Error('Too many sign-in attempts. Wait a minute, then try again.');
   if (!r.ok) throw new Error('Couldn’t sign in (' + r.status + ').');
   S.signedIn = true; setRemembered(!!remember);
@@ -46,6 +54,14 @@ export function showLogin(msg?: string) {
   el('app').hidden = true; el('login').hidden = false;
   const e = el('loginErr'); e.hidden = !msg; e.textContent = msg ? msg + (kept ? ' The transaction you were typing is kept.' : '') : '';
   el<HTMLInputElement>('loginPw').value = ''; el<HTMLInputElement>('loginPw').focus();
+  void offerPasskey();
+}
+// The button for it shows when one was set up at this address. Where it was used before it is there at once and focused, so Enter is enough and a phone's keyboard stays away.
+async function offerPasskey() {
+  const b = el('loginBio'), known = !!passkeyHere();
+  b.querySelector('span')!.textContent = passkeyLabel(); b.hidden = !known; if (known) b.focus();
+  const on = await passkeyOffered(); b.hidden = !on;
+  if (!on && known && !el('login').hidden) el('loginPw').focus();
 }
 export async function withAuth<T>(fn: () => Promise<T>) { try { return await fn(); } catch (e) { if (e instanceof AuthError) return showLogin(e.message); toast(errText(e), true); } }
 export async function busy(btn: HTMLButtonElement | null | undefined, fn: () => Promise<unknown>) {
