@@ -79,7 +79,12 @@ const methods = {
   print: () => window.print(),
   removeRow: (b: HTMLElement) => b.closest('.editor-row')!.remove(),
   palBackdrop: (e: Event, box: HTMLElement) => { if (e.target === box) App.closePalette(); },
-  nlKey: (e: KeyboardEvent, input: HTMLInputElement) => { if (e.key === 'Enter') { e.preventDefault(); App.nlParse(input.value, true); } },
+  nlKey: (e: KeyboardEvent, input: HTMLInputElement) => {
+    if (e.isComposing) return;
+    const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if ((e.key === 'Enter' || e.key === 'Tab') && plain && App.nlAccept(input)) e.preventDefault();      // takes the name offered; the next one saves, or moves on
+    else if (e.key === 'Enter') { e.preventDefault(); App.nlParse(input.value, true); }
+  },
   linkKey: (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); App.findLink(); } },
   rulesSearch: (f: HTMLFormElement & { q: HTMLInputElement }) => { const q = f.q.value.trim(); location.hash = '#/rules' + (q ? '?q=' + encodeURIComponent(q) : ''); },
   reportsRange: (f: HTMLFormElement & { s: HTMLInputElement, e: HTMLInputElement }) => { location.hash = hashWith({ start: f.s.value, end: f.e.value, preset: '' }); },

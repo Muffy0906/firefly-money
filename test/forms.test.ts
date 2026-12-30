@@ -48,26 +48,41 @@ describe('piggy banks', () => {
   });
 });
 
-describe('description suggestions', () => {
-  const box = () => drawer().querySelector<HTMLInputElement>('[data-k=description]')!;
-  const chips = () => [...drawer().querySelectorAll<HTMLButtonElement>('.dsugg button')];
-  const type = (v: string) => { box().focus(); box().value = v; App.descType(box(), 0); };
-  const found = () => on('GET /autocomplete/transactions', () => ['Garden hose', 'garden hose', 'Garden seeds'].map((description, i) => ({ id: String(i), description })));
-  // the sheet puts the cursor in its first box a moment after it opens
-  const start = async () => { await open('overview'); found(); App.newTx(); await new Promise(r => setTimeout(r, 600)); };
-  it('offers each matching one once, and a tap fills it in', async () => {
-    await start(); type('gar');
-    await until(() => chips().length, 'suggestions');
-    expect(chips().map(text)).toEqual(['garden hose', 'Garden seeds']);
-    expect(sent.find(x => x.path === '/autocomplete/transactions')!.q.query).toBe('gar');
-    App.descPick(0, 1);
-    expect(box().value).toBe('Garden seeds'); expect(chips()).toEqual([]);
+describe('what is offered while typing a new transaction', () => {
+  const box = () => drawer().querySelector<HTMLInputElement>('[data-k=description]')!, list = () => drawer().querySelector<HTMLElement>('.dsugg')!;
+  const rows = () => [...list().children].map(text), marked = () => text(list().querySelector('[aria-selected=true]'));
+  const type = async (v: string) => { box().focus(); box().value = v; App.descType(box()); await until(() => !list().hidden, 'the list'); };
+  const key = (k: string) => { const e = new KeyboardEvent('keydown', { key: k, cancelable: true }); App.descKey(e); return e.defaultPrevented; };
+  const start = async () => {
+    await open('overview'); on('GET /autocomplete/transactions', () => ['Zesty garden', 'Garden hose', 'garden hose', 'Garden seeds'].map((description, i) => ({ id: String(i), description })));
+    App.newTx(); await new Promise(r => setTimeout(r, 400));      // the sheet puts the cursor in its first box a moment after it opens
+  };
+  it('lists each matching description once, and the arrows and Enter take one', async () => {
+    await start(); await type('gar');
+    expect(rows()).toEqual(['garden hose', 'Garden seeds', 'Zesty garden']);
+    expect(key('Enter')).toBe(false);                              // none marked: Enter saves, as ever
+    key('ArrowDown'); key('ArrowDown'); expect(marked()).toBe('Garden seeds'); expect(document.activeElement).toBe(box());
+    expect(key('Enter')).toBe(true); expect(box().value).toBe('Garden seeds'); expect(list().hidden).toBe(true);
   });
-  it('puts them away on moving to another field', async () => {
-    await start(); type('gar');
-    await until(() => chips().length, 'suggestions');
-    drawer().querySelector<HTMLInputElement>('[data-k=amount]')!.focus();
-    expect(chips()).toEqual([]);
+  it('closes on Esc, a tap elsewhere and another field, and a tap takes a row', async () => {
+    await start(); await type('gar');
+    expect(key('Escape')).toBe(true); expect(list().hidden).toBe(true); expect(drawer().classList.contains('open')).toBe(true); expect(key('Escape')).toBe(false);
+    await type('gard'); document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); expect(list().hidden).toBe(true);
+    await type('garde'); drawer().querySelector<HTMLInputElement>('[data-k=amount]')!.focus(); expect(list().hidden).toBe(true);
+    await type('garden'); App.descPick(0); expect(box().value).toBe('garden hose');
+  });
+  it('completes a name in Describe it: Enter or Tab takes it, the next Enter saves', async () => {
+    await import('../app/src/features/nlparse'); await start(); const q = () => $('nlq'), ghost = () => drawer().querySelector('.nlghost b')?.textContent;
+    const press = (k: string) => { const e = new KeyboardEvent('keydown', { key: k, cancelable: true }); App.nlKey(e, q()); return e.defaultPrevented; };
+    const write = (v: string) => { q().focus(); q().value = v; q().setSelectionRange(v.length, v.length); App.nlParse(v); };
+    write('12 corn'); expect(ghost()).toBe('er Market');
+    expect(press('Tab')).toBe(true); expect(q().value).toBe('12 Corner Market'); expect(ghost()).toBeUndefined(); expect(press('Tab')).toBe(false);
+    write('12 Corner Market on travel'); expect(ghost()).toBe(' Card'); expect(writes()).toEqual([]);
+    press('Enter'); expect(q().value).toBe('12 Corner Market on Travel Card'); expect(writes()).toEqual([]);
+    expect(text($('nlChips'))).toBe('Amount$12.00');
+    const card = S.lists!.own.find(a => a.name === 'Travel Card')!.id; expect(S.form.main).toBe(card);
+    const save = vi.fn(); $<HTMLFormElement>('txForm').requestSubmit = save;      // (jsdom has none)
+    press('Enter'); expect(save).toHaveBeenCalledTimes(1); expect(S.form.splits[0]).toMatchObject({ amount: '12', counter: 'Corner Market' });
   });
 });
 
