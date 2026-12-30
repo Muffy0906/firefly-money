@@ -148,7 +148,7 @@ VIEWS.settings = async (r, paint) => {
     ${row('Language', 'Interface language. Amounts and dates follow the format below.', html`<select aria-label="Language" data-onchange="App.setLang(this.value)">${htmlList(LANGS.map(([v, n]) => opt(v, n, langPref())))}</select>`)}
     ${row('Number & date format', localeSample(), html`<select aria-label="Number and date format" data-onchange="App.setLocale(this.value)">${htmlList(localeOptions())}</select>`)}` },
   { title: 'Touch and keyboard', body: html`
-    ${row('Haptics', 'A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-haptic-switch data-onchange="App.toggleHaptics(this.checked)">`)}
+    ${row('Haptics', 'A light tap on your phone when you save, delete, change tabs or flip a switch. Browsers can’t use a Mac’s trackpad for this yet.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-haptic-switch data-onchange="App.toggleHaptics(this.checked)">`)}
     ${row('Keyboard shortcuts', 'Every shortcut, in one list. Press ? anywhere to open it.', html`<button type="button" class="btn small" data-onclick="App.shortcutsSheet()">Show list</button>`)}
     ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
       html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)

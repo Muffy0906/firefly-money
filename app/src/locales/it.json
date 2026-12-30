@@ -2141,7 +2141,7 @@
   "Transactions to or from an inactive account stay out of lists, totals and charts. Its own page still shows them.": "Le transazioni da o verso un conto inattivo restano fuori da elenchi, totali e grafici. La sua pagina le mostra comunque.",
   "Firefly’s own pages still use calendar months, and auto-budgets still reset on the 1st.": "Le pagine di Firefly usano ancora i mesi di calendario, e i budget automatici si azzerano ancora il 1°.",
   "Blur every amount. Press P to switch.": "Sfoca tutti gli importi. Premi P per alternare.",
-  "A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.": "Un leggero tocco quando salvi, elimini, cambi scheda o azioni un interruttore. Solo sui telefoni: i browser non possono ancora usare il trackpad di un Mac.",
+  "A light tap on your phone when you save, delete, change tabs or flip a switch. Browsers can’t use a Mac’s trackpad for this yet.": "Un leggero tocco sul telefono quando salvi, elimini, cambi scheda o azioni un interruttore. I browser non possono ancora usare il trackpad di un Mac per questo.",
   "Yours. Clear it to work it out from your income.": "La tua. Cancellala per calcolarla dalle entrate.",
   "Worked out from what came in over the last six months:": "Calcolata da quanto è entrato negli ultimi sei mesi:",
   "Enabled currencies can be used for foreign amounts and accounts. Totals use today’s rates from Frankfurter (or open.er-api.com), not the ones saved in Firefly III.": "Le valute attive possono essere usate per importi esteri e conti. I totali usano i cambi di oggi da Frankfurter (o open.er-api.com), non quelli salvati in Firefly III.",

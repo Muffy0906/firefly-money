@@ -2141,7 +2141,7 @@
   "Transactions to or from an inactive account stay out of lists, totals and charts. Its own page still shows them.": "往來於未啟用帳戶的交易不會出現在列表、合計和圖表中。其自身頁面仍會顯示它們。",
   "Firefly’s own pages still use calendar months, and auto-budgets still reset on the 1st.": "Firefly 自己的頁面仍使用日曆月，自動預算仍在 1 日重設。",
   "Blur every amount. Press P to switch.": "模糊所有金額。按 P 切換。",
-  "A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.": "儲存、刪除、切換分頁或撥動開關時輕輕震動一下。僅限手機：瀏覽器目前還無法使用 Mac 的觸控式軌跡板。",
+  "A light tap on your phone when you save, delete, change tabs or flip a switch. Browsers can’t use a Mac’s trackpad for this yet.": "儲存、刪除、切換分頁或撥動開關時，手機會輕輕震動一下。瀏覽器目前還無法用 Mac 的觸控式軌跡板做到這一點。",
   "Yours. Clear it to work it out from your income.": "你自己的。清空後將根據你的收入計算。",
   "Worked out from what came in over the last six months:": "根據最近六個月的收入計算得出：",
   "Enabled currencies can be used for foreign amounts and accounts. Totals use today’s rates from Frankfurter (or open.er-api.com), not the ones saved in Firefly III.": "已啟用的貨幣可用於外幣金額和帳戶。合計使用 Frankfurter（或 open.er-api.com）的今日匯率，而不是儲存在 Firefly III 中的匯率。",
