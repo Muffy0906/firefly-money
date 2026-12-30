@@ -304,7 +304,10 @@ async def check(pw, width, height, mobile):
         # Logos: the ones the server has show, the rest fall back to initials (the broken img is removed)
         # (images below the fold load lazily, as the page scrolls: scroll the list through first)
         await page.evaluate("(async () => { const p = document.querySelector('#view > .pg'); if (p) for (let y = 0; y <= p.scrollHeight; y += 400) { p.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } })()")
-        await page.wait_for_timeout(800)
+        # Then wait for each one to settle: loaded, or failed and removed. A fixed pause is not always long enough
+        await page.evaluate("document.querySelectorAll('#view img.logo').forEach(i => i.loading = 'eager')")
+        try: await page.wait_for_function("[...document.querySelectorAll('#view img.logo')].every(i => i.classList.contains('ok'))", timeout=15000)
+        except Exception: pass  # reported just below
         logos = await page.evaluate("[...document.querySelectorAll('#view img.logo')].map(i => i.complete && i.naturalWidth > 0 && i.classList.contains('ok'))")
         # (the static demo build has no logo server, so there every logo falls back)
         if not all(logos) or (not logos and '/demo/' not in BASE): errors.append(f'payee logos did not load or fall back cleanly: {logos}')
