@@ -22,6 +22,7 @@ import './core/sky';
   else if (lang === 'it') document.write('<script src="assets/js/it.js"></script>');
   else if (lang === 'zh-CN') document.write('<script src="assets/js/zh-cn.js"></script>');
   else if (lang === 'zh-TW') document.write('<script src="assets/js/zh-tw.js"></script>');
+  else if (lang === 'fr') document.write('<script src="assets/js/fr.js"></script>');
 } catch (e) {} })();
 // Used Money on this device before? Checked before anything writes, so What's new can tell an update from a new install
 (function () { try { window.MONEY_RETURNING = Object.keys(localStorage).some(function (k) { return k.indexOf('money') === 0; }); } catch (e) {} })();
