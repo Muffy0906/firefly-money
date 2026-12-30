@@ -109,6 +109,7 @@ Firefly III is a great engine for your finances. Money is a faster, friendlier w
   - `N` adds a transaction, `/` searches, `⌘/Ctrl-K` opens the command palette, and `P` hides amounts.
   - `?` lists all the shortcuts.
 - Themes: Auto, Light and Dark with pastel and bold accents (Butter, Lavender, Mint, Peach, Sakura, Sky, Carbon, Midnight, Neon, Ocean, Sunrise, Forest, Nord, Rosé), a Soft look (rounded neumorphism, light, dark or following your device), glass looks (Frosted, Liquid, Matte, Polar, Spatial) and Interstellar, a **hide amounts** privacy mode and a **compact** density option.
+- **Fingerprint or face sign-in** (optional): set it up per device in Settings → Privacy & devices, then sign in with Touch ID, Face ID, Windows Hello or the device's PIN instead of the password. Needs [HTTPS](#running-behind-a-reverse-proxy).
 - Installable as an app (PWA). It keeps no copy of your Firefly data on the device: when Firefly III (or the network) can't be reached, it says so instead of showing old numbers, and comes back by itself. A pill in the sidebar (and the phone's More menu) shows whether Firefly is connected.
 
 ## How it works
@@ -223,7 +224,7 @@ Then go to **Docker → Add Container**, pick **firefly-money** under **Template
 Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at the container's port. Three things to know:
 - **Use HTTPS** for anything beyond your home network. The session cookie is sent with every request (and marked `Secure` when the proxy says the request came over HTTPS with `X-Forwarded-Proto`).
 - Set `TRUSTED_PROXIES` to the proxy's address as Money sees it, so one person guessing passwords can't use up everyone's sign-in attempts. List only the proxy: anyone in that range can claim to be any address.
-- Installing as an app only works over HTTPS (or on `localhost`).
+- Installing as an app and signing in with a fingerprint or face only work over HTTPS (or on `localhost`). The fingerprint or face also needs a name rather than an IP address (`https://money.example.com`) and a certificate the browser trusts.
 
 ## Security notes
 
@@ -235,6 +236,7 @@ Point your proxy (Caddy, Traefik, Nginx Proxy Manager, Cloudflare Tunnel…) at 
 - The Firefly token isn't exposed to the browser, but anyone with the dashboard password can do anything the token can (read, edit, delete).
 - If you tick *Keep me signed in*, the session lasts 30 days and is renewed while you use the app. Without it, the session ends when the browser closes (or after 12 hours unused). Either way, no Firefly data is kept on the device: it lives only in the open tab. **Sign out** (or any trip back to the sign-in screen) ends the session. Don't tick it on shared computers.
 - Sessions are signed with a key made from `DASH_PASSWORD` and `FIREFLY_TOKEN`, so changing either one signs out every device. To sign out just one, such as a lost phone, use **Settings → Privacy & devices**. The list (a browser and device name, when it signed in and was last used; no addresses) is kept in `/data/devices.json`. Keep `/data` on a volume: without that file, a device you signed out could get back in until its session expires.
+- Fingerprint or face sign-in uses passkeys. The server keeps only a public key for each (in `/data/passkeys.json`), which can't sign anyone in, and never sees your fingerprint or face. Setting one up asks for the password again. Each works only at the address it was set up at, and changing `DASH_PASSWORD` or `FIREFLY_TOKEN` removes them all. Signing a device out doesn't remove its passkey, so for a lost phone do both. Passkeys may sync between your own devices (iCloud Keychain, Google Password Manager).
 - The Apple Pay key (Settings → Apple Pay) can only add expenses, not read anything. It's made from `DASH_PASSWORD` and `FIREFLY_TOKEN` too, so changing either one replaces it. Its endpoint allows 20 payments a minute per address.
 - Found a security problem? Please report it privately through this repo's **Security → Report a vulnerability** page rather than a public issue.
 

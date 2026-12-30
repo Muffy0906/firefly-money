@@ -1,4 +1,4 @@
-/* Money's server: plain Node, no dependencies. It handles sign-in/out, the /api proxy to Firefly (session + X-Money required, token
+/* Money's server: plain Node, no dependencies. It handles sign-in/out (password or passkey), the /api proxy to Firefly (session + X-Money required, token
    added, cookies stripped, session renewed), rate limits, security headers, /api/money-alive, the relays (logos, tiles, weather,
    geo, rates), Apple Pay payments (ingest.ts), filing by habit (filer.ts), page counts, and the app's static files. */
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -10,6 +10,7 @@ import { RateLimit } from './ratelimit.ts';
 import { type Secrets, issue, readSession as readCookie, renewal, same, setCookie } from './session.ts';
 import { Clients } from './client.ts';
 import { Devices } from './devices.ts';
+import { Passkeys } from './passkeys.ts';
 import { Log } from './log.ts';
 import { Relay } from './relay.ts';
 import { PageCounts } from './pages.ts';
@@ -41,7 +42,7 @@ export function createGateway(o: Options): Server {
   const signin = new RateLimit(0.1, 6), api = new RateLimit(50, 500);
   const target = new URL(o.firefly);
   const relay = new Relay(o.fetchImpl, Date.now, undefined, o.cacheDir), relayLimit = new Map<string, RateLimit>(), pages = new PageCounts(o.dataDir || '/data'), ingestLimit = new RateLimit(20 / 60, 10), pagesLimit = new RateLimit(1, 30);
-  const clients = new Clients(o.proxies), devices = new Devices(o.dataDir || '/data'), log = new Log(o.log, o.logAll), why = new WeakMap<ServerResponse, string>(), firefly = new WeakSet<ServerResponse>();
+  const clients = new Clients(o.proxies), devices = new Devices(o.dataDir || '/data'), passkeys = new Passkeys(o.dataDir || '/data', secrets), passkeyLimit = new RateLimit(1, 20), log = new Log(o.log, o.logAll), why = new WeakMap<ServerResponse, string>(), firefly = new WeakSet<ServerResponse>();
   for (const p of clients.invalid) log.line('TRUSTED_PROXIES: "' + p.replace(/[^\x20-\x7e]/g, '?') + '" is not an address or a range, so it was left out');
   const shortPassword = !!o.password && o.password.length < SHORT_PASSWORD;
   if (shortPassword) log.line('DASH_PASSWORD has fewer than ' + SHORT_PASSWORD + ' characters: anyone who can reach this page can try to guess it, so use a longer one');
@@ -92,10 +93,46 @@ export function createGateway(o: Options): Server {
     let b: { password?: unknown, remember?: unknown } = {}; try { b = JSON.parse(text || '{}') || {}; } catch { /* wrong password below */ }
     const pw = typeof b.password === 'string' ? b.password : '';
     if (!o.password || !same(pw, o.password)) { why.set(res, 'wrong password from ' + ip(req)); return send(res, 401, { ...h, 'X-Dash-Auth': 'required' }); }
+    letIn(req, res, !!b.remember);
+  }
+  function letIn(req: IncomingMessage, res: ServerResponse, keep: boolean) {
     // Signing in again on a device that still has a session keeps its place in the list
-    const set = issue(secrets, !!b.remember, https(req), undefined, session(req)?.id), x = readCookie(secrets, set.split(';')[0]);
+    const set = issue(secrets, keep, https(req), undefined, session(req)?.id), x = readCookie(secrets, set.split(';')[0]);
     if (x) devices.seen(x.id, x.exp, req.headers['user-agent']);
-    send(res, 204, { ...h, 'Set-Cookie': set });
+    send(res, 204, { 'Cache-Control': 'no-store', 'Set-Cookie': set });
+  }
+  const fields = (text: string): Record<string, unknown> => { try { return Object(JSON.parse(text || '{}')); } catch { return {}; } };
+
+  /* Signing in with a passkey. GET ?at=<this address> answers a challenge when one was set up there (and {} when not), POST brings it
+     back signed. It has a limit of its own: nobody can guess a signature, so someone guessing passwords doesn't lock this out. */
+  async function passkeySign(req: IncomingMessage, res: ServerResponse, url: URL) {
+    const h = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+    if (!passkeyLimit.allow(ip(req))) return send(res, 429, h);
+    if (req.method === 'GET') return send(res, 200, h, JSON.stringify(o.password && passkeys.at(url.searchParams.get('at')) ? { challenge: passkeys.challenge('sign-in') } : {}));
+    if (req.method !== 'POST') return send(res, 405, h);
+    const text = await body(req, 8192); if (text === null) return send(res, 413, h);
+    const b = fields(text);
+    if (!o.password || !passkeys.signIn(b)) { why.set(res, 'passkey not accepted from ' + ip(req)); return send(res, 401, { ...h, 'X-Dash-Auth': 'required' }); }
+    letIn(req, res, !!b.remember);
+  }
+  /* The passkeys, for someone signed in. GET lists them, POST {password} starts a new one (the password again, so an open screen or a
+     copied session isn't enough to add a lasting way in), PUT keeps it and DELETE {id} removes one. */
+  async function passkeyList(req: IncomingMessage, res: ServerResponse) {
+    const who = session(req), h = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+    if (!who) return send(res, 401, { 'X-Dash-Auth': 'required' });
+    if (!req.headers['x-money']) return send(res, 403);
+    if (!api.allow(ip(req))) return send(res, 429);
+    if (req.method === 'GET') return send(res, 200, h, JSON.stringify({ passkeys: passkeys.all() }));
+    if (!['POST', 'PUT', 'DELETE'].includes(req.method || '')) return send(res, 405, h);
+    const text = await body(req, 8192); if (text === null) return send(res, 413, h);
+    const b = fields(text);
+    if (req.method === 'POST') {
+      if (!signin.allow(ip(req))) { why.set(res, 'too many sign-in attempts from ' + ip(req)); return send(res, 429, h); }
+      if (!same(typeof b.password === 'string' ? b.password : '', o.password)) { why.set(res, 'wrong password from ' + ip(req)); return send(res, 422, h); }      // (a 401 would mean the session ended)
+      return passkeys.flush() ? send(res, 200, h, JSON.stringify(passkeys.offer(who.id))) : send(res, 507, h);      // before the device makes one that couldn't be kept
+    }
+    if (req.method === 'PUT') { const did = passkeys.add(who.id, b, req.headers['user-agent']); return send(res, did === 'saved' ? 204 : did === 'unsaved' ? 507 : 400, h); }
+    return passkeys.has(b.id) ? send(res, 200, h, JSON.stringify({ saved: passkeys.remove(b.id) })) : send(res, 404, h);
   }
 
   function proxy(req: IncomingMessage, res: ServerResponse) {
@@ -210,6 +247,8 @@ export function createGateway(o: Options): Server {
   async function app(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url || '/', 'http://x'), path = url.pathname;
     if (path === '/api/money-session') return sign(req, res);
+    if (path === '/api/money-passkey') return passkeySign(req, res, url);
+    if (path === '/api/money-passkeys') return passkeyList(req, res);
     if (path === '/api/money-alive') return send(res, 204, { 'X-Money-Server': '1', 'Cache-Control': 'no-store' });
     if (path === '/api/money-ingest') {       // POST with the Shortcut's key; GET (signed in) shows the key
       if (!ingestLimit.allow(ip(req))) return send(res, 429);

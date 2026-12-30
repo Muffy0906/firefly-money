@@ -1,5 +1,5 @@
 import { AuthError, api, dropSavedCopies } from './api';
-import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signOut } from './auth';
+import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signInPasskey, signOut } from './auth';
 import { App, S, el, nowMonth } from './base';
 import { startBatching } from './batch';
 import { closeDrawer, toast } from './dom';
@@ -33,14 +33,17 @@ function openAddShortcut() {
   history.replaceState(null, '', location.pathname + location.hash);
   void lists().then(() => { newTx(); const q = el<HTMLInputElement>('nlq'); if (q) q.focus(); }).catch(() => {});
 }
-el('loginForm').onsubmit = async ev => {
-  ev.preventDefault();
-  const btn = (ev.target as HTMLElement).querySelector<HTMLButtonElement>('button[type=submit]')!;
+async function letIn(btn: HTMLButtonElement, by: (remember: boolean) => Promise<void>) {
   btn.disabled = true;
-  try { await signIn(el<HTMLInputElement>('loginPw').value, el<HTMLInputElement>('loginRemember').checked); el<HTMLInputElement>('loginPw').value = ''; showApp(); }
+  try { await by(el<HTMLInputElement>('loginRemember').checked); el<HTMLInputElement>('loginPw').value = ''; showApp(); }
   catch (e) { el('loginErr').hidden = false; el('loginErr').textContent = (e as Error).message; }
   finally { btn.disabled = false; }
+}
+el('loginForm').onsubmit = ev => {
+  ev.preventDefault();
+  void letIn((ev.target as HTMLElement).querySelector<HTMLButtonElement>('button[type=submit]')!, keep => signIn(el<HTMLInputElement>('loginPw').value, keep));
 };
+el('loginBio').onclick = () => void letIn(el<HTMLButtonElement>('loginBio'), signInPasskey);
 document.addEventListener('pointerdown', e => { S.lastPtr = { x: e.clientX, y: e.clientY }; }, true);
 // Remember which account name was clicked: it grows into the next page's title (core/turn.ts)
 document.addEventListener('click', e => {

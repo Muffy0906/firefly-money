@@ -753,7 +753,9 @@
   .login p { margin: 0 0 24px; color: var(--muted); font-size: var(--fs-sm); }
   .login .login-foot { margin: 20px 0 0; text-align: center; font-size: var(--fs-xs); }
   .login .login-foot a { color: var(--muted); }
-  .login .btn { width: 100%; justify-content: center; padding: 12px; margin-top: 8px; }
+  .login .btn { width: 100%; justify-content: center; padding: 12px; margin-top: 8px; white-space: normal; }
+  .login .btn svg { flex: none; width: 20px; height: 20px; }
+  .login:not([hidden]) ~ :is(.fab, .tabwrap, .search-btn) { display: none; }      /* (they were left on screen after signing out) */
 
   /* ---------- Motion & snappiness ---------- */
   .btn, .round, .nav a, .tbl tr.click td, .seg button { transition: background var(--t-hover), border-color var(--t-hover), transform var(--dur-fast) var(--ease-out), opacity var(--t-hover); }

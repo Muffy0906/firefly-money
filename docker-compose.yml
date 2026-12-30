@@ -21,7 +21,7 @@ services:
       # Optional: your reverse proxy's address or range, and 1 to log every request (see the README).
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       LOG_REQUESTS: ${LOG_REQUESTS:-}
-    # Keeps your signed-in devices (and which were signed out), your most-used pages, and fetched logos and map pictures.
+    # Keeps your signed-in devices (and which were signed out), fingerprint or face sign-ins, your most-used pages, and fetched logos and map pictures.
     volumes:
       - money-data:/data
 

@@ -25,6 +25,7 @@ import { scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
+import { loadPasskeys, passkeyRows } from './setpasskeys';
 import { loadVisits, visitRows } from '../features/mostused';
 import '../features/sync';      // this page calls its App methods
 import '../features/manage';
@@ -62,10 +63,10 @@ VIEWS.settings = async (r, paint) => {
   // What this server answers itself is quick; what Firefly answers fills in when it comes
   const keyP = ingestKey(), parts = {
     about: api<FFAbout>('/about').catch((): Partial<FFAbout> => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
-    devices: loadDevices(), visits: loadVisits(), report: (cat === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
+    devices: loadDevices(), passkeys: loadPasskeys(), visits: loadVisits(), report: (cat === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
   };
-  await arrive(r, paint, parts, ['ingest', 'devices', 'visits', 'report', ...(cat === 'applepay' ? ['cards' as const] : [])], got => {
-  const { about, rates = null, hooks = null, ingest, devices, visits, report } = got, cards = got.cards ?? null;
+  await arrive(r, paint, parts, ['ingest', 'devices', 'passkeys', 'visits', 'report', ...(cat === 'applepay' ? ['cards' as const] : [])], got => {
+  const { about, rates = null, hooks = null, ingest, devices, passkeys, visits, report } = got, cards = got.cards ?? null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
   S.rates = rates || [];
 
@@ -264,13 +265,16 @@ VIEWS.settings = async (r, paint) => {
         LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)
     }`,
     foot: 'Both are saved on this device only.' },
+  ...passkeys ? [{ title: 'Fingerprint or face', body: passkeyRows(passkeys),
+    foot: 'Your fingerprint and face stay on your device. Changing the dashboard password removes every one of these.' }] : [],
   // (an older server doesn't say which devices are signed in)
   ...devices ? [{ title: 'Signed in', body: html`${
       S.shortPassword ? row(html`Dashboard password <span class="chip warn">Short</span>`,
         'It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.', '') : ''
       }${
       deviceRows(devices)}`,
-    foot: 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.' }] : []]);
+    foot: passkeys?.list.length ? 'Lost a phone? Sign it out here and remove its fingerprint or face sign-in above. Changing the dashboard password does both, for every device.'
+      : 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.' }] : []]);
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
@@ -297,7 +301,7 @@ VIEWS.settings = async (r, paint) => {
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)
 const SET_SECTIONS: [string, string, string][] = [['look', 'Appearance', 'Theme, colors, text size, logos'], ['menu', 'Menu & cards', 'What shows in the menu and on Overview'],
   ['general', 'General', 'Language, formats, touch and keys'], ['months', 'Budgets & totals', 'Month start, warnings, what counts'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
-  ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['devices', 'Privacy & devices', 'Hidden amounts, where you’re signed in'], ['data', 'Sync & data', 'Sync, export, webhooks, clean up'],
+  ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['devices', 'Privacy & devices', 'Hidden amounts, how and where you sign in'], ['data', 'Sync & data', 'Sync, export, webhooks, clean up'],
   ['about', 'About & feedback', 'Versions, problems, send an idea']];
 // The phone's list comes in three blocks: how the app looks and feels, your money, and this install
 const SET_BLOCKS = [['look', 'menu', 'general'], ['months', 'currencies', 'applepay'], ['devices', 'data', 'about']];

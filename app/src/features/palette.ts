@@ -65,6 +65,7 @@ const SETTINGS: [string, string, string][] = [
   ['Apple Pay cards', 'wallet card account match', 'cards'],
   ['How Apple Pay works', 'shortcut setup instructions how it works', 'applepay-how'],
   ['Hide when I leave the app', 'privacy blur amounts background app switcher', '#set-devices'],
+  ['Fingerprint or face sign-in', 'biometric biometrics touch id face id windows hello passkey passkeys unlock pin sign in with login', '#set-devices'],
   ['Devices', 'signed in sign out lost phone session', '#set-devices'],
   ['Dashboard password', 'short sign in security', '#set-devices'],
   ['Sync between devices', 'sync iphone ipad devices cloud preferences update other devices sync now', '#set-data'],

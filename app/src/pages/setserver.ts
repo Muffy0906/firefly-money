@@ -4,6 +4,7 @@ import { agoText, App, S, fmtD, fmtDay, isoDate } from '../core/base';
 import { confirmBox, toast } from '../core/dom';
 import { PAGES } from '../core/api';
 import { route } from '../core/router';
+import { passkeysOn } from './setpasskeys';
 
 /* Settings → Privacy & devices, and "Recent problems" and "Slowest Firefly calls" in About & feedback. Both come from the Money server itself
    (gateway/devices.ts and gateway/log.ts), not from Firefly. On a server without them (an older one) they don't show. */
@@ -33,6 +34,7 @@ export const deviceRows = (list: Device[]) => html`${
 
 export function problemText(p: Problem): string {
   if (p.why.startsWith('wrong password')) return 'Wrong password' + p.why.slice('wrong password'.length);
+  if (p.why.startsWith('passkey not accepted')) return 'Fingerprint or face sign-in refused' + p.why.slice('passkey not accepted'.length);
   if (p.why.startsWith('too many')) return 'Too' + p.why.slice(3);
   if (p.status === 0) return 'No answer after ' + (p.ms / 1000).toFixed(1) + ' s';
   if (p.status === 413) return 'The file was too big (over 50 MB)';
@@ -70,8 +72,8 @@ export function reportText(r: Report, build: string): string {
 }
 const methods = {
   copyReport: () => { if (shownReport) void App.copyText(reportText(shownReport, document.querySelector<HTMLMetaElement>('meta[name="money-version"]')?.content || ''), 'Details copied'); },
-  deviceOut: async (id: string, name: string) => { if (await confirmBox('Sign out this device?', name + ' will need the password to get back in.', 'Sign out')) await signOutDevices({ id }, 'Device signed out'); },
-  devicesOut: async () => { if (await confirmBox('Sign out all other devices?', 'They will need the password to get back in. This device stays signed in.', 'Sign out all')) await signOutDevices({ others: true }, 'Other devices signed out'); },
+  deviceOut: async (id: string, name: string) => { if (await confirmBox('Sign out this device?', name + (passkeysOn() ? ' will need to sign in again. A fingerprint or face sign-in set up on it works until you remove it.' : ' will need the password to get back in.'), 'Sign out')) await signOutDevices({ id }, 'Device signed out'); },
+  devicesOut: async () => { if (await confirmBox('Sign out all other devices?', passkeysOn() ? 'They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.' : 'They will need the password to get back in. This device stays signed in.', 'Sign out all')) await signOutDevices({ others: true }, 'Other devices signed out'); },
 };
 Object.assign(App, methods);
 type Methods = typeof methods;
