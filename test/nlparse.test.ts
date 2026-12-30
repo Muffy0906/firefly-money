@@ -91,7 +91,7 @@ describe('quick add text', () => {
   it('starts again from the form as it was when the text is changed or cleared', () => {
     nlParse('12 starbucks'); nlParse('');
     const sp = S.form.splits[0];
-    expect(sp.amount).toBe(''); expect(sp.description).toBe(''); expect(S.form.date).toBe('2026-10-20'); expect(S.form.nlChips).toBe('');
+    expect(sp.amount).toBe(''); expect(sp.description).toBe(''); expect(S.form.date).toBe('2026-10-20'); expect(S.form.nlMarks).toEqual([]);
   });
   it('takes a known payee only by whole words, or a long enough start of one', () => {
     S.lists!.expense = [{ id: '1', name: 'Elm Grove Rentals' }, { id: '2', name: 'SQ *BEAN THERE COFFEE' }, { id: '3', name: 'Starbucks' }] as never;
@@ -165,6 +165,22 @@ describe('quick add text', () => {
     expect(all('fig and olive 25 harbor visa')).toEqual(['withdrawal', '3', '25', 'Fig and Olive', '', '2026-10-20']);
     expect(all('Corner Shop #12 8.50')).toEqual(['withdrawal', '1', '8.50', 'Corner Shop #12', '', '2026-10-20']);
     expect(all('friday diner 30 yesterday')).toEqual(['withdrawal', '1', '30', 'Friday Diner', '', '2026-10-19']);
+  });
+  it('marks the words it read, where they are in the text', () => {
+    withCards();
+    const marks = (text: string) => { S.form = form(); nlParse(text); return (S.form as TxForm).nlMarks!.map(m => m.kind + ':' + text.slice(m.s, m.e) + '=' + m.is); };
+    expect(marks('12.50 harbor freight, on robin zephyr last monday #eat @work')).toEqual(['Amount:12.50=12.5', 'Payee:harbor freight=Harbor Freight', 'Account:robin zephyr=3', 'Date:last monday=2026-10-19', 'Category:#eat=Eat', 'Tag:@work=Work']);
+    expect(marks('move 200  Robin Maple Checking to orchard')).toEqual(['Type:move=transfer', 'Amount:200=200', 'From:Robin Maple Checking=1', 'To:orchard=5']);
+    expect(marks('corner 20 cafe')).toEqual(['Payee:corner=Corner Cafe', 'Amount:20=20', 'Payee:cafe=Corner Cafe']);
+    expect(marks('Rs.450.00 debited from A/c XX1234 at MEGAMART on 12-Oct-26. Avl bal Rs.9,000')).toEqual(['Amount:450.00=450', 'Payee:MEGAMART=Megamart']);
+  });
+  it('keeps a chip one chip while Backspace takes letters off it', () => {
+    const own = [acct('1', 'Checking'), acct('2', 'Robin Checking 1234'), acct('3', 'Travel Card', 'ccAsset')];
+    S.lists = { ...S.lists!, own, byId: Object.fromEntries(own.map(a => [a.id, a])), expense: [{ id: '10', name: 'Corner Market' }] } as never;
+    const read = (text: string) => { S.form = form(); nlParse(text); return [S.form.main, S.form.splits[0].amount, S.form.splits[0].counter, (S.form as TxForm).nlMarks!.map(m => text.slice(m.s, m.e)).join('|')]; };
+    for (const name of ['Robin Checking 1234', 'Robin Checking 123', 'Robin Checking 1', 'Robin Check', 'Robin C', 'Robin']) expect(read('10 Corner Market on ' + name)).toEqual(['2', '10', 'Corner Market', '10|Corner Market|' + name]);
+    for (const name of ['Travel Card', 'Travel Ca', 'Travel']) expect(read(`10 Corner Market on ${name} yesterday`)).toEqual(['3', '10', 'Corner Market', `10|Corner Market|${name}|yesterday`]);
+    for (const name of ['Corner Marke', 'Corner Ma', 'Corner']) expect(read(`10 ${name} on Travel Card`)).toEqual(['3', '10', 'Corner Market', `10|${name}|Travel Card`]);
   });
   it('leaves an existing transaction alone', () => {
     S.form = { ...form(), id: '9' }; nlParse('12 starbucks');

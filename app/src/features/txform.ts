@@ -1,4 +1,4 @@
-import { type Html, html, htmlList } from '../core/html';
+import { html, htmlList } from '../core/html';
 import { AuthError, api, getAll, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, arr, el, fmtDate, fmtDay, isoDate, money, moneyIn, approx, num, sameName, nowTime, stampNow, todayIso, type AppApi, type Field } from '../core/base';
@@ -12,6 +12,7 @@ import { REFUND_TAG, isRefundTag, refundLinkType } from './refunds';
 import { arrive, fly, restRect, still } from '../core/motion';
 import { route } from '../core/router';
 import { countAdded } from './quirks';
+import type { Mark } from './nlfield';
 import { descBox } from './descsuggest';
 import { decimalsOf } from '../core/fx';
 import { fromUnits, leftOver, shareTax, toUnits } from './splitmath';
@@ -26,7 +27,8 @@ export type SplitForm = { jid: string, description: string, amount: string, coun
 export type TxForm = { id: string, type: string, date: string, fullDate?: string, time?: string,
   autoTime?: string,                                      // the time filled in for a new one: left as it is, it is saved as the moment of adding
   title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
-  nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlChips?: Html | '',   // quick add: what was typed and the chips it was read as
+  nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlMarks?: Mark[],   // quick add: what was typed, and which words were read as what
+  nlFix?: { words: Record<string, string>, names: Record<string, string> },   // what was put right on its chips: words that are an account (its id, '' = the shop), and payees by what was typed
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,
   defMain?: string,                                       // the account the form opened with: a payee's usual account replaces it only while it is untouched
@@ -235,8 +237,7 @@ export function renderTxForm() {
       }${
       f.id ? '' : html`<div class="nlq">${icon('spark')}<input type="text" id="nlq" value="${f.nl || ''}" placeholder="${
         nlHint()
-        }" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"><div id="nlChips" class="nlchips">${
-        f.nlChips || ''}</div></div>${recentChips(f)}`
+        }" autocomplete="off" enterkeyhint="done" data-oninput="App.nlParse(this.value)" data-onkeydown="App.nlKey(event,this)"></div>${recentChips(f)}`
       }<div class="seg even">${
       typeBtn('withdrawal', 'Expense')}${typeBtn('deposit', 'Income')}${typeBtn('transfer', 'Transfer')}</div>${
       multi ? dateAcct : ''}${multi ? html`<label>Title for the whole transaction<input type="text" id="f-title" value="${f.title}" required></label>` : ''}${
@@ -277,7 +278,7 @@ export function renderTxForm() {
     [...form.children].forEach(c => { if (c !== box) c.remove(); });
     let before = true;
     [...fresh.children].forEach(c => {
-      if (c.classList.contains('nlq')) { before = false; el('nlChips').innerHTML = c.querySelector('#nlChips')!.innerHTML; return; }
+      if (c.classList.contains('nlq')) { before = false; return; }
       if (before) box.before(c); else form.append(c);
     });
     const ft = el('drawer').querySelector(':scope > footer'); if (ft) ft.innerHTML = String(foot);
@@ -288,6 +289,7 @@ export function renderTxForm() {
   openDrawer(f.id ? 'Edit transaction' : f.draft ? 'Draft' : f.refundOf ? 'Refund' : 'New transaction', body, foot);
   if (!wasOpen) { collectTx(); S.formBase = JSON.stringify(S.form); }     // what it looked like when it opened, to tell later whether anything was typed
   if (wasOpen) el('drawerBody').scrollTop = scroll;
+  (window.App as Partial<AppApi>).nlDraw?.();
   loadPiggies(f);
   if (f.id && (window.App as Partial<AppApi>).loadTxExtras) App.loadTxExtras(f.id, f.splits.map(s => s.jid).filter(Boolean));
 }
@@ -666,7 +668,7 @@ async function deleteTx() {
 /* ---------- Duplicate ---------- */
 // The open transaction, splits and all, as a new one dated today
 export function copyForm(f: TxForm, date: string): TxForm {
-  return { ...f, id: '', date, ...timeNow(), rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlChips: '', splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
+  return { ...f, id: '', date, ...timeNow(), rules: true, draft: undefined, refundOf: undefined, files: undefined, nl: '', nlMarks: undefined, nlFix: undefined, splits: f.splits.map(s => ({ ...s, jid: '', orig: {} })) };
 }
 function duplicateTx() {
   collectTx(); if (!S.form) return;
@@ -679,7 +681,7 @@ function duplicateTx() {
 export function refundForm(f: TxForm, date: string): TxForm {
   const s0 = f.splits[0], total = f.splits.reduce((s, x) => s + Math.abs(num(x.amount)), 0), what = f.title || s0.description;
   const tags = [...s0.tags.split(',').map(t => t.trim()).filter(t => t && !isRefundTag(t)), REFUND_TAG].join(', ');
-  return { id: '', type: 'deposit', date, ...timeNow(), title: '', main: f.main, src: f.main, dst: '', rules: true, nl: '', nlChips: '',
+  return { id: '', type: 'deposit', date, ...timeNow(), title: '', main: f.main, src: f.main, dst: '', rules: true, nl: '', nlMarks: undefined, nlFix: undefined,
     refundOf: { jid: s0.jid, label: what + ' (' + fmtDay(f.date) + ', ' + money(total) + ')' },
     splits: [{ ...blankSplit(), description: 'Refund: ' + what, amount: total.toFixed(2), counter: s0.counter, category: s0.category, tags }] };
 }
@@ -703,13 +705,13 @@ const draftTotal = (f: TxForm) => f.splits.reduce((s, x) => s + Math.abs(num(x.a
 export const draftLabel = (d: Draft) => d.form.title || d.form.splits.map(s => s.description).filter(Boolean).join(', ') || 'Untitled';
 function saveDraft() {
   collectTx(); const f: TxForm | null = S.form; if (!f) return;
-  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlChips: '' };
+  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlMarks: undefined };
   LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
   closeDrawer(); toast(f.files ? 'Saved as a draft without its files · attach them when you add it' : f.draft ? 'Draft updated' : 'Saved as a draft · find it at the top of Transactions'); route();
 }
 /* ---------- The sign-in ended with a transaction half typed: kept as a draft, and opened again after signing in ---------- */
 function keepForSignIn(f: TxForm) {
-  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlChips: '' };
+  const id = f.draft || 'd' + Date.now().toString(36), form: TxForm = { ...f, draft: id, files: undefined, nlBase: undefined, nlMarks: undefined };
   LS.set('drafts', [...drafts().filter(d => d.id !== id), { id, t: Date.now(), form }]);
   LS.set('reopen', { id, files: !!f.files });
 }

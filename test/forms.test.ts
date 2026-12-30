@@ -72,17 +72,39 @@ describe('what is offered while typing a new transaction', () => {
     await type('garden'); App.descPick(0); expect(box().value).toBe('garden hose');
   });
   it('completes a name in Describe it: Enter or Tab takes it, the next Enter saves', async () => {
-    await import('../app/src/features/nlparse'); await start(); const q = () => $('nlq'), ghost = () => drawer().querySelector('.nlghost b')?.textContent;
+    await import('../app/src/features/nlfield'); await start(); const q = () => $('nlq'), ghost = () => drawer().querySelector('.nlghost')?.textContent;
     const press = (k: string) => { const e = new KeyboardEvent('keydown', { key: k, cancelable: true }); App.nlKey(e, q()); return e.defaultPrevented; };
     const write = (v: string) => { q().focus(); q().value = v; q().setSelectionRange(v.length, v.length); App.nlParse(v); };
     write('12 corn'); expect(ghost()).toBe('er Market');
-    expect(press('Tab')).toBe(true); expect(q().value).toBe('12 Corner Market'); expect(ghost()).toBeUndefined(); expect(press('Tab')).toBe(false);
+    expect(press('Tab')).toBe(true); expect(q().value).toBe('12 Corner Market '); expect(ghost()).toBeUndefined(); expect(press('Tab')).toBe(false);
     write('12 Corner Market on travel'); expect(ghost()).toBe(' Card'); expect(writes()).toEqual([]);
-    press('Enter'); expect(q().value).toBe('12 Corner Market on Travel Card'); expect(writes()).toEqual([]);
-    expect(text($('nlChips'))).toBe('Amount$12.00');
+    press('Enter'); expect(q().value).toBe('12 Corner Market on Travel Card '); expect(writes()).toEqual([]);
     const card = S.lists!.own.find(a => a.name === 'Travel Card')!.id; expect(S.form.main).toBe(card);
     const save = vi.fn(); $<HTMLFormElement>('txForm').requestSubmit = save;      // (jsdom has none)
     press('Enter'); expect(save).toHaveBeenCalledTimes(1); expect(S.form.splits[0]).toMatchObject({ amount: '12', counter: 'Corner Market' });
+  });
+  it('shows what it read as chips in the text, and a chip can be changed', async () => {
+    await import('../app/src/features/nlfield'); await start(); const L = S.lists!, id = (n: string) => L.own.find(a => a.name === n)!.id;
+    const chip = (kind: string) => drawer().querySelector<HTMLSelectElement>(`.nlmark [aria-label="${kind}"]`)!, chips = () => [...drawer().querySelectorAll('.nlmark > span')].map(text);
+    const pick = (kind: string, value: string) => { const c = chip(kind); c.value = value; expect(c.value).toBe(value); App.nlPick(c); return $('nlq').value; };
+    const write = (v: string) => { $('nlq').focus(); $('nlq').value = v; App.nlParse(v); };
+    write('12 corner market on travel card yesterday #food');
+    expect(chips()).toEqual(['12', 'corner market', 'travel card', 'yesterday', '#food']);
+    expect(chip('Account').value).toBe('acc:' + id('Travel Card')); expect(chip('Payee').value).toBe('name:Corner Market');
+    expect(pick('Account', 'acc:' + id('Rewards Card'))).toBe('12 corner market on Rewards Card yesterday #food'); expect(S.form.main).toBe(id('Rewards Card'));
+    expect(document.activeElement).toBe(chip('Account'));
+    expect(pick('Payee', 'name:Pharmacy Plus')).toBe('12 Pharmacy Plus on Rewards Card yesterday #food'); expect(S.form.splits[0].counter).toBe('Pharmacy Plus');
+    expect(pick('Date', '2026-10-03')).toBe('12 Pharmacy Plus on Rewards Card 10/3 #food'); expect(S.form.date).toBe('2026-10-03');
+    expect(pick('Date', '2027-02-01')).toContain(' 2/1/2027 '); expect(S.form.date).toBe('2027-02-01');
+    const cat = L.categories.find(c => /\s/.test(c.name)) || L.categories[0];
+    pick('Category', 'cat:' + cat.name); expect(S.form.splits[0].category).toBe(cat.name);
+    App.nlSelect(0, 2); expect([$('nlq').selectionStart, $('nlq').selectionEnd]).toEqual([0, 2]);
+    // read as an account, but it's the shop: kept while typing goes on, and gone once the text is
+    write('12 rewards'); expect(chip('Account')).toBeTruthy();
+    pick('Account', 'shop:'); expect(S.form.splits[0].counter).toBe('Rewards Card issuer');
+    pick('Payee', 'name:Rewards'); expect(S.form.splits[0].counter).toBe('Rewards'); write('12 rewards yesterday'); expect(S.form.splits[0].counter).toBe('Rewards');
+    pick('Payee', 'acc:' + id('Rewards Card')); expect(S.form.main).toBe(id('Rewards Card')); expect($('nlq').value).toBe('12 Rewards Card yesterday');
+    write(''); expect(chips()).toEqual([]); expect(S.form.nlFix).toBeUndefined();
   });
 });
 

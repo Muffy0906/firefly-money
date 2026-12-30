@@ -1,13 +1,12 @@
-import { html, htmlList } from '../core/html';
-import { App, S, el, money, num, parseAmount } from '../core/base';
+import { App, S, el, num, parseAmount } from '../core/base';
 import { toast } from '../core/dom';
-import { dayLabel } from '../core/feed';
 import { type Account, isAsset, isCard, isLiab } from '../core/lists';
 import { nlDate } from './nldate';
 import { payeeFill } from './polish';
 import { smsToQuick } from './smsparse';
 import { REFUND_TAG, isRefundTag } from './refunds';
-import { collectTx, lastUsed, renderTxForm } from './txform';
+import type { Mark, MarkKind } from './nlfield';
+import { type TxForm, collectTx, lastUsed, renderTxForm } from './txform';
 
 /* ---------- Natural-language quick add ---------- */
 const FILLER = new Set(['on', 'with', 'via', 'using', 'at', 'for', 'to', 'from', 'paid', 'spent', 'bought', 'got', 'and', 'the', 'a', 'my', 'in']);
@@ -31,8 +30,9 @@ function nlAccounts(tok: string, pool = ownAccounts()) {
 // The account that the words from `i` on mean, and how many of them it took. Each next word narrows the choice, so
 // "robin visa card" is Robin's card, not Robin's first account with "Visa Card" left over as a payee
 function nlAccount(ws: string[], i: number, free: (j: number) => boolean) {
-  const full = ownAccounts().find(a => a.name.toLowerCase() === bare(ws[i]).toLowerCase());
-  if (ws[i][0] === '"') return full ? { a: full, n: 1 } : null;      // one whole name: never an account that only has a word of it
+  const typed = bare(ws[i]).toLowerCase(), full = ownAccounts().find(a => a.name.toLowerCase() === typed);
+  // one name, whole or with its end missing: never an account that only has a word of it
+  if (ws[i][0] === '"') { const a = full || ownAccounts().find(a => typed.includes(' ') && a.name.toLowerCase().startsWith(typed)); return a ? { a, n: 1 } : null; }
   const w = nameWords(ws[i])[0]; if (w.length < 3) return null;
   let hits = full ? [full] : nlAccounts(w), n = 1;
   for (; hits.length && i + n < ws.length && free(i + n); n++) {
@@ -78,17 +78,22 @@ function longNames(pool: Account[]) {
   if (!l) LONG.set(pool, l = pool.map(a => a.name.trim().toLowerCase()).filter(n => /\s/.test(n) && !n.includes('"') && /\p{L}{2}/u.test(n) && !n.split(/\s+/).some(w => KIND.test(w))));
   return l;
 }
-function quoteNames(text: string): string {
+function quoteNames(text: string, chosen: string[]): string {
   const L = S.lists!, low = text.toLowerCase();
   let at = -1, len = 0;
-  for (const pool of [L.own, L.expense, L.revenue]) for (const n of longNames(pool)) {
+  for (const names of [chosen, ...[L.own, L.expense, L.revenue].map(longNames)]) for (const n of names) {
     if (n.length <= len) continue;
     for (let i = low.indexOf(n); i >= 0; i = low.indexOf(n, i + 1))
       if (/^$|\s/.test(low[i - 1] || '') && /^$|[\s.,!?;:]/.test(low[i + n.length] || '')) { at = i; len = n.length; break; }
   }
-  return at < 0 ? text : quoteNames(text.slice(0, at)) + '"' + text.slice(at, at + len) + '"' + quoteNames(text.slice(at + len));
+  // An account's name with its end missing, as after a Backspace: "Robin Checking 12" is still that account and not the amount 12
+  for (const n of [...chosen, ...longNames(L.own)]) for (const { index: i } of low.matchAll(/(?<!\S)\S/g)) {
+    let k = 0; while (k < n.length && low[i + k] === n[k]) k++;
+    if (k > len && /^$|\s/.test(low[i + k] || '') && /\s\S+$/.test(n.slice(0, k))) { at = i; len = k; }
+  }
+  return at < 0 ? text : quoteNames(text.slice(0, at), chosen) + '"' + text.slice(at, at + len) + '"' + quoteNames(text.slice(at + len), chosen);
 }
-const units = (text: string) => text.split(/("[^"]*")/).map((part, i) => i % 2 ? part : quoteNames(part)).join('');      // what is in quotes already stays
+const units = (text: string, chosen: string[]) => text.split(/("[^"]*")/).map((part, i) => i % 2 ? part : quoteNames(part, chosen)).join('');      // what is in quotes already stays
 
 /* ---------- The name being typed, offered faintly after the cursor: Enter, Tab or a tap takes it ---------- */
 export type Offer = { at: number, name: string, rest: string };      // at: where the words it stands for start
@@ -113,45 +118,47 @@ export function nlComplete(text: string, type = 'withdrawal'): Offer | null {
   }
   return null;
 }
-let offer: Offer | null = null;
-const atEnd = (q: HTMLInputElement) => q.selectionStart === q.value.length && q.selectionEnd === q.value.length;
-// The same line of text laid over the box, with the typed part unseen, so the rest sits right after the cursor in every theme
-const TYPE = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontFeatureSettings', 'fontVariantNumeric', 'fontOpticalSizing', 'letterSpacing', 'wordSpacing', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const;
-function drawOffer(q: HTMLInputElement) {
-  q.parentElement!.querySelector('.nlghost')?.remove();
-  offer = q.scrollWidth > q.clientWidth ? null : nlComplete(q.value, S.form?.type);      // a full box has no room to show one
-  if (!offer) return;
-  const g = document.createElement('div'), css = getComputedStyle(q);
-  g.className = 'nlghost'; g.setAttribute('aria-hidden', 'true'); g.dataset.userContent = '';
-  g.innerHTML = String(html`<i>${q.value}</i><b>${offer.rest}</b>`);
-  for (const k of TYPE) g.style[k] = css[k];
-  Object.assign(g.style, { left: q.offsetLeft + 'px', top: q.offsetTop + 'px', width: q.offsetWidth + 'px', height: q.offsetHeight + 'px' });
-  const rest = g.querySelector('b')!;
-  rest.addEventListener('mousedown', e => e.preventDefault());      // the box keeps the cursor, and a phone its keyboard
-  rest.addEventListener('click', () => { q.setSelectionRange(q.value.length, q.value.length); nlAccept(q); });
-  q.after(g);
+/* ---------- The words, and where each is in the text ---------- */
+type Word = { w: string, s: number, e: number };
+function wordsOf(text: string, chosen: string[]): Word[] {
+  const short = smsToQuick(text), from = short ?? text, q = units(from, chosen), at: number[] = [], low = text.toLowerCase();
+  for (let k = 0, p = 0; k < q.length; k++) at.push(q[k] === from[p] ? p++ : -1);      // -1: a quote put in by units()
+  return [...q.matchAll(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g)].map(m => {
+    const w = /^[#@]?["']/.test(m[0]) ? m[0] : m[0].replace(/(?<=[^.,!?;:])[.,!?;:]+$/, '');
+    if (short != null) { const s = low.indexOf(bare(w).toLowerCase()); return { w, s, e: s < 0 ? s : s + bare(w).length }; }      // a bank's message was made shorter: the words are looked up in it
+    const own = at.slice(m.index, m.index + w.length).filter(p => p >= 0);
+    return { w, s: own[0], e: own[own.length - 1] + 1 };
+  }).filter(t => !/^[.,!?;:]+$/.test(t.w));      // the comma after a quoted name
 }
-function nlAccept(q: HTMLInputElement) {
-  if (!offer || !atEnd(q) || !q.parentElement?.querySelector('.nlghost')) return false;
-  q.value = q.value.slice(0, offer.at) + offer.name;
-  q.setSelectionRange(q.value.length, q.value.length);
-  nlParse(q.value);
-  return true;
-}
-// With the cursor back inside the text there is nothing after it to complete
-document.addEventListener('selectionchange', () => {
-  const g = document.querySelector<HTMLElement>('.nlghost'), q = el<HTMLInputElement>('nlq');
-  if (g && q && document.activeElement === q) g.style.visibility = atEnd(q) ? '' : 'hidden';
-});
+// Words as the answers to "what is this?" are kept by
+export const plainWords = (s: string) => bare(s.trim()).toLowerCase().replace(/\s+/g, ' ');
 
-const chip = (label: string, value: string) => html`<span class="nlchip"><em>${label}</em>${value}</span>`;
-export function nlParse(text: string, submit?: boolean) {
+// One chip for each stretch of words side by side
+function marksOf(read: { kind: MarkKind, is: string, js: number[], more?: Partial<Mark> }[], toks: Word[], text: string) {
+  const out: Mark[] = [];
+  for (const { kind, is, js, more } of read) {
+    let last: Mark | undefined, before = -2;
+    for (const j of js) {
+      const { s, e } = toks[j]; if (!(s >= 0)) continue;
+      if (last && j === before + 1 && s >= last.e && /^[\s.,!?;:]*$/.test(text.slice(last.e, s))) last.e = e;
+      else out.push(last = { ...more, kind, is, s, e });
+      before = j;
+    }
+    if (kind === 'Date' && out.at(-2)?.kind === 'Date') out.splice(-2);      // a bank's message writes it in another order
+  }
+  return out.sort((a, b) => a.s - b.s).filter((m, i, all) => !i || m.s >= all[i - 1].e);
+}
+export function nlParse(text: string, submit?: boolean, fixing?: boolean) {
   const f = S.form; if (!f || f.id) return;
   collectTx();
   if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, main: f.main, src: f.src, dst: f.dst, defMain: f.defMain, catPre: f.catPre, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
-  const base = f.nlBase, L = S.lists!, ws = units(smsToQuick(text) ?? text).trim().match(/(?:[#@](?:"[^"]+"|'[^']+')|"[^"]+"|'[^']+'|\S+)/g)?.map(w => /^[#@]?["']/.test(w) ? w : w.replace(/(?<=[^.,!?;:])[.,!?;:]+$/, '')) || [], used = new Set(), out: any = {};
+  if (!text.trim()) f.nlFix = undefined;
+  const fixed: TxForm['nlFix'] = f.nlFix, toks = wordsOf(text, Object.keys(fixed?.words || {}).filter(n => /\s/.test(n) && !n.includes('"')));
+  const base = f.nlBase, L = S.lists!, ws = toks.map(t => t.w), used = new Set<number>(), out: any = {};
+  // Which words each thing was read from, for the chips in the text (features/nlfield.ts)
+  const read: { kind: MarkKind, is: string, js: number[], more?: Partial<Mark> }[] = [], note = (kind: MarkKind, is: string, ...js: number[]) => { read.push({ kind, is, js }); };
   // dates first (so "sep 12" isn't read as an amount of 12)
-  for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); if (/^(last|this|next)$/i.test(ws[i - 1] || '')) used.add(i - 1); } }
+  for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); const rel = /^(last|this|next)$/i.test(ws[i - 1] || '') ? 1 : 0; if (rel) used.add(i - 1); note('Date', r[0], ...Array.from({ length: r[1] + rel }, (_, j) => i - rel + j)); } }
   // With several numbers, the one written like money ("$45", "45.20") is the amount. Otherwise the first that doesn't count
   // something ("3 friends", "for 2")
   const nums = ws.flatMap((w, i) => { const n = used.has(i) || !/^\p{Sc}?\d[\d.,]*\p{Sc}?$/u.test(w) ? null : parseAmount(w); return n != null && n > 0 ? [{ n, i }] : []; });
@@ -159,26 +166,26 @@ export function nlParse(text: string, submit?: boolean) {
   // "7 eleven 8": a number that opens the text and another that closes it — the closing one is the price
   const ends = nums.length > 1 && nums[0].i === 0 && nums[nums.length - 1].i === ws.length - 1 ? nums[nums.length - 1] : undefined;
   const amt = nums.find(x => /\p{Sc}|[.,]\d\d?\p{Sc}?$/u.test(ws[x.i])) || ends || nums.find(x => !counts(x.i)) || nums[0];
-  if (amt) { out.amount = Number.isInteger(amt.n) || /\.\d{3,}$/.test(String(amt.n)) ? String(amt.n) : amt.n.toFixed(2); used.add(amt.i); if (/^(dollars?|bucks|euros?|pounds|rupees)$/i.test(ws[amt.i + 1] || '')) used.add(amt.i + 1); }
+  if (amt) { note('Amount', String(amt.n), amt.i); out.amount = Number.isInteger(amt.n) || /\.\d{3,}$/.test(String(amt.n)) ? String(amt.n) : amt.n.toFixed(2); used.add(amt.i); if (/^(dollars?|bucks|euros?|pounds|rupees)$/i.test(ws[amt.i + 1] || '')) used.add(amt.i + 1); }
   // "got paid 500 from Alex", "Alex paid me 500": money in, though "paid" alone is an expense
-  ws.forEach((w, i) => { const two = (w + ' ' + (ws[i + 1] || '')).toLowerCase(); if (!used.has(i) && (two === 'got paid' || two === 'paid me')) { out.type = 'deposit'; used.add(i); used.add(i + 1); } });
+  ws.forEach((w, i) => { const two = (w + ' ' + (ws[i + 1] || '')).toLowerCase(); if (!used.has(i) && (two === 'got paid' || two === 'paid me')) { out.type = 'deposit'; used.add(i); used.add(i + 1); note('Type', 'deposit', i, i + 1); } });
   ws.forEach((w, i) => {
     const lw = w.toLowerCase();
     if (used.has(i)) return;
-    if (/^(income|salary|paycheck|payday|refund|received|deposit|earned)$/.test(lw)) { out.type = 'deposit'; used.add(i); if (!/^(received|earned)$/.test(lw)) out.kw ||= lw[0].toUpperCase() + lw.slice(1); if (/^(salary|paycheck)$/.test(lw)) out.catHint = 'Salary'; }
-    else if (/^(transfer|transferred|moved|move)$/.test(lw)) { out.type = 'transfer'; used.add(i); }
+    if (/^(income|salary|paycheck|payday|refund|received|deposit|earned)$/.test(lw)) { out.type = 'deposit'; used.add(i); note('Type', 'deposit', i); if (!/^(received|earned)$/.test(lw)) out.kw ||= lw[0].toUpperCase() + lw.slice(1); if (/^(salary|paycheck)$/.test(lw)) out.catHint = 'Salary'; }
+    else if (/^(transfer|transferred|moved|move)$/.test(lw)) { out.type = 'transfer'; used.add(i); note('Type', 'transfer', i); }
     else if (w[0] === '#' && w.length > 1) {
       const q = w.slice(1).replace(/^["']|["']$/g, ''), key = q.toLowerCase();
       const c = L.categories.find(c => c.name.toLowerCase() === key) || L.categories.find(c => c.name.toLowerCase().startsWith(key));
-      out.category ||= c ? c.name : q; used.add(i);
+      if (!out.category) note('Category', out.category = c ? c.name : q, i); used.add(i);
     } else if (w[0] === '@' && w.length > 1) {
       const q = w.slice(1).replace(/^["']|["']$/g, ''), key = q.toLowerCase();
       const matches = L.tags.filter(t => t.name.toLowerCase().startsWith(key)), tag = matches.find(t => t.name.toLowerCase() === key) || (matches.length === 1 ? matches[0] : null);
-      (out.tags ||= []).push(tag?.name || q); used.add(i);
+      (out.tags ||= []).push(tag?.name || q); used.add(i); note('Tag', tag?.name || q, i);
     }
   });
   const kind = () => out.type || base.type;
-  type Found = { a: Account, i: number, n: number, size: number, from: boolean, to: boolean, shop?: boolean };      // size: how many words of the name were typed
+  type Found = { a: Account, i: number, n: number, size: number, from: boolean, to: boolean, shop?: boolean, set?: boolean };      // size: how many words of the name were typed
   const accs: Found[] = [], held = new Set<number>();      // held: words that are the shop, whatever accounts are called
   const free = (i: number) => i >= 0 && i < ws.length && !used.has(i) && !FILLER.has(ws[i].toLowerCase()), open = (i: number) => free(i) && !held.has(i);
   const before = (i: number) => (ws[i - 1] || '').toLowerCase(), span = (i: number, n: number) => Array.from({ length: n }, (_, k) => i + k);
@@ -194,6 +201,14 @@ export function nlParse(text: string, submit?: boolean) {
     let a = i, b = i; while (word(a - 1)) a--; while (word(b + 1)) b++;
     return a !== b && !(a < i && shop(said(a, i - a))) && !(b > i && shop(said(i + 1, b - i)));
   };
+  // What was put right on a chip comes first
+  for (const [key, acc] of Object.entries(fixed?.words || {})) for (let i = 0; i < ws.length; i++) {
+    let n = 1; while (i + n < ws.length && plainWords(ws.slice(i, i + n).map(bare).join(' ')).length < key.length) n++;
+    if (plainWords(ws.slice(i, i + n).map(bare).join(' ')) !== key || !span(i, n).every(open)) continue;
+    const a = acc ? ownAccounts().find(a => a.id === acc) : undefined;
+    if (a) take(a, i, n, { set: true }); else span(i, n).forEach(j => held.add(j));
+    break;
+  }
   // A shop in Firefly named by two words or more ("harbor freight") is that shop, though one of them is in an account's name
   ws.forEach((_, i) => {
     for (let n = Math.min(4, ws.length - i); n > 1; n--) {
@@ -204,12 +219,12 @@ export function nlParse(text: string, submit?: boolean) {
   ws.forEach((w, i) => {
     if (!open(i)) return;
     const m = nlAccount(ws, i, open); if (!m) return;
-    const { a, n } = m, whole = a.name.toLowerCase() === bare(w).toLowerCase(), size = whole ? nameWords(a.name).length : n, by = /^(on|with|using|via)$/.test(before(i));
+    const { a, n } = m, whole = a.name.toLowerCase() === bare(w).toLowerCase(), size = w[0] === '"' ? nameWords(bare(w)).length : n, by = /^(on|with|using|via)$/.test(before(i));
     // named twice, "megamart 10 on megamart visa": the fuller name is the card and the other one the shop
-    const twice = accs.find(x => x.a.id === a.id); if (twice && size <= twice.size && !by) return;
+    const twice = accs.find(x => x.a.id === a.id); if (twice && (twice.set || (size <= twice.size && !by))) return;
     // one word of a loan's name is too little ("car wash", "with Sam"): it takes "from"/"to" or more of the name
-    if (isLiab(a) && n === 1 && !whole && !/^(from|to)$/.test(before(i)) && !nameWords(a.name).includes(before(i))) return;
-    if (n === 1 && !whole && !by && WEAK.has(nameWords(w)[0]) && glued(i)) return;
+    if (isLiab(a) && size === 1 && !whole && !/^(from|to)$/.test(before(i)) && !nameWords(a.name).includes(before(i))) return;
+    if (size === 1 && !whole && !by && WEAK.has(nameWords(w)[0]) && glued(i)) return;
     if (twice) drop(twice);
     take(a, i, n, { size, shop: !whole && !by && !said(i, n).split(' ').some(x => ISSUERS.has(x)) && shop(said(i, n)) });
   });
@@ -217,7 +232,7 @@ export function nlParse(text: string, submit?: boolean) {
   // A purchase has one shop and one account. Words that can be both are the shop when nothing else is, and with several
   // accounts the ones that could be the shop go to it. Not when the text says that money moves between accounts
   if (kind() !== 'transfer' && !(accs.some(x => x.from) && accs.some(x => x.to))) {
-    const last = (ok: (x: Found) => boolean | undefined) => accs.filter(ok).pop();
+    const last = (ok: (x: Found) => boolean | undefined) => accs.filter(x => !x.set && ok(x)).pop();
     const only = left() ? undefined : last(x => x.shop); if (only) drop(only);
     for (let x; accs.length > 1 && left() && (x = last(x => x.shop || (x.size === 1 && !GENERIC.has(ws[x.i].toLowerCase()) && glued(x.i))));) drop(x);
   }
@@ -225,13 +240,13 @@ export function nlParse(text: string, submit?: boolean) {
   const paid = !out.type && !left() ? accs.find(x => /^(pay|paid)$/.test(before(x.i)) && (isCard(x.a) || isLiab(x.a))) : undefined;
   if (paid) { out.type = 'transfer'; paid.to = true; used.add(paid.i - 1); }
   // "for groceries" → category if it names one
-  ws.forEach((w, i) => { if (!used.has(i) && /^for$/i.test(ws[i - 1] || '') && !out.category) { const c = L.categories.find(c => c.name.toLowerCase().startsWith(w.toLowerCase())); if (c && w.length >= 3) { out.category = c.name; used.add(i); } } });
+  ws.forEach((w, i) => { if (!used.has(i) && /^for$/i.test(ws[i - 1] || '') && !out.category) { const c = L.categories.find(c => c.name.toLowerCase().startsWith(w.toLowerCase())); if (c && w.length >= 3) { out.category = c.name; used.add(i); note('Category', c.name, i); } } });
   if (accs.length >= 2 && !out.type) out.type = 'transfer';
   let who = ws.flatMap((_, i) => free(i) ? [i] : []);
   const unpaid = who.filter(word); if (unpaid.length && shop(unpaid.map(i => ws[i]).join(' '))) who = unpaid;      // "pay megamart 20"
   const typed = titled(who.map(i => bare(ws[i])).join(' ').replace(/[,.]$/, ''));
   const type = kind(), pool = type === 'deposit' ? L.revenue : L.expense;
-  const payee = nlPayee(pool, typed)?.name || typed;
+  const payee = fixed?.names[plainWords(typed)] || nlPayee(pool, typed)?.name || typed;
   // rebuild the form from the base + what was understood
   f.type = type; f.date = out.date || base.date;
   const sp = f.splits[0];
@@ -255,18 +270,25 @@ export function nlParse(text: string, submit?: boolean) {
     if (f.src === f.dst) f.src = '';
     if (!payee && to) sp.description = 'Transfer to ' + to.a.name;
   } else if (accs[0]) f.main = accs[0].a.id;
-  f.nl = text;
-  f.nlChips = text.trim() ? htmlList([
-    type !== base.type ? chip('Type', ({ deposit: 'Income', transfer: 'Transfer', withdrawal: 'Expense' } as Record<string, string>)[type]) : '',
-    out.amount ? chip('Amount', money(num(out.amount))) : '',
-    out.date ? chip('Date', dayLabel(out.date)) : '',
-    sp.category && (out.category || out.catHint) ? chip('Category', sp.category) : '',
-    out.tags?.length ? chip(out.tags.length === 1 ? 'Tag' : 'Tags', out.tags.join(', ')) : '',
-  ]) : '';
+  const mine = (x: Found | undefined, kind: MarkKind) => { if (x) read.push({ kind, is: x.a.id, js: span(x.i, x.n), more: { done: said(x.i, x.n).replace(/"/g, '') === x.a.name.toLowerCase() } }); };
+  if (type === 'transfer') { mine(accs.find(x => x.a.id === f.src), 'From'); mine(accs.find(x => x.a.id === f.dst), 'To'); }
+  else {
+    mine(accs[0], 'Account');
+    if (payee) {
+      const q = plain(typed), known = pool.some(a => a.name === payee) && plain(payee) === q;
+      const near = [...new Set([payee, typed, ...namesOf(pool).filter(x => (' ' + x.n + ' ').includes(' ' + q + ' ')).slice(0, 5).map(x => x.a.name)])];
+      const cards = who.flatMap(i => nameWords(ws[i])[0].length < 3 ? [] : nlAccounts(ws[i]).filter(a => !accs.some(x => x.a.id === a.id)).map(a => {
+        let n = 1; while (who.includes(i + n) && nlAccounts(ws[i + n], [a]).length) n++;
+        return { id: a.id, s: toks[i].s, e: toks[i + n - 1].e };
+      })).filter((c, i, all) => all.findIndex(x => x.id === c.id) === i);
+      read.push({ kind: 'Payee', is: payee, js: who, more: { done: known, near, cards } });
+    }
+  }
+  f.nl = text; f.nlMarks = marksOf(read, toks, text);
   const caret = el<HTMLInputElement>('nlq') ? el<HTMLInputElement>('nlq').selectionStart : text.length;
   renderTxForm();
-  const q = el<HTMLInputElement>('nlq'); if (q && document.activeElement !== q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* ignore */ } }
-  if (q) drawOffer(q);
+  const q = el<HTMLInputElement>('nlq'); if (q && !fixing && document.activeElement !== q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* ignore */ } }
+  App.nlDraw?.();
   if (payee && type !== 'transfer') payeeFill(0, payee);   // explicit #category/@tag values are kept; missing fields can still use payee history
   if (submit) {      // only what was typed counts here; saving then waits for the payee's own category (saveTx)
     if (num(sp.amount) > 0 && sp.description.trim()) el<HTMLFormElement>('txForm').requestSubmit();
@@ -277,7 +299,6 @@ export function nlParse(text: string, submit?: boolean) {
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
   nlParse,
-  nlAccept,
 };
 Object.assign(App, methods);
 type Methods = typeof methods;
