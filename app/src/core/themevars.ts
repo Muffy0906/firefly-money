@@ -116,8 +116,12 @@ export function applyLook() {
   if (ts && ts[2] !== 1) d.setProperty('--ts', String(ts[2])); else d.removeProperty('--ts');
   const r = document.documentElement.classList, pos = stored('sidePos');
   SIDE_POS.forEach(x => r.toggle('side-' + x[0], x[0] === pos && pos !== 'left'));
+  // A folded sidebar is a column of icons; a top or bottom bar never wears it, and it comes back with a side menu
+  const mini = stored('focus') === true ? stored('focusSide') !== false : stored('sideMini') === true;
+  r.toggle('side-mini', mini && !menuIsBar());
   if (rs && rs[2] !== 1) d.setProperty('--rs', String(rs[2])); else d.removeProperty('--rs');
 }
+export const menuIsBar = () => ['side-top', 'side-bottom'].some(c => document.documentElement.classList.contains(c));
 export const SIDE_POS: [string, string][] = [['left', 'Left side'], ['right', 'Right side'], ['top', 'Top'], ['bottom', 'Bottom']];
 // Switch themes by the time of day: { on, day, night, from: 'HH:MM' night starts, to: 'HH:MM' day starts }. Never touches the theme you saved.
 export type AutoTheme = { on?: boolean, day?: string, night?: string, from?: string, to?: string };

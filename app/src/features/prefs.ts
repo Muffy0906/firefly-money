@@ -4,6 +4,7 @@ import { icon, toast, vt } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { LS } from '../core/helpers';
 import { focusOn } from '../core/router';
+import { menuIsBar } from '../core/themevars';
 
 /* ---------- Privacy mode & density ---------- */
 function applyPrefs() {
@@ -89,7 +90,7 @@ export function foldSide(on = sideMini()) {
   // where things are now, part way through a slide if one is running
   const from = glide ? { w: side.offsetWidth, page: page.getBoundingClientRect() } : null;
   slides.forEach(a => a.cancel()); slides = [];
-  root.classList.toggle('side-glide', glide); root.classList.toggle('side-mini', on); sideLabels(on);
+  root.classList.toggle('side-glide', glide); root.classList.toggle('side-mini', on && !menuIsBar()); sideLabels(on);
   const done = () => { root.classList.remove('side-glide'); dispatchEvent(new Event('resize')); };
   if (!from) { setTimeout(done); return; }
   const w = side!.offsetWidth, to = page!.getBoundingClientRect();
