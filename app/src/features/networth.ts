@@ -1,6 +1,6 @@
 import { html } from '../core/html';
 import { api, getAll, PAGES } from '../core/api';
-import { App, el, fmtD, money0, monthOf, monthRange, parseIso, S, todayIso } from '../core/base';
+import { ALL_START, App, el, fmtD, money0, monthOf, monthRange, parseIso, S, todayIso } from '../core/base';
 import { toast } from '../core/dom';
 import { buzz } from '../core/haptics';
 import { type Account, isAsset, isLiab, lists, normAccount } from '../core/lists';
@@ -29,17 +29,24 @@ export const nwMonths = () => {
 };
 // (since: the time from the first point to the end of a past month being looked at, instead of the range picked)
 export const nwWords = (since?: number) => { if (since == null && nwAll()) return 'all time'; const m = since ?? nwMonths(); return m % 12 === 0 || m >= 24 ? +(m / 12).toFixed(1) + (m === 12 ? ' year' : ' years') : m + ' months'; };
-// The day of the first transaction of any kind (Firefly lists newest first, so it is the last one on the last page)
-async function firstTxDay(): Promise<string> {
-  const q = { type: 'all', start: '1900-01-01', end: todayIso() };
-  const head = await api('/transactions', { params: { ...q, page: 1, limit: 1 }, fresh: true });
-  const last = (head && head.meta && head.meta.pagination && head.meta.pagination.total_pages) || 1;
-  const res = last > 1 ? await api('/transactions', { params: { ...q, page: last, limit: 1 }, fresh: true }) : head;
-  const d = String(res && res.data && res.data[0] && res.data[0].attributes.transactions![0].date || '').slice(0, 10);
-  return d || firstOpened() || todayIso();
+// The day of the oldest transaction ('' with none): Firefly lists newest first, so it is the one on the last page. Its page
+// count counts each part of a split, though, so with splits the last pages come back empty: then halve down to the last one
+// that isn't.
+export async function oldestTxDay(fresh = false): Promise<string> {
+  const q = { type: 'all', start: ALL_START, end: todayIso(), limit: 1 };
+  const at = (page: number) => api('/transactions', { params: { ...q, page }, fresh });
+  const first = await at(1), pages = first?.meta?.pagination?.total_pages || 1;
+  let oldest = first?.data?.[0];
+  for (let lo = 1, hi = pages + 1, mid = pages; oldest && hi - lo > 1; mid = Math.floor((lo + hi) / 2)) {
+    const g = (await at(mid))?.data?.[0];
+    if (g) { lo = mid; oldest = g; } else hi = mid;
+  }
+  return String(oldest?.attributes.transactions![0].date || '').slice(0, 10);
 }
 async function netWorthHistory(): Promise<NetWorthPoint[]> {
-  allFrom = nwAll() ? await firstTxDay() : '';
+  // (nothing before ALL_START: Firefly refuses dates before 1970)
+  const first = nwAll() ? await oldestTxDay(true) || firstOpened() || todayIso() : '';
+  allFrom = first && first < ALL_START ? ALL_START : first;
   return netWorthOn(monthEnds(todayIso(), POINTS, nwMonths() / (POINTS - 1)));
 }
 // The accounts a past day adds up: the open ones, and the ones closed since then, emptied first (their money was yours too

@@ -350,7 +350,7 @@ function networthTile(netWorth: number, pts: NetWorthPoint[] | null | undefined,
   if (pts && until) { pts = pts.filter(p => p.date < until); if (pts.length) pts.push({ ...pts[pts.length - 1], date: until, net: netWorth }); }
   const since = pts && until && pts.length ? Math.max(1, Math.round(daysBetween(pts[0].date, until) / 30.44)) : undefined;
   const d = pts && pts.length > 1 ? netWorth - pts[0].net : null;
-  const line = pts === undefined ? html`<div class="sk"></div>` : pts && pts.length > 1 ? nwLine(pts, d! >= 0 ? 'var(--good)' : 'var(--spend)') : '';
+  const line = pts === undefined ? html`<div class="sk"></div>` : pts && pts.length > 1 ? nwLine(pts, d! >= 0 ? 'var(--good)' : 'var(--spend)') : pts === null ? sorry() : '';
   return html`<section class="panel stat nw"${
     pts === undefined ? keepHeight('networth') : ''
     }><div class="panel-head"><a class="eyebrow nw-tl" href="#/timeline" title="Open the timeline">Net worth<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>${
