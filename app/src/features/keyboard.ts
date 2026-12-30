@@ -23,7 +23,7 @@ function kMark(i: number) {
   rows[S.kIdx].scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 document.addEventListener('keydown', e => {
-  if (el('app').hidden || typing(e) || e.metaKey || e.ctrlKey || e.altKey || LS.get('keys', true) === false) return;      // one-letter keys can be switched off (Settings → Appearance)
+  if (el('app').hidden || typing(e) || e.metaKey || e.ctrlKey || e.altKey || LS.get('keys', true) === false) return;      // one-letter keys can be switched off (Settings → General)
   if (el('drawer').classList.contains('open') || !el('palette').hidden || el<HTMLDialogElement>('confirm').open || !el('pickpop').hidden) return;
   const k = e.key;
   if (k === 'p' || k === 'P') { e.preventDefault(); return togglePrivacy(); }

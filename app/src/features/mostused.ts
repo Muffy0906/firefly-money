@@ -10,7 +10,7 @@ import { toast } from '../core/dom';
    counts once you've stayed on it a few seconds. A little after the app opens, the top few are fetched into this tab's
    memory (the same cache as hovering a menu link), nothing is saved on the device, and a fetch that fails shows
    nothing. Only page names and counts leave the device. Off in the online demo, with Data Saver, and on slow or
-   cellular connections. Settings → Sync turns it off or clears the history. */
+   cellular connections. Settings → Sync & data turns it off or clears the history. */
 const ENDPOINT = '/api/money-pages', DWELL = 4000, AGAIN = 60000, IDLE = 2500;
 // The pages that can be loaded ahead, as their route names ('' is the Overview); gateway/pages.ts lists the same ones
 export const PRELOAD = ['', 'transactions', 'budgets', 'accounts', 'categories', 'bills', 'piggy', 'forecast', 'reports', 'loans', 'timeline'];

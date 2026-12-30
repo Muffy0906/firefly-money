@@ -111,7 +111,7 @@ export const spentSum = (b: FFBudget | null | undefined): number => 0 - (((b && 
 export const cents = (v: number) => Math.round(v * 100) / 100 || 0;
 export const sumDiff = (r: Listed<FFTotal>): number => cents(arr(r).reduce((s, x) => s + rowSum(x), 0));
 /* ---------- Regional formats ----------
-   Every amount and date goes through these, in the locale picked in Settings → Appearance → Number & date format
+   Every amount and date goes through these, in the locale picked in Settings → General → Number & date format
    ("Automatic" follows the browser). Interface text stays English; only how numbers and dates are written changes. */
 export const LOCALE_KEY = 'money.locale';
 let locCache: [string, string] | null = null;

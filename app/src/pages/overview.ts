@@ -15,9 +15,9 @@ import { VIEWS, quiet } from '../core/router';
 import { type Flag, loadUnusual, stillOdd } from '../features/unusual';
 import { type Alert, alertsPanel } from '../features/insights';
 import { gettingStarted } from '../features/started';
-import { SC_KEYS, SC_TILES, loadScore, scorecardOn, scorecardTile, scoreTile } from './scorecard';
+import { SC_KEYS, SC_TILES, loadScore, scorecardTile, scoreTile } from './scorecard';
 import type { Score } from '../features/scorecard';
-import { type Buy, HABIT_DAYS, habitStats, habitsHiddenToday, habitsOn, habitsPanel } from '../features/habits';
+import { type Buy, HABIT_DAYS, habitStats, habitsHiddenToday, habitsPanel } from '../features/habits';
 import { DASH_NAMES, tileOn, tileOpt, tileSize } from '../features/dashboard';
 import { activityPanel, activityRange, barChart, categoryTagBreakdown, paceChart, pctLabel, ring, shareChart, sparkBars, twoLines } from '../features/charts';
 import { type NetWorthPoint, netWorthOn, nwGear, nwLine, nwOptsForm, nwWords } from '../features/networth';
@@ -180,7 +180,7 @@ VIEWS[''] = async (r, paint) => {
       ['pace', monthOnly ? idle('pace') : wait('pace', dayTx, prevTx) ?? pacePanel(cur, prev, arr(dayTx).map(normGroup), arr(prevTx).map(normGroup))],
       ['savings', wait('savings', trend) ?? html`<section class="panel chart">${savingsRate(trend!)}</section>`],
       ['subs', !tileOn('subs') ? 'off' : wait('subs', subAudit) ?? subAuditTile(subAudit && !Array.isArray(subAudit) ? subAudit : null)],
-      ['habits', !habitsShown() ? (!tileOn('habits') && habitsOn() ? 'off' : '') : wait('habits', habTx, bills, budgets, limits, nw, piggies) ?? habitsTile(habTx, arr(bills), arr(budgets), limits!, future, nw, piggies, t0)],
+      ['habits', !tileOn('habits') ? 'off' : habitsHiddenToday() ? '' : wait('habits', habTx, bills, budgets, limits, nw, piggies) ?? habitsTile(habTx, arr(bills), arr(budgets), limits!, future, nw, piggies, t0)],
       // (one just added in Customize has no score to draw yet: it is asked for next)
       ['scorecard', scoreCard('scorecard', scoreData !== undefined && asked.has('scorecard'), () => scorecardTile(scoreData as Score | null))],
       ...Object.entries(SC_TILES).map(([k, g]): [string, unknown] => [k, scoreCard(k, scoreData !== undefined && asked.has(k), () => scoreTile(g, scoreData as Score | null))]),
@@ -272,10 +272,10 @@ function activityTile(tx: FFGroup[] | null, range: string, today: string) {
   const r = activityRange(range, today, first);
   return activityPanel(buys, r.start, r.end, { range });
 }
-const scorecardShown = () => SC_KEYS.some(tileOn) && scorecardOn();
-// A score card: nothing when the scorecard is switched off in Settings, 'off' (offered under Add cards) when not added, else its loading placeholder or the card
-const scoreCard = (k: string, slow: unknown, card: () => Html) => !scorecardOn() ? '' : !tileOn(k) ? 'off' : slow ? card() : skeletonPanel(k);
-const habitsShown = () => tileOn('habits') && habitsOn() && !habitsHiddenToday();
+const scorecardShown = () => SC_KEYS.some(tileOn);
+// A score card: 'off' (offered under Add cards) when not added, else its loading placeholder or the card
+const scoreCard = (k: string, slow: unknown, card: () => Html) => !tileOn(k) ? 'off' : slow ? card() : skeletonPanel(k);
+const habitsShown = () => tileOn('habits') && !habitsHiddenToday();
 function habitsTile(buys: Buy[] | null | undefined, bills: FFBill[], budgets: FFBudget[], limits: Record<string, BudgetLimit>, future: boolean, nw: NetWorthPoint[] | null | undefined, goals: Piggy[] | null | undefined, today: string) {
   if (!buys) return quietPanel('habits', 'Firefly isn’t answering, so nothing is shown.');
   const week = addDays(today, 7), live = bills.filter(b => b.attributes.active !== false);

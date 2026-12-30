@@ -63,7 +63,7 @@ describe('Skill review: honest numbers and order', () => {
   });
   it('explains a minus sign in the amount, and Clean up has a way back', () => {
     expect(src('features/txform.ts')).toContain('Enter the amount without a minus sign.');
-    expect(src('pages/cleanup.ts')).toContain("backLink('#/settings?s=data', 'Data')");
+    expect(src('pages/cleanup.ts')).toContain("backLink('#/settings?s=data', 'Sync & data')");
   });
 });
 

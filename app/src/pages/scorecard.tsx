@@ -10,6 +10,7 @@ import { billDays, billsFrom } from './bills';
 import { type BillCount, type Grade, type GradeKey, type Score, type ScoreIn, type Tx, TREND_WORD, lastMonths, monthEnd, scorecard } from '../features/scorecard';
 import { scoreForShare } from '../features/scoreshare';
 import '../features/scoreshare';
+import { showCards } from '../features/dashboard';
 import type { Acct } from '../features/moneyhealth';
 import { panelHead } from '../core/ui';
 import { movesIn } from '../features/flows';
@@ -19,7 +20,6 @@ import { refundsIn, spentRows } from '../features/refunds';
 /* ================= Money scorecard =================
    Six plain-word ratings, a money personality and a picture to share, worked out on this device from the last 12 months
    (features/scorecard.ts has the maths). Nothing is kept: Firefly not answering means nothing is shown, never an old copy. */
-export const scorecardOn = () => LS.get('scorecard', true) !== false;
 export const scorecardPageOn = () => LS.get('scorecardPage', true) !== false;
 
 // Everything the maths needs, from Firefly only. null when Firefly can't be reached.
@@ -123,7 +123,7 @@ VIEWS.scorecard = async (r, paint) => {
   paint(html`${head('Money scorecard', s.fresh ? 'Where your habits stand' : 'Six ratings from the last 6 months', share)}${scorecardPage(s)}`);
 };
 
-function toggleScorecard(on: boolean) { LS.set('scorecard', !!on); }
+function toggleScorecard(on: boolean) { showCards('scorecard', !!on); }
 function toggleScorecardPage(on: boolean) { LS.set('scorecardPage', !!on); drawNav('settings'); }
 const methods = { toggleScorecard, toggleScorecardPage };
 Object.assign(App, methods);

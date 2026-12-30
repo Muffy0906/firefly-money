@@ -19,8 +19,9 @@ import { reveal } from '../core/motion';
 import { VIEWS, focusOn, route } from '../core/router';
 import { fxStatus } from '../core/fx';
 import { LANGS, langPref, t as tr } from '../core/spanish';
-import { habitsOn } from '../features/habits';
-import { scorecardOn, scorecardPageOn } from './scorecard';
+import { cardsOn } from '../features/dashboard';
+import '../features/habits';
+import { scorecardPageOn } from './scorecard';
 import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
@@ -39,6 +40,11 @@ document.addEventListener('toggle', e => {
 }, true);
 const group = (id: string, title: string, body: unknown, foot?: unknown) =>
   html`<section class="set-group" id="set-${id}"><h2 class="set-h">${title}</h2><div class="panel set-panel">${body}</div>${foot ? html`<p class="set-foot">${foot}</p>` : ''}</section>`;
+// A category with more than one kind of thing in it: a panel for each, under its own small heading
+type Panel = { title?: string, body: unknown, foot?: unknown };
+const category = (id: string, title: string, panels: Panel[]) =>
+  html`<section class="set-group${panels[0].title ? ' set-named' : ''}" id="set-${id}"><h2 class="set-h">${title}</h2>${htmlList(panels.map(p =>
+    html`${p.title ? html`<h3 class="set-h set-sub">${p.title}</h3>` : ''}<div class="panel set-panel">${p.body}</div>${p.foot ? html`<p class="set-foot">${p.foot}</p>` : ''}`))}</section>`;
 const row = (label: unknown, hint: unknown, ctl: unknown) =>
   html`<div class="set-row"><div class="set-label"><div>${label}</div>${hint ? html`<div class="sub-s">${hint}</div>` : ''}</div>${ctl ? html`<div class="set-ctl">${ctl}</div>` : ''}</div>`;
 const more = (k: string, label: unknown, count: unknown, body: unknown, open?: boolean) =>
@@ -52,79 +58,29 @@ const EXPORTS = [['transactions', 'Transactions'], ['accounts', 'Accounts'], ['b
 const TRIG = [['STORE_TRANSACTION', 'A transaction is added'], ['UPDATE_TRANSACTION', 'A transaction is changed'], ['DESTROY_TRANSACTION', 'A transaction is deleted']];
 let syncLooked = 0;
 VIEWS.settings = async (r, paint) => {
-  const L = await lists(true);
+  const L = await lists(true), cat = SET_MOVED[r.q.s] || r.q.s;
   // What this server answers itself is quick; what Firefly answers fills in when it comes
   const keyP = ingestKey(), parts = {
     about: api<FFAbout>('/about').catch((): Partial<FFAbout> => ({})), rates: getAll('/exchange-rates').catch(() => null), hooks: getAll('/webhooks').catch(() => null), ingest: keyP,
-    devices: loadDevices(), visits: loadVisits(), report: (r.q.s === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
+    devices: loadDevices(), visits: loadVisits(), report: (cat === 'about' ? loadReport() : null) as ReturnType<typeof loadReport>, rate: (lensOn() ? learnRate() : null) as Promise<unknown>, cards: keyP.then(k => k ? loadCards() : null),
   };
-  await arrive(r, paint, parts, ['ingest', 'devices', 'visits', 'report', ...(r.q.s === 'applepay' ? ['cards' as const] : [])], got => {
+  await arrive(r, paint, parts, ['ingest', 'devices', 'visits', 'report', ...(cat === 'applepay' ? ['cards' as const] : [])], got => {
   const { about, rates = null, hooks = null, ingest, devices, visits, report } = got, cards = got.cards ?? null;
   const enabled = L.currencies.filter(c => c.enabled), disabled = L.currencies.filter(c => !c.enabled);
   S.rates = rates || [];
 
   const day = cycleDay(), alertPct = budgetAlert(), ex = monthRange(...nowMonth());
-  const months = group('months', 'Months & budgets', html`
+  const months = category('months', 'Budgets & totals', [{ body: html`
     ${row('Month starts on', 'Your payday, if you like', html`<select aria-label="Month starts on" data-onchange="App.setCycleDay(this.value)">${htmlList([...Array(28)].map((_, i) => opt(i + 1, 'the ' + ordinal(i + 1), day)))}</select>`)}
-    ${row('Budget warning', 'When a budget is this full', html`<select aria-label="Warn when a budget reaches" data-onchange="App.setBudgetAlert(this.value)">${htmlList([50, 60, 70, 75, 80, 85, 90, 95].map(p => opt(p, p + '%', alertPct)))}</select>`)}
+    ${row('Budget warning', 'When a budget is this full', html`<select aria-label="Warn when a budget reaches" data-onchange="App.setBudgetAlert(this.value)">${htmlList([50, 60, 70, 75, 80, 85, 90, 95].map(p => opt(p, p + '%', alertPct)))}</select>`)}`,
+    foot: 'This month runs ' + fmtDate(ex.start) + ' – ' + fmtDate(ex.end) + '. Budgets, the Overview and reports all use it.' +
+      (day > 1 ? ' Firefly’s own pages still use calendar months, and auto-budgets still reset on the 1st.' : '') },
+  { title: 'What counts', body: html`
     ${row('Leave out closed accounts', 'Transactions to or from an inactive account stay out of lists, totals and charts. Its own page still shows them.',
       html`<input ${SWITCH} aria-label="Leave out closed accounts"${
         LS.get('hideInactive', false) ? ' checked' : ''} data-onchange="App.toggleHideClosed(this.checked)">`)
     }
-    ${row('Leave out one-offs', 'Spending tagged “One-off” stays out of Spent, trends, pace and reports', html`<input ${SWITCH} aria-label="Leave out one-offs"${skipOneOffs() ? ' checked' : ''} data-onchange="App.toggleOneOffs(this.checked)">`)}`,
-    'This month runs ' + fmtDate(ex.start) + ' – ' + fmtDate(ex.end) + '. Budgets, the Overview and reports all use it.' +
-      (day > 1 ? ' Firefly’s own pages still use calendar months, and auto-budgets still reset on the 1st.' : ''));
-
-  const privacy = !!LS.get('privacy', false), compact = !!LS.get('compact', false);
-  const look = group('look', 'Appearance', html`
-    ${row('Theme', html`<span class="th-now">${themeNow()}</span>`, html`<button class="btn small" type="button" data-onclick="App.editTheme()" aria-label="Change theme">Change</button>`)}
-    ${row('Text size', 'Everything scales with it', html`<select aria-label="Text size" data-onchange="App.setLook('textSize', this.value)">${htmlList(TEXT_SIZES.map(([v, n]) => opt(v, n, LS.get('textSize', 'm'))))}</select>`)}
-    ${row('Corners', 'How round cards and buttons are', html`<select aria-label="Corners" data-onchange="App.setLook('corners', this.value)">${htmlList(CORNERS.map(([v, n]) => opt(v, n, LS.get('corners', 'm'))))}</select>`)}
-    ${currentTheme() === 'auto' ? ''
-      : row('Accent', 'One tap, or pick any color under Customize colors',
-        html`<span class="themes acc-sw">${
-          htmlList(ACCENTS.map(c => html`<button type="button" aria-label="Accent ${c}" title="${c}" style="background:${c}" data-c="${
-            c}" data-onclick="App.themeVar('accent', this.dataset.c)"></button>`))
-          }</span>`)
-    }
-    ${row('Change theme by time of day', autoHint(), html`<input ${SWITCH} aria-label="Change theme by time of day"${autoOn().on ? ' checked' : ''} data-onchange="App.autoSet('on', this.checked)">`)}
-    ${autoOn().on ? html`<div class="auto-rows">
-      ${row('Day theme', '', html`<select aria-label="Day theme" data-onchange="App.autoSet('day', this.value)">${htmlList(THEMES.filter(t => !t[0].endsWith('auto')).map(([v, n]) => opt(v, n, autoOn().day || AUTO_DEFAULT.day)))}</select>`)}
-      ${row('Night theme', '', html`<select aria-label="Night theme" data-onchange="App.autoSet('night', this.value)">${htmlList(THEMES.filter(t => !t[0].endsWith('auto')).map(([v, n]) => opt(v, n, autoOn().night || AUTO_DEFAULT.night)))}</select>`)}
-      ${row('Night starts', '', html`<input type="time" aria-label="Night starts" value="${autoOn().from || AUTO_DEFAULT.from}" data-onchange="App.autoSet('from', this.value)">`)}
-      ${row('Day starts', '', html`<input type="time" aria-label="Day starts" value="${autoOn().to || AUTO_DEFAULT.to}" data-onchange="App.autoSet('to', this.value)">`)}</div>` : ''}
-    ${row('Reset appearance', 'Back to the default text size, corners, density and your colors for this theme', html`<button class="btn small" type="button" data-onclick="App.resetLook()">Reset</button>`)}
-    ${more('menu-layout', 'Menu & tabs', '', html`
-${row('Menu position', 'Where the menu sits on a computer. Phones keep the bottom bar.', html`<select aria-label="Menu position" data-onchange="App.setSidePos(this.value)">${htmlList(SIDE_POS.map(([v, n]) => opt(v, n, LS.get('sidePos', 'left'))))}</select>`)}
-${more('menu-pages', 'Menu pages', menuPages().filter(r => !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use, or move them up and down. Hidden pages stay reachable from search and links.</p><div class="menu-pages">${menuRows()}</div>`)}
-${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.',
-  html`<span class="tab-pick">${
-    htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${
-      htmlList(tabChoices().map(r => opt(r, navItem(r)[1], tabPages()[i])))}</select>`))
-    }</span>`)
-}
-    `)}
-    ${more('theme-custom', 'More: colors and glass', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
-    ${more('look-share', 'Copy or paste your look', '',
-      html`<p class="sub-s">Copy your appearance settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)
-    }
-    ${row('Language', 'Interface language. Amounts and dates follow the format below.', html`<select aria-label="Language" data-onchange="App.setLang(this.value)">${htmlList(LANGS.map(([v, n]) => opt(v, n, langPref())))}</select>`)}
-    ${row('Number & date format', localeSample(), html`<select aria-label="Number and date format" data-onchange="App.setLocale(this.value)">${htmlList(localeOptions())}</select>`)}
-    ${row('Hide amounts', 'Blur every amount. Press P to switch.', html`<input ${SWITCH} aria-label="Hide amounts" data-pref="privacy"${privacy ? ' checked' : ''} data-onchange="App.togglePrivacy()">`)}
-    ${row('Hide when I leave the app', 'Blur amounts as the app goes to the background, so the app switcher doesn’t show them',
-      html`<input ${SWITCH} aria-label="Hide amounts when the app is in the background"${
-        LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)
-    }
-    ${row('Habits card', 'Streaks, weekly challenges and a short to-do on Overview', html`<input ${SWITCH} aria-label="Habits card"${habitsOn() ? ' checked' : ''} data-onchange="App.toggleHabits(this.checked)">`)}
-    ${row('Money scorecard card', 'Your personality and six ratings on Overview', html`<input ${SWITCH} aria-label="Money scorecard card"${scorecardOn() ? ' checked' : ''} data-onchange="App.toggleScorecard(this.checked)">`)}
-    ${row('Money scorecard page', 'Show it as a tab in Reports', html`<input ${SWITCH} aria-label="Money scorecard page"${scorecardPageOn() ? ' checked' : ''} data-onchange="App.toggleScorecardPage(this.checked)">`)}
-    ${row('Compact view', 'Tighter spacing to fit more in', html`<input ${SWITCH} aria-label="Compact view" data-pref="compact"${compact ? ' checked' : ''} data-onchange="App.toggleDensity()">`)}
-    ${row('Logos', 'Logos of well-known shops and banks instead of initials', html`<input ${SWITCH} aria-label="Show logos"${logosOn() ? ' checked' : ''} data-onchange="App.toggleLogos(this.checked)">`)}
-    ${row('Keyboard shortcuts', 'Every shortcut, in one list. Press ? anywhere to open it.', html`<button type="button" class="btn small" data-onclick="App.shortcutsSheet()">Show list</button>`)}
-    ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
-      html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)
-    }
-    ${row('Haptics', 'A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-haptic-switch data-onchange="App.toggleHaptics(this.checked)">`)}
+    ${row('Leave out one-offs', 'Spending tagged “One-off” stays out of Spent, trends, pace and reports', html`<input ${SWITCH} aria-label="Leave out one-offs"${skipOneOffs() ? ' checked' : ''} data-onchange="App.toggleOneOffs(this.checked)">`)}
     ${row('Hours of work', 'Under each purchase, the hours you worked to pay for it', html`<input ${SWITCH} aria-label="Hours of work"${lensOn() ? ' checked' : ''} data-onchange="App.toggleWorkLens(this.checked)">`)}
     ${lensOn() ? html`${row('Hours a week', 'How long you work', html`<input type="number" inputmode="decimal" min="1" max="168" step="0.5" class="set-num" aria-label="Hours a week" value="${workHours()}" data-onchange="App.setWorkHours(this.value)">`)}
     ${row('Hourly take-home',
@@ -142,27 +98,77 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
           i}, this.checked)"></label>`)
         }`) : ''
     }` : ''
+    }` }]);
+
+  const privacy = !!LS.get('privacy', false), compact = !!LS.get('compact', false);
+  const look = category('look', 'Appearance', [{ body: html`
+    ${row('Theme', html`<span class="th-now">${themeNow()}</span>`, html`<button class="btn small" type="button" data-onclick="App.editTheme()" aria-label="Change theme">Change</button>`)}
+    ${row('Change theme by time of day', autoHint(), html`<input ${SWITCH} aria-label="Change theme by time of day"${autoOn().on ? ' checked' : ''} data-onchange="App.autoSet('on', this.checked)">`)}
+    ${autoOn().on ? html`<div class="auto-rows">
+      ${row('Day theme', '', html`<select aria-label="Day theme" data-onchange="App.autoSet('day', this.value)">${htmlList(THEMES.filter(t => !t[0].endsWith('auto')).map(([v, n]) => opt(v, n, autoOn().day || AUTO_DEFAULT.day)))}</select>`)}
+      ${row('Night theme', '', html`<select aria-label="Night theme" data-onchange="App.autoSet('night', this.value)">${htmlList(THEMES.filter(t => !t[0].endsWith('auto')).map(([v, n]) => opt(v, n, autoOn().night || AUTO_DEFAULT.night)))}</select>`)}
+      ${row('Night starts', '', html`<input type="time" aria-label="Night starts" value="${autoOn().from || AUTO_DEFAULT.from}" data-onchange="App.autoSet('from', this.value)">`)}
+      ${row('Day starts', '', html`<input type="time" aria-label="Day starts" value="${autoOn().to || AUTO_DEFAULT.to}" data-onchange="App.autoSet('to', this.value)">`)}</div>` : ''}
+    ${currentTheme() === 'auto' ? ''
+      : row('Accent', 'One tap, or pick any color under Colors and glass',
+        html`<span class="themes acc-sw">${
+          htmlList(ACCENTS.map(c => html`<button type="button" aria-label="Accent ${c}" title="${c}" style="background:${c}" data-c="${
+            c}" data-onclick="App.themeVar('accent', this.dataset.c)"></button>`))
+          }</span>`)
     }
+    ${more('theme-custom', 'Colors and glass', html`<span class="tc-name">${themeName()}</span>`, html`<div class="theme-custom">${customizer()}</div>`)}
+    ${row('Text size', 'Everything scales with it', html`<select aria-label="Text size" data-onchange="App.setLook('textSize', this.value)">${htmlList(TEXT_SIZES.map(([v, n]) => opt(v, n, LS.get('textSize', 'm'))))}</select>`)}
+    ${row('Corners', 'How round cards and buttons are', html`<select aria-label="Corners" data-onchange="App.setLook('corners', this.value)">${htmlList(CORNERS.map(([v, n]) => opt(v, n, LS.get('corners', 'm'))))}</select>`)}
+    ${row('Compact view', 'Tighter spacing to fit more in', html`<input ${SWITCH} aria-label="Compact view" data-pref="compact"${compact ? ' checked' : ''} data-onchange="App.toggleDensity()">`)}
+    ${row('Logos', 'Logos of well-known shops and banks instead of initials', html`<input ${SWITCH} aria-label="Show logos"${logosOn() ? ' checked' : ''} data-onchange="App.toggleLogos(this.checked)">`)}
     ${more('logos', 'About logos', '',
       html`<p class="sub-s">Money knows the websites of well-known shops, banks and services. For any other payee, type its website in the account’s settings; until then it shows initials and nothing is looked up. Your Money server fetches each logo from DuckDuckGo’s icon service by that website and keeps it, so your browser never contacts another site.</p>`)
+    }
+    ${more('look-share', 'Copy or paste your look', '',
+      html`<p class="sub-s">Copy your appearance and menu settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)
+    }
+    ${row('Reset appearance', 'Text size, corners, spacing and this theme’s colors. Your menu stays as it is.', html`<button class="btn small" type="button" data-onclick="App.resetLook()">Reset</button>`)}`,
+    foot: 'The theme, text size, corners and compact view are saved on this device only. Theme by time of day, logos and your colors for each theme sync to your other devices.' }]);
+  const menuCat = category('menu', 'Menu & cards', [{ title: 'Menu', body: html`
+    ${row('Menu position', 'Where the menu sits on a computer. Phones keep the bottom bar.', html`<select aria-label="Menu position" data-onchange="App.setSidePos(this.value)">${htmlList(SIDE_POS.map(([v, n]) => opt(v, n, LS.get('sidePos', 'left'))))}</select>`)}
+    ${more('menu-pages', 'Menu pages', menuPages().filter(r => !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use, or move them up and down. Hidden pages stay reachable from search and links.</p><div class="menu-pages">${menuRows()}</div>`)}
+    ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.',
+  html`<span class="tab-pick">${
+    htmlList([0, 1, 2].map(i => html`<select aria-label="Tab ${i + 1}" data-i="${i}" data-onchange="App.setTab(this.dataset.i, this.value)">${
+      htmlList(tabChoices().map(r => opt(r, navItem(r)[1], tabPages()[i])))}</select>`))
+    }</span>`)
+}
+    ${row('Reset menu', 'Menu on the left, every page shown in its usual place, and the usual phone tabs', html`<button class="btn small" type="button" data-onclick="App.resetMenu()">Reset</button>`)}` },
+  { title: 'Extra cards', body: html`
+    ${row('Habits card', 'Streaks, weekly challenges and a short to-do on Overview', html`<input ${SWITCH} aria-label="Habits card"${cardsOn('habits') ? ' checked' : ''} data-onchange="App.toggleHabits(this.checked)">`)}
+    ${row('Money scorecard card', 'Your personality and six ratings on Overview', html`<input ${SWITCH} aria-label="Money scorecard card"${cardsOn('scorecard') ? ' checked' : ''} data-onchange="App.toggleScorecard(this.checked)">`)}
+    ${row('Money scorecard page', 'Show it as a tab in Reports', html`<input ${SWITCH} aria-label="Money scorecard page"${scorecardPageOn() ? ' checked' : ''} data-onchange="App.toggleScorecardPage(this.checked)">`)}`,
+    foot: 'The Overview’s other cards are under Customize on that page.' }]);
+  const general = category('general', 'General', [{ title: 'Language and formats', body: html`
+    ${row('Language', 'Interface language. Amounts and dates follow the format below.', html`<select aria-label="Language" data-onchange="App.setLang(this.value)">${htmlList(LANGS.map(([v, n]) => opt(v, n, langPref())))}</select>`)}
+    ${row('Number & date format', localeSample(), html`<select aria-label="Number and date format" data-onchange="App.setLocale(this.value)">${htmlList(localeOptions())}</select>`)}` },
+  { title: 'Touch and keyboard', body: html`
+    ${row('Haptics', 'A light tap when you save, delete, change tabs or flip a switch. For phones: browsers can’t reach a Mac’s trackpad yet.', html`<input ${SWITCH} aria-label="Haptics"${hapticsOn() ? ' checked' : ''} data-haptic-switch data-onchange="App.toggleHaptics(this.checked)">`)}
+    ${row('Keyboard shortcuts', 'Every shortcut, in one list. Press ? anywhere to open it.', html`<button type="button" class="btn small" data-onclick="App.shortcutsSheet()">Show list</button>`)}
+    ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
+      html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)
     }`,
-    'The theme, hide amounts, compact view and haptics settings are saved on this device only. Number & date format, hours of work and your colors for each theme sync like your other settings.');
+    foot: 'Haptics and single-key shortcuts are saved on this device only. Language and formats sync to your other devices.' }]);
 
   const syncOff = !!LS.get('syncOff', false);
   if (!syncOff && Date.now() - syncLooked > 10000) { syncLooked = Date.now(); App.syncPrefs(); }      // another device may have synced since
   const syncStatus = syncOff ? 'Off: this device keeps its own settings.' : S.syncError ? html`<span class="up">Couldn’t sync: ${S.syncError}</span>`
     : html`<span id="syncStatus">${App.lastSynced()}</span>`;
-  const sync = group('sync', 'Sync', html`
+  const sync = html`
     ${row('Sync between devices', syncStatus, html`<input ${SWITCH} aria-label="Sync this device’s settings"${syncOff ? '' : ' checked'} data-onchange="App.toggleSync(this.checked)">`)}
-    ${row('Load my most-used pages ahead',
+    ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}
+    ${more('most-used', 'Most-used pages', '', html`${row('Load my most-used pages ahead',
       'Money remembers which pages you open most, on this server, and fetches them in the background after it opens. Only page names and counts are kept.',
       html`<input ${SWITCH} aria-label="Load my most-used pages ahead"${
         LS.get('mostUsed', true) !== false ? ' checked' : ''} data-onchange="App.toggleMostUsed(this.checked)">`)
     }
     ${row('Most-used history', 'Forget which pages you use most, on every device', html`<button class="btn small" type="button" data-onclick="App.clearMostUsed()">Clear</button>`)}
-    ${visits ? html`<div class="set-body">${visitRows(visits)}</div>` : ''}
-    ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}`,
-    'Your Overview layout, month start, drafts, saved reports, dismissed insights, forecast, loan plan, subscription choices and theme colors are kept in Firefly III, so they follow you to every device.');
+    ${visits ? html`<div class="set-body">${visitRows(visits)}</div>` : ''}`)}`;
 
   const showAll = r.q.rates === 'all', fxs = fxStatus();
   const rateBody = html`${
@@ -228,16 +234,18 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
       }</select></label></div><label>URL<input type="text" name="u" placeholder="https://…" required></label><div class="grid2"><label>Send<select name="r">${
       opt('TRANSACTIONS', 'The transaction', '')}${opt('ACCOUNTS', 'The accounts involved', '')}${
       opt('NONE', 'Nothing (just ping)', '')}</select></label><span></span></div><button class="btn small">Add webhook</button></form>`;
-  const data = group('data', 'Data', html`
+  const data = category('data', 'Sync & data', [{ title: 'Sync', body: sync,
+    foot: 'Your Overview and menu layout, language, month start, drafts, saved reports, dismissed insights, forecast, loan plan, subscription choices and theme colors are kept in Firefly III, so they follow you to every device.' },
+  { title: 'Data', body: html`
     ${more('export', 'Export to CSV', '', html`<p class="sub-s" style="margin:0 0 12px">Files you can open in Excel or Numbers.</p>${exp}`)}
     ${hooks === null ? got.hooks === undefined ? row('Webhooks', '', waitNum()) : '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
     ${row('Groups', 'Rename, order or delete bill and piggy bank groups', html`<button class="btn small" type="button" data-onclick="App.manageGroups()">Manage</button>`)}
     ${row('Link types', 'The wording for linking two transactions', html`<button class="btn small" type="button" data-onclick="App.manageLinks()">Manage</button>`)}
     ${row('Clean up', 'Payees, categories, tags and budgets that nothing uses', html`<a class="btn small" href="#/cleanup">Review</a>`)}
-    ${row('Recalculate everything', 'If a total looks wrong: fetch every number fresh from Firefly III. Your data there isn’t changed.', html`<button class="btn small" type="button" data-onclick="App.recalcAll(this)">Recalculate</button>`)}`);
+    ${row('Recalculate everything', 'If a total looks wrong: fetch every number fresh from Firefly III. Your data there isn’t changed.', html`<button class="btn small" type="button" data-onclick="App.recalcAll(this)">Recalculate</button>`)}` }]);
 
   const ab: Partial<FFAbout['data']> = (about && about.data) || {};
-  const aboutHtml = group('about', 'About', html`
+  const aboutHtml = category('about', 'About & feedback', [{ body: html`
     ${row('Money', '', moneyVersion() || 'Local build')}
     ${row('What’s new', 'The highlights of this version', html`<button class="btn small" type="button" data-onclick="App.whatsNew(true)">Show</button>`)}
     ${row('Firefly III', '', about ? ab.version || '—' : waitNum())}
@@ -245,30 +253,37 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
     ${PROBLEMS.length ? row('Unexpected errors', 'Errors in the app itself since it opened. Copy the details to report them.', html`<button class="btn small" type="button" data-onclick="App.copyProblems()">Copy</button>`) : ''}
     ${report ? more('problems', 'Recent problems', report.problems.length || 'None', html`${problemRows(report)}${report.problems.length ? html`<button class="btn small" type="button" style="margin-top:12px" data-onclick="App.copyReport()">Copy details</button>` : ''}`) : ''}
     ${report ? more('slow', 'Slowest Firefly III calls', '', slowRows(report)) : ''}`,
-    'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.');
+    foot: 'Your Firefly profile, password, two-factor login, API tokens and user administration aren’t available through Firefly’s API, so change those in Firefly III itself.' },
+  { title: 'Feedback', body: more('feedback', 'Report a problem or share an idea', '', feedbackBody(ab), r.q.s === 'feedback'),
+    foot: 'Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.' }]);
 
-  const feedback = group('feedback', 'Feedback', feedbackBody(ab),
-    'Nothing is sent until you send it from GitHub. GitHub reports are public, so leave out anything private.');
-
-  const devs = devices ? group('devices', 'Devices',
-    html`${
+  const devs = category('devices', 'Privacy & devices', [{ title: 'Privacy', body: html`
+    ${row('Hide amounts', 'Blur every amount. Press P to switch.', html`<input ${SWITCH} aria-label="Hide amounts" data-pref="privacy"${privacy ? ' checked' : ''} data-onchange="App.togglePrivacy()">`)}
+    ${row('Hide when I leave the app', 'Blur amounts as the app goes to the background, so the app switcher doesn’t show them',
+      html`<input ${SWITCH} aria-label="Hide amounts when the app is in the background"${
+        LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)
+    }`,
+    foot: 'Both are saved on this device only.' },
+  // (an older server doesn't say which devices are signed in)
+  ...devices ? [{ title: 'Signed in', body: html`${
       S.shortPassword ? row(html`Dashboard password <span class="chip warn">Short</span>`,
         'It has fewer than 12 characters, so it could be guessed. Set a longer DASH_PASSWORD on your server; every device then signs in again.', '') : ''
       }${
       deviceRows(devices)}`,
-    'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.') : '';
+    foot: 'Lost a phone? Sign it out here. Changing the dashboard password signs out every device.' }] : []]);
 
   // One category at a time: the list of them sits on the left on wide screens, and on phones it's the first screen,
   // where tapping one slides it in. The groups that have nothing to show (Apple Pay without the server key) drop out.
-  const groups: Record<string, unknown> = { months, look, sync, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml, feedback };
+  const groups: Record<string, unknown> = { look, menu: menuCat, general, months, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
-  const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === r.q.s) || (wide ? cats[0] : null);
-  const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
-  const menu = html`<div class="panel set-panel set-menu">${
-    htmlList(cats.map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${
+  const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === cat) || (wide ? cats[0] : null);
+  const starts = (id: string) => SET_BLOCKS.some(b => cats.find(c => b.includes(c[0]))?.[0] === id && id !== cats[0][0]);       // the first of a block, after a gap
+  const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}${starts(id) ? ' gap' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
+  const menu = htmlList(SET_BLOCKS.map(b => html`<div class="panel set-panel set-menu">${
+    htmlList(cats.filter(c => b.includes(c[0])).map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${
       hint
       }</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`))
-    }</div>`;
+    }</div>`));
   const back = html`<a class="set-back" href="#/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Settings</a>`;
   // The title is the page's top-level head like every other page; the back link (phones) and the category list sit under it
   const title = at && !wide ? html`${head(at[1], String(at[2] || ''), '')}${back}` : head('Settings', html`<span class="fm-stay">Preferences, data and your Firefly link</span>`, '');
@@ -279,9 +294,14 @@ ${row('Phone tab bar', 'The three pages in the bottom bar. The + and More stay.'
 };
 /* ---------- The categories, with what's in each (the phone's list shows it under the name) ---------- */
 const SET_WIDE = 1100;          // the width at which the category list sits beside the settings (money.css matches it)
-export const SET_SECTIONS: [string, string, string][] = [['months', 'Months & budgets', 'Month start, budget warning'], ['look', 'Appearance', 'Theme, colors, logos, haptics'],
-  ['sync', 'Sync', 'Settings on all your devices'], ['devices', 'Devices', 'Where you’re signed in'], ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
-  ['data', 'Data', 'Export, webhooks, clean up'], ['about', 'About', 'Versions, what’s new, recent problems'], ['feedback', 'Feedback', 'Report a problem or share an idea']];
+const SET_SECTIONS: [string, string, string][] = [['look', 'Appearance', 'Theme, colors, text size, logos'], ['menu', 'Menu & cards', 'What shows in the menu and on Overview'],
+  ['general', 'General', 'Language, formats, touch and keys'], ['months', 'Budgets & totals', 'Month start, warnings, what counts'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
+  ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['devices', 'Privacy & devices', 'Hidden amounts, where you’re signed in'], ['data', 'Sync & data', 'Sync, export, webhooks, clean up'],
+  ['about', 'About & feedback', 'Versions, problems, send an idea']];
+// The list comes in three blocks: how the app looks and feels, your money, and this install
+const SET_BLOCKS = [['look', 'menu', 'general'], ['months', 'currencies', 'applepay'], ['devices', 'data', 'about']];
+// Categories that became part of another one, and which, so their old addresses still lead there
+const SET_MOVED: Record<string, string> = { sync: 'data', feedback: 'about' };
 /* ---------- Customize colors: your own background, accent and (for the glass themes) light, tint and blur ---------- */
 const themeName = () => { const t = THEMES.find(x => x[0] === shownTheme()); return t ? t[1] : ''; };
 const themeNow = () => html`<i class="th-sw" style="background:${themeSwatch(currentTheme())};background-origin:border-box"></i>${themeLabel(currentTheme())}`;
@@ -529,12 +549,18 @@ function toggleNavPage(r: string, on: boolean) {
   const hid = navHidden().filter(x => x !== r); if (!on) hid.push(r);
   LS.set('navHidden', hid); drawNav(curRoute()); buzz(8);
 }
+// The menu has its own reset, so putting the look back never loses pages you hid or moved
 function resetLook() {
-  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false); LS.set('sidePos', 'left'); LS.set('navHidden', []); LS.set('navOrder', []);
-  LS.set('tabs', TAB_DEFAULT); if (App.drawTabbar) App.drawTabbar(curRoute()); drawNav(location.hash.replace(/^#\//, '').split(/[?/]/)[0]);
+  LS.set('textSize', 'm'); LS.set('corners', 'm'); LS.set('compact', false);
   document.documentElement.classList.remove('compact'); applyLook();
-  const all = readCustom(), t = shownTheme(); if (all[t]) { delete all[t].accent; delete all[t].bg; LS.set(KEY, all); applyCustom(t); }
+  const all = readCustom(), c = all[shownTheme()];
+  if (c) { delete c.accent; delete c.bg; delete c.glow1; delete c.glow2; delete c.glow3; delete c.tint; LS.set(KEY, all); applyCustom(shownTheme()); }
   route({ quiet: true }); buzz(8); toast('Appearance reset');
+}
+function resetMenu() {
+  LS.set('sidePos', 'left'); LS.set('navHidden', []); LS.set('navOrder', []); LS.set('tabs', TAB_DEFAULT);
+  if (App.drawTabbar) App.drawTabbar(curRoute()); drawNav(curRoute()); applyLook(); dispatchEvent(new Event('resize'));
+  route({ quiet: true }); buzz(8); toast('Menu reset');
 }
 function resetThemeCustom() {
   const all = readCustom();
@@ -813,6 +839,7 @@ const methods = {
   lookPaste,
   toggleNavPage,
   resetLook,
+  resetMenu,
   themeScene,
   themePhoto,
   skyLocation,

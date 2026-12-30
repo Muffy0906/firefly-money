@@ -94,7 +94,21 @@ function dashLayout(): DashLayout {
   const saved = LS.get('dash', {}) || {}, fresh = { order: [], hidden: [], wide: null, cols: '' as const, place: {} };
   return saved.v === 3 ? { ...fresh, ...saved } : { ...fresh, opts: saved.opts };
 }
+// Habits and the scorecard also have a switch in Settings (money.habits, money.scorecard). It and Customize say the same thing:
+// switched off, their cards are off the Overview and offered under Add cards; adding one there switches it back on.
+const CARD_GROUPS: Record<string, string[]> = { habits: ['habits'], scorecard: ['scorecard', 'scSavings', 'scConsistency', 'scBills', 'scCushion', 'scTidiness', 'scDebt'] };
+const offGroup = (k: string) => Object.keys(CARD_GROUPS).find(g => CARD_GROUPS[g].includes(k) && LS.get(g, true) === false);
+export const cardsOn = (g: string) => CARD_GROUPS[g].some(k => tileOn(k));
+// On again brings back the ones you had, or all of them if none was on
+export function showCards(g: string, on: boolean) {
+  LS.set(g, on); PAGES.clear();
+  if (on && !cardsOn(g)) dashSave(x => {
+    const ks = CARD_GROUPS[g];
+    x.hidden = x.hidden.filter(k => !ks.includes(k)); x.shown = [...(x.shown || []).filter(k => !ks.includes(k)), ...ks.filter(k => !DASH_DEFAULT.includes(k))];
+  });
+}
 function tileOff(L: DashLayout, k: string) {
+  if (offGroup(k)) return true;
   // Needs attention moved into the alerts (insights): whoever still had it gets them, even with the insights hidden before
   if (k === 'insights') return L.hidden.includes('insights') && L.hidden.includes('attention');
   if (L.hidden.includes(k)) return true;
@@ -341,6 +355,11 @@ function dashHide(k: string) {
   if (d && d.classList.contains('grid') && !gone) {
     gridKeep(d);
     tilesIn(d).forEach(w => { if (w._g) under = Math.max(under, w._g.y + w._g.h); });
+  }
+  const off = offGroup(k);
+  if (off) {      // its cards were switched off in Settings: only the one you add comes back
+    LS.set(off, true);
+    dashSave(x => { x.hidden = [...new Set([...x.hidden, ...CARD_GROUPS[off]])]; x.shown = (x.shown || []).filter(y => !CARD_GROUPS[off].includes(y)); });
   }
   dashSave(x => {
     const add = tileOff(x, k), shown = (x.shown || []).filter(y => y !== k);

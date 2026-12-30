@@ -18,7 +18,7 @@ function showApp() {
   if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut();
   if (App.reopenKept) void App.reopenKept().catch(() => {}); void aboutServer();
 }
-// What the server tells only someone signed in: where Firefly is, for "Open Firefly III" in the menu, and whether the password is a short one (Settings → Devices)
+// What the server tells only someone signed in: where Firefly is, for "Open Firefly III" in the menu, and whether the password is a short one (Settings → Privacy & devices)
 async function aboutServer() {
   try {
     const r = await fetch('/api/money-about', { cache: 'no-store', headers: { 'X-Money': '1' } }); if (!r.ok) return;

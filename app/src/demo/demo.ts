@@ -48,14 +48,14 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (u.pathname.endsWith('/api/money-filing')) return new Response(null, { status: 404 });      // no server to do the filing: the To do page does it itself (features/filing.ts)
   if (u.pathname.endsWith('/api/money-ingest')) return new Response(JSON.stringify({ key: 'demo-key' }), { status: 200, headers: json });   // Settings → Apple Pay
   const now = Math.floor(Date.now() / 1000);
-  if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Devices
+  if (u.pathname.endsWith('/api/money-devices')) {      // Settings → Privacy & devices
     if (init.method === 'DELETE') { const b = JSON.parse(String(init.body)); signedOut.push(...(b.others ? ['b', 'c'] : [b.id])); return new Response('{"saved":true}', { status: 200, headers: json }); }
     const all = [{ id: 'a', name: 'This browser', first: now - 9 * 86400, seen: now, current: true },
       { id: 'b', name: 'Home Screen app on iPhone', first: now - 21 * 86400, seen: now - 2400, current: false },
       { id: 'c', name: 'Safari on iPad', first: now - 40 * 86400, seen: now - 6 * 86400, current: false }];
     return new Response(JSON.stringify({ devices: all.filter(d => !signedOut.includes(d.id)) }), { status: 200, headers: json });
   }
-  if (u.pathname.endsWith('/api/money-pages')) {      // Settings → Sync: most-used history
+  if (u.pathname.endsWith('/api/money-pages')) {      // Settings → Sync & data: most-used history
     if (init.method === 'DELETE') { visitsCleared = true; return new Response(null, { status: 204 }); }
     const list = visitsCleared ? [] : [{ p: 'overview', n: 42 }, { p: 'transactions', n: 31 }, { p: 'budgets', n: 18 }, { p: 'bills', n: 11 }, { p: 'reports', n: 6 }];
     return new Response(JSON.stringify({ top: list.slice(0, 3), list }), { status: 200, headers: json });

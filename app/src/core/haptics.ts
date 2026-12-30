@@ -11,7 +11,7 @@ import { LS } from './helpers';
      So on iPhone only taps can be felt: not a swipe, a hold, or an answer that comes later. One tap, one strength.
    - Mac trackpads: no browser lets a page do this yet. navigator.playHaptics (the Web Haptics proposal) is used once one does.
    A form marked data-haptic="saved" (the transaction form) taps when Firefly confirms the save, and on iPhone as you press Save.
-   Settings → Appearance → Haptics turns them off on this device. */
+   Settings → General → Haptics turns them off on this device. */
 export const hapticsOn = () => LS.get('haptics', true) !== false;
 const isPhone = () => typeof navigator.vibrate !== 'function' && /iPhone|iPod/.test(navigator.userAgent);
 // Whether a tap has to reach the page as the browser's own click to be felt (phone.ts answers some touches itself)

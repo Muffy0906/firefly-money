@@ -6,7 +6,7 @@ import { THEMES } from '../core/themepick';
 import { currentTheme } from '../core/themevars';
 import { langPref } from '../core/spanish';
 
-/* Settings → Feedback: a bug report or an idea, sent from the person's own GitHub account with setup details
+/* Settings → About & feedback: a bug report or an idea, sent from the person's own GitHub account with setup details
    filled in. Money sends nothing itself. The details are shown first and can be edited. They never hold addresses, keys
    or anything from Firefly's records. */
 const REPO = 'https://github.com/Muffy0906/firefly-money';
@@ -51,7 +51,7 @@ let now: Setup;
 
 export function feedbackBody(about: { version?: string, api_version?: string }) {
   now = setup(about);
-  return html`<div class="set-body" style="padding-top:16px" data-user-content>
+  return html`<div data-user-content>
     <label>Kind<select data-onchange="App.feedbackSet('kind', this.value)"><option value="bug"${draft.kind === 'bug' ? ' selected' : ''}>Problem</option><option value="idea"${draft.kind === 'idea' ? ' selected' : ''}>Idea</option></select></label>
     <label>Your message<textarea rows="4" maxlength="2000" data-oninput="App.feedbackSet('message', this.value)">${draft.message}</textarea></label>
     <label>Setup details sent with it<textarea rows="9" data-oninput="App.feedbackSet('details', this.value)">${draft.details ?? setupText(now)}</textarea></label>

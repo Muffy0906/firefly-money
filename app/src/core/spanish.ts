@@ -144,7 +144,7 @@ function translateText(node: Node) {
   if (translated && translated !== trimmed) node.nodeValue = value.slice(0, value.indexOf(trimmed)) + translated + value.slice(value.indexOf(trimmed) + trimmed.length);
 }
 
-/* The interface is English unless another language is picked in Settings → Appearance → Language (stored as money.lang).
+/* The interface is English unless another language is picked in Settings → General → Language (stored as money.lang).
    It is applied by translating the rendered DOM against that language's catalog (es.json, de.json), so English stays the source text. */
 export const LANG_KEY = 'money.lang';
 export const LANGS: [string, string][] = [['en', 'English'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['fr', 'Français'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];

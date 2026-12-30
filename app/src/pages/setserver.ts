@@ -5,7 +5,7 @@ import { confirmBox, toast } from '../core/dom';
 import { PAGES } from '../core/api';
 import { route } from '../core/router';
 
-/* Settings → Devices, and "Recent problems" and "Slowest Firefly calls" in About. Both come from the Money server itself
+/* Settings → Privacy & devices, and "Recent problems" and "Slowest Firefly calls" in About & feedback. Both come from the Money server itself
    (gateway/devices.ts and gateway/log.ts), not from Firefly. On a server without them (an older one) they don't show. */
 export type Device = { id: string, name: string, first: number, seen: number, current: boolean };
 export type Problem = { t: number, method: string, path: string, status: number, ms: number, why: string, n: number };

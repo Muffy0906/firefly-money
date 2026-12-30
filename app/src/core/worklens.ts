@@ -2,7 +2,7 @@ import { App, rowSum, arr, fmtNum, monthRange, nowMonth } from './base';
 import { LS } from './helpers';
 
 /* ---------- Hours of work: prices as the time you worked for them ----------
-   Settings → Appearance → Hours of work. Your hourly take-home is the one you set, or else what came in over the last
+   Settings → Budgets & totals → Hours of work. Your hourly take-home is the one you set, or else what came in over the last
    six full months spread over the hours you work in that time (40 a week unless you say otherwise). */
 export const lensOn = () => !!LS.get('workLens', false);
 export const workHours = () => { const v = +LS.get('workHours', 40); return v >= 1 && v <= 168 ? v : 40; };
