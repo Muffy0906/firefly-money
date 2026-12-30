@@ -54,6 +54,7 @@
   "To": "A",
   "Rate": "Cambio",
   "Date": "Giorno",
+  "Time": "Ora",
   "Add rate": "Aggiungi cambio",
   "Currencies": "Valute",
   "Number & date format": "Formato di numeri e date",

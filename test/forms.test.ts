@@ -99,6 +99,8 @@ describe('what is offered while typing a new transaction', () => {
     const cat = L.categories.find(c => /\s/.test(c.name)) || L.categories[0];
     pick('Category', 'cat:' + cat.name); expect(S.form.splits[0].category).toBe(cat.name);
     App.nlSelect(0, 2); expect([$('nlq').selectionStart, $('nlq').selectionEnd]).toEqual([0, 2]);
+    write('12 corner market 3 pm'); expect(chips()).toEqual(['12', 'corner market', '3 pm']);
+    expect(pick('Time', '16:30')).toBe('12 corner market 16:30'); expect([S.form.time, $('f-time').value]).toEqual(['16:30', '16:30']);
     // read as an account, but it's the shop: kept while typing goes on, and gone once the text is
     write('12 rewards'); expect(chip('Account')).toBeTruthy();
     pick('Account', 'shop:'); expect(S.form.splits[0].counter).toBe('Rewards Card issuer');

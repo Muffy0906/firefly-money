@@ -7,8 +7,8 @@ import { type Offer, nlComplete, nlParse, plainWords } from './nlparse';
    What was understood shows as chips in the text itself: a layer over the box holds the same line of text, unseen, with a
    tint around each word that was read, and after the cursor the rest of a name being typed. The box stays a plain text
    field, so the cursor, selecting and a phone's keyboard work as anywhere. Every chip can be changed: an account, payee,
-   category or tag opens a list, a date a calendar, and an amount is selected to type another. */
-export type MarkKind = 'Amount' | 'Date' | 'Type' | 'Account' | 'From' | 'To' | 'Payee' | 'Category' | 'Tag';
+   category or tag opens a list, a date or time its own picker, and an amount is selected to type another. */
+export type MarkKind = 'Amount' | 'Date' | 'Time' | 'Type' | 'Account' | 'From' | 'To' | 'Payee' | 'Category' | 'Tag';
 // s and e: where its words are in the text. is: what they were read as (an account's id, a name or a date). done: a whole
 // name, a chip even with the cursor still at its end. near: payees with these words, cards: accounts that have one of them
 export type Mark = { s: number, e: number, kind: MarkKind, is: string, done?: boolean, near?: string[], cards?: { id: string, s: number, e: number }[] };
@@ -36,6 +36,7 @@ function control(m: Mark, text: string): Html {
     case 'Category': return select('cat:' + m.is, [group('Category', named('cat', L.categories.some(c => c.name === m.is) ? L.categories : [{ name: m.is }, ...L.categories]))]);
     case 'Tag': return select('tag:' + m.is, [group('Tag', named('tag', L.tags.some(t => t.name === m.is) ? L.tags : [{ name: m.is }, ...L.tags]))]);
     case 'Date': return html`<input type="date" aria-label="Date" value="${m.is}" required data-onchange="App.nlPick(this)">`;
+    case 'Time': return html`<input type="time" aria-label="Time" value="${m.is}" required data-onchange="App.nlPick(this)">`;
     default: return html`<button type="button" aria-label="${m.kind}" data-onclick="App.nlSelect(${m.s},${m.e})"></button>`;
   }
 }
@@ -105,9 +106,11 @@ function dateWords(iso: string) {
 function nlPick(c: HTMLSelectElement | HTMLInputElement) {
   const f = S.form, marks: Mark[] = f?.nlMarks || [], m = marks[Number(c.closest<HTMLElement>('.nlmark')!.dataset.k)]; if (!f || !m || !c.value) return;
   const text: string = f.nl || '', fix = f.nlFix ||= { words: {}, names: {} };
-  const cut = c.value.indexOf(':'), kind = m.kind === 'Date' ? 'date' : c.value.slice(0, cut), v = m.kind === 'Date' ? c.value : c.value.slice(cut + 1);
+  const cut = c.value.indexOf(':'), own = m.kind === 'Date' || m.kind === 'Time';      // a picker's value is the value itself
+  const kind = own ? m.kind.toLowerCase() : c.value.slice(0, cut), v = own ? c.value : c.value.slice(cut + 1);
   let { s, e } = m, words = text.slice(s, e);
   if (kind === 'date') words = dateWords(v);
+  else if (kind === 'time') words = v;
   else if (kind === 'cat') words = '#' + quoted(v);
   else if (kind === 'tag') words = '@' + quoted(v);
   else if (kind === 'shop') fix.words[plainWords(words)] = '';

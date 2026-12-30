@@ -27,7 +27,7 @@ export type SplitForm = { jid: string, description: string, amount: string, coun
 export type TxForm = { id: string, type: string, date: string, fullDate?: string, time?: string,
   autoTime?: string,                                      // the time filled in for a new one: left as it is, it is saved as the moment of adding
   title: string, main: string, src: string, dst: string, rules: boolean, splits: SplitForm[], total?: string,
-  nlBase?: Pick<TxForm, 'type' | 'date' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlMarks?: Mark[],   // quick add: what was typed, and which words were read as what
+  nlBase?: Pick<TxForm, 'type' | 'date' | 'time' | 'autoTime' | 'main' | 'src' | 'dst' | 'defMain' | 'catPre'> & { split: Pick<TxForm['splits'][number], 'amount' | 'description' | 'counter' | 'category' | 'tags'> }, nl?: string, nlMarks?: Mark[],   // quick add: what was typed, and which words were read as what
   nlFix?: { words: Record<string, string>, names: Record<string, string> },   // what was put right on its chips: words that are an account (its id, '' = the shop), and payees by what was typed
   refundOf?: { jid: string, label: string },              // a refund made from this purchase: linked to it when saved
   draft?: string,

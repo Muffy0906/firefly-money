@@ -1,7 +1,7 @@
 import { App, S, el, num, parseAmount } from '../core/base';
 import { toast } from '../core/dom';
 import { type Account, isAsset, isCard, isLiab } from '../core/lists';
-import { nlDate } from './nldate';
+import { nlDate, nlTime } from './nldate';
 import { payeeFill } from './polish';
 import { smsToQuick } from './smsparse';
 import { REFUND_TAG, isRefundTag } from './refunds';
@@ -105,7 +105,7 @@ export function nlComplete(text: string, type = 'withdrawal'): Offer | null {
   // The most words that begin a name win: "corner c" is Corner Cafe, not whatever starts with a c
   for (const at of [...text.matchAll(/\S+/g)].map(m => m.index).slice(-4)) {
     const q = low.slice(at), by = /(^|\s)(on|with|using|via)\s+$/.test(low.slice(0, at));
-    if (q.length < 2 || FILLER.has(q) || KIND.test(q) || /^[#@"'\p{Sc}]|^[\d.,/]+\p{Sc}?$/u.test(q) || nlDate([q], 0)) continue;
+    if (q.length < 2 || FILLER.has(q) || KIND.test(q) || /^[#@"'\p{Sc}]|^[\d.,/]+\p{Sc}?$/u.test(q) || nlDate([q], 0) || nlTime([q], 0)) continue;
     let best: Offer | null = null, least = Infinity;
     for (const a of pool) {
       const n = a.name.toLowerCase(), mine = own.has(a), start = n.startsWith(q);
@@ -151,7 +151,7 @@ function marksOf(read: { kind: MarkKind, is: string, js: number[], more?: Partia
 export function nlParse(text: string, submit?: boolean, fixing?: boolean) {
   const f = S.form; if (!f || f.id) return;
   collectTx();
-  if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, main: f.main, src: f.src, dst: f.dst, defMain: f.defMain, catPre: f.catPre, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
+  if (!f.nlBase) { const s0 = f.splits[0]; f.nlBase = { type: f.type, date: f.date, time: f.time, autoTime: f.autoTime, main: f.main, src: f.src, dst: f.dst, defMain: f.defMain, catPre: f.catPre, split: { amount: s0.amount, description: s0.description, counter: s0.counter, category: s0.category, tags: s0.tags } }; }
   if (!text.trim()) f.nlFix = undefined;
   const fixed: TxForm['nlFix'] = f.nlFix, toks = wordsOf(text, Object.keys(fixed?.words || {}).filter(n => /\s/.test(n) && !n.includes('"')));
   const base = f.nlBase, L = S.lists!, ws = toks.map(t => t.w), used = new Set<number>(), out: any = {};
@@ -159,6 +159,7 @@ export function nlParse(text: string, submit?: boolean, fixing?: boolean) {
   const read: { kind: MarkKind, is: string, js: number[], more?: Partial<Mark> }[] = [], note = (kind: MarkKind, is: string, ...js: number[]) => { read.push({ kind, is, js }); };
   // dates first (so "sep 12" isn't read as an amount of 12)
   for (let i = 0; i < ws.length; i++) { if (used.has(i) || out.date) continue; const r = nlDate(ws, i); if (r) { out.date = r[0]; for (let j = 0; j < r[1]; j++) used.add(i + j); const rel = /^(last|this|next)$/i.test(ws[i - 1] || '') ? 1 : 0; if (rel) used.add(i - 1); note('Date', r[0], ...Array.from({ length: r[1] + rel }, (_, j) => i - rel + j)); } }
+  for (let i = 0; i < ws.length && !out.time; i++) { const r = used.has(i) ? null : nlTime(ws, i); if (r) { out.time = r[0]; const js = Array.from({ length: r[1] }, (_, j) => i + j); js.forEach(j => used.add(j)); note('Time', r[0], ...js); } }
   // With several numbers, the one written like money ("$45", "45.20") is the amount. Otherwise the first that doesn't count
   // something ("3 friends", "for 2")
   const nums = ws.flatMap((w, i) => { const n = used.has(i) || !/^\p{Sc}?\d[\d.,]*\p{Sc}?$/u.test(w) ? null : parseAmount(w); return n != null && n > 0 ? [{ n, i }] : []; });
@@ -249,6 +250,8 @@ export function nlParse(text: string, submit?: boolean, fixing?: boolean) {
   const payee = fixed?.names[plainWords(typed)] || nlPayee(pool, typed)?.name || typed;
   // rebuild the form from the base + what was understood
   f.type = type; f.date = out.date || base.date;
+  // a time that was typed is saved as it is, also when it happens to be the one the form started with
+  f.time = out.time || base.time; f.autoTime = out.time ? '' : base.autoTime;
   const sp = f.splits[0];
   Object.assign(sp, base.split);
   if (out.amount) sp.amount = out.amount;

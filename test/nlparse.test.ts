@@ -39,6 +39,18 @@ describe('quick add text', () => {
     nlParse('30 starbucks sep 12');
     expect(S.form.date).toBe('2026-09-12'); expect(S.form.splits[0].amount).toBe('30');
   });
+  it('reads a time, which is then kept over the moment of adding', () => {
+    const read = (text: string) => { S.form = { ...form(), time: '09:00', autoTime: '09:00' }; nlParse(text); const f = S.form as TxForm; return [f.time, f.splits[0].amount, f.splits[0].description]; };
+    expect(read('12 starbucks 3pm')).toEqual(['15:00', '12', 'Starbucks']);
+    expect(read('12 starbucks at 9:15 a.m.')).toEqual(['09:15', '12', 'Starbucks']);
+    expect(read('3.30 pm starbucks 4.50')).toEqual(['15:30', '4.50', 'Starbucks']);
+    expect(read('starbucks 18:45 yesterday 7')).toEqual(['18:45', '7', 'Starbucks']);
+    expect(read('12am starbucks 6')).toEqual(['00:00', '6', 'Starbucks']);
+    expect(read('noon starbucks 6')).toEqual(['12:00', '6', 'Starbucks']);
+    expect(read('starbucks 3.30')).toEqual(['09:00', '3.30', 'Starbucks']);      // money, not half past three
+    nlParse('8 starbucks 9am'); expect((S.form as TxForm).autoTime).toBe('');
+    nlParse('8 starbucks'); expect([S.form.time, (S.form as TxForm).autoTime]).toEqual(['09:00', '09:00']);
+  });
   it('reads income words, a category with # and an account by name', () => {
     nlParse('salary 2500 savings');
     expect(S.form.type).toBe('deposit'); expect(S.form.splits[0].amount).toBe('2500'); expect(S.form.main).toBe('2'); expect(S.form.splits[0].category).toBe('Salary');

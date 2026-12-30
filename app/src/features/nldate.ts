@@ -1,11 +1,20 @@
 import { isoDate, locale } from '../core/base';
 
-/* Dates written the way people type them in quick add: "yesterday", "3 days ago", "last mon", "9/12", "sep 12". */
+/* Dates written the way people type them in quick add: "yesterday", "3 days ago", "last mon", "9/12", "sep 12", and times: "3pm", "15:30", "noon". */
 
 const WDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 // The date the words at ws[i] spell, and how many words that took
+export function nlTime(ws: string[], i: number): [string, number] | null {
+  const at = (j: number) => (ws[j] || '').toLowerCase().replace(/[,.]$/, ''), w = at(i);
+  if (w === 'noon') return ['12:00', 1];
+  const m = /^(\d{1,2})(?:([:.])(\d\d))?(?:([ap])\.?m)?$/.exec(w); if (!m) return null;
+  // "3 pm" is two words; "3.30" is money unless am or pm says otherwise, and so is a number on its own
+  const half = m[4] || /^([ap])\.?m$/.exec(at(i + 1))?.[1], h = +m[1], min = +(m[3] || 0);
+  if (min > 59 || (half ? h < 1 || h > 12 : m[2] !== ':' || h > 23)) return null;
+  return [String(half ? h % 12 + (half === 'p' ? 12 : 0) : h).padStart(2, '0') + ':' + String(min).padStart(2, '0'), half && !m[4] ? 2 : 1];
+}
 export function nlDate(ws: string[], i: number): [string, number] | null {
   const w = ws[i].toLowerCase().replace(/[,.]$/, ''), t = new Date(); t.setHours(12, 0, 0, 0);
   const iso = (d: Date) => isoDate(d);
