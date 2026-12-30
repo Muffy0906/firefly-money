@@ -277,10 +277,12 @@ VIEWS.settings = async (r, paint) => {
   const groups: Record<string, unknown> = { look, menu: menuCat, general, months, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
   const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === cat) || (wide ? cats[0] : null);
-  const starts = (id: string) => SET_BLOCKS.some(b => cats.find(c => b.includes(c[0]))?.[0] === id && id !== cats[0][0]);       // the first of a block, after a gap
-  const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}${starts(id) ? ' gap' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
-  const menu = htmlList(SET_BLOCKS.map(b => html`<div class="panel set-panel set-menu">${
-    htmlList(cats.filter(c => b.includes(c[0])).map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${
+  // The same blocks as cards, on the phone's first screen and beside the settings on a wide one
+  const blocks = SET_BLOCKS.map(b => cats.filter(c => b.includes(c[0]))).filter(b => b.length);
+  const nav = htmlList(blocks.map(b => html`<div class="panel set-panel">${
+    htmlList(b.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`))}</div>`));
+  const menu = htmlList(blocks.map(b => html`<div class="panel set-panel set-menu">${
+    htmlList(b.map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${
       hint
       }</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`))
     }</div>`));

@@ -297,16 +297,17 @@
   /* Settings: named groups of rows in one column, with rarely used forms folded away */
   .settings { max-width: 720px; }
   /* One category at a time (settings.ts). Wide screens: the title and the list of categories on the left, staying in
-     place (it sticks at main's top padding, where it starts, so it never moves). Phones: the list is the first screen. */
+     place (a sticky offset counts from inside the page's top padding, so 0 is where it starts). Phones: the list is the first screen. */
   .set-nav { display: none; }
   @media (min-width: 1100px) {
-    .set-layout { display: grid; grid-template-columns: 184px minmax(0, 720px); gap: 36px; align-items: start; }
-    .set-side { position: sticky; top: var(--head-gap); }
-    .set-nav { display: flex; flex-direction: column; gap: 2px; }
-    .set-nav a { padding: 8px 12px; border-radius: var(--r-md); color: var(--muted); font-size: var(--fs-md); font-weight: 500; text-decoration: none; transition: background var(--t-hover), color var(--t-hover); }
-    .set-nav a.gap { margin-top: 16px; }
+    .set-layout { display: grid; grid-template-columns: 200px minmax(0, 720px); gap: 28px; align-items: start; }
+    .set-side { position: sticky; top: 0; }
+    .set-nav { display: flex; flex-direction: column; gap: 20px; }
+    .set-nav .set-panel { padding: 0; overflow: hidden; }      /* the open one's tint goes from edge to edge */
+    .set-nav a { display: block; padding: 12px 16px; color: var(--muted); font-size: var(--fs-md); font-weight: 500; line-height: 1.4; text-decoration: none; transition: background var(--t-hover), color var(--t-hover); }
     .set-nav a:hover { background: var(--faint); color: var(--text); }
-    .set-nav a.on { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+    .set-nav a.on { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); font-weight: 600; }
+    .set-nav a:focus-visible { outline-offset: -2px; }
   }
   @media (max-width: 1099px) {
     .settings > .set-group > .set-h:not(.set-sub) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the page title already names it */
