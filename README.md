@@ -18,7 +18,7 @@ curl -o .env https://raw.githubusercontent.com/muffy0906/firefly-money/main/.env
 docker compose up -d   # then open http://<your-server>:8090
 ```
 
-**Highlights:** many themes, including a live-sky one · English, Spanish, German, Italian and Chinese (Simplified and Traditional) · installable on iPhone and Android · [Apple Pay auto-logging](docs/apple-pay.md) · plain-words quick add · forecast and what-ifs · monthly reports and Year in Money · no database, no AI, no cloud. It doesn't change or replace Firefly; stop using it any time.
+**Highlights:** many themes, including a live-sky one · English, Spanish, German, Italian, French and Chinese (Simplified and Traditional) · installable on iPhone and Android · [Apple Pay auto-logging](docs/apple-pay.md) · plain-words quick add · forecast and what-ifs · monthly reports and Year in Money · no database, no AI, no cloud. It doesn't change or replace Firefly; stop using it any time.
 
 It's a small static web app (TypeScript bundled into one script) served by a small Node gateway in one container (`gateway/`, no dependencies). The gateway only signs you in and passes calls to Firefly III; the data stays in Firefly.
 
@@ -261,7 +261,7 @@ The online demo has the same data (`app/src/demo/mockapi.ts`), answered in the b
     - `core/`: `base` (state and formatting helpers), `helpers`, `api` (requests, caching, the on-device copy), `feed` (transaction rows), `lists` (accounts, categories, budgets…), `dom` (drawer, toasts), `motion` (the moves everything shares: opening, closing, making room), `turn` (from one page to the next), `auth` (sign-in/out), `router`, `login` (sign-in screen, themes, startup) and `events` (attaches the markup's `data-on*` handlers).
     - `pages/`: one module per page (overview, transactions, accounts, budgets, rules, forecast, review, …).
     - `features/`: things used across pages (transaction form, bulk edit, dashboard, charts, quick add, palette, gestures, the iPhone app shell, …).
-    - `locales/`: Spanish, German, Italian and Chinese translation catalogs, loaded on demand.
+    - `locales/`: Spanish, German, Italian, French and Chinese translation catalogs, loaded on demand.
     - `demo/`: the online demo only (`npm run build:demo`), not part of the app itself.
   - A module only imports from modules listed above it in `main.ts`, so modules run in a fixed order. Code that needs something from further down calls it through `App` instead.
   - Markup is built with the `html` template tag from `core/html.ts`: ``html`<b>${name}</b>` `` escapes `name`, while nested `html` results (and arrays of them, or `htmlList(…)`) go in as markup. Don't join `html` results with `+`, which turns them back into plain text that gets escaped; put them side by side in a template instead. The smoke test turns on a check that reports both mistakes.
