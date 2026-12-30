@@ -1,5 +1,6 @@
 import { AuthError, api, dropSavedCopies } from './api';
 import { SIGN_OUT_FAILED, migrateSavedPassword, rememberedSignIn, showLogin, signIn, signInPasskey, signOut } from './auth';
+import { AUTO_OUT_MSG, forgetActive, idleTooLong, noteActive } from './autologout';
 import { App, S, el, nowMonth } from './base';
 import { startBatching } from './batch';
 import { closeDrawer, toast } from './dom';
@@ -35,7 +36,7 @@ function openAddShortcut() {
 }
 async function letIn(btn: HTMLButtonElement, by: (remember: boolean) => Promise<void>) {
   btn.disabled = true;
-  try { await by(el<HTMLInputElement>('loginRemember').checked); el<HTMLInputElement>('loginPw').value = ''; showApp(); }
+  try { await by(el<HTMLInputElement>('loginRemember').checked); el<HTMLInputElement>('loginPw').value = ''; noteActive(); showApp(); }
   catch (e) { el('loginErr').hidden = false; el('loginErr').textContent = (e as Error).message; }
   finally { btn.disabled = false; }
 }
@@ -57,6 +58,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && el('drawer
   await migrateSavedPassword();
   S.remember = rememberedSignIn(); S.signedIn = false;      // the saved flag only says how long to stay in: the server says whether you are
   dropSavedCopies();      // left by versions that kept a copy of your data on the device
+  if (idleTooLong()) { await signOut(); showLogin(AUTO_OUT_MSG); return; }
   try { await api('/about'); S.signedIn = true; showApp(); }
   catch (e) { if (e instanceof AuthError) showLogin(S.remember ? 'Please sign in again.' : ''); else { showApp(); addEventListener('online', () => { api('/about', { fresh: true }).then(() => { S.signedIn = true; void aboutServer(); }, () => {}); }, { once: true }); } }
 })();
@@ -75,7 +77,7 @@ const methods = {
   thisMonth: () => { if (S.all) { S.all = false; return route({ nav: true }); } const [y, m] = nowMonth(); S.vtDir = (S.y - y) * 12 + S.m - m > 0 ? 'prev' : 'next'; S.y = y; S.m = m; route(); },
   // (Reports shows this month while All time is picked, so stepping from there leaves All time)
   shiftMonth: (d: number) => { if (S.all) { S.all = false; [S.y, S.m] = nowMonth(); } S.vtDir = d > 0 ? 'next' : 'prev'; S.m += d; const x = new Date(S.y, S.m, 1); S.y = x.getFullYear(); S.m = x.getMonth(); route({ nav: true }); },
-  signOut: async () => { if (await signOut()) showLogin(); else toast(SIGN_OUT_FAILED); },
+  signOut: async () => { if (await signOut()) { forgetActive(); showLogin(); } else toast(SIGN_OUT_FAILED); },
   // Small steps that markup handlers used to write inline (see events.js)
   go: (h: string) => { location.hash = h; },
   submit: (id: string) => el<HTMLFormElement>(id).requestSubmit(),

@@ -67,6 +67,7 @@ const SETTINGS: [string, string, string][] = [
   ['Hide when I leave the app', 'privacy blur amounts background app switcher', '#set-devices'],
   ['Fingerprint or face sign-in', 'biometric biometrics touch id face id windows hello passkey passkeys unlock pin sign in with login', '#set-devices'],
   ['Devices', 'signed in sign out lost phone session', '#set-devices'],
+  ['Sign out automatically', 'auto logout log out idle inactive timeout lock', '#set-devices'],
   ['Dashboard password', 'short sign in security', '#set-devices'],
   ['Sync between devices', 'sync iphone ipad devices cloud preferences update other devices sync now', '#set-data'],
   ['Most-used pages', 'load ahead faster history clear visits', 'most-used'],

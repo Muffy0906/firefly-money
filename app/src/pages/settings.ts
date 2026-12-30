@@ -26,6 +26,7 @@ import { rateText } from '../features/fxnote';
 import { feedbackBody } from '../features/feedback';
 import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './setserver';
 import { loadPasskeys, passkeyRows } from './setpasskeys';
+import { AUTO_OUT, autoOut, noteActive } from '../core/autologout';
 import { loadVisits, visitRows } from '../features/mostused';
 import '../features/sync';      // this page calls its App methods
 import '../features/manage';
@@ -263,8 +264,9 @@ VIEWS.settings = async (r, paint) => {
     ${row('Hide when I leave the app', 'Blur amounts as the app goes to the background, so the app switcher doesn’t show them',
       html`<input ${SWITCH} aria-label="Hide amounts when the app is in the background"${
         LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)
-    }`,
-    foot: 'Both are saved on this device only.' },
+    }${window.MONEY_DEMO ? '' : row('Sign out automatically', 'When the app isn’t used, even while it’s closed', html`<select aria-label="Sign out automatically" data-onchange="App.setAutoOut(this.value)">${
+      htmlList(AUTO_OUT.map(([v, n]) => opt(v, n, autoOut())))}</select>`)}`,
+    foot: 'These are saved on this device only.' },
   ...passkeys ? [{ title: 'Fingerprint or face', body: passkeyRows(passkeys),
     foot: 'Your fingerprint and face stay on your device. Changing the dashboard password removes every one of these.' }] : [],
   // (an older server doesn't say which devices are signed in)
@@ -803,6 +805,7 @@ function setBudgetAlert(v: string) { LS.set('budgetAlert', num(v)); PAGES.clear(
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
+  setAutoOut: (v: string) => { LS.set('autoOut', +v); noteActive(); },
   currency,
   toggleLogos,
   toggleOneOffs,
