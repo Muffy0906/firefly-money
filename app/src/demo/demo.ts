@@ -63,7 +63,16 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
     problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],
     slow: [{ t: (now - 900) * 1000, method: 'GET', path: '/api/v1/transactions', ms: 1840 }, { t: (now - 960) * 1000, method: 'GET', path: '/api/v1/insight/expense/category', ms: 720 }] }), { status: 200, headers: json });
-  if (/\/fx\/[ab]\//.test(u.pathname)) return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24, EUR: EUR_RATE } }), { status: 200, headers: json });   // today's exchange rates, for the euro account and the bill in rupees
+  // Today's exchange rates, for the euro account and the bill in rupees: asked of Frankfurter (there's no server to ask it for the demo), with made-up ones when it can't be reached
+  const fx = u.pathname.match(/\/fx\/[ab]\/([A-Z]{3})(?:\/([A-Z,]+))?$/);
+  if (fx) {
+    const [, base, symbols] = fx;
+    try {
+      const r = await realFetch(`https://api.frankfurter.dev/v1/latest?base=${base}` + (symbols ? `&symbols=${symbols}` : ''), { signal: AbortSignal.timeout(4000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (r.ok) return r;
+    } catch (e) { /* offline or blocked */ }
+    return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24, EUR: EUR_RATE } }), { status: 200, headers: json });
+  }
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
   await new Promise(r => setTimeout(r, 60 + Math.random() * 120));   // feels like a real server

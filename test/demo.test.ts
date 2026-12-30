@@ -16,6 +16,10 @@ describe('the demo', () => {
     expect(demo).toContain("phone.name = 'money-phone'");
     expect(build).toContain('@media (max-width: 900px) { .phone-try { display: none; } }');
   });
+  it('asks Frankfurter for today’s exchange rates, which its security policy allows', () => {
+    expect(demo).toContain('https://api.frankfurter.dev/v1/latest');
+    expect(build).toContain("connect-src 'self' https://api.frankfurter.dev");
+  });
   it('gets its badge out of the way of Undo and of messages', () => {
     expect(build).toContain('#undo:not([hidden]) ~ .demo-badge, #toast.show ~ .demo-badge { visibility: hidden; }');
   });
