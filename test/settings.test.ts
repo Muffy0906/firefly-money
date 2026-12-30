@@ -17,7 +17,7 @@ describe('Settings’ categories', () => {
     try {
       await open('settings'); await until(() => view().querySelector('.set-menu'));
       expect([...view().querySelectorAll('.set-menu')].map(m => m.children.length).reduce((a, b) => a + b)).toBe([...view().querySelectorAll('.set-nav a')].length);
-      expect([view().querySelectorAll('.set-menu').length, view().querySelectorAll('.set-nav .panel').length]).toEqual([3, 3]);
+      expect(view().querySelectorAll('.set-menu')).toHaveLength(3); expect(view().querySelector('.set-nav .panel, .set-nav .gap')).toBeNull();
     } finally { window.innerWidth = wide; }
   });
   it('old addresses lead to where their settings went', async () => {

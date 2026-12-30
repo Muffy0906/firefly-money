@@ -277,10 +277,9 @@ VIEWS.settings = async (r, paint) => {
   const groups: Record<string, unknown> = { look, menu: menuCat, general, months, devices: devs, applepay: applePayHtml(ingest, cards, L.own.filter(a => isAsset(a) || isLiab(a))), currencies: cur, data, about: aboutHtml };
   const cats = SET_SECTIONS.filter(([id]) => groups[id] && String(groups[id]));
   const wide = innerWidth >= SET_WIDE, at = cats.find(c => c[0] === cat) || (wide ? cats[0] : null);
-  // The same blocks as cards, on the phone's first screen and beside the settings on a wide one
+  const nav = htmlList(cats.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`));
+  // On a phone the list comes in blocks, a card each; beside the settings on a wide screen it is one plain list, evenly spaced
   const blocks = SET_BLOCKS.map(b => cats.filter(c => b.includes(c[0]))).filter(b => b.length);
-  const nav = htmlList(blocks.map(b => html`<div class="panel set-panel">${
-    htmlList(b.map(([id, t]) => html`<a href="#/settings?s=${id}" class="${at && at[0] === id ? 'on' : ''}"${at && at[0] === id ? raw(' aria-current="page"') : ''}>${t}</a>`))}</div>`));
   const menu = htmlList(blocks.map(b => html`<div class="panel set-panel set-menu">${
     htmlList(b.map(([id, t, hint]) => html`<a class="set-row" href="#/settings?s=${id}"><span class="set-label"><span>${t}</span><span class="sub-s">${
       hint
@@ -300,7 +299,7 @@ const SET_SECTIONS: [string, string, string][] = [['look', 'Appearance', 'Theme,
   ['general', 'General', 'Language, formats, touch and keys'], ['months', 'Budgets & totals', 'Month start, warnings, what counts'], ['currencies', 'Currencies', 'Main currency, exchange rates'],
   ['applepay', 'Apple Pay', 'Add expenses as you pay'], ['devices', 'Privacy & devices', 'Hidden amounts, where you’re signed in'], ['data', 'Sync & data', 'Sync, export, webhooks, clean up'],
   ['about', 'About & feedback', 'Versions, problems, send an idea']];
-// The list comes in three blocks: how the app looks and feels, your money, and this install
+// The phone's list comes in three blocks: how the app looks and feels, your money, and this install
 const SET_BLOCKS = [['look', 'menu', 'general'], ['months', 'currencies', 'applepay'], ['devices', 'data', 'about']];
 // Categories that became part of another one, and which, so their old addresses still lead there
 const SET_MOVED: Record<string, string> = { sync: 'data', feedback: 'about' };
