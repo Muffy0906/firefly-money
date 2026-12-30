@@ -17,6 +17,9 @@
 </div>
 <div class="sub-slot">
 <p class="sub">Oct 1, 2026 – Oct 31, 2026</p>
+<button type="button" class="fx-note bad" data-onclick="App.fxInfo(this)" aria-haspopup="dialog" title="Exchange rates used">
+<span aria-hidden="true">⚠</span> EUR not converted: left out of totals<span class="fx-go" aria-hidden="true"> ›</span>
+</button>
 </div>
 </div>
 <div class="actions">
@@ -35,6 +38,7 @@
 <option value="8">Brokerage</option>
 <option value="14">Retirement Fund</option>
 <option value="9">Travel Card</option>
+<option value="180">Euro Savings</option>
 </select>
 <select data-onchange="App.reportCompare(this.value)" style="width:auto" data-fold="" aria-label="Compare with">
 <option value="" selected="">vs. usual</option>
@@ -124,14 +128,14 @@
 <div class="kpi">
 <div class="eyebrow">Earned</div>
 <a class="val num pos go-num" href="#/transactions?type=deposit&amp;start=2026-10-01&amp;end=2026-10-31" title="See this income">$5,950</a>
-<div class="sub-s">usually $7,105 a month, all deposits · <button type="button" class="link" data-onclick="App.payForm()">Count only my pay</button>
+<div class="sub-s">usually $7,135 a month, all deposits · <button type="button" class="link" data-onclick="App.payForm()">Count only my pay</button>
 </div>
 </div>
 <div class="kpi">
 <div class="eyebrow">Spent</div>
 <a class="val num go-num" href="#/transactions?type=withdrawal&amp;start=2026-10-01&amp;end=2026-10-31" title="See these expenses">$4,560</a>
 <div class="sub-s">
-<span class="ink">▲ $841 (+23%)</span> vs usual</div>
+<span class="ink">▲ $815 (+22%)</span> vs usual</div>
 </div>
 <div class="kpi">
 <div class="eyebrow">Net</div>
@@ -140,7 +144,7 @@
 </div>
 <div class="kpi">
 <div class="eyebrow">Moved between accounts</div>
-<a class="val num go-num" href="#/transactions?type=transfer&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transfers">$4,102</a>
+<a class="val num go-num" href="#/transactions?type=transfer&amp;start=2026-10-01&amp;end=2026-10-31" title="See these transfers">$4,179</a>
 </div>
 </div>
 <div class="report-top">
@@ -302,7 +306,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </circle>
 <circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s9)" stroke-dasharray="4.58 95.42" stroke-dashoffset="-75.17" style="--at:0.752" data-tip="Uncategorized · $250 · 5%" data-i="4" data-cat="Uncategorized" data-go="#/transactions?search=has_no_category%3Atrue+transaction_type%3Awithdrawal+date_after%3A2026-10-01+date_before%3A2026-10-31">
 </circle>
-<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s16)" stroke-dasharray="4.20 95.80" stroke-dashoffset="-80.65" style="--at:0.807" data-tip="Travel · $232 · 5%" data-i="5" data-cat="Travel" data-go="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">
+<circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--s15)" stroke-dasharray="4.20 95.80" stroke-dashoffset="-80.65" style="--at:0.807" data-tip="Travel · $232 · 5%" data-i="5" data-cat="Travel" data-go="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">
 </circle>
 <circle class="seg" cx="60" cy="60" r="48" pathLength="100" stroke="var(--muted)" stroke-dasharray="13.35 86.65" stroke-dashoffset="-85.75" style="--at:0.857" data-tip="Everything else · $650 · 14%" data-i="6" data-cat="Everything else">
 </circle>
@@ -393,14 +397,15 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </div>
 <div class="part-wrap">
 <div class="part" data-cat="Travel" data-go="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">
-<i style="background:var(--s16)">
+<i style="background:var(--s15)">
 </i>
 <span class="name">
 <a href="#/transactions?category=15&amp;start=2026-10-01&amp;end=2026-10-31">Travel</a>
-<span class="sub-s">$232 · new</span>
+<span class="sub-s">$232 · <span class="ink">$207 over</span>
+</span>
 </span>
 <span class="track">
-<span class="fill" style="width:10.8%;background:var(--s16)">
+<span class="fill" style="width:10.8%;background:var(--s15)">
 </span>
 </span>
 <span class="num">5%</span>
@@ -1085,8 +1090,8 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <option value="c:13">Subscriptions</option>
 <option value="c:9">Pets</option>
 <option value="c:14">Transport</option>
-<option value="c:4">Gifts</option>
 <option value="c:15">Travel</option>
+<option value="c:4">Gifts</option>
 <option value="c:20">Fees</option>
 <option value="c:8">Personal care</option>
 </optgroup>
@@ -1112,8 +1117,8 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <option value="c:13">Subscriptions</option>
 <option value="c:9">Pets</option>
 <option value="c:14">Transport</option>
-<option value="c:4">Gifts</option>
 <option value="c:15">Travel</option>
+<option value="c:4">Gifts</option>
 <option value="c:20">Fees</option>
 <option value="c:8">Personal care</option>
 </optgroup>
@@ -1345,7 +1350,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <h2>Biggest purchases</h2>
 <p class="lead">47 purchases in all</p>
 <div class="list">
-<button type="button" class="row" data-onclick="App.editTx('14458')">
+<button type="button" class="row" data-onclick="App.editTx('14465')">
 <span class="name" style="display:flex;gap:12px;align-items:center">
 <span class="av sm" style="--h:28" aria-hidden="true">MS</span>
 <span>Maple Street Apartments<br>
@@ -1355,7 +1360,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </span>
 <span class="num">$2,150.00</span>
 </button>
-<button type="button" class="row" data-onclick="App.editTx('14509')">
+<button type="button" class="row" data-onclick="App.editTx('14517')">
 <span class="name" style="display:flex;gap:12px;align-items:center">
 <span class="av sm" style="--h:227" aria-hidden="true">DC</span>
 <span>Dental Care Associates<br>
@@ -1365,17 +1370,17 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </span>
 <span class="num">$420.00</span>
 </button>
-<button type="button" class="row" data-onclick="App.editTx('14505')">
+<button type="button" class="row" data-onclick="App.editTx('14513')">
 <span class="name" style="display:flex;gap:12px;align-items:center">
 <span class="av sm" style="--h:143" aria-hidden="true">OS</span>
 <span>Airline tickets<br>
-<span class="sub-s">Oct 11 · <i class="cat-dot" style="--cat:var(--s16)" aria-hidden="true">
+<span class="sub-s">Oct 11 · <i class="cat-dot" style="--cat:var(--s15)" aria-hidden="true">
 </i>Travel</span>
 </span>
 </span>
 <span class="num">$312.40</span>
 </button>
-<button type="button" class="row" data-onclick="App.editTx('14512')">
+<button type="button" class="row" data-onclick="App.editTx('14520')">
 <span class="name" style="display:flex;gap:12px;align-items:center">
 <span class="av sm" style="--h:214" aria-hidden="true">OT</span>
 <span>Online transfer to savings<br>
@@ -1384,7 +1389,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </span>
 <span class="num">$250.00</span>
 </button>
-<button type="button" class="row" data-onclick="App.editTx('14508')">
+<button type="button" class="row" data-onclick="App.editTx('14516')">
 <span class="name" style="display:flex;gap:12px;align-items:center">
 <span class="av sm" style="--h:79" aria-hidden="true">PP</span>
 <span>Pharmacy Plus<br>
@@ -1546,7 +1551,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 <div class="ag-body">
 <div class="ag-runs" aria-hidden="true">
 </div>
-<div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: 314 of 371 days with spending; the biggest was Nov 1, 2025 at $2,351">
+<div class="ag-grid" role="img" aria-label="Spending each day, stronger colour means more spent: 315 of 371 days with spending; the biggest was Nov 1, 2025 at $2,351">
 <div class="ag-part" style="--w:26">
 <b class="ag-c pad">
 </b>
@@ -2226,7 +2231,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </b>
 <b class="ag-c l0" data-tip="Mon, Sep 14, 2026 · nothing spent">
 </b>
-<b class="ag-c l0" data-tip="Tue, Sep 15, 2026 · nothing spent">
+<b class="ag-c l3" data-tip="Tue, Sep 15, 2026 · $76.30 · 1 purchase" data-go="#/transactions?type=withdrawal&amp;start=2026-09-15&amp;end=2026-09-15">
 </b>
 <b class="ag-c l4" data-tip="Wed, Sep 16, 2026 · $136.06 · 3 purchases" data-go="#/transactions?type=withdrawal&amp;start=2026-09-16&amp;end=2026-09-16">
 </b>
@@ -2303,7 +2308,7 @@ Spent $4,560" data-go="#/transactions?start=2026-10-20&amp;end=2026-10-20">
 </div>
 </div>
 <span class="ag-habit" data-hl="wd" style="--row:0" data-tip="Busiest weekday: Sunday
-34% more than your average day
+33% more than your average day
 $10,506 in 124 purchases · 53 weeks" aria-hidden="true">
 </span>
 </div>
@@ -2330,10 +2335,10 @@ Biggest day $304 on Aug 17, 2026">
 </div>
 </div>
 <div class="sr-only">
-<p>314 of 371 days with spending; the biggest was Nov 1, 2025 at $2,351</p>
+<p>315 of 371 days with spending; the biggest was Nov 1, 2025 at $2,351</p>
 <ul aria-label="Trends">
 <li>Busiest weekday: Sunday
-34% more than your average day
+33% more than your average day
 $10,506 in 124 purchases · 53 weeks</li>
 <li>Heavier stretch · 2 weeks
 May 31, 2026 – Jun 13, 2026
@@ -2451,9 +2456,9 @@ Biggest day $304 on Aug 17, 2026</li>
 <td>
 <a tabindex="-1" href="#/transactions?type=withdrawal&amp;start=2026-09-01&amp;end=2026-09-30">September 2026</a>
 </td>
-<td class="num">24</td>
-<td class="num">42</td>
-<td class="num">$4,111</td>
+<td class="num">25</td>
+<td class="num">43</td>
+<td class="num">$4,187</td>
 </tr>
 <tr>
 <td>
@@ -2496,9 +2501,9 @@ Biggest day $304 on Aug 17, 2026</li>
 </g>
 <path class="draw" pathLength="1" d="M46.0 224.8 C63.8 224.8 81.5 224.8 99.3 224.7 C117.0 224.6 134.8 224.1 152.5 224.1 C170.3 224.1 188.1 224.4 205.8 224.4 C223.6 224.4 241.3 224.2 259.1 224.2 C276.8 224.2 294.6 224.5 312.4 224.6 C330.1 224.7 347.9 224.7 365.6 224.7 C383.4 224.7 401.2 224.7 418.9 224.7 C436.7 224.7 454.4 224.8 472.2 224.8 C489.9 224.8 507.7 224.6 525.5 224.4 C543.2 224.2 561.0 223.8 578.7 223.8 C596.5 223.8 614.2 224.1 632.0 224.2" fill="none" stroke="var(--s6)" stroke-width="2.2" stroke-linecap="round">
 </path>
-<path class="draw" pathLength="1" d="M46.0 233.4 C63.8 231.8 81.5 228.6 99.3 228.6 C117.0 228.6 134.8 232.8 152.5 232.8 C170.3 232.8 188.1 229.0 205.8 229.0 C223.6 229.0 241.3 233.1 259.1 233.1 C276.8 233.1 294.6 232.4 312.4 232.4 C330.1 232.4 347.9 234.9 365.6 234.9 C383.4 234.9 401.2 222.1 418.9 222.1 C436.7 222.1 454.4 222.1 472.2 222.2 C489.9 222.3 507.7 230.5 525.5 230.5 C543.2 230.5 561.0 230.2 578.7 230.2 C596.5 230.2 614.2 232.5 632.0 233.7" fill="none" stroke="var(--spend)" stroke-width="2.6" stroke-linecap="round">
+<path class="draw" pathLength="1" d="M46.0 233.4 C63.8 231.8 81.5 228.6 99.3 228.6 C117.0 228.6 134.8 232.8 152.5 232.8 C170.3 232.8 188.1 229.0 205.8 229.0 C223.6 229.0 241.3 233.1 259.1 233.1 C276.8 233.1 294.6 232.4 312.4 232.4 C330.1 232.4 347.9 234.9 365.6 234.9 C383.4 234.9 401.2 222.1 418.9 222.1 C436.7 222.1 454.4 222.1 472.2 222.2 C489.9 222.3 507.7 230.5 525.5 230.5 C543.2 230.5 561.0 230.2 578.7 230.2 C596.5 230.2 614.2 231.9 632.0 232.7" fill="none" stroke="var(--spend)" stroke-width="2.6" stroke-linecap="round">
 </path>
-<path class="draw" pathLength="1" d="M46.0 183.5 C63.8 179.8 81.5 173.9 99.3 172.5 C117.0 171.0 134.8 170.3 152.5 170.3 C170.3 170.3 188.1 172.0 205.8 172.5 C223.6 172.9 241.3 173.2 259.1 173.2 C276.8 173.2 294.6 116.6 312.4 116.6 C330.1 116.6 347.9 180.8 365.6 180.8 C383.4 180.8 401.2 178.9 418.9 176.5 C436.7 174.1 454.4 166.6 472.2 166.6 C489.9 166.6 507.7 169.9 525.5 169.9 C543.2 169.9 561.0 168.1 578.7 167.3 C596.5 166.4 614.2 165.6 632.0 164.8" fill="none" stroke="var(--income)" stroke-width="2.6" stroke-linecap="round">
+<path class="draw" pathLength="1" d="M46.0 183.5 C63.8 179.9 81.5 173.9 99.3 172.5 C117.0 171.1 134.8 170.4 152.5 170.4 C170.3 170.4 188.1 171.7 205.8 172.1 C223.6 172.5 241.3 172.8 259.1 172.8 C276.8 172.8 294.6 116.2 312.4 116.2 C330.1 116.2 347.9 180.4 365.6 180.4 C383.4 180.4 401.2 178.5 418.9 176.1 C436.7 173.8 454.4 166.2 472.2 166.2 C489.9 166.2 507.7 169.5 525.5 169.5 C543.2 169.5 561.0 167.7 578.7 166.9 C596.5 166.0 614.2 165.3 632.0 164.4" fill="none" stroke="var(--income)" stroke-width="2.6" stroke-linecap="round">
 </path>
 <text x="46.0" y="274" text-anchor="start">Oct ’25</text>
 <text x="152.5" y="274" text-anchor="middle">Dec</text>
@@ -2508,64 +2513,64 @@ Biggest day $304 on Aug 17, 2026</li>
 <text x="578.7" y="274" text-anchor="middle">Aug</text>
 <text x="632.0" y="274" text-anchor="end">Sep</text>
 <rect x="46.0" width="26.6" y="0" height="254" fill="transparent" data-tip="October 2025
-Income $5,782
+Income $5,777
 Fixed $2,392
 Everyday $1,691" data-go="#/transactions?start=2025-10-01&amp;end=2025-10-31">
 </rect>
 <rect x="72.6" width="53.3" y="0" height="254" fill="transparent" data-tip="November 2025
-Income $6,684
+Income $6,678
 Fixed $2,401
 Everyday $2,084" data-go="#/transactions?start=2025-11-01&amp;end=2025-11-30">
 </rect>
 <rect x="125.9" width="53.3" y="0" height="254" fill="transparent" data-tip="December 2025
-Income $6,858
+Income $6,853
 Fixed $2,448
 Everyday $1,737" data-go="#/transactions?start=2025-12-01&amp;end=2025-12-31">
 </rect>
 <rect x="179.2" width="53.3" y="0" height="254" fill="transparent" data-tip="January 2026
-Income $6,683
+Income $6,716
 Fixed $2,429
 Everyday $2,048" data-go="#/transactions?start=2026-01-01&amp;end=2026-01-31">
 </rect>
 <rect x="232.5" width="53.3" y="0" height="254" fill="transparent" data-tip="February 2026
-Income $6,627
+Income $6,660
 Fixed $2,444
 Everyday $1,712" data-go="#/transactions?start=2026-02-01&amp;end=2026-02-28">
 </rect>
 <rect x="285.7" width="53.3" y="0" height="254" fill="transparent" data-tip="March 2026
-Income $11,262
+Income $11,295
 Fixed $2,410
 Everyday $1,773" data-go="#/transactions?start=2026-03-01&amp;end=2026-03-31">
 </rect>
 <rect x="339.0" width="53.3" y="0" height="254" fill="transparent" data-tip="April 2026
-Income $6,003
+Income $6,036
 Fixed $2,399
 Everyday $1,569" data-go="#/transactions?start=2026-04-01&amp;end=2026-04-30">
 </rect>
 <rect x="392.3" width="53.3" y="0" height="254" fill="transparent" data-tip="May 2026
-Income $6,352
+Income $6,382
 Fixed $2,400
 Everyday $2,614" data-go="#/transactions?start=2026-05-01&amp;end=2026-05-31">
 </rect>
 <rect x="445.5" width="53.3" y="0" height="254" fill="transparent" data-tip="June 2026
-Income $7,167
+Income $7,198
 Fixed $2,391
 Everyday $2,606" data-go="#/transactions?start=2026-06-01&amp;end=2026-06-30">
 </rect>
 <rect x="498.8" width="53.3" y="0" height="254" fill="transparent" data-tip="July 2026
-Income $6,895
+Income $6,925
 Fixed $2,427
 Everyday $1,924" data-go="#/transactions?start=2026-07-01&amp;end=2026-07-31">
 </rect>
 <rect x="552.1" width="53.3" y="0" height="254" fill="transparent" data-tip="August 2026
-Income $7,110
+Income $7,140
 Fixed $2,473
 Everyday $1,954" data-go="#/transactions?start=2026-08-01&amp;end=2026-08-31">
 </rect>
 <rect x="605.4" width="26.6" y="0" height="254" fill="transparent" data-tip="September 2026
-Income $7,311
+Income $7,340
 Fixed $2,443
-Everyday $1,668" data-go="#/transactions?start=2026-09-01&amp;end=2026-09-30">
+Everyday $1,744" data-go="#/transactions?start=2026-09-01&amp;end=2026-09-30">
 </rect>
 </svg>
 <div class="legend">
@@ -2638,7 +2643,7 @@ Before $0" data-ctx="category:Uncategorized">
 Now $232
 Before $0" data-ctx="category:Travel">
 <span class="name">
-<i class="cat-dot" style="--cat:var(--s16)" aria-hidden="true">
+<i class="cat-dot" style="--cat:var(--s15)" aria-hidden="true">
 </i>Travel</span>
 <span class="chg-bar">
 <i class="chg-up" style="width:20.9%">
@@ -2700,20 +2705,20 @@ Before $198" data-ctx="category:Shopping">
 <svg class="barchart upbad" viewBox="0 0 320 180" role="img" aria-label="Everyday spending on each weekday against a typical day">
 <line x1="0" x2="320" y1="100.8" y2="100.8" stroke="var(--line)">
 </line>
-<g data-tip="Mon · −12%">
+<g data-tip="Mon · −13%">
 <rect x="0" y="0" width="45.714285714285715" height="180" fill="transparent">
 </rect>
-<path class="bar neg" style="--j:0;transform-origin:50% 0%" x="11.4" y="100.8" width="22.9" height="16.6" data-down="" d="M11.43 100.76h22.86v10.55a6 6 0 0 1 -6 6h-10.86a6 6 0 0 1 -6 -6z">
+<path class="bar neg" style="--j:0;transform-origin:50% 0%" x="11.4" y="100.8" width="22.9" height="17.9" data-down="" d="M11.43 100.76h22.86v11.93a6 6 0 0 1 -6 6h-10.86a6 6 0 0 1 -6 -6z">
 </path>
-<text class="bv" x="22.9" y="130.3" text-anchor="middle">−12%</text>
+<text class="bv" x="22.9" y="131.7" text-anchor="middle">−13%</text>
 <text x="22.9" y="174" text-anchor="middle">Mon</text>
 </g>
-<g data-tip="Tue · −23%">
+<g data-tip="Tue · −21%">
 <rect x="45.714285714285715" y="0" width="45.714285714285715" height="180" fill="transparent">
 </rect>
-<path class="bar neg" style="--j:1;transform-origin:50% 0%" x="57.1" y="100.8" width="22.9" height="31.7" data-down="" d="M57.14 100.76h22.86v25.72a6 6 0 0 1 -6 6h-10.86a6 6 0 0 1 -6 -6z">
+<path class="bar neg" style="--j:1;transform-origin:50% 0%" x="57.1" y="100.8" width="22.9" height="29" data-down="" d="M57.14 100.76h22.86v22.97a6 6 0 0 1 -6 6h-10.86a6 6 0 0 1 -6 -6z">
 </path>
-<text class="bv" x="68.6" y="145.5" text-anchor="middle">−23%</text>
+<text class="bv" x="68.6" y="142.7" text-anchor="middle">−21%</text>
 <text x="68.6" y="174" text-anchor="middle">Tue</text>
 </g>
 <g data-tip="Wed · −27%">
@@ -2740,12 +2745,12 @@ Before $198" data-ctx="category:Shopping">
 <text class="bv" x="205.7" y="141.3" text-anchor="middle">−20%</text>
 <text x="205.7" y="174" text-anchor="middle">Fri</text>
 </g>
-<g data-tip="Sat · +9%">
+<g data-tip="Sat · +8%">
 <rect x="228.57142857142858" y="0" width="45.714285714285715" height="180" fill="transparent">
 </rect>
-<path class="bar" style="--j:5;transform-origin:50% 100%" x="240" y="88.3" width="22.9" height="12.4" d="M240 100.76v-6.41a6 6 0 0 1 6 -6h10.86a6 6 0 0 1 6 6v6.41z">
+<path class="bar" style="--j:5;transform-origin:50% 100%" x="240" y="89.7" width="22.9" height="11" d="M240 100.76v-5.03a6 6 0 0 1 6 -6h10.86a6 6 0 0 1 6 6v5.03z">
 </path>
-<text class="bv" x="251.4" y="82.3" text-anchor="middle">+9%</text>
+<text class="bv" x="251.4" y="83.7" text-anchor="middle">+8%</text>
 <text x="251.4" y="174" text-anchor="middle">Sat</text>
 </g>
 <g data-tip="Sun · +60%">
@@ -2762,38 +2767,38 @@ Before $198" data-ctx="category:Shopping">
 <h2>Spending through the month</h2>
 <p class="lead">Against a typical day, everyday spending only</p>
 <p class="tr-verdict">
-<span class="chip warn">Days 15–21</span> Spending runs highest in the third week of the month: 10% above a typical day. Lightest: the last week of the month.</p>
+<span class="chip warn">Days 15–21</span> Spending runs highest in the third week of the month: 11% above a typical day. Lightest: the last week of the month.</p>
 <svg class="barchart upbad" viewBox="0 0 320 180" role="img" aria-label="Everyday spending in each part of the month against a typical day">
-<line x1="0" x2="320" y1="75.1" y2="75.1" stroke="var(--line)">
+<line x1="0" x2="320" y1="78.0" y2="78.0" stroke="var(--line)">
 </line>
-<g data-tip="Days 1–7 · +9%">
+<g data-tip="Days 1–7 · +8%">
 <rect x="0" y="0" width="80" height="180" fill="transparent">
 </rect>
-<path class="bar" style="--j:0;transform-origin:50% 100%" x="21" y="23.7" width="38" height="51.4" d="M21 75.14v-45.43a6 6 0 0 1 6 -6h26a6 6 0 0 1 6 6v45.43z">
+<path class="bar" style="--j:0;transform-origin:50% 100%" x="21" y="34.4" width="38" height="43.6" d="M21 78v-37.64a6 6 0 0 1 6 -6h26a6 6 0 0 1 6 6v37.64z">
 </path>
-<text class="bv" x="40.0" y="17.7" text-anchor="middle">+9%</text>
+<text class="bv" x="40.0" y="28.4" text-anchor="middle">+8%</text>
 <text x="40.0" y="174" text-anchor="middle">Days 1–7</text>
 </g>
 <g data-tip="Days 8–14 · −4%">
 <rect x="80" y="0" width="80" height="180" fill="transparent">
 </rect>
-<path class="bar neg" style="--j:1;transform-origin:50% 0%" x="101" y="75.1" width="38" height="22.9" data-down="" d="M101 75.14h38v16.86a6 6 0 0 1 -6 6h-26a6 6 0 0 1 -6 -6z">
+<path class="bar neg" style="--j:1;transform-origin:50% 0%" x="101" y="78" width="38" height="21.8" data-down="" d="M101 78h38v15.82a6 6 0 0 1 -6 6h-26a6 6 0 0 1 -6 -6z">
 </path>
-<text class="bv" x="120.0" y="111.0" text-anchor="middle">−4%</text>
+<text class="bv" x="120.0" y="112.8" text-anchor="middle">−4%</text>
 <text x="120.0" y="174" text-anchor="middle">Days 8–14</text>
 </g>
-<g data-tip="Days 15–21 · +10%">
+<g data-tip="Days 15–21 · +11%">
 <rect x="160" y="0" width="80" height="180" fill="transparent">
 </rect>
-<path class="bar" style="--j:2;transform-origin:50% 100%" x="181" y="18" width="38" height="57.1" d="M181 75.14v-51.14a6 6 0 0 1 6 -6h26a6 6 0 0 1 6 6v51.14z">
+<path class="bar" style="--j:2;transform-origin:50% 100%" x="181" y="18" width="38" height="60" d="M181 78v-54a6 6 0 0 1 6 -6h26a6 6 0 0 1 6 6v54z">
 </path>
-<text class="bv" x="200.0" y="12.0" text-anchor="middle">+10%</text>
+<text class="bv" x="200.0" y="12.0" text-anchor="middle">+11%</text>
 <text x="200.0" y="174" text-anchor="middle">Days 15–21</text>
 </g>
 <g data-tip="Day 22 on · −11%">
 <rect x="240" y="0" width="80" height="180" fill="transparent">
 </rect>
-<path class="bar neg" style="--j:3;transform-origin:50% 0%" x="261" y="75.1" width="38" height="62.9" data-down="" d="M261 75.14h38v56.86a6 6 0 0 1 -6 6h-26a6 6 0 0 1 -6 -6z">
+<path class="bar neg" style="--j:3;transform-origin:50% 0%" x="261" y="78" width="38" height="60" data-down="" d="M261 78h38v54a6 6 0 0 1 -6 6h-26a6 6 0 0 1 -6 -6z">
 </path>
 <text class="bv" x="280.0" y="151.0" text-anchor="middle">−11%</text>
 <text x="280.0" y="174" text-anchor="middle">Day 22 on</text>
@@ -3000,13 +3005,13 @@ Before $198" data-ctx="category:Shopping">
 <tr data-ctx="#/account/1">
 <td class="desc">Everyday Checking</td>
 <td class="amt hide-s">$5,376.69</td>
-<td class="amt">$4,740.69</td>
-<td class="amt neg">-$636.00</td>
+<td class="amt">$4,664.39</td>
+<td class="amt neg">-$712.30</td>
 </tr>
 <tr data-ctx="#/account/2">
 <td class="desc">High-Yield Savings</td>
-<td class="amt hide-s">$89,074.59</td>
-<td class="amt">$89,524.59</td>
+<td class="amt hide-s">$97,611.21</td>
+<td class="amt">$98,061.21</td>
 <td class="amt pos">+$450.00</td>
 </tr>
 <tr data-ctx="#/account/3">
@@ -3041,9 +3046,9 @@ Before $198" data-ctx="category:Shopping">
 </tr>
 <tr data-ctx="#/account/9">
 <td class="desc">Travel Card</td>
-<td class="amt hide-s">-$473.49</td>
+<td class="amt hide-s">-$549.79</td>
 <td class="amt">-$353.50</td>
-<td class="amt pos">+$119.99</td>
+<td class="amt pos">+$196.29</td>
 </tr>
 </tbody>
 </table>
@@ -3069,7 +3074,7 @@ Before $198" data-ctx="category:Shopping">
 </div>
 <div class="row" data-ctx="#/account/14">
 <span class="name">Retirement Fund</span>
-<span class="num">$285,000.00</span>
+<span class="num">$274,000.00</span>
 </div>
 </div>
 </details>

@@ -2,7 +2,7 @@
    app's /api/v1 calls in the browser with made-up data from mockapi.ts, so the demo needs no server at all.
    It's signed in from the start (nothing checks the session) and adds a small "Demo" badge that links to the repo.
    When built with GOATCOUNTER set, it also counts visits to each page for GoatCounter (no cookies, no personal data). */
-import { Invalid, NotFound, createMockApi } from './mockapi';
+import { EUR_RATE, Invalid, NotFound, createMockApi } from './mockapi';
 
 // The demo is the Soft theme with a fuller Overview than a fresh install's (DEMO_DASH), to show what there is. It starts over on every page load, for every
 // visitor and device: whatever was saved before (theme, layout, Customize picks, What's new, edits' leftovers) is wiped first
@@ -63,7 +63,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (u.pathname.endsWith('/api/money-problems')) return new Response(JSON.stringify({ since: (now - 3 * 86400) * 1000,      // Settings → About
     problems: [{ t: (now - 5400) * 1000, method: 'GET', path: '/api/v1/accounts', status: 502, ms: 12, why: 'Firefly: ECONNREFUSED', n: 3 }],
     slow: [{ t: (now - 900) * 1000, method: 'GET', path: '/api/v1/transactions', ms: 1840 }, { t: (now - 960) * 1000, method: 'GET', path: '/api/v1/insight/expense/category', ms: 720 }] }), { status: 200, headers: json });
-  if (/\/fx\/[ab]\//.test(u.pathname)) return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24 } }), { status: 200, headers: json });   // today's exchange rate, for the one bill in rupees
+  if (/\/fx\/[ab]\//.test(u.pathname)) return new Response(JSON.stringify({ base: 'USD', date: day(0), rates: { INR: 95.24, EUR: EUR_RATE } }), { status: 200, headers: json });   // today's exchange rates, for the euro account and the bill in rupees
   const at = u.pathname.indexOf('/api/v1/');
   if (at < 0) return realFetch(input, init);
   await new Promise(r => setTimeout(r, 60 + Math.random() * 120));   // feels like a real server

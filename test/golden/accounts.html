@@ -7,7 +7,10 @@
 </div>
 </div>
 <div class="sub-slot">
-<p class="sub">$423,830.16 total</p>
+<p class="sub">$421,290.48 total · leaves out EUR (not converted)</p>
+<button type="button" class="fx-note bad" data-onclick="App.fxInfo(this)" aria-haspopup="dialog" title="Exchange rates used">
+<span aria-hidden="true">⚠</span> EUR not converted: left out of totals<span class="fx-go" aria-hidden="true"> ›</span>
+</button>
 </div>
 </div>
 <div class="actions">
@@ -15,13 +18,13 @@
 </div>
 </div>
 <div class="tabs">
-<a href="#/accounts?tab=assets" class="on">Bank accounts <span class="neutral">5</span>
+<a href="#/accounts?tab=assets" class="on">Bank accounts <span class="neutral">6</span>
 </a>
 <a href="#/accounts?tab=cards" class="">Credit cards <span class="neutral">3</span>
 </a>
 <a href="#/accounts?tab=liabilities" class="">Loans &amp; debts <span class="neutral">5</span>
 </a>
-<a href="#/accounts?tab=expense" class="">Payees <span class="neutral">46</span>
+<a href="#/accounts?tab=expense" class="">Payees <span class="neutral">51</span>
 </a>
 <a href="#/accounts?tab=revenue" class="">Income sources <span class="neutral">11</span>
 </a>
@@ -35,14 +38,14 @@
 <span class="chip good">Well covered</span>
 </header>
 <div class="mh-big">
-<strong class="num">24 months</strong>
-<span class="sub-s">of spending covered · $101,215</span>
+<strong class="num">25 months</strong>
+<span class="sub-s">of spending covered · $109,676</span>
 </div>
 <dl class="bi-stats rw-stats">
 <div>
 <dt>Usual month<small>avg of 3</small>
 </dt>
-<dd class="num">$4,297</dd>
+<dd class="num">$4,322</dd>
 </div>
 <div>
 <dt>Cash alone lasts</dt>
@@ -50,11 +53,11 @@
 </div>
 <div>
 <dt>In cash</dt>
-<dd class="num">$4,741</dd>
+<dd class="num">$4,664</dd>
 </div>
 <div>
 <dt>In savings</dt>
-<dd class="num">$96,475</dd>
+<dd class="num">$105,011</dd>
 </div>
 </dl>
 <div class="mh-fund">
@@ -69,10 +72,10 @@
 </label>
 </div>
 <div class="track" role="img" aria-label="27% of the emergency fund goal">
-<div class="fill " style="width:27.0%">
+<div class="fill " style="width:26.8%">
 </div>
 </div>
-<div class="sub-s">$6,950 of $25,779 (Emergency Fund) · $18,829 to go</div>
+<div class="sub-s">$6,950 of $25,932 (Emergency Fund) · $18,982 to go</div>
 </div>
 </section>
 <section class="panel flush">
@@ -105,6 +108,17 @@
 <td class="hide-s neutral">Savings</td>
 <td class="amt">$6,950.00</td>
 </tr>
+<tr class="click" data-onclick="App.go('#/account/180')">
+<td class="desc">
+<span class="acct">
+<span class="av sm" style="--h:7" aria-hidden="true">ES</span>
+<a class="nm open-row" href="#/account/180" data-onclick="event.stopPropagation()">Euro Savings</a>
+</span>
+</td>
+<td class="hide-s neutral">Savings</td>
+<td class="amt">€1,958.60<span class="fx-eq fx-no" title="No exchange rate, so this is left out of totals">not converted</span>
+</td>
+</tr>
 <tr class="click" data-onclick="App.go('#/account/1')">
 <td class="desc">
 <span class="acct">
@@ -113,7 +127,7 @@
 </span>
 </td>
 <td class="hide-s neutral">Checking / default</td>
-<td class="amt">$4,740.69</td>
+<td class="amt">$4,664.39</td>
 </tr>
 <tr class="click" data-onclick="App.go('#/account/2')">
 <td class="desc">
@@ -123,7 +137,7 @@
 </span>
 </td>
 <td class="hide-s neutral">Savings</td>
-<td class="amt">$89,524.59</td>
+<td class="amt">$98,061.21</td>
 </tr>
 <tr class="click" data-onclick="App.go('#/account/14')">
 <td class="desc">
@@ -133,7 +147,7 @@
 </span>
 </td>
 <td class="hide-s neutral">Savings</td>
-<td class="amt">$285,000.00</td>
+<td class="amt">$274,000.00</td>
 </tr>
 </tbody>
 </table>
