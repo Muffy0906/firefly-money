@@ -3702,6 +3702,11 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 .suggest button { display: block; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .suggest button[aria-selected="true"] { background: var(--faint); }
 @media (hover: hover) { .suggest button:hover { background: var(--faint); } }
+/* Their scrollbars: a slim thumb, clear of the rounded corners, with no track or arrows */
+.suggest::-webkit-scrollbar, .dsugg::-webkit-scrollbar, .pk-list::-webkit-scrollbar { width: 12px; }
+.suggest::-webkit-scrollbar-thumb, .dsugg::-webkit-scrollbar-thumb, .pk-list::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
+.suggest::-webkit-scrollbar-track, .dsugg::-webkit-scrollbar-track, .pk-list::-webkit-scrollbar-track { margin-block: 8px; background: none; }
+@supports not selector(::-webkit-scrollbar) { .suggest, .dsugg, .pk-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; } }
 @supports (appearance: base-select) {
   select, select::picker(select) { appearance: base-select; }
   select { align-items: center; justify-content: space-between; gap: 8px; min-height: 0; line-height: inherit; cursor: pointer; }
@@ -3714,6 +3719,9 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
   select option::checkmark { order: 1; color: var(--accent); }
   html[data-theme] select option:is(:hover, :focus), select option:is(:hover, :focus) { background: var(--faint); }
   select optgroup { color: var(--muted); font-size: var(--fs-xs); }
+  select::picker(select)::-webkit-scrollbar { width: 12px; }
+  select::picker(select)::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
+  select::picker(select)::-webkit-scrollbar-track { margin-block: 8px; background: none; }
 }
 
 /* Again: the last few expenses as one-tap chips under the quick-add line */
