@@ -40,3 +40,5 @@ export function bizDay(y: number, m: number, day: number) {            // that d
 export function monthsFrom(from: string, to: string) { const out: [number, number][] = []; let d = parseIso(from); d.setDate(1); const end = parseIso(to); while (d <= end) { out.push([d.getFullYear(), d.getMonth()]); d.setMonth(d.getMonth() + 1); } return out; }
 // Budgets at or past this share of their amount get a warning (Settings → Budgets & totals)
 export const budgetAlert = () => { const v = +LS.get('budgetAlert', 85); return v >= 10 && v <= 100 ? v : 85; };
+// Compares version numbers like 3.0.2: below 0 when a is the older one
+export const cmpVer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };

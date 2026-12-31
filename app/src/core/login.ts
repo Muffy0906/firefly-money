@@ -16,7 +16,9 @@ function firstPage() {
 }
 function showApp() {
   S.lastRefresh = S.lastRefresh || Date.now(); el('login').hidden = true; el('app').hidden = false; el('fab').hidden = false; firstPage();
-  if (App.syncPrefs) App.syncPrefs(); if (App.whatsNew) App.whatsNew(); if (App.startedInit) App.startedInit(); openAddShortcut();
+  // What's new waits a moment for the settings: it may have been seen on another device
+  void Promise.race([App.syncPrefs?.(), new Promise(r => setTimeout(r, 3000))]).then(() => { if (S.signedIn && App.whatsNew) App.whatsNew(); });
+  if (App.startedInit) App.startedInit(); openAddShortcut();
   if (App.reopenKept) void App.reopenKept().catch(() => {}); void aboutServer();
 }
 // What the server tells only someone signed in: where Firefly is, for "Open Firefly III" in the menu, and whether the password is a short one (Settings → Privacy & devices)

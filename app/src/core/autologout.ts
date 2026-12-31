@@ -2,7 +2,7 @@ import { showLogin, signOut } from './auth';
 import { App, el } from './base';
 import { LS } from './helpers';
 
-/* Signing out by itself after a while without input (Settings → Privacy & devices). Off unless chosen, and per device.
+/* Signing out by itself after a while without input (Settings → Privacy & devices). Off unless chosen, and per device unless ticked under What syncs.
    The time of the last input is kept in storage, so it counts across tabs and while the app is closed. */
 export const AUTO_OUT: [number, string][] = [[0, 'Never'], [5, 'After 5 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes'], [60, 'After 1 hour'], [240, 'After 4 hours']];
 export const AUTO_OUT_MSG = 'Signed out because the app wasn’t used for a while.';

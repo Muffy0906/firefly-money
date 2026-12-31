@@ -4,7 +4,9 @@ import { App, S } from '../app/src/core/base';
 import { NAV_GROUPS } from '../app/src/core/dom';
 import { parseHash } from '../app/src/core/router';
 import { rememberedSignIn, signIn, signOut, withAuth } from '../app/src/core/auth';
-import { AuthError } from '../app/src/core/api';
+import { LS } from '../app/src/core/helpers';
+import { readFileSync } from 'node:fs';
+import { AuthError, CACHE, api } from '../app/src/core/api';
 import { $, LSget, confirm, drawer, fail, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes } from './support/app';
 
 vi.setConfig({ testTimeout: 30000 });      // a busy computer is slower, not broken
@@ -53,6 +55,60 @@ describe('settings', () => {
     App.setTheme('light'); App.tryTheme('dark'); expect(look().dataset.theme).toBe('dark'); expect(localStorage.getItem('moneyTheme')).toBe('light'); expect($('themeDock')).toBeTruthy(); expect(look().classList).toContain('theme-edit');
     App.cancelTheme(); expect(look().dataset.theme).toBe('light'); await until(() => !$('themeDock'), 'switcher gone'); expect(look().classList).not.toContain('theme-edit');
     App.tryTheme('dark'); App.saveTheme(); expect(localStorage.getItem('moneyTheme')).toBe('dark');
+  });
+  it('syncs what is ticked, and leaves the saved copy of the rest alone', async () => {
+    const PREF = '/preferences/money_settings', stored = async () => { const r = await api<{ data: { attributes: { data: string } } }>(PREF, { fresh: true }); return JSON.parse(r.data.attributes.data) as { t: number, keys: Record<string, unknown> }; };
+    const tick = (id: string) => view().querySelector<HTMLInputElement>('input[data-sync="' + id + '"]')!.checked;
+    App.setTheme('dark'); await open('settings?s=data'); expect([tick('theme'), tick('lang')]).toEqual([false, true]);
+    await App.syncNow(); expect((await stored()).keys.moneyTheme).toBeUndefined();
+    await App.pickSync('theme', true); expect((await stored()).keys).toMatchObject({ moneyTheme: 'dark', syncPick: { theme: true } });
+    await App.pickSync('size', true); expect((await stored()).keys).toMatchObject({ textSize: 'm', compact: false });      // never set here: what it stands for
+    await App.pickSync('theme', false); App.setTheme('light'); await App.syncNow(); expect((await stored()).keys.moneyTheme).toBe('dark');
+    await App.pickAll(true); expect([tick('theme'), tick('out'), tick('focus')]).toEqual([true, true, true]); expect((await stored()).keys).toMatchObject({ moneyTheme: 'light', autoOut: 0, focus: false, syncPick: { out: true } });
+    await App.pickAll(false); expect([tick('theme'), tick('out'), tick('lang')]).toEqual([false, false, true]);
+  });
+  it('puts what another device saved in place, and saves nothing when nothing changed', async () => {
+    const PREF = '/preferences/money_settings', puts = () => sent.filter(x => x.method !== 'GET' && (x.path === PREF || x.body?.name === 'money_settings')).length;
+    App.setTheme('light'); await open('settings?s=data'); await App.pickSync('theme', true);
+    const save = (t: number, more: Record<string, unknown>) => api(PREF, { method: 'PUT', body: { data: JSON.stringify({ t, by: 'Phone', keys: { syncPick: { theme: true, size: true, privacy: true, out: true }, ...more } }) } });
+    await save(Date.now() + 5000, { moneyTheme: 'nord', compact: true, privacy: true, autoOut: 15 });
+    const n = puts(); await App.syncPrefs(); expect(look().dataset.theme).toBe('nord'); expect(localStorage.getItem('moneyTheme')).toBe('nord');
+    expect([look().classList.contains('compact'), look().classList.contains('privacy')]).toEqual([true, true]);
+    expect(LSget('autoOut')).toBe(15); expect(Date.now() - LSget('activeAt')).toBeLessThan(5000); expect($('login').hidden).toBe(true);      // starts counting now
+    await App.syncPrefs(); expect(puts() - n).toBeLessThanOrEqual(1);
+    look().classList.remove('compact', 'privacy');
+  });
+  it('sends a background photo to Money’s server, and fetches the one picked on another device', async () => {
+    let kept = 'AAAA', id = 'one', fails = false; const calls: string[] = [], pic = (b: string) => 'data:image/jpeg;base64,' + b;
+    on(/ \/api\/money-photo$/, x => {
+      calls.push(x.method); if (fails) return fail(507);
+      return x.method === 'PUT' ? { id } : x.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response(Uint8Array.from(atob(kept), c => c.charCodeAt(0)), { status: 200, headers: { 'Content-Type': 'image/jpeg', 'X-Photo': id } });
+    });
+    await open('settings?s=data'); LS.set('bgPhoto', pic('BBBB')); await App.syncNow(); expect(calls).toEqual([]);      // not ticked
+    await App.pickSync('photo', true); expect(calls).toEqual(['PUT']); expect([LSget('bgPhotoId'), LSget('photoNew')]).toEqual(['one', false]);
+    const stored = async () => JSON.parse((await api<{ data: { attributes: { data: string } } }>('/preferences/money_settings', { fresh: true })).data.attributes.data).keys;
+    expect((await stored()).bgPhotoId).toBe('one'); expect(JSON.stringify(await stored())).not.toContain('BBBB');
+    id = 'two'; kept = 'CCCC'; await api('/preferences/money_settings', { method: 'PUT', body: { data: JSON.stringify({ t: Date.now() + 5000, keys: { ...await stored(), bgPhotoId: 'two' } }) } });
+    await App.syncPrefs(); await App.syncPrefs(); expect(calls).toEqual(['PUT', 'GET']); expect(LSget('bgPhoto')).toBe(pic('CCCC'));
+    fails = true; LS.set('bgPhoto', pic('DDDD')); LS.set('budgetAlert', 70); await App.syncNow(); expect(S.syncError).toContain('background photo'); expect((await stored()).budgetAlert).toBe(70);      // the rest still syncs
+    fails = false; id = 'three'; await App.syncNow(); expect([S.syncError, (await stored()).bgPhotoId]).toEqual(['', 'three']);
+    await App.pickSync('photo', false); expect(calls.at(-1)).toBe('DELETE'); expect(LSget('bgPhoto')).toBe(pic('DDDD'));
+  });
+  it('takes the photo another device ticked, also after picking one of its own while it wasn’t', async () => {
+    const calls: string[] = [], pic = (b: string) => 'data:image/jpeg;base64,' + b;
+    on(/ \/api\/money-photo$/, x => { calls.push(x.method); return x.method === 'PUT' ? { id: 'mine' } : new Response(Uint8Array.from(atob('CCCC'), c => c.charCodeAt(0)), { status: 200, headers: { 'X-Photo': 'theirs' } }); });
+    await open('settings?s=data'); LS.set('bgPhoto', pic('BBBB')); await App.syncNow();
+    await api('/preferences/money_settings', { method: 'PUT', body: { data: JSON.stringify({ t: Date.now() + 5000, keys: { syncPick: { photo: true }, bgPhotoId: 'theirs' } }) } });
+    await App.syncPrefs(); expect(calls).toEqual(['GET']); expect([LSget('bgPhoto'), LSget('photoGot')]).toEqual([pic('CCCC'), 'theirs']);
+  });
+  it('counts afresh when another device leaves out closed accounts', async () => {
+    await open('settings?s=data'); await App.syncNow(); await api('/transactions', { params: { start: '2026-09-01', end: '2026-09-30' } }); const kept = () => [...CACHE.keys()].some(k => k.includes('2026-09-01'));
+    expect(kept()).toBe(true); await api('/preferences/money_settings', { method: 'PUT', keepCache: true, body: { data: JSON.stringify({ t: Date.now() + 5000, keys: { hideInactive: true } }) } });
+    await App.syncPrefs(); expect(LSget('hideInactive')).toBe(true); expect(kept()).toBe(false);
+  });
+  it('opens What syncs from the search', async () => {
+    const at = readFileSync('app/src/features/palette.ts', 'utf8').match(/\['What syncs', '[^']*', '([^']+)'\]/)![1];
+    await open('settings?s=data'); expect(view().querySelector('details[data-k="' + at + '"]')).not.toBeNull();
   });
   it('copies a look and pastes it back', async () => {
     let clip = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { clip = t; } } });

@@ -71,7 +71,7 @@ addEventListener('pageshow', () => snapPrivacy(document.visibilityState === 'hid
 addEventListener('blur', () => { if (matchMedia('(hover: none)').matches) snapPrivacy(true); });
 addEventListener('focus', () => snapPrivacy(false));
 function togglePrivacyBg(on: boolean) { LS.set('privacyBg', !!on); buzz(8); toast(on ? 'Amounts hide when you leave the app' : 'Amounts stay as they are when you leave'); }
-// Fold the sidebar down to its icons for more room, or open it again. Kept per device: a laptop and a big screen differ.
+// Fold the sidebar down to its icons for more room, or open it again. Kept per device unless ticked under What syncs: a laptop and a big screen differ.
 // Focus mode starts with it folded and keeps its own choice, so the usual layout's sidebar is as you left it when you go back.
 const sideKey = () => focusOn() ? 'focusSide' : 'sideMini';
 const sideMini = () => !!LS.get(sideKey(), focusOn());
@@ -119,6 +119,8 @@ applyPrefs();
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
+  drawPrefs: applyPrefs,
+  foldSide: () => foldSide(),
   togglePrivacy,
   togglePrivacyBg,
   toggleSide,

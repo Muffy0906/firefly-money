@@ -37,6 +37,7 @@ function patchAttrs(a: Element, b: Element) {
     if (a.getAttribute(n) === v) continue;
     if (n === 'class') { const keep = KEEP_CLASS.filter(c => a.classList.contains(c)); a.setAttribute('class', (v + ' ' + keep.join(' ')).trim()); continue; }
     if (n === 'open' && a.tagName === 'DETAILS') continue;
+    if (isField(a) && (n === 'value' || n === 'checked')) continue;      // patchField compares with what it was first
     a.setAttribute(n, v);
   }
   for (const [k, v] of own) (a as HTMLElement).style.setProperty(k, v);

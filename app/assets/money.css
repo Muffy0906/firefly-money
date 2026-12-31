@@ -353,6 +353,13 @@
   .set-visits { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 8px 0 0; font-size: var(--fs-sm); }
   .set-visits dd { margin: 0; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .set-body > p.sub-s { line-height: 1.45; }
+  /* What syncs: ticks under small headings, two across where there is room */
+  .sync-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0 24px; margin-top: 16px; }
+  .sync-all { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .sync-of { grid-column: 1 / -1; font-size: var(--fs-xs); font-weight: 500; color: var(--muted); }
+  .sync-pick label.check { align-items: flex-start; gap: 12px; min-height: 44px; margin: 0; padding: 12px 0; line-height: 1.4; cursor: pointer; }
+  .sync-pick label.check input { margin-top: 1px; }
+  .sync-pick label.check .sub-s { display: block; }
   /* Customize: colour wells and sliders in the Appearance group */
   .set-ctl input[type=color] { -webkit-appearance: none; appearance: none; width: 44px; height: 30px; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-md); background: none; cursor: pointer; }
   .set-ctl input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }

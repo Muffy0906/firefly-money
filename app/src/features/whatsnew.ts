@@ -1,6 +1,6 @@
 import { type Html, html, htmlList } from '../core/html';
 import { App, S, el } from '../core/base';
-import { LS } from '../core/helpers';
+import { LS, cmpVer } from '../core/helpers';
 import { buzz } from '../core/haptics';
 import { closeDialog } from '../core/motion';
 import { focusOn } from '../core/router';
@@ -153,7 +153,6 @@ const NOTES: Record<string, Notes> = {
     ['phone', 'Smoother on iPhone', 'No more stutter, and the tab bar and title tuck away while you scroll.'],
   ] },
 };
-const cmpVer = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
 // The version this build is: from the stamp when it has one, otherwise the newest release with notes
 export function appVersion(stamp: string) {
   const m = /^v?(\d+\.\d+\.\d+)\b/.exec(stamp.trim());
@@ -164,13 +163,15 @@ const svg = (k: string) => html`<svg viewBox="0 0 24 24" fill="none" stroke="cur
 
 // Whether this device used Money before this page load: boot.ts looks at localStorage before anything writes to it
 function returning() { return !!window.MONEY_RETURNING || !!S.bootStale; }
+// Never back to an older one: another device may be ahead, and what was seen there counts here (sync.ts)
+const sawVersion = (ver: string) => { const seen: string = LS.get('seenVersion', ''); if (!seen || !(cmpVer(seen, ver) > 0)) LS.set('seenVersion', ver); };
 // Called once the app is on screen (showApp). Settings → About opens it again with force.
 function whatsNew(force?: boolean) {
   const ver = appVersion(stamp()), seen: string = LS.get('seenVersion', '');
   if (!force) {
-    if (seen === ver) return;
+    if (seen && cmpVer(seen, ver) >= 0) return;
     if (window.MONEY_NO_WHATSNEW) return;
-    if (window.MONEY_DEMO || !returning()) { LS.set('seenVersion', ver); return; }
+    if (window.MONEY_DEMO || !returning()) { sawVersion(ver); return; }
     LS.set('newsFrom', seen);
   }
   // Every release with notes after `since`, newest first. With nothing to go by, only the last one that would pop up.
@@ -179,11 +180,12 @@ function whatsNew(force?: boolean) {
   const since = from && cmpVer(from, ver) < 0 ? from : '';
   const list = since ? known.filter(v => cmpVer(v, since) > 0)
     : force ? known.slice(0, 1) : known.slice(0, known.findIndex(v => !NOTES[v].quiet) + 1);
-  if (!force && NOTES[ver] && list.every(v => NOTES[v].quiet)) { LS.set('seenVersion', ver); return; }
+  if (!force && NOTES[ver] && list.every(v => NOTES[v].quiet)) { sawVersion(ver); return; }
   // Let the page draw first, and don't cover a form or a confirm box that's already open
   setTimeout(() => {
     const d = el<HTMLDialogElement>('whatsNew');
     if (!d || d.open) return;
+    const now: string = LS.get('seenVersion', ''); if (!force && now && cmpVer(now, ver) >= 0) return;      // seen on another device, which this one just heard
     if (!force && (el('drawer').classList.contains('open') || el<HTMLDialogElement>('confirm').open || document.hidden)) return;
     const all = list.map(v => [v, NOTES[v]] as const), big = all.find(([, n]) => 'show' in n)?.[1];
     const show = big && 'show' in big ? big.show : null, name = html`What’s new in Money ${ver}`, many = all.length > 1;
@@ -200,7 +202,7 @@ ${only ? html`<ul class="wn-list">${rows}</ul>` : ''}`;
     d.innerHTML = String(html`${body}
 <div class="btns"><a class="btn" href="https://github.com/Muffy0906/firefly-money/releases${many ? '' : `/tag/v${ver}`}" target="_blank" rel="noopener">All the changes</a><button type="button" class="btn${show ? '' : ' primary'} wn-done" data-onclick="App.whatsNewClose()">Got it</button></div>`);
     d.setAttribute('aria-labelledby', 'wnTitle');
-    d.onclose = () => LS.set('seenVersion', ver);
+    d.onclose = () => sawVersion(ver);
     d.oncancel = e => { e.preventDefault(); whatsNewClose(); };
     d.onclick = e => { if (e.target === d) whatsNewClose(); };   // a tap on the backdrop
     d.showModal();
