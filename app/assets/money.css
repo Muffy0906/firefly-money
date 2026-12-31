@@ -3704,7 +3704,7 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 @media (hover: hover) { .suggest button:hover { background: var(--faint); } }
 /* Their scrollbars: a slim thumb, clear of the rounded corners, with no track or arrows */
 .suggest::-webkit-scrollbar, .dsugg::-webkit-scrollbar, .pk-list::-webkit-scrollbar { width: 12px; }
-.suggest::-webkit-scrollbar-thumb, .dsugg::-webkit-scrollbar-thumb, .pk-list::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
+.suggest::-webkit-scrollbar-thumb, .dsugg::-webkit-scrollbar-thumb, .pk-list::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: var(--r-pill); background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
 .suggest::-webkit-scrollbar-track, .dsugg::-webkit-scrollbar-track, .pk-list::-webkit-scrollbar-track { margin-block: 8px; background: none; }
 @supports not selector(::-webkit-scrollbar) { .suggest, .dsugg, .pk-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; } }
 @supports (appearance: base-select) {
@@ -3720,7 +3720,7 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
   html[data-theme] select option:is(:hover, :focus), select option:is(:hover, :focus) { background: var(--faint); }
   select optgroup { color: var(--muted); font-size: var(--fs-xs); }
   select::picker(select)::-webkit-scrollbar { width: 12px; }
-  select::picker(select)::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
+  select::picker(select)::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: var(--r-pill); background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
   select::picker(select)::-webkit-scrollbar-track { margin-block: 8px; background: none; }
 }
 
@@ -3737,12 +3737,12 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     html.side-right .side-tg svg { transform: scaleX(-1); }
     html.side-right.side-mini .side-tg svg { transform: none; }
     html.side-right .fab { right: 252px; }
-    /* Top and bottom: one slim bar the full width, groups split by a hairline, icons only for what doesn't fit */
+    /* Top and bottom: one slim bar floating clear of the edges, like the side card, groups split by a hairline, icons only for what doesn't fit */
     html.side-top .app, html.side-bottom .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     html.side-bottom .app { grid-template-rows: 1fr auto; }
-    html.side-top .side, html.side-bottom .side { height: auto; margin: 0; padding: 0 20px; min-height: 56px; flex-direction: row; align-items: center; gap: 4px; overflow: visible; z-index: 20; border-radius: 0; border-left: 0; border-right: 0; box-shadow: none; }
-    html.side-top .side { top: 0; border-top: 0; border-bottom: 1px solid var(--line); }
-    html.side-bottom .side { order: 2; top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+    html.side-top .side, html.side-bottom .side { height: auto; margin: 16px 16px 0; padding: 0 20px; min-height: 56px; flex-direction: row; align-items: center; gap: 4px; overflow: visible; z-index: 20; border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow); }
+    html.side-top .side { top: 16px; }
+    html.side-bottom .side { order: 2; top: auto; bottom: 16px; margin: 0 16px 16px; }
     html.side-top .side, html.side-bottom .side { background: var(--bg); }
     html[data-theme="glass"].side-top .side, html[data-theme="glass"].side-bottom .side { background: rgba(10, 8, 22, .6); }
     html:is([data-theme="frosted"], [data-theme="spatial"], [data-theme="matte"], [data-theme="polar"], [data-theme="interstellar"]):is(.side-top, .side-bottom) .side { background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
@@ -3760,10 +3760,10 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     html:is(.side-top, .side-bottom) .toggles { display: flex; margin: 0; gap: 2px; }
     html:is(.side-top, .side-bottom) .side .foot .toggles :is(button, a) { width: 36px; height: 36px; padding: 0; display: grid !important; place-items: center; }
     /* Room for the labels only where there is room: below this, just the page you are on keeps its name */
-    html.side-bottom .fab { bottom: 80px; }
+    html.side-bottom .fab { bottom: 96px; }
     /* what floats at the bottom of the page stands above the menu there */
-    html.side-bottom :is(.toast, .undo, .ld, .ff-alert) { bottom: 84px; }
-    html.side-bottom .undo.over { bottom: 152px; }
+    html.side-bottom :is(.toast, .undo, .ld, .ff-alert) { bottom: 100px; }
+    html.side-bottom .undo.over { bottom: 168px; }
   }
   @media (min-width: 901px) and (max-width: 1599px) {
     html:is(.side-top, .side-bottom) .side #nav a:not(.on) > span { display: none; }
