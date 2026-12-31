@@ -2,9 +2,30 @@ import { App, type Feed, S, el, money } from '../core/base';
 import { closeDrawer } from '../core/dom';
 import { type Group, type TxRowsOpts, signed, txRows } from '../core/feed';
 import { buzz } from '../core/haptics';
+import { ownScroll } from '../core/pagescroll';
 import { refreshAll } from '../core/router';
 import { selAll } from './bulk';
 import { bindSwipe } from './phone';
+
+/* ---------- No swipe back from the left edge (iPhone, iPad) ---------- */
+// iOS goes back when a finger slides in from the left edge, unless the page takes the touch as it starts. That also
+// takes the browser's click, so a tap there is clicked here. (Android's back swipe belongs to the system.)
+const EDGE = 20;
+(function noEdgeSwipe() {
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return;
+  let tap: { x: number, y: number, t: number } | null = null;
+  addEventListener('touchstart', e => {
+    const p = e.touches[0]; tap = null;
+    if (e.touches.length > 1 || p.clientX > EDGE || !e.cancelable || (e.target as Element).closest('input, select, textarea')) return;
+    e.preventDefault(); tap = { x: p.clientX, y: p.clientY, t: Date.now() };
+  }, { capture: true, passive: false });
+  addEventListener('touchend', e => {
+    const from = tap, p = e.changedTouches[0]; tap = null;
+    if (!from || e.defaultPrevented || Math.hypot(p.clientX - from.x, p.clientY - from.y) > 10 || Date.now() - from.t > 600) return;
+    e.target!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: p.clientX, clientY: p.clientY }));
+  });
+  addEventListener('touchcancel', () => { tap = null; });
+})();
 
 /* ---------- Pull to refresh (phones) ---------- */
 (function pullToRefresh() {
@@ -14,7 +35,8 @@ import { bindSwipe } from './phone';
   // Drags that belong to something else: panning or pinching the map, moving or resizing a tile, Year in Money.
   const own = '.leaflet-container, #dash .grip, .rsz, .story';
   const reset = () => { y0 = null; ind.classList.remove('armed'); ind.style.transform = ''; ind.style.opacity = ''; };
-  addEventListener('touchstart', e => { y0 = blocked() || e.touches.length > 1 || (e.target as HTMLElement).closest(own) ? null : e.touches[0].clientY; d = 0; }, { passive: true });
+  addEventListener('touchstart', e => { const t = e.target as HTMLElement;
+    y0 = blocked() || e.touches.length > 1 || t.closest(own) || ownScroll(t) ? null : e.touches[0].clientY; d = 0; }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     if (e.touches.length > 1) { reset(); return; }

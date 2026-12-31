@@ -28,6 +28,16 @@ document.addEventListener('scroll', e => {
   window.dispatchEvent(new Event('scroll'));
 }, { capture: true, passive: true });
 
+/* A drag that starts in a list of its own (an open drop down, the suggestions, a scrolling box) is that list's to
+   scroll, not the page's: pulling down there must not refresh. */
+export function ownScroll(t: Element): boolean {
+  if (t.closest('select, [popover], dialog')) return true;
+  for (let n: Element | null = t; n && !n.matches('#view > .pg, body, html'); n = n.parentElement) {
+    if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true;
+  }
+  return false;
+}
+
 /* A page's markup goes into #view as [title row, .pg]: everything after the title row scrolls. */
 export function paged(f: DocumentFragment): DocumentFragment {
   const head = f.firstElementChild && f.firstElementChild.classList.contains('head') ? f.firstElementChild : null;

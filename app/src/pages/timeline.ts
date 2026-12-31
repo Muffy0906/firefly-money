@@ -1,13 +1,12 @@
 import { type Html, html, htmlList } from '../core/html';
-import { api } from '../core/api';
-import { ALL_START, rowSum, App, arr, fmtD, money0, monthRange, nowMonth, S, shortMoney, sumDiff, todayIso } from '../core/base';
+import { rowSum, App, arr, fmtD, money0, monthRange, nowMonth, S, shortMoney, sumDiff, todayIso } from '../core/base';
 import { head } from '../core/dom';
 import { type Account, isAsset, isLiab, lists } from '../core/lists';
 import { VIEWS, parseHash } from '../core/router';
 import { catDot } from '../core/feed';
 import { catColors } from '../features/catcolors';
 import { insight, refundsIn } from '../features/refunds';
-import { type NetWorthPoint, netWorthOn } from '../features/networth';
+import { type NetWorthPoint, netWorthOn, oldestTxDay } from '../features/networth';
 
 /* ================= Timeline =================
    Your money as a story, one month at a time down a line: the newest month on top, and older ones load as you
@@ -99,18 +98,11 @@ function endCap(n: number) {
   const note = startAcc ? html`Where it starts: <strong>${startAcc.name}</strong> opened in ${when(floor)}.` : floor ? html`Where it starts: your first transaction, in ${when(floor)}.` : 'That’s as far back as your history goes.';
   return html`<li class="tl-end" style="--col:${n + 1}"><span class="tl-dot" aria-hidden="true"></span><p>${note}</p></li>`;
 }
-// The day of the oldest transaction: Firefly lists newest first, so it's the last one on the last page
-async function oldestTx() {
-  const q = { start: ALL_START, end: todayIso(), limit: 1 }, one = await api('/transactions', { params: { ...q, page: 1 } });
-  const pages = (one && one.meta && one.meta.pagination && one.meta.pagination.total_pages) || 1;
-  const last = pages > 1 ? await api('/transactions', { params: { ...q, page: pages } }) : one, g = arr(last)[0];
-  return g ? String(g.attributes.transactions![0].date).slice(0, 10) : '';
-}
 const firstAccount = (accts: Account[]) => accts.filter(a => (isAsset(a) || isLiab(a)) && a.openingDate).sort((a, b) => a.openingDate.localeCompare(b.openingDate))[0];
 
 // The newest n months, and whether that is as far back as the history goes
 export async function timelineMonths(n: number) {
-  const [L, tx] = await Promise.all([lists(), oldestTx().catch(() => ''), catColors()]), first = firstAccount(L.accounts);
+  const [L, tx] = await Promise.all([lists(), oldestTxDay().catch(() => ''), catColors()]), first = firstAccount(L.accounts);
   // History starts at the first account opened or the first transaction, whichever is earlier. With neither, it goes
   // back up to 20 years, stopping after a year of nothing.
   const opened = first ? first.openingDate.slice(0, 10) : '';

@@ -84,7 +84,7 @@ document.addEventListener('click', e => {
 let firstBad: HTMLElement | null = null;
 document.addEventListener('invalid', e => {
   const f = e.target;
-  if (!(f instanceof HTMLInputElement || f instanceof HTMLSelectElement || f instanceof HTMLTextAreaElement) || !f.closest('#drawer')) return;
+  if (!(f instanceof HTMLInputElement || f instanceof HTMLSelectElement || f instanceof HTMLTextAreaElement) ) return;
   e.preventDefault();
   const label = f.closest('label') || f.parentElement; if (!label) return;
   let m = label.querySelector<HTMLElement>(':scope > .field-err');

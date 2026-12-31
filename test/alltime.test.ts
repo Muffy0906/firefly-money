@@ -19,7 +19,7 @@ describe('All time', () => {
     const dirs = ['app/src/core', 'app/src/pages', 'app/src/features'];
     for (const d of dirs) for (const f of readdirSync(d).filter(f => f.endsWith('.ts'))) {
       const src = readFileSync(d + '/' + f, 'utf8');
-      expect(src.match(/['"]19(69|70)-\d\d-\d\d['"]/g) || [], d + '/' + f).toEqual([]);
+      expect(src.match(/['"]19(0\d|[1-6]\d|69|70)-\d\d-\d\d['"]/g) || [], d + '/' + f).toEqual([]);
     }
   });
 });

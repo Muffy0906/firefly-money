@@ -453,6 +453,26 @@
   .tbl .act { text-align: right; white-space: nowrap; width: 1%; }
   .tbl input.inline { width: 120px; padding: 8px 12px; text-align: right; }
   .tbl .sel { width: 36px; padding-right: 0; line-height: 0; }
+  /* What the browser draws itself takes the theme too: ticks, sliders, the file button, a search box's cross, selected text */
+  input, progress, meter { accent-color: var(--accent); }
+  input[type=checkbox]:not([role=switch]) { -webkit-appearance: none; appearance: none; display: inline-grid; place-content: center; flex: none; width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--muted); border-radius: var(--r-xs); background: var(--panel); cursor: pointer; }
+  input[type=checkbox]:not([role=switch]):checked { background: var(--accent); border-color: var(--accent); }
+  input[type=checkbox]:not([role=switch]):checked::after { content: ""; width: 8px; height: 4px; border: 2px solid var(--on-accent); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+  input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; width: 12px; height: 12px; background: var(--muted); cursor: pointer;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 2l8 8M10 2l-8 8' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+  ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  input::-webkit-datetime-edit-hour-field:focus, input::-webkit-datetime-edit-minute-field:focus, input::-webkit-datetime-edit-ampm-field:focus, input::-webkit-datetime-edit-day-field:focus,
+  input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; }
+  /* The time picker sits where the calendar does */
+  .calpop.timepop { width: auto; display: flex; gap: 4px; padding: 8px; }
+  .calpop.timepop[hidden] { display: none; }
+  .timepop .tcol { max-height: 232px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .timepop .tcol button { display: block; width: 56px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .timepop .tcol button:hover { background: var(--faint); }
+  .timepop .tcol button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
   .tbl .sel input { vertical-align: middle; width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
   .bulkbar { position: sticky; top: calc(10px + env(safe-area-inset-top, 0px)); z-index: 6; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--accent);
     border-radius: var(--r-lg); padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
@@ -3527,6 +3547,7 @@ html dialog.ghost .btn.primary.danger, html #confirm .btn.primary.danger { backg
 .head .sub-slot .sub-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .head .sub-slot .fx-note { margin: 0 0 0 -8px; min-height: 0; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
 .head .sub-slot .sub + .fx-note { margin-left: 0; }
+.head .sub-slot:has(> .sub + .fx-note) { align-items: baseline; }     /* the smaller note's text sits on the subtitle's line, not centred beside it */
 @media (min-width: 901px) { #view > .head > .actions { align-self: flex-start; min-height: 34px; } }
 
 /* Phones: the rate note drops "Totals in USD ·" and is never cut short (the subtitle gives way instead), and the line under
@@ -3694,6 +3715,35 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 .dsugg button { display: block; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .dsugg button[aria-selected="true"] { background: var(--faint); }
 @media (hover: hover) { .dsugg button:hover { background: var(--faint); } }
+/* Drop down lists in the theme's colours: what a select opens (where the browser lets a page draw it; elsewhere it follows
+   light or dark), and the suggestions under a text box (features/suggest.ts) */
+.suggest, select::picker(select) { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px; background: linear-gradient(var(--panel), var(--panel)) var(--bg); color: var(--text); box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
+.suggest { position: fixed; inset: auto; margin: 0; box-sizing: border-box; z-index: 1000; }
+.suggest button { display: block; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.suggest button[aria-selected="true"] { background: var(--faint); }
+@media (hover: hover) { .suggest button:hover { background: var(--faint); } }
+/* Their scrollbars: a slim thumb, clear of the rounded corners, with no track or arrows */
+.suggest::-webkit-scrollbar, .dsugg::-webkit-scrollbar, .pk-list::-webkit-scrollbar { width: 12px; }
+.suggest::-webkit-scrollbar-thumb, .dsugg::-webkit-scrollbar-thumb, .pk-list::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: var(--r-pill); background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
+.suggest::-webkit-scrollbar-track, .dsugg::-webkit-scrollbar-track, .pk-list::-webkit-scrollbar-track { margin-block: 8px; background: none; }
+@supports not selector(::-webkit-scrollbar) { .suggest, .dsugg, .pk-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; } }
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select; }
+  select { align-items: center; justify-content: space-between; gap: 8px; min-height: 0; line-height: inherit; cursor: pointer; }
+  label > select { display: flex; }
+  select { white-space: nowrap; overflow: hidden; }
+  select::picker-icon { flex: none; }
+  select::picker(select) { white-space: normal; margin-block: 4px; max-height: min(360px, stretch); min-width: anchor-size(width); max-width: calc(100vw - 16px); }
+  select::picker-icon { color: var(--muted); font-size: .7em; }
+  html[data-theme] select option, select option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 8px 12px; border-radius: var(--r-md); background: none; color: var(--text); font-size: var(--fs-sm); line-height: 1.4; cursor: pointer; outline: none; }
+  select option::checkmark { order: 1; color: var(--accent); }
+  html[data-theme] select option:is(:hover, :focus), select option:is(:hover, :focus) { background: var(--faint); }
+  select optgroup { color: var(--muted); font-size: var(--fs-xs); }
+  select::picker(select)::-webkit-scrollbar { width: 12px; }
+  select::picker(select)::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: var(--r-pill); background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box; }
+  select::picker(select)::-webkit-scrollbar-track { margin-block: 8px; background: none; }
+}
+
 /* Again: the last few expenses as one-tap chips under the quick-add line */
 .recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
 .recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
@@ -3707,12 +3757,12 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     html.side-right .side-tg svg { transform: scaleX(-1); }
     html.side-right.side-mini .side-tg svg { transform: none; }
     html.side-right .fab { right: 252px; }
-    /* Top and bottom: one slim bar the full width, groups split by a hairline, icons only for what doesn't fit */
+    /* Top and bottom: one slim bar floating clear of the edges, like the side card, groups split by a hairline, icons only for what doesn't fit */
     html.side-top .app, html.side-bottom .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     html.side-bottom .app { grid-template-rows: 1fr auto; }
-    html.side-top .side, html.side-bottom .side { height: auto; margin: 0; padding: 0 20px; min-height: 56px; flex-direction: row; align-items: center; gap: 4px; overflow: visible; z-index: 20; border-radius: 0; border-left: 0; border-right: 0; box-shadow: none; }
-    html.side-top .side { top: 0; border-top: 0; border-bottom: 1px solid var(--line); }
-    html.side-bottom .side { order: 2; top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--line); }
+    html.side-top .side, html.side-bottom .side { height: auto; margin: 16px 16px 0; padding: 0 20px; min-height: 56px; flex-direction: row; align-items: center; gap: 4px; overflow: visible; z-index: 20; border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow); }
+    html.side-top .side { top: 16px; }
+    html.side-bottom .side { order: 2; top: auto; bottom: 16px; margin: 0 16px 16px; }
     html.side-top .side, html.side-bottom .side { background: var(--bg); }
     html[data-theme="glass"].side-top .side, html[data-theme="glass"].side-bottom .side { background: rgba(10, 8, 22, .6); }
     html:is([data-theme="frosted"], [data-theme="spatial"], [data-theme="matte"], [data-theme="polar"], [data-theme="interstellar"]):is(.side-top, .side-bottom) .side { background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
@@ -3730,10 +3780,10 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
     html:is(.side-top, .side-bottom) .toggles { display: flex; margin: 0; gap: 2px; }
     html:is(.side-top, .side-bottom) .side .foot .toggles :is(button, a) { width: 36px; height: 36px; padding: 0; display: grid !important; place-items: center; }
     /* Room for the labels only where there is room: below this, just the page you are on keeps its name */
-    html.side-bottom .fab { bottom: 80px; }
+    html.side-bottom .fab { bottom: 96px; }
     /* what floats at the bottom of the page stands above the menu there */
-    html.side-bottom :is(.toast, .undo, .ld, .ff-alert) { bottom: 84px; }
-    html.side-bottom .undo.over { bottom: 152px; }
+    html.side-bottom :is(.toast, .undo, .ld, .ff-alert) { bottom: 100px; }
+    html.side-bottom .undo.over { bottom: 168px; }
   }
   @media (min-width: 901px) and (max-width: 1599px) {
     html:is(.side-top, .side-bottom) .side #nav a:not(.on) > span { display: none; }
@@ -3954,6 +4004,14 @@ html[data-theme="soft"] .ff-pill.wide { padding-left: 16px; }
 html[data-theme="soft"] .side .nav a { padding-right: 4px; white-space: nowrap; }
 html[data-theme="soft"]:not(.side-mini) .side .nav a { gap: 8px; }
 html[data-theme="soft"] .side .nav a.on { letter-spacing: -.01em; }
+/* Top or bottom bar: one 40px row, so everything sits on one line and the highlight round a lone icon is a circle, not the sidebar's taller shapes */
+@media (min-width: 901px) {
+  html:is(.side-top, .side-bottom) .side .brand { margin: 0; }
+  html:is(.side-top, .side-bottom) .side :is(.side-search, .foot .nav a, .foot .toggles :is(button, a)) { width: 40px; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0; }
+  html:is(.side-top, .side-bottom) .side .side-search { margin: 0 8px 0 0; }
+  html:is(.side-top, .side-bottom) .side #nav a { height: 40px; min-height: 40px; min-width: 40px; box-sizing: border-box; padding-block: 0; justify-content: center; }
+  html[data-theme="soft"]:is(.side-top, .side-bottom) .side .foot .toggles :is(button, a) { border-radius: 999px; }
+}
 html[data-theme="soft"] input { text-overflow: ellipsis; }
 @media (max-width: 573px) {
   html[data-theme="soft"] :is(.seg button, .tabs a) { padding-inline: 16px; }
@@ -4379,3 +4437,11 @@ html.theme-edit .palette-box { max-height: 100%; }
 html.theme-edit::view-transition { pointer-events: none; }
 html.vt-cancel::view-transition-old(root) { animation-duration: .18s; mix-blend-mode: normal; }
 @media print { #themeDock, #themeRim { display: none; } }
+
+/* Color picker (features/colorpick.ts) */
+.colorpop { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 232px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: linear-gradient(var(--panel), var(--panel)) var(--bg); color: var(--text); box-shadow: var(--shadow); z-index: 1000; }
+.colorpop .cp-field { position: relative; height: 150px; border-radius: var(--r-md); background: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, var(--hue)); cursor: crosshair; touch-action: none; }
+.colorpop .cp-field i { position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); pointer-events: none; }
+.colorpop input.cp-hue { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 12px; margin: 12px 0; border-radius: var(--r-pill); background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; }
+.colorpop input.cp-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+.colorpop input[type=text] { width: 100%; text-align: center; font-variant-numeric: tabular-nums; }

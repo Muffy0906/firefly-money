@@ -87,7 +87,12 @@ document.addEventListener('mousemove', e => {      // at most once a frame: read
 }, { passive: true });
 function placeTip(e: MouseEvent) {
   if (Date.now() - touchAt < 800) return;
-  const t = e.target && (e.target as HTMLElement).closest ? (e.target as HTMLElement).closest('[data-tip]') : null, tip = el('tip');
+  const t = e.target && (e.target as HTMLElement).closest ? (e.target as HTMLElement).closest('[data-tip], [title]:not(.leaflet-marker-icon)') : null, tip = el('tip');
+  const title = t?.getAttribute('title');      // the browser's own tip can't be themed: its words move to ours
+  if (t && title) {
+    if (!t.hasAttribute('aria-label') && !t.textContent?.trim()) t.setAttribute('aria-label', title);
+    t.setAttribute('data-tip', title); t.removeAttribute('title');
+  }
   if (!t) { if (tip.dataset.src === 'pt') { tip.hidden = true; tip.dataset.src = ''; } return; }
   tip.textContent = t.getAttribute('data-tip'); tip.dataset.src = 'pt'; tip.hidden = false;
   const w = tip.offsetWidth, hgt = tip.offsetHeight;

@@ -47,4 +47,8 @@ describe('Collapsed sidebar rail', () => {
     expect(css).not.toContain('.side .foot > :is(#ffLink, button)');
     expect(dock).toContain(".foot .toggles :is(button, a)'");
   });
+  it('keeps a top or bottom bar on one line, with round highlights', () => {
+    expect(css).toContain('html:is(.side-top, .side-bottom) .side .brand { margin: 0; }');
+    expect(css).toContain('.side :is(.side-search, .foot .nav a, .foot .toggles :is(button, a)) { width: 40px; height: 40px; min-height: 40px;');
+  });
 });

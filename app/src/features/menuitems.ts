@@ -230,7 +230,7 @@ function rowItems(at: Element): Item[] {
   [...row.querySelectorAll<HTMLElement>('.btn, .round, button.link:not(.desc):not(.name)')].sort((a, b) => folded(a) - folded(b)).forEach(b => {
     if (b.closest('[hidden]') || b.closest(LINE) !== row || (b as HTMLButtonElement).disabled) return;
     const says = b.cloneNode(true) as Element; says.querySelectorAll('.kbd-hint, .rp-s, svg, [aria-hidden="true"]').forEach(x => x.remove());
-    const label = says.textContent!.replace(/\s+/g, ' ').trim().replace(/^[+−–-]\s*/, '') || b.title || b.getAttribute('aria-label') || '';
+    const label = says.textContent!.replace(/\s+/g, ' ').trim().replace(/^[+−–-]\s*/, '') || b.title || b.dataset.tip || b.getAttribute('aria-label') || '';
     if (label) out.push(item(label, () => b.click()));
   });
   const ticks = [...row.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].filter(x => x.closest(LINE) === row && !x.disabled && !x.matches('.switch, [data-sel]') && [null, row].includes(x.closest('label')));

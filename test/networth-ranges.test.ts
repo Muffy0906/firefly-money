@@ -25,7 +25,7 @@ describe('net worth range options', () => {
   });
   it('All time starts at the first transaction and keeps nothing when Firefly is down; the options row has its own styles', () => {
     const src = readFileSync('app/src/features/networth.ts', 'utf8'), css = readFileSync('app/assets/money.css', 'utf8');
-    expect(src).toMatch(/fresh: true/); expect(src).toMatch(/total_pages/); expect(src).toMatch(/allFrom = nwAll\(\) \? await firstTxDay\(\) : ''/);
+    expect(src).toMatch(/total_pages/); expect(src).toMatch(/await oldestTxDay\(true\)/);
     expect(css).toMatch(/\.nwcust \{ display: flex; flex-wrap: wrap;/); expect(css).toMatch(/\.nw-gear \{[^}]*width: 28px; height: 28px;/);
   });
 });

@@ -20,6 +20,11 @@ describe('Focus mode when the app opens', () => {
     expect(await boot({ 'money.focus': 'false', 'money.focusSide': 'true' })).toEqual([]);
   });
   it('keeps the usual folded menu when it is off', async () => { expect(await boot({ 'money.sideMini': 'true' })).toEqual(['side-mini']); });
+  it('leaves a folded menu off a top or bottom bar, and brings it back with a side menu', async () => {
+    expect(await boot({ 'money.sideMini': 'true', 'money.sidePos': '"bottom"' })).toEqual([]);
+    const { applyLook } = await import('../app/src/core/themevars');
+    localStorage.setItem('money.sidePos', '"right"'); applyLook(); expect(root.classList.contains('side-mini')).toBe(true);
+  });
 });
 
 describe('Focus mode without a connection', () => {
