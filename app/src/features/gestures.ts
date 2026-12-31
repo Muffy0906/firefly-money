@@ -2,6 +2,7 @@ import { App, type Feed, S, el, money } from '../core/base';
 import { closeDrawer } from '../core/dom';
 import { type Group, type TxRowsOpts, signed, txRows } from '../core/feed';
 import { buzz } from '../core/haptics';
+import { ownScroll } from '../core/pagescroll';
 import { refreshAll } from '../core/router';
 import { selAll } from './bulk';
 import { bindSwipe } from './phone';
@@ -14,7 +15,8 @@ import { bindSwipe } from './phone';
   // Drags that belong to something else: panning or pinching the map, moving or resizing a tile, Year in Money.
   const own = '.leaflet-container, #dash .grip, .rsz, .story';
   const reset = () => { y0 = null; ind.classList.remove('armed'); ind.style.transform = ''; ind.style.opacity = ''; };
-  addEventListener('touchstart', e => { y0 = blocked() || e.touches.length > 1 || (e.target as HTMLElement).closest(own) ? null : e.touches[0].clientY; d = 0; }, { passive: true });
+  addEventListener('touchstart', e => { const t = e.target as HTMLElement;
+    y0 = blocked() || e.touches.length > 1 || t.closest(own) || ownScroll(t) ? null : e.touches[0].clientY; d = 0; }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 === null) return;
     if (e.touches.length > 1) { reset(); return; }
