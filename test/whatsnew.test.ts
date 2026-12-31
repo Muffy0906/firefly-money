@@ -3,6 +3,7 @@ import { App } from '../app/src/core/base';
 import { appVersion } from '../app/src/features/whatsnew';
 import de from '../app/src/locales/de.json';
 import es from '../app/src/locales/es.json';
+import fr from '../app/src/locales/fr.json';
 import it_ from '../app/src/locales/it.json';
 import zhCN from '../app/src/locales/zh-cn.json';
 import zhTW from '../app/src/locales/zh-tw.json';
@@ -80,7 +81,7 @@ describe('What\'s new in 3.0, with its pictures', () => {
     while (walk.nextNode()) if (!walk.currentNode.parentElement!.closest('[data-user-content]')) said.push(walk.currentNode.nodeValue!.trim());
     const texts = [...new Set([...said, 'You’re already using it.', 'Compare your theme with Soft'])].filter(s => /\p{L}/u.test(s)).map(s => s.replace(/\d+\.\d+\.\d+/, '{version}'));
     expect(texts.length).toBeGreaterThan(30);
-    for (const words of [es, de, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
+    for (const words of [es, de, fr, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
   });
 });
 
@@ -92,8 +93,8 @@ describe('What\'s new in 3.0.2', () => {
     await until(() => d.open, 'What’s new');
     const texts = [...d.querySelectorAll('.wn-lead, .wn-list strong, .wn-list li div span')].map(n => text(n));
     d.close();
-    expect(texts.length).toBe(11);
-    for (const words of [es, de, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
+    expect(texts.length).toBe(21);
+    for (const words of [es, de, fr, it_, zhCN, zhTW]) expect(texts.filter(s => !(words as Record<string, string>)[s])).toEqual([]);
     await stopApp();
   }, 60000);
 });
