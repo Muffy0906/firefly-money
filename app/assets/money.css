@@ -3527,6 +3527,7 @@ html dialog.ghost .btn.primary.danger, html #confirm .btn.primary.danger { backg
 .head .sub-slot .sub-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .head .sub-slot .fx-note { margin: 0 0 0 -8px; min-height: 0; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
 .head .sub-slot .sub + .fx-note { margin-left: 0; }
+.head .sub-slot:has(> .sub + .fx-note) { align-items: baseline; }     /* the smaller note's text sits on the subtitle's line, not centred beside it */
 @media (min-width: 901px) { #view > .head > .actions { align-self: flex-start; min-height: 34px; } }
 
 /* Phones: the rate note drops "Totals in USD ·" and is never cut short (the subtitle gives way instead), and the line under
