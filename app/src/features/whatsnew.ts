@@ -33,12 +33,17 @@ const ICONS: Record<string, Html> = {
 };
 type Notes = { quiet?: boolean } & ({ lead: string, items: [string, string, string][] } | { show: Show });
 const NOTES: Record<string, Notes> = {
-  '3.0.2': { quiet: true, lead: 'One account at a time in Reports, recurring splits, and totals that add up.', items: [
+  '3.0.2': { quiet: true, lead: 'Fingerprint or face sign-in, a new way to try themes, your choice of what syncs, and Money in French.', items: [
+    ['phone', 'Sign in with your fingerprint or face', 'Set it up on each device in Settings → Privacy & devices. It needs HTTPS. Money can also sign you out by itself after a while.'],
+    ['glass', 'Try themes on the whole app', 'The app shrinks into a frame while you pick a theme or your own colors. In most browsers, drop down lists follow the theme too.'],
+    ['sliders', 'Choose what syncs', 'Tick what your devices share, up to every setting and the background photo. Changes show on your other open devices at once.'],
+    ['globe', 'French translation', 'Pick Français in Settings → General → Language. Thanks to NagaDorset for the translation.'],
+    ['list', 'Quicker to describe', 'Describe it reads times and completes names, and you can tap a part to change it. New transactions suggest your earlier descriptions.'],
     ['lens', 'One account in Reports', 'Filter Reports to show a single account.'],
     ['split', 'More from recurring', 'Split a recurring transaction into parts, repeat on the nth weekday of the month, or create the next one now.'],
     ['pulse', 'Totals that add up', 'Every total and chart is summed from your transactions, the same on every page.'],
-    ['calendar', 'Time beside the date', 'The transaction form shows the time next to the date, filled in with the time now.'],
     ['sliders', 'More Firefly fields', 'Set IBAN and other account details and budget order, and manage bill groups and link types in Settings.'],
+    ['bento', 'Settings and fixes', 'Settings is sorted into nine menus. Net worth shows All time again, and scrolling a list on a phone no longer refreshes the page.'],
   ] },
   '3.0.1': { lead: 'Soft gets a dark version, reports can follow a category over time, and a round of fixes.', items: [
     ['glass', 'Soft, now in dark', 'Choose Auto, Light or Dark for the Soft theme. Auto follows your device.'],
