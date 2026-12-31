@@ -8,7 +8,7 @@ import { foldSide } from './prefs';
 
 /* ---------- Focus mode ----------
    The app pared down to each page's key numbers and trends. One switch at the top of Settings, kept on this device like
-   the theme and the density. The pared-down pages are in focus/ and their look is under .focus-mode in money.css, drawn
+   the theme and the density, unless ticked under What syncs (sync.ts). The pared-down pages are in focus/ and their look is under .focus-mode in money.css, drawn
    with the theme's own colours and surfaces, so every theme works with it. It never reads or writes what the usual layout
    saves (the Overview's cards, page options, menus, the folded sidebar), so switching it off brings that back as it was. */
 async function focusMode(on = !focusOn()) {

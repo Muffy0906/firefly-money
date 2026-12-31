@@ -69,7 +69,7 @@ const SETTINGS: [string, string, string][] = [
   ['Devices', 'signed in sign out lost phone session', '#set-devices'],
   ['Sign out automatically', 'auto logout log out idle inactive timeout lock', '#set-devices'],
   ['Dashboard password', 'short sign in security', '#set-devices'],
-  ['What syncs', 'sync choose pick checklist theme text size haptics hidden amounts devices', '#sync-what'],
+  ['What syncs', 'sync everything choose pick checklist theme text size haptics hidden amounts focus sign out logout privacy devices', '#sync-what'],
   ['Sync between devices', 'sync iphone ipad devices cloud preferences update other devices sync now', '#set-data'],
   ['Most-used pages', 'load ahead faster history clear visits', 'most-used'],
   ['Export to CSV', 'download backup excel numbers csv export data', 'export'],

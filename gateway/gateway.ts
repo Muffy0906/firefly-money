@@ -18,6 +18,7 @@ import { AutoFiler } from './filer.ts';
 import { BATCH_AT_ONCE, type BatchAnswer, batchPaths, limiter } from './batch.ts';
 import { type Firefly, ingest } from './ingest.ts';
 import { CSP } from './csp.ts';
+import { Live, SAVED } from './live.ts';
 
 export type Options = {
   firefly: string, token: string, password: string, staticRoot: string,
@@ -67,7 +68,7 @@ export function createGateway(o: Options): Server {
       await new Promise(done => setTimeout(done, BUSY_RETRY[i]));
     }
   };
-  const batched = limiter(BATCH_AT_ONCE);
+  const batched = limiter(BATCH_AT_ONCE), live = new Live(id => !devices.refused(id));
   const filer = new AutoFiler(ff, text => log.line(text)); filer.start();
   const send = (res: ServerResponse, code: number, headers: Record<string, string> = {}, body = '') => { res.writeHead(code, headers); res.end(body); };
   const page = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin',
@@ -154,6 +155,7 @@ export function createGateway(o: Options): Server {
       const out = { ...up.headers }; delete out['set-cookie'];
       if (renew) out['set-cookie'] = [renew];
       const type = String(out['content-type'] || ''), code = up.statusCode || 502;
+      if (code < 300 && (req.method === 'PUT' || req.method === 'POST') && SAVED.test((req.url || '').split('?')[0])) live.tell('settings', who.id);
       if (enc && req.method !== 'HEAD' && code !== 204 && code !== 304 && !out['content-encoding'] && /json|text|xml|csv/.test(type)) {      // JSON answers are big and compress ~10x
         delete out['content-length']; out['content-encoding'] = enc; out.vary = 'Accept-Encoding';
         res.writeHead(code, out);
@@ -302,6 +304,13 @@ export function createGateway(o: Options): Server {
       return req.method === 'GET' ? send(res, 200, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }, JSON.stringify({ firefly: o.firefly, shortPassword })) : send(res, 405);
     }
     if (path === '/api/money-batch') return batch(req, res);
+    if (path === '/api/money-live') {         // (an EventSource can't send X-Money; there is nothing in it to read)
+      const who = session(req);
+      if (!who) return send(res, 401, { 'X-Dash-Auth': 'required' });
+      if (req.method !== 'GET') return send(res, 405);
+      if (!api.allow(ip(req))) return send(res, 429);
+      return live.add(res, who.id, who.exp) ? undefined : send(res, 503, { 'Cache-Control': 'no-store' });
+    }
     if (path.startsWith('/api/')) { if (!await relayed(req, res, url)) proxy(req, res); return; }
     if (path === '/robots.txt') return send(res, 200, { 'Content-Type': 'text/plain', 'Cache-Control': 'max-age=86400' }, 'User-agent: *\nDisallow: /\n');
     files(req, res);
@@ -309,7 +318,7 @@ export function createGateway(o: Options): Server {
 
   const server = createServer((req, res) => {
     const t0 = performance.now(), url = req.url || '/', method = req.method || '';
-    res.on('close', () => log.request(method, url, res.writableFinished ? res.statusCode : res.headersSent && why.has(res) ? 502 : 0, performance.now() - t0, why.get(res), firefly.has(res)));
+    if (url.split('?')[0] !== '/api/money-live') res.on('close', () => log.request(method, url, res.writableFinished ? res.statusCode : res.headersSent && why.has(res) ? 502 : 0, performance.now() - t0, why.get(res), firefly.has(res)));
     app(req, res).catch(e => {
       why.set(res, 'gateway error: ' + String((e as Error)?.stack || e).split('\n').slice(0, 2).map(x => x.trim()).join(' ').replace(/[^\x20-\x7e]/g, '?').slice(0, 300));
       if (!res.headersSent) send(res, 500); else res.destroy();
@@ -326,6 +335,8 @@ export function createGateway(o: Options): Server {
   // Node closes idle connections after 5 s, shorter than a reverse proxy keeps them (nginx, Traefik and Caddy: about 60 s): the proxy then
   // reuses a connection just closed and shows a 502. Keep them longer than any proxy does.
   server.keepAliveTimeout = 75000; server.headersTimeout = 80000;
+  // Open lines would keep it from closing
+  const close = server.close.bind(server); server.close = done => { live.stop(); return close(done); };
   server.on('close', () => { pages.flush(true); devices.flush(true); filer.stop(); });
   return server;
 }

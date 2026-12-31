@@ -54,13 +54,27 @@ describe('settings', () => {
     App.cancelTheme(); expect(look().dataset.theme).toBe('light'); await until(() => !$('themeDock'), 'switcher gone'); expect(look().classList).not.toContain('theme-edit');
     App.tryTheme('dark'); App.saveTheme(); expect(localStorage.getItem('moneyTheme')).toBe('dark');
   });
-  it('syncs what is ticked, the theme among them once you tick it', async () => {
-    const stored = async () => JSON.parse((await api<{ data: { attributes: { data: string } } }>('/preferences/money_settings', { fresh: true })).data.attributes.data).keys;
-    App.setTheme('dark'); await open('settings?s=data'); const tick = (n: string) => view().querySelector<HTMLInputElement>('input[aria-label="' + n + '"]')!.checked;
-    expect([tick('Theme'), tick('Language and formats')]).toEqual([false, true]);
-    await App.syncNow(); expect((await stored()).moneyTheme).toBeUndefined();
-    await App.pickSync('theme', true); await App.syncNow(); expect(await stored()).toMatchObject({ moneyTheme: 'dark', syncPick: { theme: true } });
-    await App.pickSync('theme', false); App.setTheme('light'); await App.syncNow(); expect((await stored()).moneyTheme).toBe('dark');      // its saved copy is left alone
+  it('syncs what is ticked, and leaves the saved copy of the rest alone', async () => {
+    const PREF = '/preferences/money_settings', stored = async () => { const r = await api<{ data: { attributes: { data: string } } }>(PREF, { fresh: true }); return JSON.parse(r.data.attributes.data) as { t: number, keys: Record<string, unknown> }; };
+    const tick = (id: string) => view().querySelector<HTMLInputElement>('input[data-sync="' + id + '"]')!.checked;
+    App.setTheme('dark'); await open('settings?s=data'); expect([tick('theme'), tick('lang')]).toEqual([false, true]);
+    await App.syncNow(); expect((await stored()).keys.moneyTheme).toBeUndefined();
+    await App.pickSync('theme', true); expect((await stored()).keys).toMatchObject({ moneyTheme: 'dark', syncPick: { theme: true } });
+    await App.pickSync('size', true); expect((await stored()).keys).toMatchObject({ textSize: 'm', compact: false });      // never set here: what it stands for
+    await App.pickSync('theme', false); App.setTheme('light'); await App.syncNow(); expect((await stored()).keys.moneyTheme).toBe('dark');
+    await App.pickAll(true); expect([tick('theme'), tick('out'), tick('focus')]).toEqual([true, true, true]); expect((await stored()).keys).toMatchObject({ moneyTheme: 'light', autoOut: 0, focus: false, syncPick: { out: true } });
+    await App.pickAll(false); expect([tick('theme'), tick('out'), tick('lang')]).toEqual([false, false, true]);
+  });
+  it('puts what another device saved in place, and saves nothing when nothing changed', async () => {
+    const PREF = '/preferences/money_settings', puts = () => sent.filter(x => x.method !== 'GET' && (x.path === PREF || x.body?.name === 'money_settings')).length;
+    App.setTheme('light'); await open('settings?s=data'); await App.pickSync('theme', true);
+    const save = (t: number, more: Record<string, unknown>) => api(PREF, { method: 'PUT', body: { data: JSON.stringify({ t, by: 'Phone', keys: { syncPick: { theme: true, size: true, privacy: true, out: true }, ...more } }) } });
+    await save(Date.now() + 5000, { moneyTheme: 'nord', compact: true, privacy: true, autoOut: 15 });
+    const n = puts(); await App.syncPrefs(); expect(look().dataset.theme).toBe('nord'); expect(localStorage.getItem('moneyTheme')).toBe('nord');
+    expect([look().classList.contains('compact'), look().classList.contains('privacy')]).toEqual([true, true]);
+    expect(LSget('autoOut')).toBe(15); expect(Date.now() - LSget('activeAt')).toBeLessThan(5000); expect($('login').hidden).toBe(true);      // starts counting now
+    await App.syncPrefs(); expect(puts() - n).toBeLessThanOrEqual(1);
+    look().classList.remove('compact', 'privacy');
   });
   it('copies a look and pastes it back', async () => {
     let clip = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { clip = t; } } });

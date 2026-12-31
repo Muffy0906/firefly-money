@@ -426,7 +426,7 @@ async function revalidate() {
 }
 // Something on the page is in use (an open drawer or picker, ticked rows, or something typed into the page itself,
 // like a what-if or a budget amount), so a quiet redraw would wipe it
-function busyHere() {
+export function busyHere() {
   const typed = [...(page() || el('view')).querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type=checkbox]):not([type=radio]), textarea')].some(i => i.value !== i.defaultValue);
   return el('drawer').classList.contains('open') || anyTicked() || !el('pickpop').hidden || typed;
 }

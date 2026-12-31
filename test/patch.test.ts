@@ -125,3 +125,12 @@ describe('the router redraws in place', () => {
     expect(css).toContain('#view > .pg.enter > :not(.tabs) { animation: fadeUp');
   });
 });
+
+describe('a tick that was clicked before', () => {
+  it('follows the next drawing once the page agrees with it', () => {
+    const box = document.createElement('div'); box.innerHTML = '<input type="checkbox">';
+    const i = box.firstElementChild as HTMLInputElement, draw = (html: string) => { const n = document.createElement('div'); n.innerHTML = html; patchInto(box, n); };
+    i.click(); draw('<input type="checkbox" checked>'); expect(i.checked).toBe(true);
+    draw('<input type="checkbox">'); expect(i.checked).toBe(false); draw('<input type="checkbox" checked>'); expect(i.checked).toBe(true);
+  });
+});

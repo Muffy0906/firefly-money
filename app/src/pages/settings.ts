@@ -28,7 +28,7 @@ import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './se
 import { loadPasskeys, passkeyRows } from './setpasskeys';
 import { AUTO_OUT, autoOut, noteActive } from '../core/autologout';
 import { loadVisits, visitRows } from '../features/mostused';
-import { SYNC_GROUPS, groupOn } from '../features/sync';      // this page also calls its App methods
+import { SYNC_ITEMS, allTicked, syncCount, ticked, usualTicks } from '../features/sync';      // this page also calls its App methods
 import '../features/manage';
 import type { FFAbout, FFPreference, One } from '../core/firefly';
 
@@ -161,13 +161,16 @@ VIEWS.settings = async (r, paint) => {
   if (!syncOff && Date.now() - syncLooked > 10000) { syncLooked = Date.now(); App.syncPrefs(); }      // another device may have synced since
   const syncStatus = syncOff ? 'Off: this device keeps its own settings.' : S.syncError ? html`<span class="up">Couldn’t sync: ${S.syncError}</span>`
     : html`<span id="syncStatus">${App.lastSynced()}</span>`;
-  const pick = LS.get('syncPick', {}), ticked = SYNC_GROUPS.filter(g => groupOn(g, pick)).length;
+  const pick = LS.get('syncPick', {});
   const sync = html`
     ${row('Sync between devices', syncStatus, html`<input ${SWITCH} aria-label="Sync this device’s settings"${syncOff ? '' : ' checked'} data-onchange="App.toggleSync(this.checked)">`)}
     ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}
-    ${syncOff ? '' : more('sync-what', 'What syncs', ticked + ' of ' + SYNC_GROUPS.length, html`<p class="sub-s">Ticked items are the same on all your devices. The rest stay as each device has them.</p>${
-      htmlList(SYNC_GROUPS.map(g => html`<label class="check" style="padding:8px 0;margin:0"><input type="checkbox" aria-label="${g.name}"${
-        groupOn(g, pick) ? ' checked' : ''} data-onchange="App.pickSync('${g.id}', this.checked)"> ${g.name}</label>`))}`)}
+    ${syncOff ? '' : more('sync-what', 'What syncs', syncCount(pick), html`<p class="sub-s">Ticked items are the same on all your devices. The rest stay as each device has them.</p><div class="sync-all">${
+      allTicked(pick) ? '' : html`<button class="btn small" type="button" data-onclick="App.pickAll(true)">Sync everything</button>`}${
+      usualTicks(pick) ? '' : html`<button class="btn small" type="button" data-onclick="App.pickAll(false)">Back to the usual ones</button>`}</div>${
+      htmlList(SYNC_ITEMS.map(([name, items]) => html`<div class="sync-pick" role="group" aria-label="${name}"><div class="sync-of">${name}</div>${
+        htmlList(items.map(x => html`<label class="check"><input type="checkbox" data-sync="${x.id}"${
+          ticked(x, pick) ? ' checked' : ''} data-onchange="App.pickSync('${x.id}', this.checked)"><span>${x.name}${x.hint ? html`<span class="sub-s">${x.hint}</span>` : ''}</span></label>`))}</div>`))}`)}
     ${more('most-used', 'Most-used pages', '', html`${row('Load my most-used pages ahead',
       'Money remembers which pages you open most, on this server, and fetches them in the background after it opens. Only page names and counts are kept.',
       html`<input ${SWITCH} aria-label="Load my most-used pages ahead"${
@@ -270,7 +273,7 @@ VIEWS.settings = async (r, paint) => {
         LS.get('privacyBg', false) ? ' checked' : ''} data-onchange="App.togglePrivacyBg(this.checked)">`)
     }${window.MONEY_DEMO ? '' : row('Sign out automatically', 'When the app isn’t used, even while it’s closed', html`<select aria-label="Sign out automatically" data-onchange="App.setAutoOut(this.value)">${
       htmlList(AUTO_OUT.map(([v, n]) => opt(v, n, autoOut())))}</select>`)}`,
-    foot: 'These are saved on this device only.' },
+    foot: 'Choose what follows you to your other devices under Sync & data → What syncs.' },
   ...passkeys ? [{ title: 'Fingerprint or face', body: passkeyRows(passkeys),
     foot: 'Your fingerprint and face stay on your device. Changing the dashboard password removes every one of these.' }] : [],
   // (an older server doesn't say which devices are signed in)
@@ -341,7 +344,7 @@ function scenePicker(c: Custom) {
     }<label class="btn small">${
     photo ? 'New photo…' : 'Your photo…'}<input type="file" accept="image/*" hidden data-onchange="App.themePhoto(this)"></label></div>`;
 }
-// Interstellar: the place the sun and the weather follow, and the weather in the sky. Both stay on this device.
+// Interstellar: the place the sun and the weather follow, and the weather in the sky. Both stay on this device unless ticked under What syncs.
 const SKY_WX: [string, string][] = [['off', 'Off'], ['live', 'Live (needs a place)'], ['clear', 'Preview: clear'], ['cloudy', 'Preview: cloudy'], ['fog', 'Preview: fog'], ['rain', 'Preview: rain'], ['snow', 'Preview: snow'], ['storm', 'Preview: storm']];
 type SkyPlace = { name: string, lat: number, lon: number };
 let skyFound: SkyPlace[] = [], skyTimer = 0, skySeq = 0;
