@@ -3695,6 +3695,27 @@ html[data-theme="interstellar"] .tip { background: var(--text); color: #05070b; 
 .dsugg button { display: block; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .dsugg button[aria-selected="true"] { background: var(--faint); }
 @media (hover: hover) { .dsugg button:hover { background: var(--faint); } }
+/* Drop down lists in the theme's colours: what a select opens (where the browser lets a page draw it; elsewhere it follows
+   light or dark), and the suggestions under a text box (features/suggest.ts) */
+.suggest, select::picker(select) { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 4px; background: linear-gradient(var(--panel), var(--panel)) var(--bg); color: var(--text); box-shadow: var(--shadow); overflow-y: auto; overscroll-behavior: contain; }
+.suggest { position: fixed; inset: auto; margin: 0; box-sizing: border-box; z-index: 1000; }
+.suggest button { display: block; width: 100%; min-height: 40px; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-md); background: none; box-shadow: none; color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.suggest button[aria-selected="true"] { background: var(--faint); }
+@media (hover: hover) { .suggest button:hover { background: var(--faint); } }
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select; }
+  select { align-items: center; justify-content: space-between; gap: 8px; min-height: 0; line-height: inherit; cursor: pointer; }
+  label > select { display: flex; }
+  select { white-space: nowrap; overflow: hidden; }
+  select::picker-icon { flex: none; }
+  select::picker(select) { white-space: normal; margin-block: 4px; max-height: min(360px, stretch); min-width: anchor-size(width); max-width: calc(100vw - 16px); }
+  select::picker-icon { color: var(--muted); font-size: .7em; }
+  html[data-theme] select option, select option { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 8px 12px; border-radius: var(--r-md); background: none; color: var(--text); font-size: var(--fs-sm); line-height: 1.4; cursor: pointer; outline: none; }
+  select option::checkmark { order: 1; color: var(--accent); }
+  html[data-theme] select option:is(:hover, :focus), select option:is(:hover, :focus) { background: var(--faint); }
+  select optgroup { color: var(--muted); font-size: var(--fs-xs); }
+}
+
 /* Again: the last few expenses as one-tap chips under the quick-add line */
 .recents { display: flex; gap: 8px; margin: -8px 0 16px; overflow-x: auto; scrollbar-width: none; }
 .recents .chip { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
