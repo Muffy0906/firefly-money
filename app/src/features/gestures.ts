@@ -7,6 +7,26 @@ import { refreshAll } from '../core/router';
 import { selAll } from './bulk';
 import { bindSwipe } from './phone';
 
+/* ---------- No swipe back from the left edge (iPhone, iPad) ---------- */
+// iOS goes back when a finger slides in from the left edge, unless the page takes the touch as it starts. That also
+// takes the browser's click, so a tap there is clicked here. (Android's back swipe belongs to the system.)
+const EDGE = 20;
+(function noEdgeSwipe() {
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return;
+  let tap: { x: number, y: number, t: number } | null = null;
+  addEventListener('touchstart', e => {
+    const p = e.touches[0]; tap = null;
+    if (e.touches.length > 1 || p.clientX > EDGE || !e.cancelable || (e.target as Element).closest('input, select, textarea')) return;
+    e.preventDefault(); tap = { x: p.clientX, y: p.clientY, t: Date.now() };
+  }, { capture: true, passive: false });
+  addEventListener('touchend', e => {
+    const from = tap, p = e.changedTouches[0]; tap = null;
+    if (!from || e.defaultPrevented || Math.hypot(p.clientX - from.x, p.clientY - from.y) > 10 || Date.now() - from.t > 600) return;
+    e.target!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: p.clientX, clientY: p.clientY }));
+  });
+  addEventListener('touchcancel', () => { tap = null; });
+})();
+
 /* ---------- Pull to refresh (phones) ---------- */
 (function pullToRefresh() {
   if (!('ontouchstart' in window)) return;
