@@ -349,9 +349,10 @@ const SKY_WX: [string, string][] = [['off', 'Off'], ['live', 'Live (needs a plac
 type SkyPlace = { name: string, lat: number, lon: number };
 let skyFound: SkyPlace[] = [], skyTimer = 0, skySeq = 0;
 function skyRows() {
-  const loc = LS.get('skyLoc', null), wx = LS.get('skyWx', 'off');
+  const loc = LS.get('skyLoc', null), wx = LS.get('skyWx', 'off'), here = LS.get('syncOff', false) || !SYNC_ITEMS.some(([, xs]) => xs.some(x => x.id === 'sky' && ticked(x, LS.get('syncPick'))));
   return html`
-    ${row('Place', loc ? html`<strong>${loc.name || 'Your location'}</strong><br>The sun and live weather follow it. Kept on this device.` : 'Search for a city or postcode. Without one, the sky follows your time zone. Kept on this device.',
+    ${row('Place', loc ? html`<strong>${loc.name || 'Your location'}</strong><br>${here ? 'The sun and live weather follow it. Kept on this device.' : 'The sun and live weather follow it.'}`
+      : here ? 'Search for a city or postcode. Without one, the sky follows your time zone. Kept on this device.' : 'Search for a city or postcode. Without one, the sky follows your time zone.',
       loc ? html`<button class="btn small" type="button" data-onclick="App.skyClear()">Remove</button>` : '')}
     ${row('Find a place', '', html`<input type="search" aria-label="Search for a city or postcode" placeholder="City or postcode" autocomplete="off" maxlength="60" data-oninput="App.skySearch(this.value)">`)}
     <div id="sky-res" class="sky-res" role="status"></div>

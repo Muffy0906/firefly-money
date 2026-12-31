@@ -1,11 +1,12 @@
 import { noteActive } from '../core/autologout';
-import { AuthError, PAGES, api, type ApiError } from '../core/api';
+import { AuthError, CACHE, PAGES, api, clearCache, type ApiError } from '../core/api';
 import { showLogin } from '../core/auth';
 import { App, S, fmtD, fmtDate, isoDate } from '../core/base';
 import { deviceName } from '../core/devicename';
 import { toast } from '../core/dom';
 import { LS, cmpVer } from '../core/helpers';
 import { FX } from '../core/fx';
+import { hapticLids } from '../core/haptics';
 import { busyHere, route } from '../core/router';
 import { PHOTO_KEY, applyCustom, applyLook, autoThemeNow, currentTheme, wearTheme } from '../core/themevars';
 import { forgetPhoto, movePhoto } from './photosync';
@@ -89,7 +90,8 @@ function pushSoon(ms = SOON) {
 }
 // LS.set calls this for every setting it saves
 function prefChanged(k: string) {
-  if (k === PHOTO_KEY && !applying) { LS.set('photoNew', true); if (photoOn()) pushSoon(); return; }
+  // (picked while it isn't ticked: this device's own, not one to send once another device ticks it)
+  if (k === PHOTO_KEY && !applying) { LS.set('photoNew', syncedKeys(LS.get('syncPick')).includes('bgPhotoId')); LS.set('photoGot', ''); if (photoOn()) pushSoon(); return; }
   if (applying || !syncedKeys(LS.get('syncPick')).includes(k)) return;
   LS.set('syncDirty', Date.now()); pushSoon();
 }
@@ -139,7 +141,7 @@ const photoOn = () => syncOn() && !window.MONEY_DEMO && syncedKeys(LS.get('syncP
 // The background photo goes its own way (photosync.ts). When it can't, the settings still sync
 let trouble = '';
 async function photo() {
-  trouble = ''; if (!photoOn()) return '';
+  trouble = ''; if (!photoOn() || trying()) return '';
   try {
     const did = await movePhoto();
     if (did === 'got' && !trying()) { applyCustom(); if (App.drawThemeCustom) App.drawThemeCustom(); }
@@ -252,6 +254,8 @@ function redraw(changed: string[]) {
   if (got('sideMini', 'focusSide')) App.foldSide();
   if (got('skyLoc', 'skyWx')) dispatchEvent(new Event('skyprefs'));
   if (got('autoOut')) noteActive();      // the time starts now, not when this device was last touched
+  if (got('haptics')) hapticLids();
+  if (got('hideInactive')) { CACHE.clear(); clearCache(); }      // the saved lists were cut to what counted before
   if (got('fxConvert')) { FX.missing.clear(); S.listsAt = 0; }
   S.pageKey = ''; PAGES.clear(); route({ quiet: true });
 }
@@ -261,7 +265,7 @@ const pickAll = (all: boolean) => pick(ITEMS, x => all || x.start, { all });
 async function pick(items: Thing[], want: (x: Thing) => boolean, more: Record<string, boolean> = {}) {
   const was = LS.get('syncPick', {}), added = items.filter(x => want(x) && !ticked(x, was)), keys = added.flatMap(x => x.keys);
   added.forEach(x => Object.entries(x.plain?.() || {}).forEach(([k, v]) => { if (read(k) === undefined) write(k, v); }));
-    const pic = items.find(x => x.id === 'photo'), dropped = !!pic && ticked(pic, was) && !want(pic);
+  const pic = items.find(x => x.id === 'photo'), dropped = !!pic && ticked(pic, was) && !want(pic);
   if (pic && added.includes(pic) && LS.get(PHOTO_KEY, '')) LS.set('photoNew', true);
   LS.set('syncPick', { ...was, ...more, ...Object.fromEntries(items.map(x => [x.id, want(x)])) });
   clearTimeout(timer); timer = 0;
@@ -318,7 +322,7 @@ document.addEventListener('visibilitychange', () => {
   // Leaving: a change still waiting is sent now, while the app may
   if (hidden()) { if (timer && !trying()) { clearTimeout(timer); timer = 0; void pushPrefs(); } return hangUp(); }
   tries = 0; listen();
-  if (Date.now() - pulledAt > 60000) syncPrefs();
+  if (Date.now() - pulledAt > 60000) arrived();
 });
 
 // The methods markup handlers call (see events.ts), added to App and to its type

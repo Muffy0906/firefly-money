@@ -40,6 +40,6 @@ export async function movePhoto(): Promise<'sent' | 'got' | ''> {
 }
 // Not synced any more: every device keeps the one it has, the server doesn't
 export async function forgetPhoto() {
-  LS.set('bgPhotoId', ''); LS.set('photoGot', '');
+  LS.set('bgPhotoId', ''); LS.set('photoGot', ''); LS.set('photoNew', false);
   await fetch(AT, { method: 'DELETE', headers: head, signal: wait() }).catch(() => {});
 }
