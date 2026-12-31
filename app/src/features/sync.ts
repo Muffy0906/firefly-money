@@ -5,30 +5,52 @@ import { deviceName } from '../core/devicename';
 import { toast } from '../core/dom';
 import { LS } from '../core/helpers';
 import { route } from '../core/router';
-import { applyCustom } from '../core/themevars';
+import { applyCustom, applyLook, autoThemeNow, currentTheme, wearTheme } from '../core/themevars';
 import type { FFPreference, One } from '../core/firefly';
 
 /* ---------- Settings that follow you between devices ----------
-   The Overview layout and the choices below are kept in one Firefly user preference, so every device signed in to
-   the same Firefly sees them. Your colours for each theme follow too; the theme itself, hide amounts and density stay with each device.
+   The things ticked under Settings → Sync & data → What syncs are kept in one Firefly user preference, so every device signed
+   in to the same Firefly sees them. The ticks are kept there too (syncPick), so they are the same everywhere; an unticked
+   thing stays as each device has it, and its saved copy is left alone.
    All of them are one saved copy, so a device never just writes its own over it: it reads the copy first and merges, setting by
    setting (mergeSettings). When two devices changed the same setting, the latest change wins. */
-export const SYNCED = ['dash', 'insightsHidden', 'fcExclude', 'skipOneOffs', 'hideInactive', 'billsAll', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf',
-  'fcMonths', 'fcEveryday', 'fcSkipCats', 'budgetMonths', 'budgetOrder', 'loanPlan', 'subsHidden', 'subsOff', 'nwYears', 'nwMonths', 'logos', 'logoSites', 'catOrder',
-  'reviewedAt', 'reviewed', 'filingOn', 'cycleDay', 'budgetAlert', 'drafts', 'fcLog', 'savedReports', 'savedSearches', 'xferSkip', 'oddOk', 'themeCustom',
-  'workLens', 'workHours', 'workRate', 'workSkip', 'pageOpts', 'locale', 'lang', 'habits', 'scorecard', 'scorecardPage', 'stores', 'storeOsm', 'mostUsed',
-  'navHidden', 'sidePos', 'navOrder', 'tabs', 'autoTheme'];
+type Group = { id: string, name: string, keys: string[], off?: boolean };      // off: not synced until ticked
+export const SYNC_GROUPS: Group[] = [
+  { id: 'layout', name: 'Overview and menu layout', keys: ['dash', 'insightsHidden', 'pageOpts', 'habits', 'scorecard', 'scorecardPage', 'navHidden', 'sidePos', 'navOrder', 'tabs'] },
+  { id: 'colors', name: 'Theme colors, time-of-day themes and logos', keys: ['themeCustom', 'autoTheme', 'logos', 'logoSites'] },
+  { id: 'theme', name: 'Theme', keys: ['moneyTheme'], off: true },
+  { id: 'size', name: 'Text size, corners and compact view', keys: ['textSize', 'corners', 'compact'], off: true },
+  { id: 'lang', name: 'Language and formats', keys: ['lang', 'locale'] },
+  { id: 'totals', name: 'Budgets and totals', keys: ['cycleDay', 'budgetAlert', 'budgetMonths', 'budgetOrder', 'catOrder', 'billsAll', 'skipOneOffs', 'hideInactive',
+    'nwYears', 'nwMonths', 'workLens', 'workHours', 'workRate', 'workSkip'] },
+  { id: 'forecast', name: 'Forecast and loan plan', keys: ['fcExclude', 'fcBuffer', 'fcDays', 'fcAccount', 'fcWhatIf', 'fcMonths', 'fcEveryday', 'fcSkipCats', 'fcLog', 'loanPlan'] },
+  { id: 'saved', name: 'Drafts, saved reports and searches', keys: ['drafts', 'savedReports', 'savedSearches'] },
+  { id: 'todo', name: 'Reviewed items, filing and subscriptions', keys: ['reviewedAt', 'reviewed', 'filingOn', 'xferSkip', 'oddOk', 'subsHidden', 'subsOff', 'stores', 'storeOsm'] },
+  { id: 'used', name: 'Most-used pages choice', keys: ['mostUsed'] },
+  { id: 'privacy', name: 'Hidden amounts', keys: ['privacy', 'privacyBg'], off: true },
+  { id: 'touch', name: 'Haptics and single-key shortcuts', keys: ['haptics', 'keys'], off: true },
+];
+export const SYNCED = [...SYNC_GROUPS.flatMap(g => g.keys), 'syncPick'];
+export const groupOn = (g: Group, pick: unknown) => (pick as Record<string, boolean> | undefined)?.[g.id] ?? !g.off;
+// The settings that sync under these ticks
+const syncedKeys = (pick: unknown) => [...SYNC_GROUPS.filter(g => groupOn(g, pick)).flatMap(g => g.keys), 'syncPick'];
+// The theme is kept as plain text under its own name (core/themeedit.ts)
+const read = (k: string): unknown => { if (k !== 'moneyTheme') return LS.get(k, undefined); try { return localStorage.getItem(k) ?? undefined; } catch (e) { return undefined; } };
+function write(k: string, v: unknown) {
+  if (k !== 'moneyTheme') return LS.set(k, v);
+  try { localStorage.setItem(k, String(v)); } catch (e) { /* storage blocked */ }
+}
 const PREF = 'money_settings';
 let timer: any = 0, applying = false, pulledAt = 0;
 const syncOn = () => S.signedIn && !LS.get('syncOff', false);
 function snapshot() {
   const keys: Record<string, unknown> = {};
-  SYNCED.forEach(k => { const v = LS.get(k, undefined); if (v !== undefined) keys[k] = v; });
+  syncedKeys(LS.get('syncPick')).forEach(k => { const v = read(k); if (v !== undefined) keys[k] = v; });
   return keys;
 }
 // LS.set calls this for every setting it saves
 function prefChanged(k: string) {
-  if (applying || !SYNCED.includes(k)) return;
+  if (applying || !syncedKeys(LS.get('syncPick')).includes(k)) return;
   LS.set('syncDirty', Date.now());
   clearTimeout(timer); timer = setTimeout(pushPrefs, 1500);
 }
@@ -60,7 +82,7 @@ function lastSynced(): string {
 // Saves this device's settings, with what other devices saved since the last sync merged in first
 async function send(saved: Saved | null) {
   if (saved && saved.keys && +saved.t > +LS.get('syncAt', 0)) applyPrefs(saved);
-  const dirty = LS.get('syncDirty', 0), keys = snapshot();
+  const dirty = LS.get('syncDirty', 0), keys = { ...saved?.keys, ...snapshot() };      // what doesn't sync here keeps its saved copy
   const t = Math.max(Date.now(), (saved ? +saved.t || 0 : 0) + 1), by = deviceName(navigator.userAgent), data = JSON.stringify({ t, by, keys });      // always later than the copy it replaces, also when this device's clock is behind
   // keepCache: saving a setting doesn't change any numbers, so the saved responses stay good
   try { await api('/preferences/' + PREF, { method: 'PUT', body: { data }, keepCache: true }); }
@@ -127,7 +149,9 @@ function mergeValue(base: unknown, mine: unknown, saved: unknown, later: boolean
 // later: this device's changes are newer than the saved copy
 export function mergeSettings(base: Keys, mine: Keys, saved: Keys, later: boolean): Keys {
   // A setting is never unset, so one that a side doesn't have is one its version of Money doesn't know: the other side's stays
-  return Object.fromEntries(SYNCED.filter(k => k in mine || k in saved).map(k => [k, !(k in saved) ? mine[k] : !(k in mine) ? saved[k] : mergeValue(base[k], mine[k], saved[k], later, MARKS.has(k))]));
+  const merge = (k: string) => !(k in saved) ? mine[k] : !(k in mine) ? saved[k] : mergeValue(base[k], mine[k], saved[k], later, MARKS.has(k));
+  // The ticks first: they say which settings to take
+  return Object.fromEntries(syncedKeys(merge('syncPick')).filter(k => k in mine || k in saved).map(k => [k, merge(k)]));
 }
 // Puts the saved settings in place here, merged with what this device hasn't sent yet. True when there is something to send
 function applyPrefs(saved: Saved): boolean {
@@ -137,13 +161,26 @@ function applyPrefs(saved: Saved): boolean {
   const next = mergeSettings(LS.get('syncBase', null) || (dirty ? {} : mine), mine, saved.keys!, dirty > +saved.t);
   applying = true;
   try {
-    Object.entries(next).forEach(([k, v]) => { if (!same(v, mine[k])) { changed = true; LS.set(k, v); } });
+    Object.entries(next).forEach(([k, v]) => { if (!same(v, read(k))) { changed = true; write(k, v); } });
     LS.set('syncAt', +saved.t); LS.set('syncBase', saved.keys);
   } finally { applying = false; }
   const unsent = Object.entries(next).some(([k, v]) => !same(v, saved.keys![k]));
   if (!unsent) LS.set('syncDirty', 0);
-  if (changed) { applyCustom(); S.pageKey = ''; PAGES.clear(); route({ quiet: true }); }
+  if (changed) { redraw(); S.pageKey = ''; PAGES.clear(); route({ quiet: true }); }
   return unsent;
+}
+// What arrived shows at once: the theme (unless the time of day picks it), colors, sizes and what is hidden
+function redraw() {
+  const t = autoThemeNow() || (read('moneyTheme') as string | undefined);
+  if (t && t !== currentTheme()) wearTheme(t);
+  applyCustom(); applyLook();
+  if (App.drawPrefs) App.drawPrefs();
+}
+async function pickSync(id: string, on: boolean) {
+  // what others saved comes in first, under the old ticks, so ticking something sends this device's own values
+  if (syncOn()) try { const saved = await readSaved(); if (saved && saved.keys && +saved.t > +LS.get('syncAt', 0)) applyPrefs(saved); } catch (e) { syncFailed(e); }
+  LS.set('syncPick', { ...LS.get('syncPick', {}), [id]: on });
+  route({ quiet: true });
 }
 function toggleSync(on: boolean) {
   LS.set('syncOff', !on);
@@ -162,6 +199,7 @@ const methods = {
   prefChanged,
   syncPrefs,
   toggleSync,
+  pickSync,
   syncNow,
   lastSynced,
 };

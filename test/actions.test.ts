@@ -4,7 +4,7 @@ import { App, S } from '../app/src/core/base';
 import { NAV_GROUPS } from '../app/src/core/dom';
 import { parseHash } from '../app/src/core/router';
 import { rememberedSignIn, signIn, signOut, withAuth } from '../app/src/core/auth';
-import { AuthError } from '../app/src/core/api';
+import { AuthError, api } from '../app/src/core/api';
 import { $, LSget, confirm, drawer, fail, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes } from './support/app';
 
 vi.setConfig({ testTimeout: 30000 });      // a busy computer is slower, not broken
@@ -53,6 +53,14 @@ describe('settings', () => {
     App.setTheme('light'); App.tryTheme('dark'); expect(look().dataset.theme).toBe('dark'); expect(localStorage.getItem('moneyTheme')).toBe('light'); expect($('themeDock')).toBeTruthy(); expect(look().classList).toContain('theme-edit');
     App.cancelTheme(); expect(look().dataset.theme).toBe('light'); await until(() => !$('themeDock'), 'switcher gone'); expect(look().classList).not.toContain('theme-edit');
     App.tryTheme('dark'); App.saveTheme(); expect(localStorage.getItem('moneyTheme')).toBe('dark');
+  });
+  it('syncs what is ticked, the theme among them once you tick it', async () => {
+    const stored = async () => JSON.parse((await api<{ data: { attributes: { data: string } } }>('/preferences/money_settings', { fresh: true })).data.attributes.data).keys;
+    App.setTheme('dark'); await open('settings?s=data'); const tick = (n: string) => view().querySelector<HTMLInputElement>('input[aria-label="' + n + '"]')!.checked;
+    expect([tick('Theme'), tick('Language and formats')]).toEqual([false, true]);
+    await App.syncNow(); expect((await stored()).moneyTheme).toBeUndefined();
+    await App.pickSync('theme', true); await App.syncNow(); expect(await stored()).toMatchObject({ moneyTheme: 'dark', syncPick: { theme: true } });
+    await App.pickSync('theme', false); App.setTheme('light'); await App.syncNow(); expect((await stored()).moneyTheme).toBe('dark');      // its saved copy is left alone
   });
   it('copies a look and pastes it back', async () => {
     let clip = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { clip = t; } } });

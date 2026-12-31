@@ -4406,5 +4406,19 @@
   "Removed, but only until Money restarts: its /data folder can’t be written to.": "Rimosso, ma solo fino al riavvio di Money: la sua cartella /data non è scrivibile.",
   "Fingerprint or face sign-in refused from {address}": "Accesso con impronta o volto rifiutato da {address}",
   "{name} will need to sign in again. A fingerprint or face sign-in set up on it works until you remove it.": "{name} dovrà accedere di nuovo. Un accesso con impronta o volto configurato lì funziona finché non lo rimuovi.",
-  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Dovranno accedere di nuovo. Gli accessi con impronta o volto funzionano finché non li rimuovi. Questo dispositivo resta connesso."
+  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Dovranno accedere di nuovo. Gli accessi con impronta o volto funzionano finché non li rimuovi. Questo dispositivo resta connesso.",
+  "What syncs": "Cosa si sincronizza",
+  "Ticked items are the same on all your devices. The rest stay as each device has them.": "Le voci spuntate sono uguali su tutti i tuoi dispositivi. Il resto rimane come su ciascun dispositivo.",
+  "Overview and menu layout": "Disposizione di panoramica e menu",
+  "Theme colors, time-of-day themes and logos": "Colori del tema, temi a orario e loghi",
+  "Text size, corners and compact view": "Dimensione del testo, angoli e vista compatta",
+  "Budgets and totals": "Budget e totali",
+  "Forecast and loan plan": "Previsioni e piano prestiti",
+  "Drafts, saved reports and searches": "Bozze, report e ricerche salvati",
+  "Reviewed items, filing and subscriptions": "Elementi controllati, archiviazione e abbonamenti",
+  "Most-used pages choice": "Scelta sulle pagine più usate",
+  "Hidden amounts": "Importi nascosti",
+  "Haptics and single-key shortcuts": "Vibrazione e scorciatoie a tasto singolo",
+  "What syncs is kept in Firefly III, so it follows you to every device.": "Ciò che si sincronizza è conservato in Firefly III e ti segue su ogni dispositivo.",
+  "Choose what follows you to your other devices under Sync & data → What syncs.": "Scegli cosa ti segue sugli altri dispositivi in Sincronizzazione e dati → Cosa si sincronizza."
 }

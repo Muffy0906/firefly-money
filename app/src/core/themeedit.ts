@@ -31,6 +31,7 @@ function wear(k: string) {
 function keep(k: string) {
   const a = LS.get('autoTheme', null); if (a && a.on) { LS.set('autoTheme', { ...a, on: false }); if (App.drawAutoTheme) App.drawAutoTheme(); }
   try { localStorage.setItem('moneyTheme', k); } catch (e) { /* storage blocked */ }
+  if (App.prefChanged) App.prefChanged('moneyTheme');
 }
 export function setTheme(k: string, save = true) {
   if (k === currentTheme() && shownAs(k) === shownTheme()) return;

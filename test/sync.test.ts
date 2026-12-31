@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SYNCED, changedKeys, mergeSettings, syncDecision } from '../app/src/features/sync';
+import { SYNCED, SYNC_GROUPS, changedKeys, mergeSettings, syncDecision } from '../app/src/features/sync';
 
 const remote = (t: number, keys: Record<string, unknown> = { dash: 1 }) => ({ t, keys });
 
@@ -28,14 +28,14 @@ describe('settings sync: which side wins', () => {
 describe('settings sync: what changes', () => {
   const local: Record<string, unknown> = { dash: { v: 3 }, fcDays: 30, logos: true };
   it('lists only the synced settings that differ, treating missing as unset', () => {
-    expect(changedKeys(k => local[k], { dash: { v: 3 }, fcDays: 60 })).toEqual(['fcDays', 'logos']);
+    expect(changedKeys(k => local[k], { dash: { v: 3 }, fcDays: 60 })).toEqual(['logos', 'fcDays']);
   });
   it('sees nothing to change when both sides agree', () => {
     expect(changedKeys(k => local[k], { ...local })).toEqual([]);
   });
   it('only looks at settings that follow you between devices', () => {
-    expect(changedKeys(k => local[k], { theme: 'glass', secret: 1 })).toEqual(['dash', 'fcDays', 'logos']);
-    expect(SYNCED).not.toContain('theme');
+    expect(changedKeys(k => local[k], { theme: 'glass', secret: 1 })).toEqual(['dash', 'logos', 'fcDays']);
+    expect(SYNCED).not.toContain('gsDone');
   });
 });
 
@@ -67,5 +67,21 @@ describe('settings sync: merging two devices', () => {
   it('never drops a setting that one side doesn’t have', () => {
     expect(mergeSettings({}, { lang: 'es' }, { drafts: [draft('phone')] }, true)).toEqual({ lang: 'es', drafts: [draft('phone')] });
     expect(mergeSettings({ habits: true }, { habits: true }, { fcDays: 30 }, false)).toEqual({ habits: true, fcDays: 30 });
+  });
+});
+
+describe('settings sync: what is ticked', () => {
+  const saved = { syncPick: { theme: true }, moneyTheme: 'nord', compact: true, fcDays: 30 };
+  it('lists each setting under one tick', () => {
+    expect(new Set(SYNCED).size).toBe(SYNCED.length);
+    expect(SYNC_GROUPS.filter(g => g.off).map(g => g.id)).toEqual(['theme', 'size', 'privacy', 'touch']);
+  });
+  it('takes the saved value of something just ticked elsewhere, and leaves unticked things alone', () => {
+    const merged = mergeSettings({ fcDays: 60 }, { fcDays: 60 }, saved, false);
+    expect(merged).toEqual({ syncPick: { theme: true }, moneyTheme: 'nord', fcDays: 30 });
+  });
+  it('takes nothing under a tick that was removed', () => {
+    const off = { syncPick: { forecast: false } };
+    expect(mergeSettings({ fcDays: 60 }, { fcDays: 60 }, { ...off, fcDays: 30 }, false)).toEqual(off);
   });
 });

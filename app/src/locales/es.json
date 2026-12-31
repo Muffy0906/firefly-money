@@ -4406,5 +4406,19 @@
   "Removed, but only until Money restarts: its /data folder can’t be written to.": "Quitado, pero solo hasta que Money se reinicie: no se puede escribir en su carpeta /data.",
   "Fingerprint or face sign-in refused from {address}": "Inicio con huella o rostro rechazado desde {address}",
   "{name} will need to sign in again. A fingerprint or face sign-in set up on it works until you remove it.": "{name} tendrá que iniciar sesión de nuevo. Un inicio con huella o rostro configurado en él funciona hasta que lo quites.",
-  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Tendrán que iniciar sesión de nuevo. Los inicios con huella o rostro funcionan hasta que los quites. Este dispositivo sigue con la sesión iniciada."
+  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Tendrán que iniciar sesión de nuevo. Los inicios con huella o rostro funcionan hasta que los quites. Este dispositivo sigue con la sesión iniciada.",
+  "What syncs": "Qué se sincroniza",
+  "Ticked items are the same on all your devices. The rest stay as each device has them.": "Lo marcado es igual en todos tus dispositivos. Lo demás queda como lo tenga cada uno.",
+  "Overview and menu layout": "Diseño del resumen y del menú",
+  "Theme colors, time-of-day themes and logos": "Colores del tema, temas por horario y logotipos",
+  "Text size, corners and compact view": "Tamaño del texto, esquinas y vista compacta",
+  "Budgets and totals": "Presupuestos y totales",
+  "Forecast and loan plan": "Previsión y plan de préstamos",
+  "Drafts, saved reports and searches": "Borradores, informes y búsquedas guardados",
+  "Reviewed items, filing and subscriptions": "Revisados, clasificación y suscripciones",
+  "Most-used pages choice": "Ajuste de páginas más usadas",
+  "Hidden amounts": "Importes ocultos",
+  "Haptics and single-key shortcuts": "Vibración y atajos de una tecla",
+  "What syncs is kept in Firefly III, so it follows you to every device.": "Lo que se sincroniza se guarda en Firefly III, así te sigue a todos tus dispositivos.",
+  "Choose what follows you to your other devices under Sync & data → What syncs.": "Elige qué te sigue a tus otros dispositivos en Sincronización y datos → Qué se sincroniza."
 }

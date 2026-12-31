@@ -4406,5 +4406,19 @@
   "Removed, but only until Money restarts: its /data folder can’t be written to.": "Entfernt, aber nur bis Money neu startet: In den /data-Ordner kann nicht geschrieben werden.",
   "Fingerprint or face sign-in refused from {address}": "Anmeldung mit Fingerabdruck oder Gesicht abgelehnt von {address}",
   "{name} will need to sign in again. A fingerprint or face sign-in set up on it works until you remove it.": "{name} muss sich neu anmelden. Eine dort eingerichtete Anmeldung mit Fingerabdruck oder Gesicht gilt, bis du sie entfernst.",
-  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Sie müssen sich neu anmelden. Anmeldungen mit Fingerabdruck oder Gesicht gelten, bis du sie entfernst. Dieses Gerät bleibt angemeldet."
+  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Sie müssen sich neu anmelden. Anmeldungen mit Fingerabdruck oder Gesicht gelten, bis du sie entfernst. Dieses Gerät bleibt angemeldet.",
+  "What syncs": "Was synchronisiert wird",
+  "Ticked items are the same on all your devices. The rest stay as each device has them.": "Angehakte Punkte sind auf allen deinen Geräten gleich. Der Rest bleibt so, wie ihn jedes Gerät hat.",
+  "Overview and menu layout": "Aufbau von Übersicht und Menü",
+  "Theme colors, time-of-day themes and logos": "Themenfarben, Themen nach Tageszeit und Logos",
+  "Text size, corners and compact view": "Textgröße, Ecken und kompakte Ansicht",
+  "Budgets and totals": "Budgets und Summen",
+  "Forecast and loan plan": "Prognose und Kreditplan",
+  "Drafts, saved reports and searches": "Entwürfe, gespeicherte Berichte und Suchen",
+  "Reviewed items, filing and subscriptions": "Geprüftes, Zuordnung und Abos",
+  "Most-used pages choice": "Einstellung zu meistgenutzten Seiten",
+  "Hidden amounts": "Ausgeblendete Beträge",
+  "Haptics and single-key shortcuts": "Haptik und Einzeltasten-Kürzel",
+  "What syncs is kept in Firefly III, so it follows you to every device.": "Was synchronisiert wird, liegt in Firefly III und folgt dir so auf jedes Gerät.",
+  "Choose what follows you to your other devices under Sync & data → What syncs.": "Wähle unter Synchronisierung & Daten → Was synchronisiert wird, was dir auf andere Geräte folgt."
 }

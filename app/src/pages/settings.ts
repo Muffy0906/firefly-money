@@ -28,7 +28,7 @@ import { deviceRows, loadDevices, loadReport, problemRows, slowRows } from './se
 import { loadPasskeys, passkeyRows } from './setpasskeys';
 import { AUTO_OUT, autoOut, noteActive } from '../core/autologout';
 import { loadVisits, visitRows } from '../features/mostused';
-import '../features/sync';      // this page calls its App methods
+import { SYNC_GROUPS, groupOn } from '../features/sync';      // this page also calls its App methods
 import '../features/manage';
 import type { FFAbout, FFPreference, One } from '../core/firefly';
 
@@ -130,7 +130,7 @@ VIEWS.settings = async (r, paint) => {
       html`<p class="sub-s">Copy your appearance and menu settings to use them on another device, or paste ones you saved.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" type="button" data-onclick="App.lookCopy()">Copy my look</button></div><textarea id="look-paste" rows="3" aria-label="Paste a look" placeholder="Paste here" style="width:100%;margin-top:8px"></textarea><button class="btn small" type="button" style="margin-top:8px" data-onclick="App.lookPaste()">Apply</button>`)
     }
     ${row('Reset appearance', 'Text size, corners, spacing and this theme’s colors. Your menu stays as it is.', html`<button class="btn small" type="button" data-onclick="App.resetLook()">Reset</button>`)}`,
-    foot: 'The theme, text size, corners and compact view are saved on this device only. Theme by time of day, logos and your colors for each theme sync to your other devices.' }]);
+    foot: 'Choose what follows you to your other devices under Sync & data → What syncs.' }]);
   const menuCat = category('menu', 'Menu & cards', [{ title: 'Menu', body: html`
     ${row('Menu position', 'Where the menu sits on a computer. Phones keep the bottom bar.', html`<select aria-label="Menu position" data-onchange="App.setSidePos(this.value)">${htmlList(SIDE_POS.map(([v, n]) => opt(v, n, LS.get('sidePos', 'left'))))}</select>`)}
     ${more('menu-pages', 'Menu pages', menuPages().filter(r => !navHidden().includes(r)).length + ' shown', html`<p class="sub-s">Hide pages you don’t use, or move them up and down. Hidden pages stay reachable from search and links.</p><div class="menu-pages">${menuRows()}</div>`)}
@@ -155,15 +155,19 @@ VIEWS.settings = async (r, paint) => {
     ${row('Single-key shortcuts', 'j, k, p, [, ? and other one-letter keys on the page. Turn off if they get in the way of voice control or a switch.',
       html`<input ${SWITCH} aria-label="Single-key shortcuts"${LS.get('keys', true) !== false ? ' checked' : ''} data-onchange="App.toggleKeys(this.checked)">`)
     }`,
-    foot: 'Haptics and single-key shortcuts are saved on this device only. Language and formats sync to your other devices.' }]);
+    foot: 'Choose what follows you to your other devices under Sync & data → What syncs.' }]);
 
   const syncOff = !!LS.get('syncOff', false);
   if (!syncOff && Date.now() - syncLooked > 10000) { syncLooked = Date.now(); App.syncPrefs(); }      // another device may have synced since
   const syncStatus = syncOff ? 'Off: this device keeps its own settings.' : S.syncError ? html`<span class="up">Couldn’t sync: ${S.syncError}</span>`
     : html`<span id="syncStatus">${App.lastSynced()}</span>`;
+  const pick = LS.get('syncPick', {}), ticked = SYNC_GROUPS.filter(g => groupOn(g, pick)).length;
   const sync = html`
     ${row('Sync between devices', syncStatus, html`<input ${SWITCH} aria-label="Sync this device’s settings"${syncOff ? '' : ' checked'} data-onchange="App.toggleSync(this.checked)">`)}
     ${syncOff ? '' : row('Update other devices', 'Send this device’s settings and fetch the others’ now', html`<button class="btn small" type="button" data-onclick="App.syncNow()">Sync now</button>`)}
+    ${syncOff ? '' : more('sync-what', 'What syncs', ticked + ' of ' + SYNC_GROUPS.length, html`<p class="sub-s">Ticked items are the same on all your devices. The rest stay as each device has them.</p>${
+      htmlList(SYNC_GROUPS.map(g => html`<label class="check" style="padding:8px 0;margin:0"><input type="checkbox" aria-label="${g.name}"${
+        groupOn(g, pick) ? ' checked' : ''} data-onchange="App.pickSync('${g.id}', this.checked)"> ${g.name}</label>`))}`)}
     ${more('most-used', 'Most-used pages', '', html`${row('Load my most-used pages ahead',
       'Money remembers which pages you open most, on this server, and fetches them in the background after it opens. Only page names and counts are kept.',
       html`<input ${SWITCH} aria-label="Load my most-used pages ahead"${
@@ -237,7 +241,7 @@ VIEWS.settings = async (r, paint) => {
       opt('TRANSACTIONS', 'The transaction', '')}${opt('ACCOUNTS', 'The accounts involved', '')}${
       opt('NONE', 'Nothing (just ping)', '')}</select></label><span></span></div><button class="btn small">Add webhook</button></form>`;
   const data = category('data', 'Sync & data', [{ title: 'Sync', body: sync,
-    foot: 'Your Overview and menu layout, language, month start, drafts, saved reports, dismissed insights, forecast, loan plan, subscription choices and theme colors are kept in Firefly III, so they follow you to every device.' },
+    foot: 'What syncs is kept in Firefly III, so it follows you to every device.' },
   { title: 'Data', body: html`
     ${more('export', 'Export to CSV', '', html`<p class="sub-s" style="margin:0 0 12px">Files you can open in Excel or Numbers.</p>${exp}`)}
     ${hooks === null ? got.hooks === undefined ? row('Webhooks', '', waitNum()) : '' : more('hooks', 'Webhooks', hooks.length ? hooks.filter(x => x.attributes.active).length + ' on' : '', hookBody)}
@@ -543,7 +547,7 @@ function lookPaste() {
   const box = document.getElementById('look-paste') as HTMLTextAreaElement | null; if (!box) return;
   let d: Record<string, unknown>;
   try { d = JSON.parse(box.value); if (!d || d.firefly !== 'look') throw 0; } catch (e) { toast('That isn’t a saved look'); return; }
-  LOOK_KEYS.forEach(k => { if (d[k] === undefined) return; if (k === 'moneyTheme') { if (typeof d[k] === 'string' && THEMES.some(t => t[0] === d[k])) try { localStorage.setItem('moneyTheme', d[k] as string); } catch (e) { /* skip */ } } else LS.set(k, d[k]); });
+  LOOK_KEYS.forEach(k => { if (d[k] === undefined) return; if (k === 'moneyTheme') { if (typeof d[k] === 'string' && THEMES.some(t => t[0] === d[k])) try { localStorage.setItem('moneyTheme', d[k] as string); App.prefChanged('moneyTheme'); } catch (e) { /* skip */ } } else LS.set(k, d[k]); });
   const t = localStorage.getItem('moneyTheme') || 'auto'; applyLook(); applyCustom(t);
   if (t !== currentTheme()) setTheme(t, false);
   route({ quiet: true }); toast('Look applied');

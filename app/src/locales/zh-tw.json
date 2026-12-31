@@ -4406,5 +4406,19 @@
   "Removed, but only until Money restarts: its /data folder can’t be written to.": "已移除，但僅在 Money 重新啟動前有效：其 /data 資料夾無法寫入。",
   "Fingerprint or face sign-in refused from {address}": "來自 {address} 的指紋或臉部登入遭拒",
   "{name} will need to sign in again. A fingerprint or face sign-in set up on it works until you remove it.": "{name} 需要重新登入。在其上設定的指紋或臉部登入在你移除之前仍然有效。",
-  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "它們需要重新登入。指紋或臉部登入在你移除之前仍然有效。此裝置保持登入。"
+  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "它們需要重新登入。指紋或臉部登入在你移除之前仍然有效。此裝置保持登入。",
+  "What syncs": "同步內容",
+  "Ticked items are the same on all your devices. The rest stay as each device has them.": "勾選的項目在你的所有裝置上保持一致，其餘項目由各裝置自行保留。",
+  "Overview and menu layout": "總覽和選單版面",
+  "Theme colors, time-of-day themes and logos": "主題顏色、依時間切換主題和標誌",
+  "Text size, corners and compact view": "文字大小、圓角和緊湊檢視",
+  "Budgets and totals": "預算和合計",
+  "Forecast and loan plan": "預測和貸款計畫",
+  "Drafts, saved reports and searches": "草稿、已存報告和搜尋",
+  "Reviewed items, filing and subscriptions": "已檢查項目、歸類和訂閱",
+  "Most-used pages choice": "常用頁面設定",
+  "Hidden amounts": "隱藏金額",
+  "Haptics and single-key shortcuts": "觸覺回饋和單鍵快速鍵",
+  "What syncs is kept in Firefly III, so it follows you to every device.": "同步內容儲存在 Firefly III 中，因此會跟著你到每台裝置。",
+  "Choose what follows you to your other devices under Sync & data → What syncs.": "在「同步與資料 → 同步內容」中選擇哪些內容跟著你到其他裝置。"
 }

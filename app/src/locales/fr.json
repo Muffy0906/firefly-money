@@ -4406,5 +4406,19 @@
   "Removed, but only until Money restarts: its /data folder can’t be written to.": "Supprimé, mais seulement jusqu’au redémarrage de Money : son dossier /data n’est pas accessible en écriture.",
   "Fingerprint or face sign-in refused from {address}": "Connexion par empreinte ou visage refusée depuis {address}",
   "{name} will need to sign in again. A fingerprint or face sign-in set up on it works until you remove it.": "{name} devra se reconnecter. Une connexion par empreinte ou visage configurée dessus fonctionne jusqu’à ce que vous la supprimiez.",
-  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Ils devront se reconnecter. Les connexions par empreinte ou visage fonctionnent jusqu’à ce que vous les supprimiez. Cet appareil reste connecté."
+  "They will need to sign in again. Fingerprint or face sign-ins work until you remove them. This device stays signed in.": "Ils devront se reconnecter. Les connexions par empreinte ou visage fonctionnent jusqu’à ce que vous les supprimiez. Cet appareil reste connecté.",
+  "What syncs": "Éléments synchronisés",
+  "Ticked items are the same on all your devices. The rest stay as each device has them.": "Les éléments cochés sont identiques sur tous vos appareils. Les autres restent propres à chaque appareil.",
+  "Overview and menu layout": "Disposition de l’aperçu et du menu",
+  "Theme colors, time-of-day themes and logos": "Couleurs du thème, thèmes selon l’heure et logos",
+  "Text size, corners and compact view": "Taille du texte, coins et vue compacte",
+  "Budgets and totals": "Budgets et totaux",
+  "Forecast and loan plan": "Prévisions et plan de prêt",
+  "Drafts, saved reports and searches": "Brouillons, rapports et recherches enregistrés",
+  "Reviewed items, filing and subscriptions": "Éléments vérifiés, classement et abonnements",
+  "Most-used pages choice": "Réglage des pages les plus utilisées",
+  "Hidden amounts": "Montants masqués",
+  "Haptics and single-key shortcuts": "Retour haptique et raccourcis à une touche",
+  "What syncs is kept in Firefly III, so it follows you to every device.": "Les éléments synchronisés sont conservés dans Firefly III et vous suivent sur chaque appareil.",
+  "Choose what follows you to your other devices under Sync & data → What syncs.": "Choisissez ce qui vous suit sur vos autres appareils dans Synchronisation et données → Éléments synchronisés."
 }

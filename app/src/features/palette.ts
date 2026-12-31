@@ -69,6 +69,7 @@ const SETTINGS: [string, string, string][] = [
   ['Devices', 'signed in sign out lost phone session', '#set-devices'],
   ['Sign out automatically', 'auto logout log out idle inactive timeout lock', '#set-devices'],
   ['Dashboard password', 'short sign in security', '#set-devices'],
+  ['What syncs', 'sync choose pick checklist theme text size haptics hidden amounts devices', '#sync-what'],
   ['Sync between devices', 'sync iphone ipad devices cloud preferences update other devices sync now', '#set-data'],
   ['Most-used pages', 'load ahead faster history clear visits', 'most-used'],
   ['Export to CSV', 'download backup excel numbers csv export data', 'export'],
@@ -84,7 +85,7 @@ const SETTINGS: [string, string, string][] = [
 ];
 // The Settings category each folded section lives in (a #set-… target names its own), since Settings shows one at a time
 const FOLDED_IN: Record<string, string> = { 'theme-custom': 'look', logos: 'look', 'look-share': 'look', 'menu-pages': 'menu', cards: 'applepay', 'applepay-how': 'applepay', 'cur-add': 'currencies', rates: 'currencies',
-  'most-used': 'data', export: 'data', hooks: 'data', problems: 'about', slow: 'about', feedback: 'about' };
+  'most-used': 'data', 'sync-what': 'data', export: 'data', hooks: 'data', problems: 'about', slow: 'about', feedback: 'about' };
 const settingsCat = (focus: string) => focus.startsWith('#set-') ? focus.slice(5) : FOLDED_IN[focus];
 // Piggy banks and recurring transactions aren't in lists(), so fetch them once in a while
 let extra: { at: number, items: PalItem[] } | null = null;

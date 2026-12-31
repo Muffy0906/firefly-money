@@ -119,6 +119,7 @@ applyPrefs();
 
 // The methods markup handlers call (see events.ts), added to App and to its type
 const methods = {
+  drawPrefs: applyPrefs,
   togglePrivacy,
   togglePrivacyBg,
   toggleSide,
