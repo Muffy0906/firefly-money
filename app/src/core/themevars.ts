@@ -19,8 +19,8 @@ export function wearTheme(k: string) {
   d.toggleAttribute('data-follow', k === 'soft-auto');
 }
 export type Custom = { bg?: string, accent?: string, glow1?: string, glow2?: string, glow3?: string, tint?: string, frost?: number, blur?: number, motion?: boolean, scene?: string };
-// What's behind Frosted glass: a soft-focus scene drawn in CSS, or a photo of yours (kept on this device only, in
-// money.bgPhoto, since it's too big to sync)
+// What's behind Frosted glass: a soft-focus scene drawn in CSS, or a photo of yours (kept in
+// money.bgPhoto, too big to be saved with the settings: features/photosync.ts)
 export const SCENES: [string, string][] = [['room', 'Warm room'], ['dunes', 'Desert dusk'], ['garden', 'Morning garden'], ['coast', 'Coast'], ['blossom', 'Blossom'], ['night', 'Night city']];
 export const PHOTO_KEY = 'bgPhoto';
 function readPhoto() { try { const v = JSON.parse(localStorage.getItem('money.' + PHOTO_KEY) || 'null'); return typeof v === 'string' && v.startsWith('data:image/') ? v : ''; } catch (e) { return ''; } }

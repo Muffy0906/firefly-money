@@ -469,7 +469,7 @@ function themeScene(k: string) {
   delete c.bg; delete c.glow1; delete c.glow2; delete c.glow3; delete c.accent;
   all[t] = c; LS.set(KEY, all); applyCustom(t); drawThemeCustom(); buzz(8);
 }
-// Your own photo behind the glass: made smaller (it's blurred anyway) and kept on this device
+// Your own photo behind the glass: made smaller (it's blurred anyway) and kept on this device, and on the others when it's ticked under What syncs
 function themePhoto(input: HTMLInputElement) {
   const f = input.files && input.files[0]; if (!f) return;
   const img = new Image(), url = URL.createObjectURL(f);

@@ -4,6 +4,7 @@ import { App, S } from '../app/src/core/base';
 import { NAV_GROUPS } from '../app/src/core/dom';
 import { parseHash } from '../app/src/core/router';
 import { rememberedSignIn, signIn, signOut, withAuth } from '../app/src/core/auth';
+import { LS } from '../app/src/core/helpers';
 import { AuthError, api } from '../app/src/core/api';
 import { $, LSget, confirm, drawer, fail, freshApp, on, open, press, sent, startApp, stopApp, text, toastText, until, view, writes } from './support/app';
 
@@ -75,6 +76,22 @@ describe('settings', () => {
     expect(LSget('autoOut')).toBe(15); expect(Date.now() - LSget('activeAt')).toBeLessThan(5000); expect($('login').hidden).toBe(true);      // starts counting now
     await App.syncPrefs(); expect(puts() - n).toBeLessThanOrEqual(1);
     look().classList.remove('compact', 'privacy');
+  });
+  it('sends a background photo to Money’s server, and fetches the one picked on another device', async () => {
+    let kept = 'AAAA', id = 'one', fails = false; const calls: string[] = [], pic = (b: string) => 'data:image/jpeg;base64,' + b;
+    on(/ \/api\/money-photo$/, x => {
+      calls.push(x.method); if (fails) return fail(507);
+      return x.method === 'PUT' ? { id } : x.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response(Uint8Array.from(atob(kept), c => c.charCodeAt(0)), { status: 200, headers: { 'Content-Type': 'image/jpeg', 'X-Photo': id } });
+    });
+    await open('settings?s=data'); LS.set('bgPhoto', pic('BBBB')); await App.syncNow(); expect(calls).toEqual([]);      // not ticked
+    await App.pickSync('photo', true); expect(calls).toEqual(['PUT']); expect([LSget('bgPhotoId'), LSget('photoNew')]).toEqual(['one', false]);
+    const stored = async () => JSON.parse((await api<{ data: { attributes: { data: string } } }>('/preferences/money_settings', { fresh: true })).data.attributes.data).keys;
+    expect((await stored()).bgPhotoId).toBe('one'); expect(JSON.stringify(await stored())).not.toContain('BBBB');
+    id = 'two'; kept = 'CCCC'; await api('/preferences/money_settings', { method: 'PUT', body: { data: JSON.stringify({ t: Date.now() + 5000, keys: { ...await stored(), bgPhotoId: 'two' } }) } });
+    await App.syncPrefs(); await App.syncPrefs(); expect(calls).toEqual(['PUT', 'GET']); expect(LSget('bgPhoto')).toBe(pic('CCCC'));
+    fails = true; LS.set('bgPhoto', pic('DDDD')); LS.set('budgetAlert', 70); await App.syncNow(); expect(S.syncError).toContain('background photo'); expect((await stored()).budgetAlert).toBe(70);      // the rest still syncs
+    fails = false; id = 'three'; await App.syncNow(); expect([S.syncError, (await stored()).bgPhotoId]).toEqual(['', 'three']);
+    await App.pickSync('photo', false); expect(calls.at(-1)).toBe('DELETE'); expect(LSget('bgPhoto')).toBe(pic('DDDD'));
   });
   it('copies a look and pastes it back', async () => {
     let clip = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { clip = t; } } });

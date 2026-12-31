@@ -4,10 +4,11 @@ import { showLogin } from '../core/auth';
 import { App, S, fmtD, fmtDate, isoDate } from '../core/base';
 import { deviceName } from '../core/devicename';
 import { toast } from '../core/dom';
-import { LS } from '../core/helpers';
+import { LS, cmpVer } from '../core/helpers';
 import { FX } from '../core/fx';
 import { busyHere, route } from '../core/router';
-import { applyCustom, applyLook, autoThemeNow, currentTheme, wearTheme } from '../core/themevars';
+import { PHOTO_KEY, applyCustom, applyLook, autoThemeNow, currentTheme, wearTheme } from '../core/themevars';
+import { forgetPhoto, movePhoto } from './photosync';
 import type { FFPreference, One } from '../core/firefly';
 
 /* ---------- Settings that follow you between devices ----------
@@ -26,6 +27,7 @@ export const SYNC_ITEMS: [string, Thing[]][] = [
     opt('theme', 'Theme', () => ({ moneyTheme: autoThemeNow() ? 'auto' : currentTheme() }), 'The one you picked'),
     it('auto', 'Change theme by time of day', ['autoTheme']),
     it('colors', 'Custom colors', ['themeCustom'], 'Your own colors and glass for each theme'),
+    opt('photo', 'Background photo', () => ({ bgPhotoId: '' }), 'For Frosted glass. Kept on your Money server.'),
     it('logos', 'Logos', ['logos', 'logoSites']),
     opt('size', 'Text size, corners and compact view', () => ({ textSize: 'm', corners: 'm', compact: false })),
     opt('focus', 'Focus mode', () => ({ focus: false })),
@@ -56,12 +58,13 @@ export const SYNC_ITEMS: [string, Thing[]][] = [
     opt('out', 'Sign out automatically', () => ({ autoOut: 0 }), 'The same waiting time. Each device still counts its own.'),
     opt('touch', 'Haptics and single-key shortcuts', () => ({ haptics: true, keys: true })),
     it('used', 'Load my most-used pages ahead', ['mostUsed']),
+    it('news', 'What’s new', ['seenVersion'], 'Seen on one device, seen on all'),
     opt('tips', 'Tips and cards you closed', () => ({ gsDone: [], gsHide: false, habitsHide: '', swipeHint: false })),
   ]],
 ];
 const ITEMS = SYNC_ITEMS.flatMap(([, items]) => items);
 export const SYNCED = [...ITEMS.flatMap(x => x.keys), 'syncPick'];
-export const ticked = (x: Thing, pick: unknown) => (pick as Record<string, boolean> | null | undefined)?.[x.id] ?? x.start;
+export const ticked = (x: Thing, pick: unknown) => { const p = pick as Record<string, boolean> | null | undefined; return p?.[x.id] ?? (p?.all || x.start); };      // all: Sync everything, also what a later version adds
 export const allTicked = (pick: unknown) => ITEMS.every(x => ticked(x, pick));
 export const usualTicks = (pick: unknown) => ITEMS.every(x => ticked(x, pick) === x.start);
 export const syncCount = (pick: unknown) => ITEMS.filter(x => ticked(x, pick)).length + ' of ' + ITEMS.length;
@@ -86,6 +89,7 @@ function pushSoon(ms = SOON) {
 }
 // LS.set calls this for every setting it saves
 function prefChanged(k: string) {
+  if (k === PHOTO_KEY && !applying) { LS.set('photoNew', true); if (photoOn()) pushSoon(); return; }
   if (applying || !syncedKeys(LS.get('syncPick')).includes(k)) return;
   LS.set('syncDirty', Date.now()); pushSoon();
 }
@@ -102,7 +106,9 @@ async function readSaved(): Promise<Saved | null> {
 const syncFailed = (e: unknown) => { if (e instanceof AuthError) return void showLogin(e.message); S.syncError = (e as Error).message || 'Firefly didn’t accept the settings.'; };
 const pushPrefs = (always = false): Promise<boolean> => inTurn(async () => {
   if (!syncOn()) return false;
-  try { await send(await readSaved(), always); return true; } catch (e) { syncFailed(e); return false; }
+  try {
+    await photoFirst(); await send(await readSaved(), always); await photoToo(); return !S.syncError;
+  } catch (e) { syncFailed(e); return false; }
 });
 // When the settings were last saved to Firefly, and by which device: the same on every device
 function noteSync(t: number, by = '') {
@@ -129,8 +135,25 @@ async function send(saved: Saved | null, always = false) {
   LS.set('syncAt', t); LS.set('syncBase', keys); S.syncError = ''; noteSync(t, by);
   if (LS.get('syncDirty', 0) === dirty) LS.set('syncDirty', 0);      // (something changed while it was saving goes next)
 }
+const photoOn = () => syncOn() && !window.MONEY_DEMO && syncedKeys(LS.get('syncPick')).includes('bgPhotoId');
+// The background photo goes its own way (photosync.ts). When it can't, the settings still sync
+let trouble = '';
+async function photo() {
+  trouble = ''; if (!photoOn()) return '';
+  try {
+    const did = await movePhoto();
+    if (did === 'got' && !trying()) { applyCustom(); if (App.drawThemeCustom) App.drawThemeCustom(); }
+    return did;
+  } catch (e) { trouble = (e as Error).message; return ''; }
+}
+// A new one goes before the settings that name it, so the others never look for one that isn't there yet
+const photoFirst = async () => { trouble = ''; if (LS.get('photoNew', false)) await photo(); };
+async function photoToo() {
+  if (!trouble && await photo() === 'sent') await send(await readSaved());
+  if (trouble) S.syncError = trouble;
+}
 // Fetch the saved settings: newer than this device's → use them; this device has unsaved changes → send those
-const syncPrefs = () => { listen(); return inTurn(pull); };
+const syncPrefs = async () => { listen(); if (syncOn()) await inTurn(pull); };
 async function pull() {
   if (!syncOn()) return;
   pulledAt = Date.now();
@@ -140,6 +163,7 @@ async function pull() {
     if (saved) noteSync(+saved.t, saved.by);
     const what = syncDecision(saved, LS.get('syncDirty', 0), LS.get('syncAt', 0), Object.keys(snapshot()).length > 0);
     if (what === 'push' || (what === 'apply' && applyPrefs(saved!))) await send(saved);
+    trouble = ''; await photoToo();
   } catch (e) { syncFailed(e); }
 }
 // What to do with the saved settings: the remote copy wins when it is newer than both this device's last sync and
@@ -186,12 +210,13 @@ function mergeValue(base: unknown, mine: unknown, saved: unknown, later: boolean
   }
   return later ? mine : saved;
 }
+const newest = (a: unknown, b: unknown) => cmpVer(String(a), String(b)) > 0 ? a : b;
 // later: this device's changes are newer than the saved copy
 // own: what this device has of the things you collect, also where they weren't synced yet. Ticked on another device, both sides' are kept
 const COLLECTED = ['drafts', 'savedReports', 'savedSearches', 'fcWhatIf', 'stores', ...MARKS];
 export function mergeSettings(base: Keys, mine: Keys, saved: Keys, later: boolean, own: Keys = {}): Keys {
   // A setting is never unset, so one that a side doesn't have is one its version of Money doesn't know: the other side's stays
-  const merge = (k: string) => !(k in saved) ? mine[k] : !(k in mine) ? k in own ? mergeValue(undefined, own[k], saved[k], false, MARKS.has(k)) : saved[k] : mergeValue(base[k], mine[k], saved[k], later, MARKS.has(k));
+  const merge = (k: string) => k === 'seenVersion' && k in saved && k in mine ? newest(mine[k], saved[k]) : !(k in saved) ? mine[k] : !(k in mine) ? k in own ? mergeValue(undefined, own[k], saved[k], false, MARKS.has(k)) : saved[k] : mergeValue(base[k], mine[k], saved[k], later, MARKS.has(k));
   // The ticks first: they say which settings to take
   return Object.fromEntries(syncedKeys(merge('syncPick')).filter(k => k in mine || k in saved).map(k => [k, merge(k)]));
 }
@@ -214,6 +239,7 @@ function applyPrefs(saved: Saved): boolean {
 // What arrived shows at once: the theme (unless the time of day picks it), colors, sizes, what is hidden, and the page
 function redraw(changed: string[]) {
   const got = (...keys: string[]) => keys.some(k => changed.includes(k));
+  if (changed.every(k => k === 'seenVersion' || k === 'bgPhotoId')) return;      // nothing on the page shows these
   if (got('lang') && !busyHere()) return void location.reload();      // read once at start (core/spanish.ts)
   if (got('moneyTheme', 'autoTheme', 'themeCustom') && !trying()) {
     const t = autoThemeNow() || (read('moneyTheme') as string | undefined);
@@ -231,11 +257,13 @@ function redraw(changed: string[]) {
 }
 // Ticking something sends what this device has of it, and the others take that over
 const pickSync = (id: string, on: boolean) => pick(ITEMS.filter(x => x.id === id), () => on);
-const pickAll = (all: boolean) => pick(ITEMS, x => all || x.start);
-async function pick(items: Thing[], want: (x: Thing) => boolean) {
+const pickAll = (all: boolean) => pick(ITEMS, x => all || x.start, { all });
+async function pick(items: Thing[], want: (x: Thing) => boolean, more: Record<string, boolean> = {}) {
   const was = LS.get('syncPick', {}), added = items.filter(x => want(x) && !ticked(x, was)), keys = added.flatMap(x => x.keys);
   added.forEach(x => Object.entries(x.plain?.() || {}).forEach(([k, v]) => { if (read(k) === undefined) write(k, v); }));
-  LS.set('syncPick', { ...was, ...Object.fromEntries(items.map(x => [x.id, want(x)])) });
+    const pic = items.find(x => x.id === 'photo'), dropped = !!pic && ticked(pic, was) && !want(pic);
+  if (pic && added.includes(pic) && LS.get(PHOTO_KEY, '')) LS.set('photoNew', true);
+  LS.set('syncPick', { ...was, ...more, ...Object.fromEntries(items.map(x => [x.id, want(x)])) });
   clearTimeout(timer); timer = 0;
   await inTurn(async () => {
     if (!syncOn()) return;
@@ -247,7 +275,7 @@ async function pick(items: Thing[], want: (x: Thing) => boolean) {
         if (base) LS.set('syncBase', { ...base, ...Object.fromEntries(keys.filter(k => k in saved.keys! && !COLLECTED.includes(k)).map(k => [k, saved.keys![k]])) });
         applyPrefs(saved);
       }
-      await send(saved);
+      await photoFirst(); await send(saved); if (dropped) await forgetPhoto(); await photoToo();
     } catch (e) { syncFailed(e); }
   });
   await route({ quiet: true });

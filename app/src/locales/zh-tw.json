@@ -4432,5 +4432,10 @@
   "The same waiting time. Each device still counts its own.": "等待時間相同，每台裝置各自計時。",
   "Tips and cards you closed": "你關閉的提示和卡片",
   "Sync everything": "全部同步",
-  "Back to the usual ones": "恢復常用選擇"
+  "Back to the usual ones": "恢復常用選擇",
+  "Background photo": "背景照片",
+  "For Frosted glass. Kept on your Money server.": "用於霧面玻璃，儲存在你的 Money 伺服器上。",
+  "Seen on one device, seen on all": "在一台裝置上看過，所有裝置都算看過",
+  "your Money server couldn’t keep the background photo.": "你的 Money 伺服器無法儲存背景照片。",
+  "there is no room for the background photo on this device.": "這台裝置沒有空間存放背景照片。"
 }

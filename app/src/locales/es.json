@@ -4432,5 +4432,10 @@
   "The same waiting time. Each device still counts its own.": "El mismo tiempo de espera. Cada dispositivo cuenta el suyo.",
   "Tips and cards you closed": "Consejos y tarjetas que cerraste",
   "Sync everything": "Sincronizar todo",
-  "Back to the usual ones": "Volver a lo habitual"
+  "Back to the usual ones": "Volver a lo habitual",
+  "Background photo": "Foto de fondo",
+  "For Frosted glass. Kept on your Money server.": "Para Cristal esmerilado. Se guarda en tu servidor de Money.",
+  "Seen on one device, seen on all": "Visto en un dispositivo, visto en todos",
+  "your Money server couldn’t keep the background photo.": "tu servidor de Money no pudo guardar la foto de fondo.",
+  "there is no room for the background photo on this device.": "no hay espacio para la foto de fondo en este dispositivo."
 }

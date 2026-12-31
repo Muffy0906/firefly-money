@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SYNCED, SYNC_ITEMS, changedKeys, mergeSettings, syncDecision } from '../app/src/features/sync';
+import { SYNCED, SYNC_ITEMS, changedKeys, mergeSettings, syncDecision, ticked } from '../app/src/features/sync';
 
 const draft = (id: string, t = 1) => ({ id, t });
 const remote = (t: number, keys: Record<string, unknown> = { dash: 1 }) => ({ t, keys });
@@ -75,10 +75,14 @@ describe('settings sync: what is ticked', () => {
   it('has each setting under one tick, and starts with what always synced', () => {
     const items = SYNC_ITEMS.flatMap(([, x]) => x);
     expect(new Set(SYNCED).size).toBe(SYNCED.length); expect(new Set(items.map(x => x.id)).size).toBe(items.length);
-    expect(items.filter(x => !x.start).map(x => x.id)).toEqual(['theme', 'size', 'focus', 'sky', 'side', 'views', 'fx', 'recent', 'privacy', 'away', 'out', 'touch', 'tips']);
+    expect(items.filter(x => !x.start).map(x => x.id)).toEqual(['theme', 'photo', 'size', 'focus', 'sky', 'side', 'views', 'fx', 'recent', 'privacy', 'away', 'out', 'touch', 'tips']);
   });
   it('takes over something just ticked elsewhere, and leaves unticked things alone', () => {
     expect(mergeSettings({ fcDays: 60 }, { fcDays: 60 }, saved, false)).toEqual({ syncPick: { theme: true }, moneyTheme: 'nord', fcDays: 30 });
+  });
+  it('keeps the newest What’s new seen, and ticks what a later version adds after Sync everything', () => {
+    for (const [mine, theirs] of [['3.0.2', '3.0.10'], ['3.0.10', '3.0.2']]) expect(mergeSettings({}, { seenVersion: mine }, { seenVersion: theirs }, true).seenVersion).toBe('3.0.10');
+    const theme = SYNC_ITEMS[0][1][0]; expect([ticked(theme, {}), ticked(theme, { all: true }), ticked(theme, { all: true, theme: false })]).toEqual([false, true, false]);
   });
   it('takes nothing under a tick that was removed', () => {
     const off = { syncPick: { forecast: false } };
