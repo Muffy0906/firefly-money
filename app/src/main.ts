@@ -21,6 +21,7 @@ import './features/fxnote';
 import './features/started';
 import './features/habits';
 import './features/suggest';
+import './features/colorpick';
 import './features/txform';
 import './features/bulk';
 import './features/attachments';

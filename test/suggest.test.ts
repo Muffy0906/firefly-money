@@ -18,3 +18,8 @@ test('a box with a datalist gets the themed list instead of the browser’s', ()
   rows[0].click();
   expect([input.value, heard, document.querySelector('.suggest')]).toEqual(['Toys', 1, null]);
 });
+
+test('the color picker turns a hex code into shades and back', async () => {
+  const { hexToHsv, hsvToHex } = await import('../app/src/features/colorpick');
+  for (const hex of ['#000000', '#ffffff', '#a04b67', '#2f7a57', '#6a55b5']) expect(hsvToHex(hexToHsv(hex))).toBe(hex);
+});
