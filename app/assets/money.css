@@ -4443,6 +4443,7 @@ html.theme-edit .palette-box { max-height: 100%; }
 /* the switcher stays live while a new theme spreads */
 html.theme-edit::view-transition { pointer-events: none; }
 html.vt-cancel::view-transition-old(root) { animation-duration: .18s; mix-blend-mode: normal; }
+html > #tip { font: var(--fs-xs)/1.5 var(--font); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }      /* outside <body> while the switcher is open, over the dark frame */
 @media print { #themeDock, #themeRim { display: none; } }
 
 /* Color picker (features/colorpick.ts) */
