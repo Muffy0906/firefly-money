@@ -27,6 +27,10 @@ describe('changing the theme', () => {
     expect(root.getAttribute('style') || '').not.toContain('--te-');
     App.cancelTheme(); await gone(); expect($('themeRim')).toBeNull(); expect([style.height, style.transform]).toEqual(['', '']);
   });
+  it('shows tips above the switcher, outside the shrunken app', async () => {
+    App.editTheme(); expect($('tip').parentElement).toBe(root);
+    App.cancelTheme(); await gone(); expect($('tip').parentElement).toBe(document.body);
+  });
   it('moves through a group with the arrow keys, and Escape cancels', async () => {
     App.editTheme(); await Promise.resolve(); dot('light').focus();
     dot('light').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));

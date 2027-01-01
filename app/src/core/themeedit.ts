@@ -85,9 +85,10 @@ function move(open: boolean, then?: () => void) {
   if (tall) { const all = side.offsetHeight, less = all + up; moves.push(side.animate([{ height: wasTall || (open ? all : less) + 'px' }, { height: (open ? less : all) + 'px' }], how)); }
   moves[0].finished.then(() => { if (now !== turn) return; fit(); then?.(); moves.forEach(m => m.cancel()); moves = []; }).catch(() => {});
 }
+const $tip = () => document.getElementById('tip')!;
 function shut() {
   if (dock) dock.inert = true;
-  move(false, () => { root.classList.remove('theme-edit'); document.body.style.removeProperty('transform'); document.body.style.removeProperty('height'); dock?.remove(); rim?.remove(); dock = rim = null; dispatchEvent(new Event('themeedit')); });
+  move(false, () => { root.classList.remove('theme-edit'); document.body.style.removeProperty('transform'); document.body.style.removeProperty('height'); dock?.remove(); rim?.remove(); dock = rim = null; $tip().hidden = true; document.body.append($tip()); dispatchEvent(new Event('themeedit')); });
 }
 
 /* ---------- The switcher ---------- */
@@ -147,6 +148,7 @@ function editTheme() {
     root.append(rim, dock);
     dock.addEventListener('keydown', keys);
   }
+  root.append($tip());      // a tip inside the shrunken <body> shows behind the switcher, in the wrong place
   dock.inert = false; draw(); move(true); draw();      // (again once it has its size, so the picked theme is in sight)
   dispatchEvent(new Event('themeedit'));
   dock.querySelector<HTMLElement>('[aria-checked=true], .on')?.focus({ preventScroll: true });
