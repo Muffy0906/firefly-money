@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { App, S } from '../app/src/core/base';
 import { $, confirm, drawer, fail, fill, freshApp, on, open, sent, startApp, stopApp, text, toastText, until, view, writes, LSget } from './support/app';
 import { comingBills } from '../app/src/pages/overview';
+import { isLiab, lists } from '../app/src/core/lists';
 import { raw } from './support/raw';
 import type { FFBill } from '../app/src/core/firefly';
 
@@ -190,6 +191,13 @@ describe('bills', () => {
     expect(S.form).toMatchObject({ type: 'withdrawal' }); expect(S.form.splits[0]).toMatchObject({ description: 'StreamFlix', bill: '1', amount: '15.49' });
     await App.billPayAll('1,2'); expect(S.form.splits.map((s: any) => s.bill)).toEqual(['1', '2']); expect(writes()).toEqual([]);
     await App.cardPay('3'); expect(S.form).toMatchObject({ type: 'transfer', dst: '3' }); expect(writes()).toEqual([]);
+  });
+  it('Record payment on an unpaid part of a loan pays the loan itself', async () => {
+    await open('bills'); await lists();
+    const loan = S.lists!.own.find(isLiab)!;
+    S.billCache!['95'] = { name: `${loan.name} (4 of 9)`, amount_min: '40', amount_max: '40' } as never;
+    on('GET /bills/95/transactions', () => ({ data: [] }));
+    await App.billPay('95'); expect(S.form.splits[0].counter).toBe(loan.name);
   });
   it('lists only the next installment of a split bill as coming up', () => {
     const part = (id: string, n: number, date: string) => raw<FFBill>({ id, attributes: { name: `Sofa (part ${n}/3)`, currency_code: 'USD', amount_min: '40', amount_max: '40', pay_dates: [date] } });

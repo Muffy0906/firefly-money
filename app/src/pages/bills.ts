@@ -6,7 +6,7 @@ import { closeDrawer, formError, head, monthNav, openDrawer, opt, toast, emptySt
 import { normGroup } from '../core/feed';
 import { patchChildren } from '../core/patch';
 import { LS, addDays, daysBetween } from '../core/helpers';
-import { invalidate, lists } from '../core/lists';
+import { invalidate, isLiab, lists } from '../core/lists';
 import { convertFromPrimary, convertToPrimary, inPrimary, isForeign } from '../core/fx';
 import { billCurrencies, billPayload } from '../features/billform';
 import { blankSplit, doneBar, newTx, renderTxForm } from '../features/txform';
@@ -511,7 +511,10 @@ async function billPay(id: string) {
   await lists();
   const charge = await lastCharge(id, at), last = charge && charge.part, L = S.lists!, B = String(at.currency_code || ''), amount = payAmount(at, charge && charge.amount);
   const own = last && L.own.some(a => String(a.id) === String(last.source_id)) ? String(last.source_id) : '';
-  newTx({ type: 'withdrawal', description: at.name, amount: String(amount), counter: last && last.destination_name || at.name, bill: id,
+  // Nothing paid on it yet: the payee is the loan with the bill's name (less its part number), so the payment comes off what's owed.
+  // Without such a loan it's the name without the number, so each part doesn't become a payee of its own.
+  const base = billPart(at.name)?.base || at.name, loan = L.own.find(a => isLiab(a) && a.name.trim().toLowerCase() === base.toLowerCase());
+  newTx({ type: 'withdrawal', description: at.name, amount: String(amount), counter: last && last.destination_name || loan?.name || base, bill: id,
     category: last && last.category_name || '', budget: last && last.budget_id ? String(last.budget_id) : '', ...(own ? { account: own } : {}), ...(B ? { fa: String(amount), fc: B } : {}) });
   // Paid from an account in another currency: the bill's amount is the foreign amount and the account's own amount is an estimate at today's rate
   const f = S.form, sc = f && L.byId[f.src] && L.byId[f.src].currency;
